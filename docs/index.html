@@ -485,11 +485,20 @@
         }
 
         /* Table Styling */
+        .table-container {
+            width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            margin: 14px 0;
+            border: 1px solid #334155;
+            border-radius: 8px;
+        }
         table.guide-table {
             width: 100%;
+            min-width: 580px;
             border-collapse: collapse;
             font-size: 12.5px;
-            margin: 14px 0;
+            margin: 0;
         }
         table.guide-table th, table.guide-table td {
             padding: 10px 14px;
@@ -505,10 +514,108 @@
             background: rgba(255, 255, 255, 0.02);
         }
 
+        /* Mobile Drawer & Backdrop */
+        .mobile-drawer-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            backdrop-filter: blur(4px);
+            z-index: 85;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.25s ease;
+        }
+        .mobile-drawer-backdrop.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .btn-mobile-menu {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            padding: 7px 12px;
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 8px;
+            color: #f1f5f9;
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-mobile-menu:hover {
+            background: #334155;
+        }
+
+        .mobile-drawer-header {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 4px 14px 4px;
+            border-bottom: 1px solid #334155;
+            margin-bottom: 12px;
+        }
+        .mobile-drawer-close {
+            background: #1e293b;
+            border: 1px solid #334155;
+            color: #ffffff;
+            font-size: 18px;
+            width: 32px;
+            height: 32px;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+        .mobile-drawer-close:hover {
+            background: #334155;
+        }
+
+        .mobile-drawer-actions {
+            display: none;
+            padding: 14px 4px 0 4px;
+            border-top: 1px solid #334155;
+            margin-top: 18px;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        /* Floating Nav Quick Access for Mobile */
+        .mobile-floating-nav {
+            display: none;
+            position: fixed;
+            bottom: 20px;
+            right: 16px;
+            z-index: 80;
+            gap: 8px;
+        }
+        .floating-btn {
+            background: #0f766e;
+            color: #ffffff;
+            border: 1px solid #14b8a6;
+            padding: 9px 14px;
+            border-radius: 9999px;
+            font-size: 12.5px;
+            font-weight: 700;
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.6);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .floating-btn-top {
+            background: #1e293b;
+            border-color: #334155;
+            padding: 9px 12px;
+        }
+
         /* Print Media Styles */
         @media print {
             body { background: #ffffff !important; color: #000000 !important; }
-            header.top-nav, aside.sidebar, .nav-actions, .screenshot-overlay, .tab-btn { display: none !important; }
+            header.top-nav, aside.sidebar, .nav-actions, .screenshot-overlay, .tab-btn, .mobile-floating-nav, .mobile-drawer-backdrop { display: none !important; }
             .wrapper { display: block !important; }
             main.content { max-width: 100% !important; padding: 0 !important; }
             .guide-article { background: #ffffff !important; border: 1px solid #cccccc !important; page-break-inside: avoid; }
@@ -517,14 +624,148 @@
             .callout { background: #f8fafc !important; color: #000000 !important; border-left: 4px solid #333333 !important; }
         }
 
-        /* Responsive */
+        /* Responsive Media Queries */
         @media (max-width: 1024px) {
-            aside.sidebar { display: none; }
-            main.content { padding: 24px; }
+            .btn-mobile-menu {
+                display: inline-flex;
+            }
+            .mobile-floating-nav {
+                display: flex;
+            }
+            .mobile-drawer-header {
+                display: flex;
+            }
+            aside.sidebar {
+                position: fixed;
+                top: 0;
+                left: 0;
+                bottom: 0;
+                width: 320px;
+                max-width: 86vw;
+                height: 100vh;
+                background: #0c111d;
+                border-right: 1px solid #334155;
+                box-shadow: 8px 0 32px rgba(0, 0, 0, 0.7);
+                transform: translateX(-100%);
+                transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+                z-index: 90;
+                padding: 20px 16px 40px 16px;
+                overflow-y: auto;
+                -webkit-overflow-scrolling: touch;
+                display: block;
+            }
+            aside.sidebar.mobile-open {
+                transform: translateX(0);
+            }
+            main.content {
+                padding: 20px 18px;
+                max-width: 100%;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .desktop-only-btn {
+                display: none !important;
+            }
+            .mobile-drawer-actions {
+                display: flex;
+            }
+            .top-nav {
+                padding: 0 12px;
+            }
+            .nav-container {
+                padding: 8px 0;
+            }
+            .brand-group {
+                gap: 8px;
+            }
+            .brand-logo {
+                width: 34px;
+                height: 34px;
+                font-size: 13px;
+            }
+            .brand-text h1 {
+                font-size: 13.5px;
+            }
+            .brand-text p {
+                display: none;
+            }
+            .search-box input {
+                width: 110px;
+                font-size: 11.5px;
+                padding: 6px 10px 6px 28px;
+            }
+            .search-box input:focus {
+                width: 140px;
+            }
+            .search-icon {
+                left: 8px;
+                font-size: 11px;
+            }
+            .filter-tabs {
+                overflow-x: auto;
+                flex-wrap: nowrap;
+                padding-bottom: 6px;
+                -webkit-overflow-scrolling: touch;
+            }
+            .tab-btn {
+                white-space: nowrap;
+                font-size: 11.5px;
+                padding: 6px 12px;
+            }
+            .hero-banner {
+                padding: 16px 14px;
+            }
+            .hero-banner h2 {
+                font-size: 18px;
+            }
+            .hero-banner p {
+                font-size: 12.5px;
+            }
+            .guide-article {
+                padding: 16px 14px;
+                margin-bottom: 20px;
+            }
+            .article-header h3 {
+                font-size: 16px;
+            }
+            .screenshot-frame {
+                border-radius: 8px;
+                margin: 10px 0;
+            }
+            .step-list li {
+                font-size: 12px;
+                margin-bottom: 8px;
+            }
+            .callout {
+                padding: 12px;
+                font-size: 12px;
+            }
+            .modal-close {
+                top: 10px;
+                right: 10px;
+                width: 38px;
+                height: 38px;
+                font-size: 20px;
+            }
+            .modal-body {
+                width: 96vw;
+                max-height: 88vh;
+                padding: 0;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .search-box {
+                display: none;
+            }
         }
     </style>
 </head>
 <body>
+
+    <!-- Backdrop for Mobile Off-canvas Drawer -->
+    <div id="sidebarBackdrop" class="mobile-drawer-backdrop" onclick="closeMobileSidebar()"></div>
 
     <!-- Header Navigation Bar -->
     <header class="top-nav">
@@ -542,11 +783,14 @@
                     <span class="search-icon">🔍</span>
                     <input type="text" id="guideSearch" placeholder="Cari panduan modul..." oninput="handleSearch()">
                 </div>
-                <a href="../screenshots/index.html" target="_blank" class="btn-action">
+                <a href="../screenshots/index.html" target="_blank" class="btn-action desktop-only-btn">
                     🖼️ Galeri Tangkapan Layar
                 </a>
-                <button type="button" onclick="window.print()" class="btn-action btn-print">
+                <button type="button" onclick="window.print()" class="btn-action btn-print desktop-only-btn">
                     🖨️ Cetak Manual (PDF)
+                </button>
+                <button type="button" class="btn-mobile-menu" onclick="toggleMobileSidebar()" aria-label="Buka Daftar Isi">
+                    📑 <span>Menu</span>
                 </button>
             </div>
         </div>
@@ -555,47 +799,61 @@
     <div class="wrapper">
         <!-- Sidebar Table of Contents -->
         <aside class="sidebar">
+            <div class="mobile-drawer-header">
+                <span style="font-size: 13px; font-weight: 800; color: #ffffff;">📑 Daftar Isi Panduan</span>
+                <button type="button" class="mobile-drawer-close" onclick="closeMobileSidebar()" aria-label="Tutup Menu">&times;</button>
+            </div>
+
             <div class="sidebar-section-title">Akses & Otentikasi</div>
             <ul class="sidebar-menu">
-                <li><a href="#masuk-aplikasi">1. Halaman Masuk (Login) <span class="badge-role badge-role-admin">Guest</span></a></li>
+                <li><a href="#masuk-aplikasi" onclick="closeMobileSidebar()">1. Halaman Masuk (Login) <span class="badge-role badge-role-admin">Guest</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Administrator</div>
             <ul class="sidebar-menu">
-                <li><a href="#admin-dashboard">2.1 Dashboard Admin <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-users">2.2 Kelola Pengguna & Reset Password <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-kelas">2.3 Data Rombongan Belajar / Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-mapel">2.4 Data Mata Pelajaran <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-guru-mapel">2.5 Penugasan Guru Mapel <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-monitoring">2.6 Monitoring Ujian Pusat <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-rekap">2.7 Rekapitulasi Nilai Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-naik-kelas">2.8 Alat Kenaikan Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-cetak-kartu">2.9 Cetak Kartu Peserta Ujian <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-settings">2.10 Pengaturan Sistem CBT <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-profile">2.11 Profil Administrator <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-dashboard" onclick="closeMobileSidebar()">2.1 Dashboard Admin <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-users" onclick="closeMobileSidebar()">2.2 Kelola Pengguna & Reset Password <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-kelas" onclick="closeMobileSidebar()">2.3 Data Rombongan Belajar / Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-mapel" onclick="closeMobileSidebar()">2.4 Data Mata Pelajaran <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-guru-mapel" onclick="closeMobileSidebar()">2.5 Penugasan Guru Mapel <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-monitoring" onclick="closeMobileSidebar()">2.6 Monitoring Ujian Pusat <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-rekap" onclick="closeMobileSidebar()">2.7 Rekapitulasi Nilai Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-naik-kelas" onclick="closeMobileSidebar()">2.8 Alat Kenaikan Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-cetak-kartu" onclick="closeMobileSidebar()">2.9 Cetak Kartu Peserta Ujian <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-settings" onclick="closeMobileSidebar()">2.10 Pengaturan Sistem CBT <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-profile" onclick="closeMobileSidebar()">2.11 Profil Administrator <span class="badge-role badge-role-admin">Admin</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Guru Pengampu</div>
             <ul class="sidebar-menu">
-                <li><a href="#guru-dashboard">3.1 Dashboard Guru <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-soal">3.2 Bank Soal KaTeX Sains <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-buat-soal">3.3 Editor 5 Tipe Soal & Gambar <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-jadwal-ujian">3.4 Jadwal Ujian & Token <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-monitoring">3.5 Monitoring & Regenerasi Token <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-koreksi">3.6 Koreksi Essay & Log Audit <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-rekap">3.7 Rekap Nilai & Ekspor Excel <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-dashboard" onclick="closeMobileSidebar()">3.1 Dashboard Guru <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-soal" onclick="closeMobileSidebar()">3.2 Bank Soal KaTeX Sains <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-buat-soal" onclick="closeMobileSidebar()">3.3 Editor 5 Tipe Soal & Gambar <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-jadwal-ujian" onclick="closeMobileSidebar()">3.4 Jadwal Ujian & Token <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-monitoring" onclick="closeMobileSidebar()">3.5 Monitoring & Regenerasi Token <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-koreksi" onclick="closeMobileSidebar()">3.6 Koreksi Essay & Log Audit <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-rekap" onclick="closeMobileSidebar()">3.7 Rekap Nilai & Ekspor Excel <span class="badge-role badge-role-guru">Guru</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Pengerjaan Siswa</div>
             <ul class="sidebar-menu">
-                <li><a href="#siswa-dashboard">4.1 Dashboard Siswa <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-ujian">4.2 Daftar Ujian & Input Token <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-tata-tertib">4.3 Tata Tertib & Anti-Cheat <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-ruang-ujian">4.4 Ruang Ujian, Autosave & Timer <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-soal-gambar">4.5 Soal Bergambar & Lightbox Bersih <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-benar-salah">4.6 Pengerjaan Soal Benar / Salah <span class="badge-role badge-role-siswa">Siswa</span></a></li>
-                <li><a href="#siswa-riwayat-nilai">4.7 Riwayat Nilai & Hasil Evaluasi <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-dashboard" onclick="closeMobileSidebar()">4.1 Dashboard Siswa <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-ujian" onclick="closeMobileSidebar()">4.2 Daftar Ujian & Input Token <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-tata-tertib" onclick="closeMobileSidebar()">4.3 Tata Tertib & Anti-Cheat <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-ruang-ujian" onclick="closeMobileSidebar()">4.4 Ruang Ujian, Autosave & Timer <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-soal-gambar" onclick="closeMobileSidebar()">4.5 Soal Bergambar & Lightbox Bersih <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-benar-salah" onclick="closeMobileSidebar()">4.6 Pengerjaan Soal Benar / Salah <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-riwayat-nilai" onclick="closeMobileSidebar()">4.7 Riwayat Nilai & Hasil Evaluasi <span class="badge-role badge-role-siswa">Siswa</span></a></li>
             </ul>
+
+            <div class="mobile-drawer-actions">
+                <a href="../screenshots/index.html" target="_blank" class="btn-action" style="justify-content: center;">
+                    🖼️ Galeri Tangkapan Layar
+                </a>
+                <button type="button" onclick="window.print()" class="btn-action btn-print" style="justify-content: center;">
+                    🖨️ Cetak Manual (PDF)
+                </button>
+            </div>
         </aside>
 
         <!-- Main Guide Content -->
@@ -912,6 +1170,7 @@
                         <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">A. Struktur Tata Letak 2 Kolom (Split-Screen)</h4>
                         <p style="font-size: 12.5px; color: #cbd5e1; margin-bottom: 12px;">Halaman <code>/guru/ujian/create</code> memisahkan antara konfigurasi jadwal di sebelah kiri dan perakitan butir soal di sebelah kanan untuk efisiensi pengeditan:</p>
 
+                        <div class="table-container">
                         <table class="guide-table">
                             <thead>
                                 <tr>
@@ -966,6 +1225,7 @@
                                 </tr>
                             </tbody>
                         </table>
+                        </div>
 
                         <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin: 20px 0 8px 0;">B. Kolom Kanan: Perakitan Butir Soal & Poin Override</h4>
                         <ol class="step-list">
@@ -1189,7 +1449,41 @@
         </div>
     </div>
 
+    <!-- Floating Navigation Pill for Mobile View -->
+    <div class="mobile-floating-nav" id="mobileFloatingNav">
+        <button type="button" class="floating-btn" onclick="toggleMobileSidebar()" aria-label="Buka Daftar Isi">
+            📑 Daftar Isi
+        </button>
+        <a href="#" class="floating-btn floating-btn-top" aria-label="Kembali ke Atas Halaman">
+            ⬆️
+        </a>
+    </div>
+
     <script>
+        // Mobile Sidebar Drawer Controller
+        function toggleMobileSidebar() {
+            const sidebar = document.querySelector('aside.sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+
+            const isOpen = sidebar.classList.toggle('mobile-open');
+            if (isOpen) {
+                backdrop.classList.add('active');
+                document.body.style.overflow = 'hidden';
+            } else {
+                backdrop.classList.remove('active');
+                document.body.style.overflow = '';
+            }
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.querySelector('aside.sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (sidebar) sidebar.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
         // Modal Lightbox Controller
         function openLightbox(src, caption) {
             document.getElementById('lightboxImg').src = src;
@@ -1206,7 +1500,10 @@
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'Escape') {
+                closeLightbox();
+                closeMobileSidebar();
+            }
         });
 
         // Role Filter Controller
