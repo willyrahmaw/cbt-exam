@@ -1,0 +1,1342 @@
+<div
+    class="min-h-screen flex flex-col bg-neutral-100 dark:bg-neutral-950 text-neutral-800 dark:text-neutral-100 transition-colors duration-200"
+    :class="{
+        'exam-high-contrast': highContrast,
+        'exam-font-sm': fontSize === 'sm',
+        'exam-font-md': fontSize === 'md',
+        'exam-font-lg': fontSize === 'lg',
+        'exam-font-xl': fontSize === 'xl'
+    }"
+    x-data="{
+        timeLeft: {{ (int) $remainingSeconds }},
+        timerInterval: null,
+        fontSize: (typeof localStorage !== 'undefined' && localStorage.getItem('cbt_exam_font_size')) || 'md',
+        highContrast: typeof localStorage !== 'undefined' && localStorage.getItem('cbt_exam_high_contrast') === 'true',
+        hideTimer: typeof localStorage !== 'undefined' && localStorage.getItem('cbt_exam_hide_timer') === 'true',
+        navFilter: 'all',
+        isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+        lastSeenPengumumanId: parseInt((typeof localStorage !== 'undefined' && localStorage.getItem('cbt_announcement_seen_{{ $attemptId }}')) || '0'),
+        warned10Min: false,
+        warned5Min: false,
+        showShortcutModal: false,
+        showMobileNav: false,
+        showImageModal: false,
+        modalImageUrl: '',
+        modalImageTitle: '',
+        openImageZoom(url, title = 'Gambar Soal') {
+            this.modalImageUrl = url;
+            this.modalImageTitle = title;
+            this.showImageModal = true;
+        },
+        closeImageZoom() {
+            this.showImageModal = false;
+        },
+        setFontSize(size) {
+            this.fontSize = size;
+            localStorage.setItem('cbt_exam_font_size', size);
+        },
+        toggleHighContrast() {
+            this.highContrast = !this.highContrast;
+            localStorage.setItem('cbt_exam_high_contrast', this.highContrast);
+        },
+        toggleHideTimer() {
+            this.hideTimer = !this.hideTimer;
+            localStorage.setItem('cbt_exam_hide_timer', this.hideTimer);
+        },
+        handleOffline() {
+            this.isOnline = false;
+            if (window.Swal) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: 'warning',
+                    title: 'Koneksi Terputus (Mode Offline)',
+                    text: 'Jawaban Anda tetap tersimpan di browser dan akan disinkronkan otomatis saat online kembali.',
+                    showConfirmButton: false,
+                    timer: 6000,
+                    timerProgressBar: true,
+                    background: this.highContrast ? '#000000' : '#1e293b',
+                    color: '#ffffff'
+                });
+            }
+        },
+        handleOnline() {
+            this.isOnline = true;
+            const queue = JSON.parse(localStorage.getItem('cbt_offline_queue_{{ $attemptId }}') || '[]');
+            if (queue.length > 0) {
+                $wire.syncOfflineAnswers(queue).then(() => {
+                    localStorage.removeItem('cbt_offline_queue_{{ $attemptId }}');
+                    if (window.Swal) {
+                        Swal.fire({
+                            toast: true,
+                            position: 'top-end',
+                            icon: 'success',
+                            title: 'Koneksi Kembali Online',
+                            text: 'Seluruh jawaban offline telah disinkronkan ke server.',
+                            showConfirmButton: false,
+                            timer: 4000,
+                            background: this.highContrast ? '#000000' : '#1e293b',
+                            color: '#ffffff'
+                        });
+                    }
+                });
+            } else {
+                if (window.Swal) {
+                    Swal.fire({
+                        toast: true,
+                        position: 'top-end',
+                        icon: 'success',
+                        title: 'Koneksi Kembali Online',
+                        showConfirmButton: false,
+                        timer: 3000,
+                        background: this.highContrast ? '#000000' : '#1e293b',
+                        color: '#ffffff'
+                    });
+                }
+            }
+        },
+        formatTime(seconds) {
+            if (seconds <= 0) return '00:00:00';
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = seconds % 60;
+            return [h, m, s].map(v => v < 10 ? '0' + v : v).join(':');
+        },
+        initTimer() {
+            this.timerInterval = setInterval(() => {
+                if (this.timeLeft > 0) {
+                    this.timeLeft--;
+
+                    // Pengingat Waktu Santai (Stress-Free Gentle Toast)
+                    if (this.timeLeft === 600 && !this.warned10Min) {
+                        this.warned10Min = true;
+                        this.showGentleToast('Waktu Ujian 10 Menit Lagi', 'Periksa kembali butir soal yang masih ragu-ragu dengan tenang.', 'info');
+                    } else if (this.timeLeft === 300 && !this.warned5Min) {
+                        this.warned5Min = true;
+                        this.showGentleToast('Waktu Ujian 5 Menit Lagi', 'Pastikan semua jawaban terisi sebelum waktu berakhir.', 'warning');
+                    }
+                } else {
+                    clearInterval(this.timerInterval);
+                    $wire.timeExpired();
+                }
+            }, 1000);
+        },
+        showGentleToast(title, message, icon = 'info') {
+            if (window.Swal) {
+                Swal.fire({
+                    toast: true,
+                    position: 'top-end',
+                    icon: icon,
+                    title: title,
+                    text: message,
+                    showConfirmButton: false,
+                    timer: 5000,
+                    timerProgressBar: true,
+                    background: this.highContrast ? '#000000' : '#1e293b',
+                    color: '#ffffff'
+                });
+            }
+        },
+        handleKeyboard(e) {
+            if (window.innerWidth < 640) return;
+
+            const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+            if (tag === 'input' || tag === 'textarea' || (e.target && e.target.isContentEditable)) {
+                return;
+            }
+
+            if (e.key === '?' || (e.shiftKey && e.key === '/') || e.key === 'h' || e.key === 'H') {
+                e.preventDefault();
+                this.showShortcutModal = !this.showShortcutModal;
+                return;
+            }
+
+            if (e.key === 'Escape') {
+                this.closeImageZoom();
+                this.showShortcutModal = false;
+                this.showMobileNav = false;
+                return;
+            }
+
+            if (e.key === 'm' || e.key === 'M') {
+                e.preventDefault();
+                this.showMobileNav = !this.showMobileNav;
+                return;
+            }
+
+            if (e.key === 'ArrowRight' || e.key === 'n' || e.key === 'N') {
+                e.preventDefault();
+                $wire.nextQuestion();
+                return;
+            }
+
+            if (e.key === 'ArrowLeft' || e.key === 'p' || e.key === 'P') {
+                e.preventDefault();
+                $wire.prevQuestion();
+                return;
+            }
+
+            if (e.key === 'r' || e.key === 'R' || e.key === ' ') {
+                e.preventDefault();
+                $wire.toggleRagu();
+                return;
+            }
+
+            const keyUpper = e.key.toUpperCase();
+            const numToLetter = { '1': 'A', '2': 'B', '3': 'C', '4': 'D', '5': 'E' };
+            const effectiveKey = numToLetter[e.key] || keyUpper;
+
+            let targetBtn = document.querySelector('[data-opsi-label=\'' + effectiveKey + '\']');
+            if (!targetBtn && (keyUpper === 'B' || keyUpper === 'S')) {
+                // Alternatif untuk tipe Benar / Salah: B untuk Benar, S untuk Salah
+                const labelTarget = (keyUpper === 'B') ? 'Benar' : 'Salah';
+                targetBtn = document.querySelector('[data-opsi-label=\'' + labelTarget + '\']');
+            }
+
+            if (targetBtn) {
+                e.preventDefault();
+                targetBtn.click();
+            }
+        }
+    }"
+    @keydown.window="handleKeyboard($event)"
+    x-init="
+        initTimer();
+        window.addEventListener('online', () => handleOnline());
+        window.addEventListener('offline', () => handleOffline());
+        @if ($isAntiCheat)
+        const launchAntiCheat = () => {
+            if (window._cbtAntiCheatStarted) return;
+            if (typeof window.initAntiCheat === 'function') {
+                window._cbtAntiCheatStarted = true;
+                try {
+                    window.initAntiCheat($wire);
+                } catch (e) {
+                    console.error('Anti-cheat init warning:', e);
+                }
+            }
+        };
+
+        if (typeof window.initAntiCheat === 'function') {
+            launchAntiCheat();
+        } else {
+            window.addEventListener('anticheat:ready', launchAntiCheat, { once: true });
+            let pollCount = 0;
+            const pollTimer = setInterval(() => {
+                pollCount++;
+                if (typeof window.initAntiCheat === 'function') {
+                    clearInterval(pollTimer);
+                    launchAntiCheat();
+                } else if (pollCount > 40) {
+                    clearInterval(pollTimer);
+                }
+            }, 100);
+        }
+        @endif
+
+        $nextTick(() => {
+            try {
+                if (window.renderKatex) window.renderKatex($el);
+            } catch (e) {}
+        });
+        @if ($activePengumuman)
+            if (lastSeenPengumumanId < {{ $activePengumuman->id }}) {
+                lastSeenPengumumanId = {{ $activePengumuman->id }};
+                localStorage.setItem('cbt_announcement_seen_{{ $attemptId }}', {{ $activePengumuman->id }});
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Pengumuman Pengawas Ujian',
+                        text: '{{ addslashes($activePengumuman->pesan) }}',
+                        confirmButtonText: 'Saya Mengerti',
+                        confirmButtonColor: '#0f766e'
+                    });
+                }
+            }
+        @endif
+    "
+>
+    <!-- TOP APP HEADER: NAMA SOAL/UJIAN, STATUS KONEKSI, & PROFIL (COMPACT & RESPONSIVE) -->
+    <header class="sticky top-0 z-30 bg-neutral-900 border-b border-neutral-800 text-white shadow-md">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 lg:h-18 flex items-center justify-between gap-2 sm:gap-4">
+            
+            <!-- Sisi Kiri: Branding CBT & Judul Ujian Ringkas & Rapi -->
+            <div class="flex items-center gap-2.5 sm:gap-3.5 overflow-hidden min-w-0">
+                <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-primary text-white flex items-center justify-center font-black text-xs sm:text-sm tracking-wider shadow-xs shrink-0 border border-primary-400/30">
+                    CBT
+                </div>
+
+                <div class="truncate">
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xs sm:text-base lg:text-lg font-black text-white tracking-wide truncate">
+                            {{ $ujian->judul }}
+                        </h1>
+                        <span class="hidden md:inline-flex text-xs px-2.5 py-0.5 rounded-full font-bold bg-neutral-800 text-primary-300 border border-neutral-700 uppercase tracking-wider shrink-0">
+                            {{ $ujian->mataPelajaran->nama ?? 'Umum' }}
+                        </span>
+                    </div>
+                    <div class="flex items-center gap-1.5 text-[10px] text-neutral-400 md:hidden font-medium">
+                        <span class="truncate max-w-[160px]">{{ $ujian->mataPelajaran->nama ?? 'Umum' }}</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Sisi Kanan: Status Koneksi Internet & Profil Peserta -->
+            <div class="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+                <!-- Status Mode Ujian (Anti-Cheat / Fleksibel) -->
+                @if ($isAntiCheat)
+                    <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded-xl text-xs font-bold border select-none bg-amber-950/40 border-amber-500/40 text-amber-300" title="Proteksi Anti-Cheat Aktif: Layar Penuh Wajib & Pemblokiran Tab">
+                        <svg class="w-3.5 h-3.5 text-amber-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        <span class="text-[10px] sm:text-[11px] font-mono tracking-wider">LOCKDOWN</span>
+                    </div>
+                @else
+                    <div class="hidden sm:flex items-center gap-1.5 px-2.5 py-1 sm:py-1.5 rounded-xl text-xs font-bold border select-none bg-neutral-800 border-neutral-700 text-neutral-300" title="Mode Fleksibel: Tanpa Penguncian Layar & Batasan Tab">
+                        <svg class="w-3.5 h-3.5 text-neutral-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"/></svg>
+                        <span class="text-[10px] sm:text-[11px] font-mono tracking-wider">FLEKSIBEL</span>
+                    </div>
+                @endif
+
+                <!-- Indikator Status Koneksi Internet Real-Time -->
+                <div
+                    class="flex items-center gap-1 px-2 py-1 sm:px-2.5 sm:py-1.5 rounded-xl text-xs font-bold border transition select-none bg-emerald-950/40 border-emerald-500/40 text-emerald-400"
+                    :class="isOnline ? 'bg-emerald-950/40 border-emerald-500/40 text-emerald-400' : 'bg-rose-950/50 border-rose-500 text-rose-300 animate-pulse'"
+                    :title="isOnline ? 'Terhubung ke server CBT' : 'Koneksi terputus! Mode penyimpanan lokal aktif'"
+                >
+                    <span class="w-2 h-2 rounded-full shrink-0 bg-emerald-400" :class="isOnline ? 'bg-emerald-400' : 'bg-rose-500'"></span>
+                    <span class="text-[10px] sm:text-[11px] font-mono tracking-wider" x-text="isOnline ? 'ONLINE' : 'OFFLINE'">ONLINE</span>
+                </div>
+
+                <!-- Card Profil Peserta Siswa Modern & Compact -->
+                <div class="flex items-center gap-2 sm:gap-3 bg-neutral-800/90 border border-neutral-700/80 rounded-xl sm:rounded-2xl py-1 px-2 sm:py-1.5 sm:px-3.5 shrink-0 shadow-xs">
+                    <!-- Avatar Inisial Bulat -->
+                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-primary/20 text-primary-300 border border-primary-500/30 flex items-center justify-center font-black text-xs shrink-0">
+                        {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
+                    </div>
+
+                    <!-- Informasi Nama & Identitas (Sembunyikan teks di mobile agar hemat tempat) -->
+                    <div class="hidden sm:block text-right leading-tight">
+                        <div class="flex items-center justify-end gap-1.5">
+                            <span class="block text-xs sm:text-sm font-bold text-white truncate max-w-[120px] sm:max-w-[180px]">
+                                {{ Auth::user()->name }}
+                            </span>
+                            <span class="inline-block w-2 h-2 rounded-full bg-success-400 animate-pulse" title="Sesi Ujian Aktif"></span>
+                        </div>
+                        <span class="block text-[11px] text-neutral-400 font-mono">
+                            {{ Auth::user()->nomor_induk ?? Auth::user()->email }} • {{ Auth::user()->kelas->nama ?? 'Umum' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- MAIN CBT CANVAS: TWO-COLUMN PROPORTIONAL LAYOUT -->
+    <main class="flex-1 max-w-[1440px] mx-auto w-full p-3 sm:p-6 lg:p-8 pb-28 sm:pb-32 lg:pb-8">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-6 items-start">
+            
+            <!-- ================= KOLOM KIRI: AREA SOAL UTAMA (8 / 12) ================= -->
+            <div class="lg:col-span-8 xl:col-span-9 space-y-4">
+                
+                <!-- KARTU SOAL MODERN (ELEVATED EXAM CARD) -->
+                <div class="exam-card bg-white dark:bg-neutral-900 rounded-2xl sm:rounded-3xl shadow-sm border border-neutral-200 dark:border-neutral-800 p-4 sm:p-6 lg:p-8 space-y-5 sm:space-y-6">
+                    
+                    <!-- HEADER KARTU SOAL: NOMOR SOAL, AKSESIBILITAS FONT/KONTRAS, & TIMER DIGITAL -->
+                    <div class="space-y-3 pb-4 sm:pb-5 border-b border-neutral-200 dark:border-neutral-800">
+                        
+                        <!-- Baris 1: Nomor Soal & Timer Digital (Bersebelahan Rapi) -->
+                        <div class="flex items-center justify-between gap-2">
+                            <!-- Kiri: Nomor Soal HUD -->
+                            <div class="flex items-center gap-2">
+                                <span class="exam-question-number px-3 py-1 sm:px-3.5 sm:py-1.5 rounded-xl bg-primary text-white font-black text-xs sm:text-sm tracking-wide shadow-xs border border-primary-500/30">
+                                    SOAL NO. {{ $currentQuestionIndex + 1 }}
+                                </span>
+                                @if ($isRagu)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-warning-100 text-warning-800 border border-warning-300 dark:bg-warning-950/60 dark:text-warning-300 dark:border-warning-700">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-warning-500"></span>
+                                        Ragu
+                                    </span>
+                                @elseif ($navigationList[$currentQuestionIndex]['is_answered'] ?? false)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[11px] font-bold bg-success-100 text-success-800 border border-success-300 dark:bg-success-950/60 dark:text-success-300 dark:border-success-700">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-success-500"></span>
+                                        Terjawab
+                                    </span>
+                                @endif
+                            </div>
+
+                            <!-- Kanan: VISUAL STRESS-FREE TIMER -->
+                            <div class="flex items-center gap-2">
+                                <div
+                                    class="exam-timer-box flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-xl border font-mono font-bold tracking-wider text-xs sm:text-sm shadow-2xs transition-all select-none bg-neutral-50 dark:bg-neutral-800/90 border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100"
+                                    :class="timeLeft <= 300
+                                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-700 text-rose-800 dark:text-rose-200'
+                                        : (timeLeft <= 600
+                                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-700 text-amber-800 dark:text-amber-200'
+                                            : 'bg-neutral-50 dark:bg-neutral-800/90 border-neutral-200 dark:border-neutral-700 text-neutral-800 dark:text-neutral-100')"
+                                >
+                                    <span
+                                        class="w-2 h-2 rounded-full shrink-0 transition bg-emerald-500"
+                                        :class="timeLeft <= 300
+                                            ? 'bg-rose-500 animate-pulse'
+                                            : (timeLeft <= 600
+                                                ? 'bg-amber-500'
+                                                : 'bg-emerald-500')"
+                                    ></span>
+
+                                    <svg
+                                        class="exam-timer-svg w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 transition text-primary dark:text-primary-400"
+                                        :class="timeLeft <= 300
+                                            ? 'text-rose-600 dark:text-rose-400'
+                                            : (timeLeft <= 600
+                                                ? 'text-amber-600 dark:text-amber-400'
+                                                : 'text-primary dark:text-primary-400')"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        viewBox="0 0 24 24"
+                                    >
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    
+                                    <span class="hidden md:inline text-[11px] font-sans font-bold uppercase text-neutral-500 dark:text-neutral-400 tracking-wider">Waktu:</span>
+
+                                    <span
+                                        x-show="!hideTimer"
+                                        class="exam-timer-text font-black tracking-wider text-neutral-900 dark:text-white"
+                                        x-text="formatTime(timeLeft)"
+                                    >{{ gmdate('H:i:s', $remainingSeconds) }}</span>
+
+                                    <span
+                                        x-show="hideTimer"
+                                        x-cloak
+                                        class="text-xs font-sans font-semibold text-neutral-600 dark:text-neutral-300 italic"
+                                    >Disembunyikan</span>
+
+                                    <button
+                                        type="button"
+                                        @click="toggleHideTimer()"
+                                        :title="hideTimer ? 'Tampilkan Detik Waktu' : 'Sembunyikan Detik (Mode Tenang)'"
+                                        class="ml-0.5 p-1 rounded-md text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-200/60 dark:hover:bg-neutral-700/60 transition cursor-pointer"
+                                    >
+                                        <svg x-show="!hideTimer" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
+                                        </svg>
+                                        <svg x-show="hideTimer" x-cloak class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Baris 2: Tipe & Bobot Soal + Toolbar Aksesibilitas Font & Kontras -->
+                        <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pt-0.5">
+                            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                                <span class="exam-question-type text-[10px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap">
+                                    {{ str_replace('_', ' ', $currentTipe) }}
+                                </span>
+                                <span class="exam-point-label text-[10px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
+                                    <strong class="text-neutral-900 dark:text-white">{{ number_format($currentPoin, 1) }}</strong> Poin
+                                </span>
+                            </div>
+
+                            <!-- Toolbar Aksesibilitas Font & Kontras -->
+                            <div class="flex items-center gap-1 bg-neutral-100 dark:bg-neutral-800 p-0.5 sm:p-1 rounded-xl border border-neutral-200 dark:border-neutral-700 shrink-0">
+                                <div class="flex items-center bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 rounded-lg p-0.5">
+                                    <button
+                                        type="button"
+                                        @click="setFontSize('sm')"
+                                        title="Ukuran Font Kecil (A-)"
+                                        class="h-7 sm:h-6 px-2 sm:px-2 rounded text-[11px] sm:text-xs font-bold cursor-pointer select-none transition flex items-center justify-center active:scale-95"
+                                        :class="fontSize === 'sm' ? 'bg-primary text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'"
+                                    >A-</button>
+                                    <button
+                                        type="button"
+                                        @click="setFontSize('md')"
+                                        title="Ukuran Font Normal (A)"
+                                        class="h-7 sm:h-6 px-2 sm:px-2 rounded text-[11px] sm:text-xs font-bold cursor-pointer select-none transition flex items-center justify-center active:scale-95"
+                                        :class="fontSize === 'md' ? 'bg-primary text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'"
+                                    >A</button>
+                                    <button
+                                        type="button"
+                                        @click="setFontSize('lg')"
+                                        title="Ukuran Font Besar (A+)"
+                                        class="h-7 sm:h-6 px-2 sm:px-2 rounded text-[11px] sm:text-xs font-bold cursor-pointer select-none transition flex items-center justify-center active:scale-95"
+                                        :class="fontSize === 'lg' ? 'bg-primary text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'"
+                                    >A+</button>
+                                    <button
+                                        type="button"
+                                        @click="setFontSize('xl')"
+                                        title="Ukuran Font Ekstra Besar (A++)"
+                                        class="hidden sm:inline-flex h-6 px-2 rounded text-xs font-bold cursor-pointer select-none transition items-center justify-center active:scale-95"
+                                        :class="fontSize === 'xl' ? 'bg-primary text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white'"
+                                    >A++</button>
+                                </div>
+
+                                <button
+                                    type="button"
+                                    @click="toggleHighContrast()"
+                                    title="Mode Kontras Tinggi"
+                                    class="h-7 sm:h-7 px-2 sm:px-2.5 rounded-lg text-[11px] sm:text-xs font-bold border cursor-pointer select-none transition flex items-center justify-center gap-1 active:scale-95"
+                                    :class="highContrast ? 'bg-yellow-400 text-black border-yellow-500 font-black ring-2 ring-yellow-400/50' : 'bg-white dark:bg-neutral-900 border-neutral-200 dark:border-neutral-700 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white'"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8zm0-14v12c3.31 0 6-2.69 6-6s-2.69-6-6-6z"/>
+                                    </svg>
+                                    <span class="hidden sm:inline">Kontras</span>
+                                </button>
+
+                                <!-- Tombol Bantuan Pintasan Keyboard (Hanya Desktop) -->
+                                <button
+                                    type="button"
+                                    @click="showShortcutModal = true"
+                                    title="Pintasan Keyboard (Tekan ?)"
+                                    class="hidden sm:flex px-2 py-1 rounded-lg text-xs font-bold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 hover:text-neutral-900 dark:hover:text-white items-center gap-1 cursor-pointer select-none transition shadow-2xs"
+                                >
+                                    <svg class="w-3.5 h-3.5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                                    </svg>
+                                    <kbd class="px-1 py-0.2 rounded bg-neutral-100 dark:bg-neutral-800 text-[10px] font-mono border border-neutral-300 dark:border-neutral-600">?</kbd>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- BANNER PENGUMUMAN DARI PENGAWAS (JIKA ADA) -->
+                    @if ($activePengumuman)
+                        <div wire:poll.15s class="p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-start gap-3 shadow-xs {{ $activePengumuman->tipe === 'danger' ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200' : ($activePengumuman->tipe === 'warning' ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200' : 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200') }}">
+                            <div class="p-1.5 rounded-lg shrink-0 {{ $activePengumuman->tipe === 'danger' ? 'bg-rose-200 dark:bg-rose-800 text-rose-700 dark:text-rose-100' : ($activePengumuman->tipe === 'warning' ? 'bg-amber-200 dark:bg-amber-800 text-amber-700 dark:text-amber-100' : 'bg-sky-200 dark:bg-sky-800 text-sky-700 dark:text-sky-100') }}">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                            </div>
+                            <div class="flex-1">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span class="font-black uppercase tracking-wider text-[11px]">Pengumuman Pengawas Ujian</span>
+                                    <span class="font-mono text-[10px] opacity-75">{{ $activePengumuman->created_at->format('H:i') }} WIB</span>
+                                </div>
+                                <p class="mt-0.5 leading-relaxed">{{ $activePengumuman->pesan }}</p>
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- KONTEN STIMULUS & PERTANYAAN -->
+                    <div class="space-y-4 sm:space-y-5">
+                        <!-- Lampiran Gambar Soal (Jika ada) - Klik gambar untuk melihat ukuran penuh / zoom -->
+                        @if ($currentGambar)
+                            <div class="exam-image-box border border-neutral-200 dark:border-neutral-700 rounded-xl sm:rounded-2xl p-2 sm:p-2.5 bg-neutral-50 dark:bg-neutral-800/40 max-w-xl mx-auto overflow-hidden">
+                                <img
+                                    src="{{ asset('storage/' . $currentGambar) }}"
+                                    alt="Lampiran Soal"
+                                    @click="openImageZoom('{{ asset('storage/' . $currentGambar) }}', 'Gambar Soal No. {{ $currentQuestionIndex + 1 }}')"
+                                    class="w-full h-auto object-contain max-h-64 sm:max-h-80 mx-auto rounded-lg sm:rounded-xl cursor-pointer hover:opacity-95 transition"
+                                >
+                            </div>
+                        @endif
+
+                        <!-- Teks Pertanyaan (KaTeX Math Render) -->
+                        <div
+                            wire:key="pertanyaan-{{ $currentQuestionIndex }}"
+                            x-init="$nextTick(() => { if (window.renderKatex) window.renderKatex($el); })"
+                            class="exam-question-text text-sm sm:text-base lg:text-lg text-neutral-900 dark:text-neutral-100 leading-relaxed math-content pl-3 sm:pl-4 border-l-4 border-primary py-0.5 sm:py-1"
+                        >
+                            {!! nl2br(e($currentPertanyaan)) !!}
+                        </div>
+                    </div>
+
+                    <!-- GARIS PEMISAH HALUS -->
+                    <div class="relative py-1">
+                        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-neutral-200 dark:border-neutral-800"></div></div>
+                        <div class="relative flex justify-center text-xs uppercase"><span class="bg-white dark:bg-neutral-900 px-3 text-neutral-400 font-bold tracking-wider text-[11px]">Pilihan Jawaban</span></div>
+                    </div>
+
+                    <!-- DAFTAR OPSI JAWABAN SESUAI TIPE SOAL -->
+                    <div
+                        wire:key="opsis-container-{{ $currentQuestionIndex }}"
+                        x-init="$nextTick(() => { if (window.renderKatex) window.renderKatex($el); })"
+                        class="space-y-2.5 sm:space-y-3 pt-1"
+                    >
+                        @if ($currentTipe === 'benar_salah')
+                            <!-- Benar / Salah: Dedicated Two-Card Buttons (Green for Benar, Rose/Red for Salah) -->
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 pt-1">
+                                @foreach ($currentOpsis as $opsi)
+                                    @php
+                                        $isSelected = in_array($opsi['id'], $selectedOpsiIds);
+                                        $isBenarOption = (stripos($opsi['label'], 'benar') !== false || stripos($opsi['teks'], 'benar') !== false || $loop->first);
+                                    @endphp
+                                    <div
+                                        wire:key="single-opsi-{{ $opsi['id'] }}"
+                                        wire:click="selectSingleOpsi({{ $opsi['id'] }})"
+                                        data-opsi-label="{{ $opsi['label'] }}"
+                                        class="exam-option-item group flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-2xl border-2 cursor-pointer select-none transition-all duration-150 active:scale-[0.98] {{ $isBenarOption ? ($isSelected ? 'border-success-600 bg-success-50 dark:bg-success-950/40 text-success-950 dark:text-success-100 ring-2 ring-success-500/50 shadow-sm' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-success-400 dark:hover:border-success-600 hover:bg-success-50/40 dark:hover:bg-success-950/20 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200') : ($isSelected ? 'border-danger-600 bg-danger-50 dark:bg-danger-950/40 text-danger-950 dark:text-danger-100 ring-2 ring-danger-500/50 shadow-sm' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-danger-400 dark:hover:border-danger-600 hover:bg-danger-50/40 dark:hover:bg-danger-950/20 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200') }}"
+                                    >
+                                        <!-- Icon Bulat (Checkmark untuk Benar, X untuk Salah) -->
+                                        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl border-2 flex items-center justify-center shrink-0 transition-all font-bold {{ $isBenarOption ? ($isSelected ? 'border-success-600 bg-success-600 text-white shadow-sm' : 'border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-success-600 dark:text-success-400 group-hover:border-success-400 group-hover:bg-success-100 dark:group-hover:bg-success-950/40') : ($isSelected ? 'border-danger-600 bg-danger-600 text-white shadow-sm' : 'border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-danger-600 dark:text-danger-400 group-hover:border-danger-400 group-hover:bg-danger-100 dark:group-hover:bg-danger-950/40') }}">
+                                            @if ($isBenarOption)
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                            @else
+                                                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                                </svg>
+                                            @endif
+                                        </div>
+
+                                        <!-- Teks Pilihan -->
+                                        <div class="flex-1 min-w-0">
+                                            <div class="flex items-center gap-2">
+                                                <span class="text-base sm:text-lg font-black tracking-tight {{ $isBenarOption ? ($isSelected ? 'text-success-700 dark:text-success-300' : 'text-neutral-900 dark:text-white') : ($isSelected ? 'text-danger-700 dark:text-danger-300' : 'text-neutral-900 dark:text-white') }}">
+                                                    {{ $isBenarOption ? 'BENAR' : 'SALAH' }}
+                                                </span>
+                                                @if ($isSelected)
+                                                    <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider {{ $isBenarOption ? 'bg-success-200 dark:bg-success-900/60 text-success-800 dark:text-success-200' : 'bg-danger-200 dark:bg-danger-900/60 text-danger-800 dark:text-danger-200' }}">
+                                                        Dipilih
+                                                    </span>
+                                                @endif
+                                            </div>
+                                            @if (!empty($opsi['teks']) && !in_array(strtolower(trim($opsi['teks'])), ['benar', 'salah']))
+                                                <div class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 mt-0.5 math-content">
+                                                    {!! nl2br(e($opsi['teks'])) !!}
+                                                </div>
+                                            @else
+                                                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                                    {{ $isBenarOption ? 'Pernyataan pada soal ini bernilai Benar' : 'Pernyataan pada soal ini bernilai Salah' }}
+                                                </p>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif ($currentTipe === 'pilihan_ganda')
+                            <!-- Pilihan Ganda: Radio Cards Ber-border Tegas & Modern -->
+                            <div class="space-y-2.5 sm:space-y-3">
+                                @foreach ($currentOpsis as $opsi)
+                                    @php
+                                        $isSelected = in_array($opsi['id'], $selectedOpsiIds);
+                                    @endphp
+                                    <div
+                                        wire:key="single-opsi-{{ $opsi['id'] }}"
+                                        wire:click="selectSingleOpsi({{ $opsi['id'] }})"
+                                        data-opsi-label="{{ $opsi['label'] }}"
+                                        class="exam-option-item flex items-start gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer select-none transition active:scale-[0.99] {{ $isSelected ? 'exam-option-selected border-primary bg-primary-50/70 dark:bg-primary-950/40 text-neutral-900 dark:text-white shadow-xs ring-1 ring-primary/40' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200' }}"
+                                    >
+                                        <!-- Badge Huruf Opsi (A, B, C, D, E) Bulat Solid Modern -->
+                                        <div class="exam-option-badge w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl border-2 flex items-center justify-center shrink-0 mt-0.5 font-bold text-xs sm:text-sm transition {{ $isSelected ? 'border-primary bg-primary text-white shadow-2xs' : 'border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300' }}">
+                                            {{ $opsi['label'] }}
+                                        </div>
+
+                                        <!-- Teks Opsi Jawaban -->
+                                        <div class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
+                                            {!! nl2br(e($opsi['teks'])) !!}
+                                            @if (! empty($opsi['gambar']))
+                                                <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi" class="max-h-40 sm:max-h-48 rounded-xl border dark:border-neutral-700 hover:opacity-90 transition">
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif ($currentTipe === 'pilihan_ganda_kompleks')
+                            <!-- Pilihan Ganda Kompleks: Checkbox Cards Modern -->
+                            <div class="space-y-2.5 sm:space-y-3">
+                                <div class="p-3 sm:p-3.5 rounded-xl bg-accent-50 dark:bg-accent-950/40 border border-accent-200 dark:border-accent-800/60 text-accent-900 dark:text-accent-300 text-xs font-semibold flex items-center gap-2">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                    </svg>
+                                    <span>Pilihan Ganda Kompleks: Anda dapat memilih lebih dari satu jawaban yang benar.</span>
+                                </div>
+
+                                @foreach ($currentOpsis as $opsi)
+                                    @php
+                                        $isSelected = in_array($opsi['id'], $selectedOpsiIds);
+                                    @endphp
+                                    <div
+                                        wire:key="complex-opsi-{{ $opsi['id'] }}"
+                                        wire:click="toggleComplexOpsi({{ $opsi['id'] }})"
+                                        data-opsi-label="{{ $opsi['label'] }}"
+                                        class="exam-option-item flex items-start gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer select-none transition active:scale-[0.99] {{ $isSelected ? 'exam-option-selected border-primary bg-primary-50/70 dark:bg-primary-950/40 text-neutral-900 dark:text-white shadow-xs ring-1 ring-primary/40' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200' }}"
+                                    >
+                                        <div class="exam-checkbox-box w-6 h-6 sm:w-7 sm:h-7 rounded-lg sm:rounded-xl border-2 flex items-center justify-center shrink-0 mt-0.5 transition {{ $isSelected ? 'exam-checkbox-selected border-primary bg-primary text-white shadow-2xs' : 'border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300' }}">
+                                            @if ($isSelected)
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                                </svg>
+                                            @else
+                                                <span class="text-xs font-bold">{{ $opsi['label'] }}</span>
+                                            @endif
+                                        </div>
+
+                                        <div class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
+                                            {!! nl2br(e($opsi['teks'])) !!}
+                                            @if (! empty($opsi['gambar']))
+                                                <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi" class="max-h-40 sm:max-h-48 rounded-xl border dark:border-neutral-700 hover:opacity-90 transition">
+                                                </div>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+
+                        @elseif ($currentTipe === 'isian_singkat')
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Jawaban Singkat Anda:</label>
+                                <input
+                                    type="text"
+                                    wire:model.live.debounce.400ms="jawabanTeks"
+                                    placeholder="Ketik jawaban di sini..."
+                                    class="exam-input-text w-full px-4 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base font-semibold"
+                                >
+                            </div>
+
+                        @elseif ($currentTipe === 'essay')
+                            <div class="space-y-2">
+                                <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Uraian Lengkap Jawaban Anda:</label>
+                                <textarea
+                                    wire:model.live.debounce.400ms="jawabanTeks"
+                                    rows="6"
+                                    placeholder="Tuliskan uraian atau langkah-langkah di sini..."
+                                    class="exam-input-text w-full p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base leading-relaxed"
+                                ></textarea>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- STATUS AUTOSAVE FOOTER -->
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] sm:text-xs text-neutral-400 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                        <span class="flex items-center gap-1.5">
+                            <span class="w-2 h-2 rounded-full bg-success-500 shrink-0"></span>
+                            <span>Autosave aktif • Tersimpan otomatis</span>
+                        </span>
+                        <span wire:loading wire:target="selectSingleOpsi,toggleComplexOpsi,saveTextAnswer,toggleRagu" class="text-warning-500 font-bold flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
+                                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                            </svg>
+                            <span>Menyimpan ke server...</span>
+                        </span>
+                    </div>
+                </div>
+
+                <!-- ================= ACTION BAR NAVIGASI BAWAH ERGONOMIS & MOBILE FRIENDLY ================= -->
+                <!-- Di Mobile: Fixed Sticky di bagian bawah layar. Di Desktop: Baris rapi di bawah kartu soal -->
+                <div class="fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-neutral-900/95 backdrop-blur-md border-t border-neutral-200 dark:border-neutral-800 px-3 pt-2 pb-2.5 sm:px-6 safe-bottom shadow-xl lg:static lg:bg-transparent lg:border-0 lg:p-0 lg:shadow-none lg:backdrop-blur-none">
+                    <div class="max-w-[1440px] mx-auto grid grid-cols-4 lg:grid-cols-3 gap-2 sm:gap-3">
+                        
+                        <!-- 1. Tombol Sebelumnya -->
+                        <button
+                            type="button"
+                            wire:click="prevQuestion"
+                            @disabled($currentQuestionIndex === 0)
+                            class="exam-btn-nav h-11 sm:h-12 px-2 sm:px-5 rounded-xl sm:rounded-2xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-100 dark:hover:bg-neutral-800 disabled:opacity-40 disabled:pointer-events-none text-neutral-700 dark:text-neutral-200 font-bold text-xs sm:text-sm tracking-wide transition cursor-pointer shadow-xs flex items-center justify-center gap-1 sm:gap-2 select-none active:scale-95"
+                        >
+                            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7"/>
+                            </svg>
+                            <span class="hidden sm:inline">Sebelumnya</span>
+                            <span class="sm:hidden text-[11px]">Prev</span>
+                        </button>
+
+                        <!-- 2. Tombol Buka Peta Soal (HANYA MUNCUL DI MOBILE / TABLET UNTUK AKSES INSTAN DENGAN JEMPOL) -->
+                        <button
+                            type="button"
+                            @click="showMobileNav = true"
+                            class="lg:hidden h-11 px-2 rounded-xl border border-primary-200 dark:border-primary-800/80 bg-primary-50/70 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 hover:bg-primary-100 font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1 select-none active:scale-95 cursor-pointer"
+                            title="Buka Peta Soal"
+                        >
+                            <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                            </svg>
+                            <span class="font-mono">{{ $currentQuestionIndex + 1 }}/{{ $totalSoal }}</span>
+                        </button>
+
+                        <!-- 3. Tombol Ragu-Ragu (Amber Solid Modern) -->
+                        <button
+                            type="button"
+                            wire:click="toggleRagu"
+                            class="h-11 sm:h-12 px-2 sm:px-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm tracking-wide transition cursor-pointer shadow-xs flex items-center justify-center gap-1 sm:gap-2 select-none active:scale-95 {{ $isRagu ? 'exam-btn-ragu-active bg-warning-500 hover:bg-warning-600 text-white ring-2 ring-warning-400/50' : 'exam-btn-ragu-inactive border border-warning-400/80 dark:border-warning-600/70 bg-warning-50 dark:bg-warning-950/40 text-warning-800 dark:text-warning-300 hover:bg-warning-100 dark:hover:bg-warning-900/50' }}"
+                        >
+                            <div class="w-3.5 h-3.5 sm:w-4 sm:h-4 border-2 rounded-md flex items-center justify-center shrink-0 {{ $isRagu ? 'border-white bg-warning-600' : 'border-warning-500' }}">
+                                @if ($isRagu)
+                                    <svg class="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                @endif
+                            </div>
+                            <span class="hidden sm:inline">{{ $isRagu ? 'Tandai Yakin' : 'Ragu-Ragu' }}</span>
+                            <span class="sm:hidden text-[11px]">{{ $isRagu ? 'Yakin' : 'Ragu' }}</span>
+                        </button>
+
+                        <!-- 4. Tombol Selanjutnya ATAU Kumpulkan Lembar Jawaban -->
+                        @if ($currentQuestionIndex < count($navigationList) - 1)
+                            <button
+                                type="button"
+                                wire:click="nextQuestion"
+                                class="exam-btn-nav h-11 sm:h-12 px-2 sm:px-5 rounded-xl sm:rounded-2xl bg-primary hover:bg-primary-700 text-white font-bold text-xs sm:text-sm tracking-wide transition cursor-pointer shadow-xs flex items-center justify-center gap-1 sm:gap-2 select-none active:scale-95"
+                            >
+                                <span class="hidden sm:inline">Selanjutnya</span>
+                                <span class="sm:hidden text-[11px]">Next</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/>
+                                </svg>
+                            </button>
+                        @else
+                            @php
+                                $isAllAnswered = ($answeredCount >= $totalSoal);
+                                $canSubmit = $isAllAnswered && ($raguCount === 0);
+                            @endphp
+                            <button
+                                type="button"
+                                @disabled(!$isAllAnswered || $raguCount > 0)
+                                @click="window.confirmSubmitExam({{ $raguCount }}, {{ $answeredCount }}, {{ $totalSoal }}, highContrast, $wire)"
+                                class="exam-btn-submit h-11 sm:h-12 px-2 sm:px-5 rounded-xl sm:rounded-2xl font-bold text-xs sm:text-sm tracking-wide transition flex items-center justify-center gap-1 sm:gap-2 select-none active:scale-95 {{ $canSubmit ? 'bg-success-600 hover:bg-success-700 text-white cursor-pointer shadow-sm' : 'bg-neutral-300 dark:bg-neutral-800 text-neutral-400 dark:text-neutral-500 cursor-not-allowed opacity-60 border border-neutral-200 dark:border-neutral-700' }}"
+                                title="{{ !$isAllAnswered ? 'Jawab semua soal terlebih dahulu (' . $answeredCount . '/' . $totalSoal . ' terjawab)' : ($raguCount > 0 ? 'Masih ada butir soal bertanda ragu-ragu' : 'Kumpulkan Lembar Jawaban') }}"
+                            >
+                                <span class="hidden sm:inline">Kumpulkan Lembar Jawaban</span>
+                                <span class="sm:hidden text-[11px] leading-tight">Kumpulkan</span>
+                                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                </svg>
+                            </button>
+                        @endif
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= KOLOM KANAN: PANEL PETA SOAL (DESKTOP ONLY 4 / 12) ================= -->
+            <div class="hidden lg:block lg:col-span-4 xl:col-span-3 space-y-4">
+                
+                <!-- KARTU PANEL PETA SOAL ELEGAN & MODERN -->
+                <div class="bg-white dark:bg-neutral-900 rounded-2xl shadow-xs border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 space-y-3.5">
+                    
+                    <!-- Header Panel: Judul, Status Keterisian, & Progres Bar -->
+                    <div class="border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <div class="flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <div class="w-6 h-6 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                                    </svg>
+                                </div>
+                                <h2 class="text-xs font-black text-neutral-900 dark:text-white tracking-wider uppercase">
+                                    PETA SOAL
+                                </h2>
+                            </div>
+                            <span class="text-xs font-mono font-bold px-2 py-0.5 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary border border-primary-200 dark:border-primary-800">
+                                {{ $answeredCount }}/{{ $totalSoal }}
+                            </span>
+                        </div>
+
+                        <!-- Progress Bar Tipis Presisi -->
+                        <div class="w-full bg-neutral-100 dark:bg-neutral-800 h-1.5 rounded-full overflow-hidden mt-2.5">
+                            <div class="bg-primary h-full transition-all duration-300" :style="'width: {{ $totalSoal > 0 ? round(($answeredCount / $totalSoal) * 100) : 0 }}%'"></div>
+                        </div>
+
+                        <!-- Status Keterisian Ringkas -->
+                        <div class="mt-2 text-right">
+                            @if ($answeredCount >= $totalSoal)
+                                <span class="text-[11px] font-bold text-success-600 dark:text-success-400 inline-flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                    </svg>
+                                    Semua soal telah terjawab
+                                </span>
+                            @else
+                                <span class="text-[11px] text-neutral-500 font-medium">
+                                    Sisa <strong>{{ $totalSoal - $answeredCount }}</strong> soal belum terjawab
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- Filter Tabs: Semua / Belum / Ragu (Grid 3 Kolom Rapi) -->
+                    <div class="grid grid-cols-3 gap-1 p-1 bg-neutral-100 dark:bg-neutral-800/80 rounded-xl text-xs font-semibold select-none border border-neutral-200/50 dark:border-neutral-700/50">
+                        <button
+                            type="button"
+                            @click="navFilter = 'all'"
+                            class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                            :class="navFilter === 'all' ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                        >
+                            <span>Semua</span>
+                            <span class="text-[10px] font-mono opacity-75">({{ $totalSoal }})</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="navFilter = 'unanswered'"
+                            class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                            :class="navFilter === 'unanswered' ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                        >
+                            <span>Belum</span>
+                            <span class="text-[10px] font-mono opacity-75">({{ $totalSoal - $answeredCount }})</span>
+                        </button>
+                        <button
+                            type="button"
+                            @click="navFilter = 'ragu'"
+                            class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                            :class="navFilter === 'ragu' ? 'bg-warning-500 text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                        >
+                            <span>Ragu</span>
+                            @if ($raguCount > 0)
+                                <span class="text-[10px] font-mono px-1 rounded-full bg-white text-warning-700 font-bold">({{ $raguCount }})</span>
+                            @endif
+                        </button>
+                    </div>
+
+                    <!-- CONTAINER GRID NOMOR SOAL DENGAN PADDING AMAN & CUSTOM SCROLLBAR -->
+                    <div class="p-2 rounded-xl bg-neutral-50/60 dark:bg-neutral-950/40 border border-neutral-100 dark:border-neutral-800/80 max-h-[320px] overflow-y-auto cbt-custom-scrollbar">
+                        <div class="grid grid-cols-5 gap-2">
+                            @foreach ($navigationList as $item)
+                                @php
+                                    $isCurrent = ($item['index'] === $currentQuestionIndex);
+                                    $isAnswered = $item['is_answered'];
+                                    $isItemRagu = $item['is_ragu'];
+
+                                    $colorClass = 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 hover:border-primary hover:text-primary shadow-2xs';
+                                    $contrastNavClass = '';
+                                    if ($isItemRagu) {
+                                        $colorClass = 'bg-warning-500 hover:bg-warning-600 text-white border border-warning-600 shadow-2xs font-extrabold';
+                                        $contrastNavClass = 'exam-nav-ragu';
+                                    } elseif ($isAnswered) {
+                                        $colorClass = 'bg-success-600 hover:bg-success-700 text-white border border-success-700 shadow-2xs font-extrabold';
+                                        $contrastNavClass = 'exam-nav-answered';
+                                    }
+
+                                    if ($isCurrent) {
+                                        $colorClass .= ' ring-2 ring-primary ring-offset-2 dark:ring-offset-neutral-900 font-black z-10';
+                                        $contrastNavClass .= ' exam-nav-current';
+                                    }
+                                @endphp
+                                <button
+                                    type="button"
+                                    wire:key="nav-item-{{ $item['index'] }}"
+                                    wire:click="goToQuestion({{ $item['index'] }})"
+                                    x-show="navFilter === 'all' || (navFilter === 'unanswered' && !{{ $isAnswered ? 'true' : 'false' }}) || (navFilter === 'ragu' && {{ $isItemRagu ? 'true' : 'false' }})"
+                                    class="exam-nav-box aspect-square w-full rounded-xl text-xs sm:text-sm font-bold transition-all duration-150 flex items-center justify-center cursor-pointer select-none active:scale-95 {{ $colorClass }} {{ $contrastNavClass }}"
+                                >
+                                    {{ $item['no'] }}
+                                </button>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- PERINGATAN SOAL RAGU-RAGU (JIKA ADA) -->
+                    @if ($raguCount > 0)
+                        <div class="p-2.5 rounded-xl bg-warning-50 dark:bg-warning-950/60 border border-warning-200 dark:border-warning-800 text-warning-900 dark:text-warning-200 text-xs flex items-start gap-2">
+                            <svg class="w-4 h-4 text-warning-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                            </svg>
+                            <div>
+                                <span class="font-bold block">Masih Ada {{ $raguCount }} Soal Ragu-Ragu</span>
+                                <span class="text-[11px] text-warning-800 dark:text-warning-300">Ubah status ke <strong>Tandai Yakin</strong> pada semua nomor soal untuk mengumpulkan ujian.</span>
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- LEGENDA STATUS WARNA (COMPACT 3-KOLOM HORIZONTAL) -->
+                    <div class="border-t border-neutral-100 dark:border-neutral-800 pt-3 grid grid-cols-3 gap-1.5 text-[11px] select-none">
+                        <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                            <span class="exam-legend-answered w-2.5 h-2.5 rounded-full bg-success-600 shrink-0"></span>
+                            <span class="text-neutral-600 dark:text-neutral-400 truncate">Sudah</span>
+                            <span class="ml-auto font-mono font-bold text-neutral-800 dark:text-neutral-200">{{ $answeredCount }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                            <span class="exam-legend-ragu w-2.5 h-2.5 rounded-full bg-warning-500 shrink-0"></span>
+                            <span class="text-neutral-600 dark:text-neutral-400 truncate">Ragu</span>
+                            <span class="ml-auto font-mono font-bold text-warning-600">{{ $raguCount }}</span>
+                        </div>
+                        <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                            <span class="exam-legend-unanswered w-2.5 h-2.5 rounded-full bg-neutral-200 dark:bg-neutral-700 border border-neutral-300 dark:border-neutral-600 shrink-0"></span>
+                            <span class="text-neutral-600 dark:text-neutral-400 truncate">Belum</span>
+                            <span class="ml-auto font-mono font-bold text-neutral-500">{{ $totalSoal - $answeredCount }}</span>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- MOBILE BOTTOM SHEET / DRAWER PETA SOAL -->
+    <div
+        x-show="showMobileNav"
+        x-cloak
+        style="display: none;"
+        class="lg:hidden fixed inset-0 z-50 flex flex-col justify-end"
+    >
+        <!-- Backdrop Gelap -->
+        <div
+            x-show="showMobileNav"
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showMobileNav = false"
+            class="fixed inset-0 bg-neutral-950/70 backdrop-blur-xs"
+        ></div>
+
+        <!-- Panel Konten Sheet -->
+        <div
+            x-show="showMobileNav"
+            x-transition:enter="transition ease-out duration-200 transform"
+            x-transition:enter-start="translate-y-full"
+            x-transition:enter-end="translate-y-0"
+            x-transition:leave="transition ease-in duration-150 transform"
+            x-transition:leave-start="translate-y-0"
+            x-transition:leave-end="translate-y-full"
+            class="relative z-10 bg-white dark:bg-neutral-900 rounded-t-3xl border-t border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 max-h-[85vh] flex flex-col space-y-3 shadow-2xl"
+        >
+            <!-- Drag Handle Bar Indicator -->
+            <div class="w-12 h-1.5 bg-neutral-300 dark:bg-neutral-700 rounded-full mx-auto shrink-0 -mt-1 mb-0.5"></div>
+
+            <!-- Handle Bar & Header Sheet -->
+            <div class="flex items-center justify-between pb-2 border-b border-neutral-100 dark:border-neutral-800">
+                <div class="flex items-center gap-2">
+                    <div class="w-6 h-6 rounded-md bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-xs font-black text-neutral-900 dark:text-white uppercase tracking-wider">
+                            Peta Soal ({{ $answeredCount }}/{{ $totalSoal }})
+                        </h3>
+                        <p class="text-[10px] text-neutral-500 font-medium">Klik nomor untuk melompat ke soal</p>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    @click="showMobileNav = false"
+                    class="p-1.5 rounded-xl text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer active:scale-95"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Filter Tabs Mobile -->
+            <div class="grid grid-cols-3 gap-1 p-1 bg-neutral-100 dark:bg-neutral-800/80 rounded-xl text-xs font-semibold select-none border border-neutral-200/50 dark:border-neutral-700/50">
+                <button
+                    type="button"
+                    @click="navFilter = 'all'"
+                    class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="navFilter === 'all' ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                >
+                    <span>Semua</span>
+                    <span class="text-[10px] font-mono opacity-75">({{ $totalSoal }})</span>
+                </button>
+                <button
+                    type="button"
+                    @click="navFilter = 'unanswered'"
+                    class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="navFilter === 'unanswered' ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                >
+                    <span>Belum</span>
+                    <span class="text-[10px] font-mono opacity-75">({{ $totalSoal - $answeredCount }})</span>
+                </button>
+                <button
+                    type="button"
+                    @click="navFilter = 'ragu'"
+                    class="py-1.5 px-1.5 rounded-lg text-center transition cursor-pointer flex items-center justify-center gap-1"
+                    :class="navFilter === 'ragu' ? 'bg-warning-500 text-white shadow-2xs font-bold' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200'"
+                >
+                    <span>Ragu</span>
+                    @if ($raguCount > 0)
+                        <span class="text-[10px] font-mono px-1 rounded-full bg-white text-warning-700 font-bold">({{ $raguCount }})</span>
+                    @endif
+                </button>
+            </div>
+
+            <!-- Grid Nomor Soal Mobile -->
+            <div class="p-2 rounded-xl bg-neutral-50/70 dark:bg-neutral-950/40 border border-neutral-100 dark:border-neutral-800/80 overflow-y-auto max-h-[45vh] cbt-custom-scrollbar">
+                <div class="grid grid-cols-5 gap-2">
+                    @foreach ($navigationList as $item)
+                        @php
+                            $isCurrent = ($item['index'] === $currentQuestionIndex);
+                            $isAnswered = $item['is_answered'];
+                            $isItemRagu = $item['is_ragu'];
+
+                            $colorClass = 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 border border-neutral-200 dark:border-neutral-700 hover:border-primary shadow-2xs';
+                            if ($isItemRagu) {
+                                $colorClass = 'bg-warning-500 hover:bg-warning-600 text-white border border-warning-600 shadow-2xs font-extrabold';
+                            } elseif ($isAnswered) {
+                                $colorClass = 'bg-success-600 hover:bg-success-700 text-white border border-success-700 shadow-2xs font-extrabold';
+                            }
+
+                            if ($isCurrent) {
+                                $colorClass .= ' ring-2 ring-primary ring-offset-2 dark:ring-offset-neutral-900 font-black z-10';
+                            }
+                        @endphp
+                        <button
+                            type="button"
+                            wire:click="goToQuestion({{ $item['index'] }})"
+                            @click="showMobileNav = false"
+                            x-show="navFilter === 'all' || (navFilter === 'unanswered' && !{{ $isAnswered ? 'true' : 'false' }}) || (navFilter === 'ragu' && {{ $isItemRagu ? 'true' : 'false' }})"
+                            class="aspect-square w-full rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center justify-center cursor-pointer select-none active:scale-95 {{ $colorClass }}"
+                        >
+                            {{ $item['no'] }}
+                        </button>
+                    @endforeach
+                </div>
+            </div>
+
+            <!-- Legenda Warna Mobile -->
+            <div class="grid grid-cols-3 gap-1.5 text-[11px] pt-1">
+                <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="w-2.5 h-2.5 rounded-full bg-success-600 shrink-0"></span>
+                    <span class="text-neutral-600 dark:text-neutral-400 truncate">Sudah</span>
+                    <span class="ml-auto font-mono font-bold text-neutral-800 dark:text-neutral-200">{{ $answeredCount }}</span>
+                </div>
+                <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="w-2.5 h-2.5 rounded-full bg-warning-500 shrink-0"></span>
+                    <span class="text-neutral-600 dark:text-neutral-400 truncate">Ragu</span>
+                    <span class="ml-auto font-mono font-bold text-warning-600">{{ $raguCount }}</span>
+                </div>
+                <div class="flex items-center gap-1.5 p-1.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="w-2.5 h-2.5 rounded-full bg-neutral-200 dark:bg-neutral-700 border border-neutral-300 dark:border-neutral-600 shrink-0"></span>
+                    <span class="text-neutral-600 dark:text-neutral-400 truncate">Belum</span>
+                    <span class="ml-auto font-mono font-bold text-neutral-500">{{ $totalSoal - $answeredCount }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL PANDUAN PINTASAN KEYBOARD (KEYBOARD SHORTCUT CHEAT SHEET) -->
+    <div
+        x-show="showShortcutModal"
+        x-cloak
+        style="display: none;"
+        class="hidden sm:flex fixed inset-0 z-50 items-center justify-center p-4"
+    >
+        <!-- Backdrop Gelap -->
+        <div
+            x-show="showShortcutModal"
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="showShortcutModal = false"
+            class="fixed inset-0 bg-neutral-950/70 backdrop-blur-xs"
+        ></div>
+
+        <!-- Kotak Modal Card -->
+        <div
+            x-show="showShortcutModal"
+            x-transition:enter="transition ease-out duration-200 transform"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-150 transform"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="relative z-10 w-full max-w-md bg-white dark:bg-neutral-900 rounded-3xl border border-neutral-200 dark:border-neutral-800 p-6 shadow-2xl space-y-4"
+        >
+            <div class="flex items-center justify-between pb-3 border-b border-neutral-100 dark:border-neutral-800">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 class="text-sm font-black text-neutral-900 dark:text-white uppercase tracking-wider">
+                            Pintasan Keyboard
+                        </h3>
+                        <p class="text-[11px] text-neutral-500">Navigasi ujian lebih cepat tanpa mouse</p>
+                    </div>
+                </div>
+
+                <button
+                    type="button"
+                    @click="showShortcutModal = false"
+                    class="p-1 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                >
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                    </svg>
+                </button>
+            </div>
+
+            <!-- Daftar Shortcut -->
+            <div class="space-y-2 text-xs">
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Soal Berikutnya</span>
+                    <div class="flex items-center gap-1">
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">→</kbd>
+                        <span class="text-neutral-400">/</span>
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">N</kbd>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Soal Sebelumnya</span>
+                    <div class="flex items-center gap-1">
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">←</kbd>
+                        <span class="text-neutral-400">/</span>
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">P</kbd>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Pilih Opsi Jawaban</span>
+                    <div class="flex items-center gap-1">
+                        <kbd class="px-1.5 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">A</kbd>
+                        <kbd class="px-1.5 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">B</kbd>
+                        <kbd class="px-1.5 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">C</kbd>
+                        <kbd class="px-1.5 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">D</kbd>
+                        <kbd class="px-1.5 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">E</kbd>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Tandai Ragu / Yakin</span>
+                    <div class="flex items-center gap-1">
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">R</kbd>
+                        <span class="text-neutral-400">/</span>
+                        <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono text-[10px] text-neutral-900 dark:text-white shadow-2xs">Space</kbd>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Buka Peta Soal (Mobile)</span>
+                    <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">M</kbd>
+                </div>
+
+                <div class="flex items-center justify-between p-2 rounded-xl bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-100 dark:border-neutral-800">
+                    <span class="text-neutral-700 dark:text-neutral-300 font-medium">Tutup Jendela Ini</span>
+                    <kbd class="px-2 py-1 rounded-md bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 font-mono font-bold text-neutral-900 dark:text-white shadow-2xs">Esc</kbd>
+                </div>
+            </div>
+
+            <div class="pt-2">
+                <button
+                    type="button"
+                    @click="showShortcutModal = false"
+                    class="w-full py-2.5 rounded-xl bg-primary text-white font-bold text-xs hover:bg-primary-700 transition cursor-pointer shadow-xs"
+                >
+                    Mengerti & Lanjutkan Ujian
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- LIGHTBOX GAMBAR BIASA (BERSIH, MINIMALIS, LAYAR PENUH, TANPA KARTU/HEADER/TOMBOL ZOOM) -->
+    <div
+        x-show="showImageModal"
+        x-cloak
+        style="display: none;"
+        class="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+        @keydown.window.escape="closeImageZoom()"
+    >
+        <!-- Backdrop Gelap Pekat -->
+        <div
+            x-show="showImageModal"
+            x-transition:enter="transition-opacity ease-out duration-200"
+            x-transition:enter-start="opacity-0"
+            x-transition:enter-end="opacity-100"
+            x-transition:leave="transition-opacity ease-in duration-150"
+            x-transition:leave-start="opacity-100"
+            x-transition:leave-end="opacity-0"
+            @click="closeImageZoom()"
+            class="fixed inset-0 bg-black/90 backdrop-blur-xs cursor-zoom-out"
+        ></div>
+
+        <!-- Tombol Tutup Bersih di Pojok Kanan Atas Layar -->
+        <button
+            type="button"
+            @click="closeImageZoom()"
+            class="fixed top-4 right-4 z-20 w-10 h-10 rounded-full bg-white/10 hover:bg-white/20 text-white flex items-center justify-center backdrop-blur-md transition cursor-pointer select-none"
+            title="Tutup (Esc)"
+        >
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+            </svg>
+        </button>
+
+        <!-- Gambar Langsung Muncul Bersih di Tengah Layar -->
+        <div
+            x-show="showImageModal"
+            x-transition:enter="transition ease-out duration-200 transform"
+            x-transition:enter-start="opacity-0 scale-95"
+            x-transition:enter-end="opacity-100 scale-100"
+            x-transition:leave="transition ease-in duration-150 transform"
+            x-transition:leave-start="opacity-100 scale-100"
+            x-transition:leave-end="opacity-0 scale-95"
+            class="relative z-10 max-w-full max-h-[92vh] flex items-center justify-center select-none"
+            @click="closeImageZoom()"
+        >
+            <img
+                :src="modalImageUrl"
+                :alt="modalImageTitle"
+                class="max-w-full max-h-[90vh] object-contain rounded-xl shadow-2xl cursor-zoom-out bg-white p-2"
+                @click.stop="closeImageZoom()"
+            >
+        </div>
+    </div>
+
+    <!-- SCRIPT SWEETALERT2 UNTUK KONFIRMASI PENGUMPULAN UJIAN -->
+    <script>
+        window.confirmSubmitExam = function(raguCount, answeredCount, totalSoal, isHighContrast, wire) {
+            if (answeredCount < totalSoal) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Belum Dapat Mengumpulkan',
+                    html: '<div class="text-sm text-neutral-600 dark:text-neutral-300 space-y-2 text-left p-3.5 bg-neutral-50 dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">' +
+                          '<p class="text-warning-600 dark:text-warning-400 font-bold">Anda baru menjawab ' + answeredCount + ' dari ' + totalSoal + ' butir soal.</p>' +
+                          '<p>Sistem mewajibkan seluruh butir soal dijawab terlebih dahulu sebelum lembar ujian dapat dikumpulkan.</p>' +
+                          '<p class="text-xs text-neutral-500 dark:text-neutral-400">Silakan periksa nomor soal yang masih berwarna abu-abu pada Peta Soal.</p>' +
+                          '</div>',
+                    confirmButtonText: 'Lanjutkan Mengerjakan',
+                    confirmButtonColor: '#0f766e',
+                    customClass: {
+                        popup: isHighContrast ? 'exam-swal-contrast' : ''
+                    }
+                });
+                return;
+            }
+
+            if (raguCount > 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Tidak Dapat Mengumpulkan Ujian',
+                    html: '<div class="text-sm text-neutral-600 dark:text-neutral-300 space-y-2 text-left p-3.5 bg-neutral-50 dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">' +
+                          '<p class="text-danger-600 dark:text-danger-400 font-bold">Terdapat ' + raguCount + ' butir soal bertanda Ragu-Ragu.</p>' +
+                          '<p>Sistem mewajibkan seluruh butir soal berstatus yakin sebelum lembar ujian dapat dikumpulkan.</p>' +
+                          '<p class="text-xs text-neutral-500 dark:text-neutral-400">Silakan periksa kotak nomor berwarna kuning dan klik tombol <strong>Tandai Yakin</strong>.</p>' +
+                          '</div>',
+                    confirmButtonText: 'Kembali Periksa Soal',
+                    confirmButtonColor: '#eab308',
+                    customClass: {
+                        popup: isHighContrast ? 'exam-swal-contrast' : ''
+                    }
+                });
+                return;
+            }
+
+            Swal.fire({
+                title: 'Kumpulkan Ujian?',
+                html: '<div class="text-sm text-neutral-600 dark:text-neutral-300 space-y-2 text-left p-3 bg-neutral-50 dark:bg-neutral-800 rounded-xl border border-neutral-200 dark:border-neutral-700">' +
+                      '<p>Seluruh <strong>' + totalSoal + '</strong> butir soal telah berhasil Anda jawab.</p>' +
+                      '<p class="text-xs text-neutral-500 dark:text-neutral-400">Setelah menekan tombol kirim, jawaban akan disimpan permanen dan sesi ujian Anda selesai.</p>' +
+                      '</div>',
+                showCancelButton: true,
+                confirmButtonText: 'Ya, Kumpulkan Ujian',
+                cancelButtonText: 'Periksa Kembali',
+                confirmButtonColor: '#16a34a',
+                cancelButtonColor: '#6b7280',
+                customClass: {
+                    popup: isHighContrast ? 'exam-swal-contrast' : ''
+                }
+            }).then(res => {
+                if (res.isConfirmed) {
+                    wire.submitExam();
+                }
+            });
+        };
+    </script>
+</div>

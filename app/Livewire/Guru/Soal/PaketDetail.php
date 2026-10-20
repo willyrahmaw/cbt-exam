@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Livewire\Guru\Soal;
+
+use App\Imports\SoalsImport;
+use App\Models\KategoriSoal;
+use App\Models\Soal;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
+
+class PaketDetail extends Component
+{
+    use AuthorizesRequests, WithFileUploads, WithPagination;
+
+    public KategoriSoal $paket;
+
+    public string $search = '';
+
+    public string $filterTipe = '';
+
+    // Modal Import State khusus paket ini
+    public bool $isImportModalOpen = false;
+
+    public mixed $importFile = null;
+
+    public array $importErrors = [];
+
+    public int $importedCount = 0;
+
+    public function mount(KategoriSoal $kategoriSoal): void
+    {
+        // Pastikan hanya guru pemilik paket yang dapat mengelola
+        if ($kategoriSoal->guru_id !== Auth::id()) {
+            abort(403, 'Anda tidak memiliki hak akses untuk mengelola paket bank soal ini.');
+        }
+
+        $this->paket = $kategoriSoal->load('mataPelajaran');
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterTipe(): void
+    {
+        $this->resetPage();
+    }
+
+    public function openImportModal(): void
+    {
+        $this->reset(['importFile', 'importErrors', 'importedCount']);
+        $this->isImportModalOpen = true;
+    }
+
+    public function closeImportModal(): void
+    {
+        $this->isImportModalOpen = false;
+        $this->reset(['importFile', 'importErrors', 'importedCount']);
+    }
+
+    public function processImport(): void
+    {
+        $this->validate([
+            'importFile' => ['required', 'file', 'mimes:xlsx,csv,xls', 'max:5120'],
+        ], [
+            'importFile.required' => 'Pilih berkas Excel/CSV soal terlebih dahulu.',
+            'importFile.mimes' => 'Format berkas harus .xlsx, .xls, atau .csv.',
+            'importFile.max' => 'Ukuran berkas maksimal 5MB.',
+        ]);
+
+        $guruId = Auth::id();
+        $importer = new SoalsImport($guruId);
+        Excel::import($importer, $this->importFile->getRealPath());
+
+        // Kaitkan soal-soal yang baru diimpor ke paket ini jika belum memiliki kategori
+        $this->importedCount = $importer->importedCount;
+        $this->importErrors = $importer->errors;
+
+        if ($this->importedCount > 0) {
+            Soal::where('guru_id', $guruId)
+                ->whereNull('kategori_soal_id')
+                ->where('created_at', '>=', now()->subMinutes(2))
+                ->update(['kategori_soal_id' => $this->paket->id]);
+
+            if (empty($this->importErrors)) {
+                $this->dispatch('swal:alert', [
+                    'type' => 'success',
+                    'title' => 'Import Sukses',
+                    'message' => "Berhasil mengimpor {$this->importedCount} butir soal ke paket '{$this->paket->nama}'.",
+                ]);
+                $this->closeImportModal();
+            } else {
+                $this->dispatch('swal:alert', [
+                    'type' => 'warning',
+                    'title' => 'Import Sebagian Berhasil',
+                    'message' => "{$this->importedCount} soal berhasil diimpor. Terdapat ".count($this->importErrors).' baris yang gagal diproses.',
+                ]);
+            }
+        }
+    }
+
+    public function deleteSoal(int $id): void
+    {
+        $soal = Soal::where('kategori_soal_id', $this->paket->id)->findOrFail($id);
+        $this->authorize('delete', $soal);
+
+        $soal->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Terhapus!',
+            'message' => 'Butir soal berhasil dihapus dari paket bank soal ini.',
+        ]);
+    }
+
+    #[Layout('layouts.guru')]
+    #[Title('Detail Paket Bank Soal - CBT Guru')]
+    public function render()
+    {
+        $soals = Soal::with('opsis')
+            ->where('kategori_soal_id', $this->paket->id)
+            ->where('guru_id', Auth::id())
+            ->when($this->filterTipe, fn ($q) => $q->where('tipe', $this->filterTipe))
+            ->when($this->search, fn ($q) => $q->where('pertanyaan', 'like', '%'.$this->search.'%'))
+            ->latest('id')
+            ->paginate(15);
+
+        // Statistik butir soal di paket ini
+        $stats = [
+            'total' => Soal::where('kategori_soal_id', $this->paket->id)->count(),
+            'pg' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'pilihan_ganda')->count(),
+            'pg_kompleks' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'pilihan_ganda_kompleks')->count(),
+            'benar_salah' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'benar_salah')->count(),
+            'isian' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'isian_singkat')->count(),
+            'essay' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'essay')->count(),
+            'total_poin' => (float) Soal::where('kategori_soal_id', $this->paket->id)->sum('poin'),
+        ];
+
+        return view('livewire.guru.soal.paket-detail', compact('soals', 'stats'));
+    }
+}

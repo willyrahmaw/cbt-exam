@@ -1,0 +1,122 @@
+<?php
+
+namespace App\Livewire\Admin\Mapel;
+
+use App\Models\MataPelajaran;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Index extends Component
+{
+    use WithPagination;
+
+    public string $search = '';
+
+    public bool $isModalOpen = false;
+
+    public ?int $mapelId = null;
+
+    public string $kode = '';
+
+    public string $nama = '';
+
+    public string $deskripsi = '';
+
+    protected function rules(): array
+    {
+        return [
+            'kode' => ['required', 'string', 'max:30', 'unique:mata_pelajaran,kode,'.$this->mapelId],
+            'nama' => ['required', 'string', 'max:100'],
+            'deskripsi' => ['nullable', 'string'],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'kode.required' => 'Kode mata pelajaran wajib diisi.',
+            'kode.unique' => 'Kode mata pelajaran sudah digunakan.',
+            'nama.required' => 'Nama mata pelajaran wajib diisi.',
+        ];
+    }
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function openCreateModal()
+    {
+        $this->reset(['mapelId', 'kode', 'nama', 'deskripsi']);
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function edit(int $id)
+    {
+        $mapel = MataPelajaran::findOrFail($id);
+        $this->mapelId = $mapel->id;
+        $this->kode = $mapel->kode;
+        $this->nama = $mapel->nama;
+        $this->deskripsi = $mapel->deskripsi ?? '';
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function closeModal()
+    {
+        $this->isModalOpen = false;
+        $this->reset(['mapelId', 'kode', 'nama', 'deskripsi']);
+        $this->resetErrorBag();
+    }
+
+    public function save()
+    {
+        $this->validate();
+
+        MataPelajaran::updateOrCreate(
+            ['id' => $this->mapelId],
+            [
+                'kode' => strtoupper(trim($this->kode)),
+                'nama' => $this->nama,
+                'deskripsi' => $this->deskripsi ?: null,
+            ]
+        );
+
+        $action = $this->mapelId ? 'diperbarui' : 'ditambahkan';
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Berhasil!',
+            'message' => "Mata pelajaran berhasil {$action}.",
+        ]);
+
+        $this->closeModal();
+    }
+
+    public function delete(int $id)
+    {
+        $mapel = MataPelajaran::findOrFail($id);
+        $nama = $mapel->nama;
+        $mapel->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Terhapus!',
+            'message' => "Mata pelajaran {$nama} berhasil dihapus.",
+        ]);
+    }
+
+    public function render()
+    {
+        $mapelList = MataPelajaran::withCount(['gurus', 'soals'])
+            ->when($this->search, function ($query) {
+                $query->where('nama', 'like', '%'.$this->search.'%')
+                    ->orWhere('kode', 'like', '%'.$this->search.'%');
+            })
+            ->orderBy('nama')
+            ->paginate(10);
+
+        return view('livewire.admin.mapel.index', compact('mapelList'))
+            ->layout('layouts.admin', ['title' => 'Mata Pelajaran - CBT Admin']);
+    }
+}

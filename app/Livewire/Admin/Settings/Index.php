@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Livewire\Admin\Settings;
+
+use App\Models\CbtSetting;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
+use Livewire\Component;
+
+class Index extends Component
+{
+    // Pengaturan Identitas Sekolah
+    public string $school_name = 'SMA / SMK CBT Unggulan';
+
+    public string $school_address = 'Jl. Pendidikan No. 123, Kota Pelajar';
+
+    public string $academic_year = '2026/2027';
+
+    public string $semester = 'Ganjil';
+
+    public string $headmaster_name = 'Dr. H. Ahmad Dahlan, M.Pd.';
+
+    // Zona Waktu Indonesia (WIB, WITA, WIT)
+    public string $timezone = 'Asia/Jakarta';
+
+    // Password Default Pengguna (Reset 1-Klik)
+    public string $default_password = 'password123';
+
+    // Pengaturan Pelaksanaan Ujian (Exam Rules)
+    public bool $enable_anti_cheat = true;
+
+    public bool $auto_fullscreen = true;
+
+    public bool $block_shortcuts = true;
+
+    public int $max_violation_count = 3;
+
+    public int $token_lifetime_minutes = 120;
+
+    public bool $allow_late_submit = false;
+
+    public bool $show_score_after_exam = true;
+
+    public function mount(): void
+    {
+        $this->school_name = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');
+        $this->school_address = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $this->academic_year = CbtSetting::get('academic_year', '2026/2027');
+        $this->semester = CbtSetting::get('semester', 'Ganjil');
+        $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $this->timezone = CbtSetting::get('timezone', 'Asia/Jakarta');
+        $this->default_password = CbtSetting::get('default_password', 'password123');
+
+        $this->enable_anti_cheat = (bool) CbtSetting::get('enable_anti_cheat', true);
+        $this->auto_fullscreen = (bool) CbtSetting::get('auto_fullscreen', true);
+        $this->block_shortcuts = (bool) CbtSetting::get('block_shortcuts', true);
+        $this->max_violation_count = (int) CbtSetting::get('max_violation_count', 3);
+        $this->token_lifetime_minutes = (int) CbtSetting::get('token_lifetime_minutes', 120);
+        $this->allow_late_submit = (bool) CbtSetting::get('allow_late_submit', false);
+        $this->show_score_after_exam = (bool) CbtSetting::get('show_score_after_exam', true);
+    }
+
+    public function saveSettings(): void
+    {
+        $this->validate([
+            'school_name' => ['required', 'string', 'max:255'],
+            'school_address' => ['nullable', 'string', 'max:500'],
+            'academic_year' => ['required', 'string', 'max:20'],
+            'semester' => ['required', 'string', 'in:Ganjil,Genap'],
+            'headmaster_name' => ['nullable', 'string', 'max:255'],
+            'timezone' => ['required', 'string', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
+            'default_password' => ['required', 'string', 'min:6', 'max:50'],
+            'max_violation_count' => ['required', 'integer', 'min:1', 'max:10'],
+            'token_lifetime_minutes' => ['required', 'integer', 'min:15', 'max:1440'],
+        ], [
+            'school_name.required' => 'Nama sekolah / institusi wajib diisi.',
+            'academic_year.required' => 'Tahun ajaran wajib diisi.',
+            'timezone.required' => 'Zona waktu wajib dipilih.',
+            'default_password.required' => 'Password default wajib diisi.',
+            'default_password.min' => 'Password default minimal 6 karakter.',
+            'max_violation_count.min' => 'Batas pelanggaran minimal 1 kali.',
+            'token_lifetime_minutes.min' => 'Masa aktif token minimal 15 menit.',
+        ]);
+
+        CbtSetting::set('school_name', $this->school_name, 'school', 'string');
+        CbtSetting::set('school_address', $this->school_address, 'school', 'text');
+        CbtSetting::set('academic_year', $this->academic_year, 'school', 'string');
+        CbtSetting::set('semester', $this->semester, 'school', 'string');
+        CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
+        CbtSetting::set('timezone', $this->timezone, 'general', 'string');
+        CbtSetting::set('default_password', $this->default_password, 'auth', 'string');
+
+        // Update runtime timezone saat ini
+        date_default_timezone_set($this->timezone);
+        config(['app.timezone' => $this->timezone]);
+
+        CbtSetting::set('enable_anti_cheat', $this->enable_anti_cheat, 'exam', 'boolean');
+        CbtSetting::set('auto_fullscreen', $this->auto_fullscreen, 'exam', 'boolean');
+        CbtSetting::set('block_shortcuts', $this->block_shortcuts, 'exam', 'boolean');
+        CbtSetting::set('max_violation_count', $this->max_violation_count, 'exam', 'integer');
+        CbtSetting::set('token_lifetime_minutes', $this->token_lifetime_minutes, 'exam', 'integer');
+        CbtSetting::set('allow_late_submit', $this->allow_late_submit, 'exam', 'boolean');
+        CbtSetting::set('show_score_after_exam', $this->show_score_after_exam, 'exam', 'boolean');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pengaturan CBT Disimpan',
+            'message' => 'Konfigurasi sistem ujian dan data sekolah berhasil diperbarui.',
+        ]);
+    }
+
+    #[Layout('layouts.admin')]
+    #[Title('Pengaturan Sistem CBT')]
+    public function render()
+    {
+        return view('livewire.admin.settings.index');
+    }
+}

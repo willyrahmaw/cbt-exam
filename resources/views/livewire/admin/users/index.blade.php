@@ -1,0 +1,497 @@
+<div>
+    <!-- Header Halaman & Aksi -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Manajemen Data Pengguna</h1>
+            <p class="text-sm text-neutral-500 mt-1">Kelola akun Administrator, Guru Pengampu, dan Siswa Peserta Ujian.</p>
+        </div>
+        <div class="flex items-center space-x-3 shrink-0">
+            <a
+                href="{{ route('admin.cetak.kartu-peserta') }}"
+                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                title="Kelola & Cetak Kartu Peserta Ujian Siswa (A4)"
+            >
+                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                </svg>
+                <span>Cetak Kartu</span>
+            </a>
+            <button
+                type="button"
+                wire:click="openImportModal"
+                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+            >
+                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                </svg>
+                <span>Import Excel/CSV</span>
+            </button>
+            <button
+                type="button"
+                wire:click="openCreateModal"
+                class="inline-flex items-center space-x-2 px-4 py-2.5 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>Tambah Pengguna</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Filter & Pencarian -->
+    <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
+        <div class="flex-1">
+            <input
+                type="text"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Cari nama, email, atau nomor induk..."
+                class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-neutral-900 placeholder-neutral-400"
+            />
+        </div>
+        <div class="w-full md:w-44">
+            <x-searchable-select
+                wire:model.live="filterRole"
+                placeholder="Semua Role"
+            >
+                <option value="">Semua Role</option>
+                <option value="admin">Admin</option>
+                <option value="guru">Guru</option>
+                <option value="siswa">Siswa</option>
+            </x-searchable-select>
+        </div>
+        <div class="w-full md:w-48">
+            <x-searchable-select
+                wire:model.live="filterKelasId"
+                placeholder="Semua Kelas"
+            >
+                <option value="">Semua Kelas</option>
+                @foreach ($kelasList as $k)
+                    <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                @endforeach
+            </x-searchable-select>
+        </div>
+    </div>
+
+    <!-- Tabel Pengguna -->
+    <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-neutral-700">
+                <thead class="bg-neutral-50 text-neutral-600 font-semibold border-b border-neutral-200 text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3.5 w-16">No</th>
+                        <th class="px-5 py-3.5">Nama & Nomor Induk</th>
+                        <th class="px-5 py-3.5">Email</th>
+                        <th class="px-5 py-3.5">Role</th>
+                        <th class="px-5 py-3.5">Kelas</th>
+                        <th class="px-5 py-3.5 text-center w-28">Status</th>
+                        <th class="px-5 py-3.5 text-right w-36">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-200">
+                    @forelse ($users as $index => $u)
+                        <tr class="hover:bg-neutral-50/75 transition-colors">
+                            <td class="px-5 py-3.5 font-medium text-neutral-500">
+                                {{ $users->firstItem() + $index }}
+                            </td>
+                            <td class="px-5 py-3.5">
+                                <div class="font-semibold text-neutral-900">{{ $u->name }}</div>
+                                <div class="text-xs text-neutral-500 font-mono">
+                                    {{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}
+                                </div>
+                            </td>
+                            <td class="px-5 py-3.5 text-neutral-600">
+                                {{ $u->email }}
+                            </td>
+                            <td class="px-5 py-3.5">
+                                @if ($u->role === 'admin')
+                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-primary-100 text-primary-800">
+                                        ADMIN
+                                    </span>
+                                @elseif ($u->role === 'guru')
+                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-accent-100 text-accent-800">
+                                        GURU
+                                    </span>
+                                @else
+                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-800">
+                                        SISWA
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3.5">
+                                @if ($u->kelas)
+                                    <span class="text-xs font-medium text-neutral-800">{{ $u->kelas->nama }}</span>
+                                @else
+                                    <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3.5 text-center">
+                                <button
+                                    type="button"
+                                    wire:click="toggleActive({{ $u->id }})"
+                                    class="inline-flex items-center space-x-1 px-2.5 py-1 rounded-full text-xs font-medium cursor-pointer transition {{ $u->is_active ? 'bg-success-50 text-success-700 hover:bg-success-100' : 'bg-danger-50 text-danger-700 hover:bg-danger-100' }}"
+                                    title="Klik untuk ubah status"
+                                >
+                                    <span class="w-1.5 h-1.5 rounded-full {{ $u->is_active ? 'bg-success' : 'bg-danger' }}"></span>
+                                    <span>{{ $u->is_active ? 'Aktif' : 'Non-aktif' }}</span>
+                                </button>
+                            </td>
+                            <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
+                                <button
+                                    type="button"
+                                    onclick="confirmResetPassword({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ addslashes($defaultPassword) }}')"
+                                    class="p-1.5 text-warning hover:text-warning-800 hover:bg-warning-50 rounded transition cursor-pointer"
+                                    title="Reset Password 1-Klik (ke default: {{ $defaultPassword }})"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    wire:click="edit({{ $u->id }})"
+                                    class="p-1.5 text-primary hover:text-primary-800 hover:bg-primary-50 rounded transition cursor-pointer"
+                                    title="Edit Pengguna"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                    </svg>
+                                </button>
+                                @if ($u->id !== auth()->id())
+                                    <button
+                                        type="button"
+                                        onclick="confirmDeleteUser({{ $u->id }}, '{{ addslashes($u->name) }}')"
+                                        class="p-1.5 text-danger hover:text-danger-800 hover:bg-danger-50 rounded transition cursor-pointer"
+                                        title="Hapus Pengguna"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-neutral-500">
+                                Tidak ada data pengguna yang sesuai dengan filter.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($users->hasPages())
+            <div class="px-5 py-3 border-t border-neutral-200 bg-neutral-50">
+                {{ $users->links() }}
+            </div>
+        @endif
+    </div>
+
+    <!-- Modal Form Tambah / Edit Pengguna -->
+    @if ($isModalOpen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/50">
+            <div class="bg-white rounded-xl shadow-lg border border-neutral-200 w-full max-w-lg overflow-hidden max-h-[90vh] flex flex-col">
+                <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-neutral-900">
+                        {{ $userId ? 'Edit Data Pengguna' : 'Tambah Pengguna Baru' }}
+                    </h3>
+                    <button
+                        type="button"
+                        wire:click="closeModal"
+                        class="text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <form wire:submit.prevent="save" class="p-6 space-y-4 overflow-y-auto flex-1">
+                    <div>
+                        <label for="name" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Nama Lengkap <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="text"
+                            id="name"
+                            wire:model="name"
+                            placeholder="Nama lengkap pengguna"
+                            class="w-full px-3 py-2 rounded-md border text-sm @error('name') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        @error('name') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="email" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Alamat Email <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="email"
+                            id="email"
+                            wire:model="email"
+                            placeholder="nama@sekolah.sch.id"
+                            class="w-full px-3 py-2 rounded-md border text-sm @error('email') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        @error('email') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label for="role" class="block text-sm font-medium text-neutral-700 mb-1">
+                                Peran (Role) <span class="text-danger">*</span>
+                            </label>
+                            <x-searchable-select
+                                id="role"
+                                wire:model.live="role"
+                                placeholder="Pilih Peran"
+                            >
+                                <option value="siswa">Siswa</option>
+                                <option value="guru">Guru</option>
+                                <option value="admin">Administrator</option>
+                            </x-searchable-select>
+                        </div>
+                        <div>
+                            <label for="nomor_induk" class="block text-sm font-medium text-neutral-700 mb-1">
+                                Nomor Induk (NIP/NISN)
+                            </label>
+                            <input
+                                type="text"
+                                id="nomor_induk"
+                                wire:model="nomor_induk"
+                                placeholder="NISN atau NIP"
+                                class="w-full px-3 py-2 rounded-md border text-sm border-neutral-300 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                            />
+                            @error('nomor_induk') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    @if ($role === 'siswa')
+                        <div>
+                            <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
+                                Kelas
+                            </label>
+                            <x-searchable-select
+                                id="kelas_id"
+                                wire:model="kelas_id"
+                                placeholder="-- Pilih Kelas Siswa --"
+                            >
+                                <option value="">-- Pilih Kelas Siswa --</option>
+                                @foreach ($kelasList as $k)
+                                    <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                                @endforeach
+                            </x-searchable-select>
+                        </div>
+                    @endif
+
+                    <div>
+                        <label for="telepon" class="block text-sm font-medium text-neutral-700 mb-1">
+                            No. Telepon / WhatsApp
+                        </label>
+                        <input
+                            type="text"
+                            id="telepon"
+                            wire:model="telepon"
+                            placeholder="08123456789"
+                            class="w-full px-3 py-2 rounded-md border text-sm border-neutral-300 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                    </div>
+
+                    <div>
+                        <label for="password" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Kata Sandi {{ $userId ? '(Kosongkan jika tidak diubah)' : '*' }}
+                        </label>
+                        <input
+                            type="password"
+                            id="password"
+                            wire:model="password"
+                            placeholder="Minimal 6 karakter"
+                            class="w-full px-3 py-2 rounded-md border text-sm @error('password') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                        />
+                        @error('password') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="flex items-center space-x-2 pt-1">
+                        <input
+                            type="checkbox"
+                            id="is_active"
+                            wire:model="is_active"
+                            class="rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4"
+                        />
+                        <label for="is_active" class="text-sm text-neutral-700 cursor-pointer">
+                            Akun Aktif (Dapat masuk ke sistem)
+                        </label>
+                    </div>
+
+                    <div class="flex items-center justify-end space-x-3 pt-4 border-t border-neutral-200">
+                        <button
+                            type="button"
+                            wire:click="closeModal"
+                            class="px-4 py-2 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 text-sm font-medium rounded-md transition cursor-pointer"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            wire:loading.attr="disabled"
+                            class="px-4 py-2 bg-primary hover:bg-primary-700 text-white text-sm font-medium rounded-md transition cursor-pointer flex items-center space-x-2"
+                        >
+                            <span wire:loading.remove wire:target="save">Simpan Pengguna</span>
+                            <span wire:loading wire:target="save">Menyimpan...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    <!-- Modal Import Excel/CSV -->
+    @if ($isImportModalOpen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/50">
+            <div class="bg-white rounded-xl shadow-lg border border-neutral-200 w-full max-w-xl overflow-hidden max-h-[90vh] flex flex-col">
+                <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
+                    <h3 class="text-base font-bold text-neutral-900">
+                        Import Data Pengguna (Siswa / Guru)
+                    </h3>
+                    <button
+                        type="button"
+                        wire:click="closeImportModal"
+                        class="text-neutral-400 hover:text-neutral-700 cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <div class="p-6 overflow-y-auto flex-1 space-y-5">
+                    <!-- Petunjuk & Unduh Template -->
+                    <div class="p-4 bg-primary-50 rounded-lg border border-primary-200">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <h4 class="text-sm font-bold text-primary-900">Format Berkas Import</h4>
+                                <p class="text-xs text-primary-700 mt-1">
+                                    Gunakan template CSV/Excel yang telah disesuaikan agar data nama, email, nomor induk, role, dan kelas dapat terbaca dengan sempurna.
+                                </p>
+                            </div>
+                            <a
+                                href="{{ route('admin.users.template') }}"
+                                class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-primary text-white text-xs font-medium rounded hover:bg-primary-700 transition shrink-0 ml-3"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                </svg>
+                                <span>Unduh Template</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Input Upload File -->
+                    <div>
+                        <label class="block text-sm font-medium text-neutral-700 mb-1">
+                            Pilih Berkas (.xlsx, .xls, .csv)
+                        </label>
+                        <input
+                            type="file"
+                            wire:model="importFile"
+                            accept=".xlsx,.xls,.csv"
+                            class="block w-full text-sm text-neutral-500 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 cursor-pointer border border-neutral-300 rounded-md p-1"
+                        />
+                        @error('importFile')
+                            <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div wire:loading wire:target="importFile" class="text-xs text-primary-600">
+                        Mengunggah berkas...
+                    </div>
+
+                    <!-- Laporan Baris Gagal (Validasi per Baris) -->
+                    @if (!empty($importErrors))
+                        <div class="p-4 bg-danger-50 border border-danger-200 rounded-lg">
+                            <h4 class="text-xs font-bold uppercase tracking-wide text-danger-800 mb-2">
+                                Laporan Baris Gagal ({{ count($importErrors) }} baris tidak masuk)
+                            </h4>
+                            <div class="max-h-48 overflow-y-auto space-y-2 text-xs">
+                                @foreach ($importErrors as $err)
+                                    <div class="p-2 bg-white rounded border border-danger-100 text-danger-900">
+                                        <div class="font-semibold">Baris {{ $err['row'] }}: {{ $err['name'] }}</div>
+                                        <ul class="list-disc list-inside mt-0.5 text-danger-700 space-y-0.5">
+                                            @foreach ($err['errors'] as $msg)
+                                                <li>{{ $msg }}</li>
+                                            @endforeach
+                                        </ul>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="px-6 py-4 border-t border-neutral-200 flex items-center justify-end space-x-3 shrink-0">
+                    <button
+                        type="button"
+                        wire:click="closeImportModal"
+                        class="px-4 py-2 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 text-sm font-medium rounded-md transition cursor-pointer"
+                    >
+                        Tutup
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="processImport"
+                        wire:loading.attr="disabled"
+                        class="px-4 py-2 bg-primary hover:bg-primary-700 text-white text-sm font-medium rounded-md transition cursor-pointer flex items-center space-x-2"
+                    >
+                        <span wire:loading.remove wire:target="processImport">Mulai Import</span>
+                        <span wire:loading wire:target="processImport">Memproses...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>
+
+<script>
+function confirmResetPassword(id, name, defaultPass) {
+    if (window.notify && window.notify.confirm) {
+        window.notify.confirm({
+            title: 'Reset Password 1-Klik?',
+            text: `Password untuk akun "${name}" akan langsung direset ke password default: "${defaultPass}". Lanjutkan?`,
+            icon: 'question',
+            confirmText: 'Ya, Reset Password',
+            cancelText: 'Batal',
+            confirmColor: '#d97706',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                @this.call('resetPassword', id);
+            }
+        });
+    } else {
+        if (confirm(`Reset password untuk "${name}" ke password default: "${defaultPass}"?`)) {
+            @this.call('resetPassword', id);
+        }
+    }
+}
+
+function confirmDeleteUser(id, name) {
+    if (window.notify && window.notify.confirm) {
+        window.notify.confirm({
+            title: 'Hapus Pengguna?',
+            text: `Apakah Anda yakin ingin menghapus akun "${name}"? Tindakan ini tidak dapat dibatalkan.`,
+            icon: 'warning',
+            confirmText: 'Ya, Hapus',
+            cancelText: 'Batal',
+            confirmColor: '#dc2626',
+        }).then((result) => {
+            if (result.isConfirmed) {
+                @this.call('delete', id);
+            }
+        });
+    } else {
+        if (confirm(`Hapus pengguna "${name}"?`)) {
+            @this.call('delete', id);
+        }
+    }
+}
+</script>

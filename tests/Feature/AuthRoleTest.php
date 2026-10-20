@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Auth\Login;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\RateLimiter;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+class AuthRoleTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_login_page_renders_successfully(): void
+    {
+        $response = $this->get('/login');
+        $response->assertStatus(200);
+        $response->assertSeeText('CBT System');
+        $response->assertSee('Email atau Nomor Induk');
+    }
+
+    public function test_admin_can_login_and_is_redirected_to_admin_dashboard(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Utama',
+            'email' => 'admin@cbt.com',
+            'role' => 'admin',
+            'password' => bcrypt('password123'),
+            'is_active' => true,
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('login', 'admin@cbt.com')
+            ->set('password', 'password123')
+            ->call('authenticate')
+            ->assertRedirect(route('admin.dashboard'));
+
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    public function test_guru_can_login_with_nomor_induk_nip(): void
+    {
+        $guru = User::create([
+            'name' => 'Guru Matematika',
+            'email' => 'guru@cbt.com',
+            'nomor_induk' => '198501012010011001',
+            'role' => 'guru',
+            'password' => bcrypt('guru12345'),
+            'is_active' => true,
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('login', '198501012010011001')
+            ->set('password', 'guru12345')
+            ->call('authenticate')
+            ->assertRedirect(route('guru.dashboard'));
+
+        $this->assertAuthenticatedAs($guru);
+    }
+
+    public function test_siswa_can_login_and_is_redirected_to_siswa_dashboard(): void
+    {
+        $siswa = User::create([
+            'name' => 'Siswa Pintar',
+            'email' => 'siswa@cbt.com',
+            'nomor_induk' => '0054321987',
+            'role' => 'siswa',
+            'password' => bcrypt('siswa12345'),
+            'is_active' => true,
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('login', 'siswa@cbt.com')
+            ->set('password', 'siswa12345')
+            ->call('authenticate')
+            ->assertRedirect(route('siswa.dashboard'));
+
+        $this->assertAuthenticatedAs($siswa);
+    }
+
+    public function test_inactive_user_cannot_login(): void
+    {
+        User::create([
+            'name' => 'Siswa Nonaktif',
+            'email' => 'nonaktif@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('password123'),
+            'is_active' => false,
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('login', 'nonaktif@cbt.com')
+            ->set('password', 'password123')
+            ->call('authenticate')
+            ->assertHasErrors(['login']);
+
+        $this->assertGuest();
+    }
+
+    public function test_role_authorization_and_cross_access_is_forbidden(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin CBT',
+            'email' => 'admin@cbt.com',
+            'role' => 'admin',
+            'password' => bcrypt('password'),
+        ]);
+
+        $guru = User::create([
+            'name' => 'Guru CBT',
+            'email' => 'guru@cbt.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+        ]);
+
+        $siswa = User::create([
+            'name' => 'Siswa CBT',
+            'email' => 'siswa@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('password'),
+        ]);
+
+        // 1. Admin access
+        $this->actingAs($admin)->get('/admin/dashboard')->assertStatus(200);
+        $this->actingAs($admin)->get('/guru/dashboard')->assertStatus(403);
+        $this->actingAs($admin)->get('/siswa/dashboard')->assertStatus(403);
+
+        // 2. Guru access
+        $this->actingAs($guru)->get('/guru/dashboard')->assertStatus(200);
+        $this->actingAs($guru)->get('/admin/dashboard')->assertStatus(403);
+        $this->actingAs($guru)->get('/siswa/dashboard')->assertStatus(403);
+
+        // 3. Siswa access
+        $this->actingAs($siswa)->get('/siswa/dashboard')->assertStatus(200);
+        $this->actingAs($siswa)->get('/admin/dashboard')->assertStatus(403);
+        $this->actingAs($siswa)->get('/guru/dashboard')->assertStatus(403);
+    }
+
+    public function test_login_rate_limiting_triggers_after_repeated_failures(): void
+    {
+        RateLimiter::clear('test@cbt.com|127.0.0.1');
+
+        User::create([
+            'name' => 'Test User',
+            'email' => 'test@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('correct-password'),
+        ]);
+
+        // Kirim password salah 5 kali berturut-turut
+        for ($i = 0; $i < 5; $i++) {
+            Livewire::test(Login::class)
+                ->set('login', 'test@cbt.com')
+                ->set('password', 'wrong-password')
+                ->call('authenticate')
+                ->assertHasErrors(['password']);
+        }
+
+        // Percobaan ke-6 harus memicu error rate limit
+        Livewire::test(Login::class)
+            ->set('login', 'test@cbt.com')
+            ->set('password', 'wrong-password')
+            ->call('authenticate')
+            ->assertHasErrors(['login']);
+    }
+}

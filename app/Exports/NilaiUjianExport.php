@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Exports;
+
+use App\Models\ExamAttempt;
+use App\Models\Ujian;
+use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+
+class NilaiUjianExport implements FromCollection, WithHeadings
+{
+    protected int $ujianId;
+
+    protected ?int $kelasId;
+
+    public function __construct(int $ujianId, ?int $kelasId = null)
+    {
+        $this->ujianId = $ujianId;
+        $this->kelasId = $kelasId;
+    }
+
+    public function headings(): array
+    {
+        return [
+            'No',
+            'Nama Siswa',
+            'NISN',
+            'Kelas',
+            'Judul Ujian',
+            'Mata Pelajaran',
+            'Skor Objektif',
+            'Skor Essay',
+            'Nilai Akhir',
+            'KKM',
+            'Status Kelulusan',
+            'Jumlah Pelanggaran',
+            'Status Koreksi',
+        ];
+    }
+
+    public function collection(): Collection
+    {
+        $ujian = Ujian::with('mataPelajaran')->findOrFail($this->ujianId);
+
+        $query = ExamAttempt::with(['user.kelas'])
+            ->where('ujian_id', $this->ujianId)
+            ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
+            ->when($this->kelasId, function ($q) {
+                $q->whereHas('user', fn ($u) => $u->where('kelas_id', $this->kelasId));
+            })
+            ->latest('id');
+
+        $attempts = $query->get();
+
+        $rows = [];
+        $no = 1;
+
+        foreach ($attempts as $attempt) {
+            $user = $attempt->user;
+            $isTuntas = $attempt->score_total >= (float) $ujian->kkm;
+
+            $rows[] = [
+                'No' => $no++,
+                'Nama Siswa' => $user->name ?? '-',
+                'NISN' => $user->nomor_induk ?? '-',
+                'Kelas' => $user->kelas->nama ?? '-',
+                'Judul Ujian' => $ujian->judul,
+                'Mata Pelajaran' => $ujian->mataPelajaran->nama ?? '-',
+                'Skor Objektif' => number_format($attempt->score_auto, 2),
+                'Skor Essay' => number_format($attempt->score_essay, 2),
+                'Nilai Akhir' => number_format($attempt->score_total, 2),
+                'KKM' => number_format($ujian->kkm, 2),
+                'Status Kelulusan' => $isTuntas ? 'Tuntas' : 'Belum Tuntas',
+                'Jumlah Pelanggaran' => $attempt->violation_count,
+                'Status Koreksi' => $attempt->needs_grading ? 'Menunggu Koreksi' : 'Selesai Dinilai',
+            ];
+        }
+
+        return collect($rows);
+    }
+}

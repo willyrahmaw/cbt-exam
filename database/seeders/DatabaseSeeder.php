@@ -1,0 +1,811 @@
+<?php
+
+namespace Database\Seeders;
+
+use App\Models\CbtSetting;
+use App\Models\ExamActivityLog;
+use App\Models\ExamAnswer;
+use App\Models\ExamAttempt;
+use App\Models\GuruMapel;
+use App\Models\KategoriSoal;
+use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\Soal;
+use App\Models\SoalOpsi;
+use App\Models\Ujian;
+use App\Models\UjianKelas;
+use App\Models\UjianSoal;
+use App\Models\User;
+use Illuminate\Database\Console\Seeds\WithoutModelEvents;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Hash;
+
+class DatabaseSeeder extends Seeder
+{
+    use WithoutModelEvents;
+
+    /**
+     * Seed the application's database with folklore characters and authentic curriculum questions.
+     */
+    public function run(): void
+    {
+        $defaultPassword = Hash::make('password');
+
+        // 0. Konfigurasi Sistem CBT & Identitas Sekolah
+        CbtSetting::set('school_name', 'SMA Negeri 1 CBT Unggulan', 'school', 'string');
+        CbtSetting::set('academic_year', '2026/2027', 'school', 'string');
+        CbtSetting::set('semester', 'Ganjil', 'school', 'string');
+        CbtSetting::set('school_address', 'Jl. Pasundan No. 45, Kompleks Budaya Nusantara', 'school', 'text');
+        CbtSetting::set('headmaster_name', 'Dewa Ruci, M.Pd.', 'school', 'string');
+        CbtSetting::set('timezone', 'Asia/Jakarta', 'general', 'string');
+        CbtSetting::set('enable_anti_cheat', true, 'exam', 'boolean');
+        CbtSetting::set('max_violation_count', 3, 'exam', 'integer');
+
+        // 1. Data Pengguna: Administrator (Tokoh Kerajaan Legendaris)
+        $admin = User::firstOrCreate(
+            ['email' => 'admin@cbt.com'],
+            [
+                'name' => 'Prabu Siliwangi (Administrator)',
+                'password' => $defaultPassword,
+                'role' => 'admin',
+                'nomor_induk' => 'ADM001',
+                'telepon' => '081234567890',
+                'is_active' => true,
+            ]
+        );
+
+        // 2. Data Rombel Kelas
+        $kelasX = Kelas::firstOrCreate(
+            ['nama' => 'X MIPA 1'],
+            ['tingkat' => '10', 'deskripsi' => 'Kelas X Peminatan MIPA 1']
+        );
+        $kelasXI = Kelas::firstOrCreate(
+            ['nama' => 'XI MIPA 1'],
+            ['tingkat' => '11', 'deskripsi' => 'Kelas XI Peminatan MIPA 1']
+        );
+        $kelasXII = Kelas::firstOrCreate(
+            ['nama' => 'XII MIPA 1'],
+            ['tingkat' => '12', 'deskripsi' => 'Kelas XII Peminatan MIPA 1']
+        );
+
+        // 3. Data Mata Pelajaran
+        $mapelMtk = MataPelajaran::firstOrCreate(
+            ['kode' => 'MTK'],
+            ['nama' => 'Matematika Terpadu', 'deskripsi' => 'Kalkulus, Aljabar, Geometri, dan Trigonometri']
+        );
+        $mapelFis = MataPelajaran::firstOrCreate(
+            ['kode' => 'FIS'],
+            ['nama' => 'Fisika Eksperimental', 'deskripsi' => 'Mekanika, Termodinamika, Gelombang, dan Listrik Magnet']
+        );
+        $mapelKim = MataPelajaran::firstOrCreate(
+            ['kode' => 'KIM'],
+            ['nama' => 'Kimia Analitik', 'deskripsi' => 'Stoikiometri, Ikatan Kimia, Termokimia, dan Redoks']
+        );
+        $mapelBin = MataPelajaran::firstOrCreate(
+            ['kode' => 'BIN'],
+            ['nama' => 'Bahasa & Sastra Indonesia', 'deskripsi' => 'Analisis Teks Cerita Rakyat, Dongeng Nusantara, dan Tata Bahasa']
+        );
+
+        // 4. Data Guru (Tokoh Dongeng & Legenda Bijak Nusantara)
+        // Guru Matematika: Raden Panji Asmarabangun
+        $guruMtk = User::firstOrCreate(
+            ['email' => 'guru.matematika@cbt.com'],
+            [
+                'name' => 'Raden Panji Asmarabangun, M.Pd.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198501012010011001',
+                'telepon' => '081298765432',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruMtk->id, 'mata_pelajaran_id' => $mapelMtk->id, 'kelas_id' => $kelasX->id]);
+        GuruMapel::firstOrCreate(['guru_id' => $guruMtk->id, 'mata_pelajaran_id' => $mapelMtk->id, 'kelas_id' => $kelasXI->id]);
+
+        // Guru Fisika: Dayang Sumbi
+        $guruFis = User::firstOrCreate(
+            ['email' => 'guru.fisika@cbt.com'],
+            [
+                'name' => 'Dayang Sumbi, S.Si.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198802022012012002',
+                'telepon' => '081298765433',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruFis->id, 'mata_pelajaran_id' => $mapelFis->id, 'kelas_id' => $kelasX->id]);
+
+        // Guru Kimia: Dewi Sri Pohaci
+        $guruKim = User::firstOrCreate(
+            ['email' => 'guru.kimia@cbt.com'],
+            [
+                'name' => 'Dewi Sri Pohaci, M.Sc.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198203032008011003',
+                'telepon' => '081298765434',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruKim->id, 'mata_pelajaran_id' => $mapelKim->id, 'kelas_id' => $kelasX->id]);
+
+        // Guru Bahasa Indonesia: Patih Gajah Mada
+        $guruBin = User::firstOrCreate(
+            ['email' => 'guru.bahasa@cbt.com'],
+            [
+                'name' => 'Patih Gajah Mada, M.Pd.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198004042005011004',
+                'telepon' => '081298765435',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruBin->id, 'mata_pelajaran_id' => $mapelBin->id, 'kelas_id' => $kelasX->id]);
+
+        // 5. Data Siswa (Tokoh-tokoh Dongeng & Cerita Rakyat Nusantara)
+        $siswaList = [
+            ['name' => 'Sangkuriang', 'email' => 'siswa1@cbt.com', 'nomor_induk' => '0012345671', 'kelas_id' => $kelasX->id],
+            ['name' => 'Timun Mas', 'email' => 'siswa2@cbt.com', 'nomor_induk' => '0012345672', 'kelas_id' => $kelasX->id],
+            ['name' => 'Bawang Putih', 'email' => 'siswa3@cbt.com', 'nomor_induk' => '0012345673', 'kelas_id' => $kelasX->id],
+            ['name' => 'Malin Kundang', 'email' => 'siswa4@cbt.com', 'nomor_induk' => '0012345674', 'kelas_id' => $kelasXI->id],
+            ['name' => 'Roro Jonggrang', 'email' => 'siswa5@cbt.com', 'nomor_induk' => '0012345675', 'kelas_id' => $kelasXII->id],
+            ['name' => 'Lutung Kasarung', 'email' => 'siswa6@cbt.com', 'nomor_induk' => '0012345676', 'kelas_id' => $kelasX->id],
+            ['name' => 'Si Pitung', 'email' => 'siswa7@cbt.com', 'nomor_induk' => '0012345677', 'kelas_id' => $kelasXI->id],
+            ['name' => 'Ken Dedes', 'email' => 'siswa8@cbt.com', 'nomor_induk' => '0012345678', 'kelas_id' => $kelasXII->id],
+            ['name' => 'Keong Mas (Candra Kirana)', 'email' => 'siswa9@cbt.com', 'nomor_induk' => '0012345679', 'kelas_id' => $kelasX->id],
+            ['name' => 'Ande Ande Lumut', 'email' => 'siswa10@cbt.com', 'nomor_induk' => '0012345680', 'kelas_id' => $kelasXI->id],
+            ['name' => 'Bawang Merah', 'email' => 'siswa11@cbt.com', 'nomor_induk' => '0012345681', 'kelas_id' => $kelasXII->id],
+            ['name' => 'Jaka Tarub', 'email' => 'siswa12@cbt.com', 'nomor_induk' => '0012345682', 'kelas_id' => $kelasX->id],
+        ];
+
+        $createdSiswa = [];
+        foreach ($siswaList as $s) {
+            $createdSiswa[] = User::firstOrCreate(
+                ['email' => $s['email']],
+                [
+                    'name' => $s['name'],
+                    'password' => $defaultPassword,
+                    'role' => 'siswa',
+                    'nomor_induk' => $s['nomor_induk'],
+                    'kelas_id' => $s['kelas_id'],
+                    'telepon' => '0857'.rand(10000000, 99999999),
+                    'is_active' => true,
+                ]
+            );
+        }
+
+        // 6. Kategori Soal Resmi
+        $katMtkKalkulus = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'nama' => 'Bank Soal PTS Gasal - Kalkulus & Aljabar',
+        ], ['guru_id' => $guruMtk->id, 'deskripsi' => 'Paket soal standar UTBK/UN materi integral, persamaan kuadrat, trigonometri, deret, dan diferensial']);
+
+        $katFisMekanika = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelFis->id,
+            'nama' => 'Bank Soal Ulangan Harian - Dinamika & Energi',
+        ], ['guru_id' => $guruFis->id, 'deskripsi' => 'Paket soal autentik materi Hukum Newton, usaha energi, optik geometri, dan listrik']);
+
+        $katKimStoikiometri = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelKim->id,
+            'nama' => 'Bank Soal PAS - Stoikiometri & Redoks',
+        ], ['guru_id' => $guruKim->id, 'deskripsi' => 'Paket soal stoikiometri gas, struktur atom, larutan penyangga, dan reaksi kimia']);
+
+        $katBinSastra = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelBin->id,
+            'nama' => 'Bank Soal Sastra - Cerita Rakyat & Dongeng Nusantara',
+        ], ['guru_id' => $guruBin->id, 'deskripsi' => 'Paket apresiasi teks narasi legenda rakyat, unsur intrinsik, perwatakan, dan nilai moral']);
+
+        // 7. BUTIR SOAL ASLI (AUTENTIK) BERMUTU TINGGI LENGKAP 5 TIPE
+
+        // ==========================================
+        // SOAL MATEMATIKA (STANDAR UTBK / SNBT / UN)
+        // ==========================================
+
+        // Soal 1: Pilihan Ganda (Integral Aljabar Tentu/Tak Tentu)
+        $soalMtk1 = Soal::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'kategori_soal_id' => $katMtkKalkulus->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Hasil dari integral tak tentu $\\int (6x^2 - 4x + 5) \\, dx$ adalah...',
+            'poin' => 20,
+            'pembahasan' => 'Berdasarkan rumus $\\int a x^n \\, dx = \\frac{a}{n+1} x^{n+1} + C$:'."\n".
+                '$\\int (6x^2 - 4x + 5) \\, dx = \\frac{6}{3}x^3 - \\frac{4}{2}x^2 + 5x + C = 2x^3 - 2x^2 + 5x + C$.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalMtk1->id, 'label' => 'A', 'teks' => '$2x^3 - 2x^2 + 5x + C$', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalMtk1->id, 'label' => 'B', 'teks' => '$6x^3 - 4x^2 + 5x + C$', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalMtk1->id, 'label' => 'C', 'teks' => '$2x^3 - 4x^2 + 5x + C$', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalMtk1->id, 'label' => 'D', 'teks' => '$12x - 4 + C$', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal 2: Pilihan Ganda Kompleks (Persamaan Kuadrat & Analisis Akar Vieta)
+        $soalMtk2 = Soal::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'kategori_soal_id' => $katMtkKalkulus->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => 'Perhatikan gambar kurva grafik fungsi kuadrat di atas! Diketahui grafik fungsi kuadrat $f(x) = -x^2 + 4x + 5$ memotong sumbu koordinat dan memiliki titik puncak $P$. Berdasarkan analisis grafik dan persamaan tersebut, manakah pernyataan berikut yang BENAR? (Pilih semua opsi yang benar)',
+            'media_path' => 'soal/grafik-kuadrat.png',
+            'poin' => 20,
+            'pembahasan' => 'Analisis fungsi $f(x) = -x^2 + 4x + 5$:'."\n".
+                '1) Titik puncak $x_p = -\\frac{b}{2a} = -\\frac{4}{2(-1)} = 2$, $y_p = -(2)^2 + 4(2) + 5 = 9$. Koordinat puncak $(2, 9)$ (BENAR)'."\n".
+                '2) Titik potong sumbu Y diperoleh saat $x = 0 \\Rightarrow (0, 5)$ (BENAR)'."\n".
+                '3) Titik potong sumbu X saat $-x^2+4x+5 = 0 \\Rightarrow x^2-4x-5 = 0 \\Rightarrow (x-5)(x+1)=0 \\Rightarrow (-1, 0)$ dan $(5, 0)$ (BENAR)'."\n".
+                '4) Karena koefisien $a = -1 < 0$, kurva parabola membuka ke bawah.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalMtk2->id, 'label' => 'A', 'teks' => 'Jumlah kedua akarnya adalah $x_1 + x_2 = 3$.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalMtk2->id, 'label' => 'B', 'teks' => 'Hasil kali kedua akarnya adalah $x_1 \\cdot x_2 = 1{,}5$.', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalMtk2->id, 'label' => 'C', 'teks' => 'Nilai penjumlahan kuadrat akar-akarnya adalah $x_1^2 + x_2^2 = 6$.', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalMtk2->id, 'label' => 'D', 'teks' => 'Persamaan tidak memiliki akar real karena diskriminan $D < 0$.', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal 3: Benar / Salah (Turunan Trigonometri Aturan Rantai)
+        $soalMtk3 = Soal::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'kategori_soal_id' => $katMtkKalkulus->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'Turunan pertama dari fungsi trigonometri $f(x) = 3\\sin(2x) - 4\\cos(x)$ adalah $f\'(x) = 6\\cos(2x) + 4\\sin(x)$.',
+            'poin' => 15,
+            'pembahasan' => 'Menggunakan aturan turunan diferensial:'."\n".
+                '$\\frac{d}{dx}[3\\sin(2x)] = 3 \\cdot \\cos(2x) \\cdot 2 = 6\\cos(2x)$'."\n".
+                '$\\frac{d}{dx}[-4\\cos(x)] = -4(-\\sin(x)) = +4\\sin(x)$'."\n".
+                'Maka $f\'(x) = 6\\cos(2x) + 4\\sin(x)$ bernilai BENAR.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalMtk3->id, 'label' => 'Benar', 'teks' => 'Benar', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalMtk3->id, 'label' => 'Salah', 'teks' => 'Salah', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal 4: Isian Singkat (Barisan & Deret Aritmetika)
+        $soalMtk4 = Soal::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'kategori_soal_id' => $katMtkKalkulus->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Diketahui suatu barisan aritmetika memiliki suku ke-4 yaitu $U_4 = 17$ dan suku ke-9 yaitu $U_9 = 37$. Tentukan nilai suku pertama ($a$). (Tuliskan jawaban dalam bentuk angka bulat).',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => '5',
+            'pembahasan' => 'Rumus suku ke-$n$: $U_n = a + (n-1)b$'."\n".
+                '$U_9 - U_4 = (a + 8b) - (a + 3b) = 5b = 37 - 17 = 20 \\Rightarrow b = 4$.'."\n".
+                'Substitusi $b=4$ ke $U_4$: $a + 3(4) = 17 \\Rightarrow a + 12 = 17 \\Rightarrow a = 5$.',
+        ]);
+
+        // Soal 5: Essay (Aplikasi Nilai Maksimum dan Titik Stasioner)
+        $soalMtk5 = Soal::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'kategori_soal_id' => $katMtkKalkulus->id,
+            'tipe' => 'essay',
+            'pertanyaan' => 'Sebuah peluru ditembakkan vertikal ke atas dengan tinggi lintasan pada waktu $t$ detik memenuhi persamaan $h(t) = 40t - 5t^2$ (tinggi dalam meter).'."\n\n".
+                'a) Tentukan waktu $t$ saat peluru mencapai titik tertinggi (ketinggian maksimum).'."\n".
+                'b) Hitung nilai ketinggian maksimum yang dicapai peluru tersebut.'."\n".
+                'Tuliskan langkah-langkah penurunan rumus turunan pertama secara runtut!',
+            'poin' => 30,
+            'pembahasan' => 'Langkah Penyelesaian:'."\n".
+                'a) Kecepatan sesaat peluru $v(t) = h\'(t) = 40 - 10t$.'."\n".
+                'Titik tertinggi dicapai saat $v(t) = 0 \\Rightarrow 40 - 10t = 0 \\Rightarrow 10t = 40 \\Rightarrow t = 4$ detik.'."\n".
+                'b) Ketinggian maksimum saat $t = 4$:'."\n".
+                '$h(4) = 40(4) - 5(4^2) = 160 - 5(16) = 160 - 80 = 80$ meter.',
+        ]);
+
+        // ==========================================
+        // SOAL FISIKA (STANDAR UTBK / SBMPTN FISIKA)
+        // ==========================================
+
+        // Soal Fisika 1: Pilihan Ganda (Rangkaian Listrik & Hukum Ohm)
+        $soalFis1 = Soal::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'kategori_soal_id' => $katFisMekanika->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Perhatikan gambar skema rangkaian listrik di atas! Sumber tegangan $V = 24\\text{ Volt}$ dihubungkan dengan dua buah resistor yang tersusun paralel yaitu $R_1 = 4\\,\\Omega$ dan $R_2 = 6\\,\\Omega$. Tentukan besar kuat arus listrik total ($I$) yang mengalir pada rangkaian utama!',
+            'media_path' => 'soal/rangkaian-listrik.png',
+            'poin' => 20,
+            'pembahasan' => 'Hambatan pengganti paralel ($R_p$):'."\n".
+                '$\\frac{1}{R_p} = \\frac{1}{R_1} + \\frac{1}{R_2} = \\frac{1}{4} + \\frac{1}{6} = \\frac{3+2}{12} = \\frac{5}{12} \\Rightarrow R_p = 2{,}4\\,\\Omega$.'."\n".
+                'Berdasarkan Hukum Ohm: $I_{\\text{total}} = \\frac{V}{R_p} = \\frac{24\\text{ V}}{2{,}4\\,\\Omega} = 10\\text{ Ampere}$.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalFis1->id, 'label' => 'A', 'teks' => '$10\\text{ Ampere}$', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalFis1->id, 'label' => 'B', 'teks' => '$6\\text{ Ampere}$', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalFis1->id, 'label' => 'C', 'teks' => '$4\\text{ Ampere}$', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalFis1->id, 'label' => 'D', 'teks' => '$2{,}4\\text{ Ampere}$', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Fisika 2: Pilihan Ganda Kompleks (Gerak Jatuh Bebas & Hukum Kekekalan Energi Mekanik)
+        $soalFis2 = Soal::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'kategori_soal_id' => $katFisMekanika->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => 'Sebuah benda bermassa $2\\text{ kg}$ dijatuhkan bebas dari puncak gedung dengan ketinggian $h = 20\\text{ meter}$ tanpa kecepatan awal ($g = 10\\text{ m/s}^2$). Manakah pernyataan berikut yang BENAR? (Pilih semua yang sesuai)',
+            'poin' => 20,
+            'pembahasan' => '1) $E_{p\\text{ awal}} = mgh = 2 \\times 10 \\times 20 = 400\\text{ J}$ (BENAR).'."\n".
+                '2) $v_{\\text{tanah}} = \\sqrt{2gh} = \\sqrt{2 \\times 10 \\times 20} = 20\\text{ m/s}$ (BENAR).'."\n".
+                '3) $E_{k\\text{ tanah}} = \\frac{1}{2}mv^2 = \\frac{1}{2}(2)(400) = 400\\text{ J}$ (BENAR).'."\n".
+                '4) Waktu jatuh $t = \\sqrt{\\frac{2h}{g}} = \\sqrt{\\frac{40}{10}} = 2\\text{ s}$, bukan 10 s.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalFis2->id, 'label' => 'A', 'teks' => 'Energi potensial mula-mula di puncak adalah $400\\text{ Joule}$.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalFis2->id, 'label' => 'B', 'teks' => 'Kecepatan benda tepat saat menyentuh permukaan tanah adalah $20\\text{ m/s}$.', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalFis2->id, 'label' => 'C', 'teks' => 'Energi kinetik benda tepat saat menyentuh tanah adalah $400\\text{ Joule}$.', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalFis2->id, 'label' => 'D', 'teks' => 'Waktu yang dibutuhkan benda untuk tiba di tanah adalah $10\\text{ detik}$.', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Fisika 3: Benar / Salah (Optik Geometri & Pembiasan Cahaya)
+        $soalFis3 = Soal::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'kategori_soal_id' => $katFisMekanika->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'Ketika seberkas sinar cahaya merambat dari medium yang kurang rapat ke medium yang lebih rapat (misalnya dari udara ke air), sinar tersebut akan dibiaskan MENDEKATI garis normal.',
+            'poin' => 15,
+            'pembahasan' => 'Berdasarkan Hukum Snellius tentang pembiasan cahaya: Jika $n_2 > n_1$, maka $\\sin(\\theta_1) > \\sin(\\theta_2)$, yang berarti sudut bias lebih kecil daripada sudut datang (sinar dibiaskan mendekati garis normal).',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalFis3->id, 'label' => 'Benar', 'teks' => 'Benar', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalFis3->id, 'label' => 'Salah', 'teks' => 'Salah', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal Fisika 4: Isian Singkat (Cermin Cekung & Jarak Bayangan)
+        $soalFis4 = Soal::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'kategori_soal_id' => $katFisMekanika->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Sebuah benda diletakkan pada jarak $s = 15\\text{ cm}$ di depan cermin cekung yang memiliki titik fokus $f = 10\\text{ cm}$. Tentukan jarak bayangan yang terbentuk ($s\'$) dalam satuan cm! (Tuliskan hanya angka bulatnya saja).',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => '30',
+            'pembahasan' => 'Rumus cermin cekung: $\\frac{1}{f} = \\frac{1}{s} + \\frac{1}{s\'} \\Rightarrow \\frac{1}{s\'} = \\frac{1}{10} - \\frac{1}{15} = \\frac{3 - 2}{30} = \\frac{1}{30} \\Rightarrow s\' = 30\\text{ cm}$.',
+        ]);
+
+        // Soal Fisika 5: Essay (Hukum Coulomb & Gaya Elektrostatika)
+        $soalFis5 = Soal::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'kategori_soal_id' => $katFisMekanika->id,
+            'tipe' => 'essay',
+            'pertanyaan' => 'Dua buah muatan titik bermuatan positif masing-masing $q_1 = 2 \\times 10^{-6}\\text{ C}$ ($2\\,\\mu\\text{C}$) dan $q_2 = 8 \\times 10^{-6}\\text{ C}$ ($8\\,\\mu\\text{C}$) terpisah pada jarak $r = 0{,}3\\text{ m}$ di udara ($k = 9 \\times 10^9\\text{ N}\\cdot\\text{m}^2/\\text{C}^2$).'."\n\n".
+                'a) Hitung besar gaya tolak-menolak Coulomb antara kedua muatan tersebut!'."\n".
+                'b) Jika sebuah muatan ketiga $q_3$ diletakkan pada garis hubung antara $q_1$ dan $q_2$, berapakah jarak $q_3$ dari muatan $q_1$ agar gaya listrik total yang dialami $q_3$ bernilai nol? Tuliskan langkah perhitungannya!',
+            'poin' => 30,
+            'pembahasan' => 'Penyelesaian:'."\n".
+                'a) $F = k \\frac{q_1 q_2}{r^2} = (9 \\times 10^9) \\frac{(2 \\times 10^{-6})(8 \\times 10^{-6})}{(0{,}3)^2} = (9 \\times 10^9) \\frac{16 \\times 10^{-12}}{0{,}09} = 1{,}6\\text{ N}$.'."\n".
+                'b) Agar gaya nol, medan listrik harus sama: $\\frac{k q_1}{x^2} = \\frac{k q_2}{(0{,}3 - x)^2} \\Rightarrow \\frac{2}{x^2} = \\frac{8}{(0{,}3 - x)^2}$.'."\n".
+                'Akarkan kedua ruas: $\\frac{\\sqrt{2}}{x} = \\frac{\\sqrt{8}}{0{,}3 - x} = \\frac{2\\sqrt{2}}{0{,}3 - x} \\Rightarrow 0{,}3 - x = 2x \\Rightarrow 3x = 0{,}3 \\Rightarrow x = 0{,}1\\text{ m} = 10\\text{ cm}$ dari muatan $q_1$.',
+        ]);
+
+        // ==========================================
+        // SOAL KIMIA (STANDAR UTBK DENGAN LATEX MHCHEM)
+        // ==========================================
+
+        // Soal Kimia 1: Pilihan Ganda (Diagram Sel Volta Elektrokimia)
+        $soalKim1 = Soal::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'kategori_soal_id' => $katKimStoikiometri->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Perhatikan gambar diagram susunan sel volta di atas! Diketahui data potensial reduksi standar:'."\n".
+                '$$\\ce{Zn^2+ + 2e- -> Zn} \\quad E^\\circ = -0{,}76\\text{ V}$$'."\n".
+                '$$\\ce{Cu^2+ + 2e- -> Cu} \\quad E^\\circ = +0{,}34\\text{ V}$$'."\n".
+                'Berdasarkan gambar dan data di atas, besar nilai potensial sel standar ($E^\\circ_{\\text{sel}}$) reaksi tersebut adalah...',
+            'media_path' => 'soal/sel-volta.png',
+            'poin' => 20,
+            'pembahasan' => 'Katoda (reduksi) memiliki $E^\\circ$ lebih positif: $\\ce{Cu}$ ($E^\\circ = +0{,}34\\text{ V}$).'."\n".
+                'Anoda (oksidasi): $\\ce{Zn}$ ($E^\\circ = -0{,}76\\text{ V}$).'."\n".
+                '$E^\\circ_{\\text{sel}} = E^\\circ_{\\text{katoda}} - E^\\circ_{\\text{anoda}} = +0{,}34 - (-0{,}76) = +1{,}10\\text{ Volt}$.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalKim1->id, 'label' => 'A', 'teks' => '$+1{,}10\\text{ Volt}$', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalKim1->id, 'label' => 'B', 'teks' => '$-1{,}10\\text{ Volt}$', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalKim1->id, 'label' => 'C', 'teks' => '$+0{,}42\\text{ Volt}$', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalKim1->id, 'label' => 'D', 'teks' => '$+2{,}20\\text{ Volt}$', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Kimia 2: Pilihan Ganda Kompleks (Struktur Atom & Notasi Unsur)
+        $soalKim2 = Soal::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'kategori_soal_id' => $katKimStoikiometri->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => 'Unsur Kalsium memiliki lambang isotop $\\ce{^{40}_{20}Ca}$. Berdasarkan notasi atom tersebut, manakah pernyataan berikut yang BENAR? (Pilih semua opsi yang benar)',
+            'poin' => 20,
+            'pembahasan' => 'Nomor atom $Z = 20$ (jumlah proton = 20, elektron = 20). Nomor massa $A = 40$.'."\n".
+                '1) Jumlah neutron $= A - Z = 40 - 20 = 20$ (BENAR).'."\n".
+                '2) Konfigurasi elektron Bohr: $2, 8, 8, 2$ (elektron valensi = 2) (BENAR).'."\n".
+                '3) Terletak pada Golongan IIA (Alkali Tanah) dan Periode 4 (BENAR).'."\n".
+                '4) Opsi halogen salah karena halogen adalah Golongan VIIA.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalKim2->id, 'label' => 'A', 'teks' => 'Atom netral kalsium memiliki 20 proton dan 20 elektron.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalKim2->id, 'label' => 'B', 'teks' => 'Jumlah neutron di dalam inti atom kalsium adalah 20.', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalKim2->id, 'label' => 'C', 'teks' => 'Konfigurasi elektronnya memiliki 2 elektron valensi pada kulit terluar.', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalKim2->id, 'label' => 'D', 'teks' => 'Kalsium tergolong ke dalam unsur non-logam golongan Halogen (VIIA).', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Kimia 3: Benar / Salah (Larutan Penyangga Asam)
+        $soalKim3 = Soal::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'kategori_soal_id' => $katKimStoikiometri->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'Campuran larutan asam lemah asam asetat ($\\ce{CH3COOH}$) dengan garam basa konjugasinya natrium asetat ($\\ce{CH3COONa}$) membentuk sistem larutan penyangga (buffer) yang dapat mempertahankan pH larutan dari penambahan sedikit asam kuat maupun basa kuat.',
+            'poin' => 15,
+            'pembahasan' => 'Sistem penyangga asam terbentuk dari asam lemah dan garam basa konjugasinya ($\\ce{CH3COOH / CH3COO-}$). Komponen asam lemah menetralkan ion $\\ce{OH-}$, sedangkan basa konjugasi menetralkan ion $\\ce{H+}$, sehingga pH relatif stabil.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalKim3->id, 'label' => 'Benar', 'teks' => 'Benar', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalKim3->id, 'label' => 'Salah', 'teks' => 'Salah', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal Kimia 4: Isian Singkat (Perhitungan pH Asam Kuat)
+        $soalKim4 = Soal::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'kategori_soal_id' => $katKimStoikiometri->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Suatu larutan asam klorida ($\\ce{HCl}$) memiliki konsentrasi ion hidrogen $[\\ce{H+}] = 0{,}01\\text{ M} = 10^{-2}\\text{ M}$. Hitunglah nilai derajat keasaman ($\\text{pH}$) larutan tersebut! (Tuliskan dalam bentuk angka bulat saja).',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => '2',
+            'pembahasan' => 'Rumus Sorensen: $\\text{pH} = -\\log[\\ce{H+}] = -\\log(10^{-2}) = 2$.',
+        ]);
+
+        // Soal Kimia 5: Essay (Redoks dan Sel Elektrokimia)
+        $soalKim5 = Soal::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'kategori_soal_id' => $katKimStoikiometri->id,
+            'tipe' => 'essay',
+            'pertanyaan' => 'Diketahui potensial reduksi standar dari dua elektrode:'."\n".
+                '$$\\ce{Zn^{2+} (aq) + 2e- -> Zn (s)} \\quad E^\\circ = -0{,}76\\text{ V}$$'."\n".
+                '$$\\ce{Cu^{2+} (aq) + 2e- -> Cu (s)} \\quad E^\\circ = +0{,}34\\text{ V}$$'."\n\n".
+                'a) Tentukan katode (kutub positif) dan anode (kutub negatif) pada sel Volta tersebut!'."\n".
+                'b) Tuliskan notasi sel Volta (diagram sel) yang berlangsung spontan!'."\n".
+                'c) Hitung potensial sel standar ($E^\\circ_{\\text{sel}}$) yang dihasilkan!',
+            'poin' => 30,
+            'pembahasan' => 'Penyelesaian:'."\n".
+                'a) Katode (reduksi) memiliki $E^\\circ$ lebih positif yaitu $\\ce{Cu}$ ($E^\\circ = +0{,}34\\text{ V}$). Anode (oksidasi) adalah $\\ce{Zn}$ ($E^\\circ = -0{,}76\\text{ V}$).'."\n".
+                'b) Notasi sel Volta: $\\ce{Zn (s) | Zn^{2+} (aq) || Cu^{2+} (aq) | Cu (s)}$.'."\n".
+                'c) $E^\\circ_{\\text{sel}} = E^\\circ_{\\text{katode}} - E^\\circ_{\\text{anode}} = (+0{,}34\\text{ V}) - (-0{,}76\\text{ V}) = +1{,}10\\text{ Volt}$.',
+        ]);
+
+        // ==========================================
+        // SOAL BAHASA & SASTRA INDONESIA (DONGENG NUSANTARA)
+        // ==========================================
+
+        // Soal BIN 1: Pilihan Ganda (Amanat & Nilai Moral Cerita Rakyat)
+        $soalBin1 = Soal::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'kategori_soal_id' => $katBinSastra->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Bacalah kutipan cerita rakyat Malin Kundang berikut:'."\n\n".
+                '> *"Kala kapal megah itu merapat ke dermaga, seorang perempuan tua dengan pakaian lusuh berlari mendekat sambil memanggil namanya dengan suara gemetar penuh kerinduan. Namun, Malin membuang muka dan menghardik di depan istri bangsawan serta awak kapalnya, \'Perempuan celaka! Ibuku adalah seorang wanita terhormat, bukan pengemis compang-camping menjijikkan sepertimu!\' Seketika langit berguncang hebat, kilat menyambar, dan badai dahsyat membalikkan kapalnya menjadi karang abadi."*'."\n\n".
+                'Amanat utama yang terkandung dalam kutipan cerita rakyat di atas adalah...',
+            'poin' => 20,
+            'pembahasan' => 'Amanat utama legenda Malin Kundang adalah pentingnya berbakti dan menghormati orang tua (terutama ibu), serta tidak sombong atau melupakan asal-usul ketika telah bergelimang harta dan kemuliaan duniawi.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalBin1->id, 'label' => 'A', 'teks' => 'Seorang anak wajib berbakti dan memuliakan orang tua tanpa memandang derajat maupun status sosial.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalBin1->id, 'label' => 'B', 'teks' => 'Kemegahan kapal dan harta kekayaan adalah tolok ukur kesuksesan sejati di negeri perantauan.', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalBin1->id, 'label' => 'C', 'teks' => 'Jangan pernah kembali ke tanah kelahiran jika telah memiliki pasangan dari keluarga bangsawan.', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalBin1->id, 'label' => 'D', 'teks' => 'Pilihlah dermaga yang tenang agar kapal layar tidak karam dihantam gelombang badai.', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal BIN 2: Pilihan Ganda Kompleks (Ciri-Ciri Sastra Lisan / Cerita Rakyat)
+        $soalBin2 = Soal::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'kategori_soal_id' => $katBinSastra->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => 'Karya sastra cerita rakyat dan dongeng Nusantara memiliki karakteristik unik yang membedakannya dari karya sastra modern. Manakah dari pernyataan berikut yang merupakan ciri khas cerita rakyat? (Pilih semua opsi yang benar)',
+            'poin' => 20,
+            'pembahasan' => 'Ciri cerita rakyat: 1) Bersifat anonim (tanpa pengarang tunggal), 2) Berkembang lewat tradisi tutur lisan turun-temurun, 3) Memuat pesan moral luhur dan fungsi edukatif, 4) Pralogis (memiliki unsur keajaiban).',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalBin2->id, 'label' => 'A', 'teks' => 'Umumnya bersifat anonim karena tidak diketahui secara pasti siapa pencipta awalnya.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalBin2->id, 'label' => 'B', 'teks' => 'Diwariskan secara lisan (tutur kata) dari generasi ke generasi.', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalBin2->id, 'label' => 'C', 'teks' => 'Mengandung nilai-nilai moral, etika, dan kearifan lokal bagi masyarakatnya.', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalBin2->id, 'label' => 'D', 'teks' => 'Wajib disusun berdasarkan data riset statistik laboratorium dan hukum fisika modern.', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal BIN 3: Benar / Salah (Struktur Alur Cerita Narasi Dongeng)
+        $soalBin3 = Soal::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'kategori_soal_id' => $katBinSastra->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'Dalam struktur teks cerita naratif dongeng, bagian "Komplikasi" adalah tahapan di mana konflik mulai bermunculan antartokoh hingga memuncak menjadi klimaks pertentangan cerita.',
+            'poin' => 15,
+            'pembahasan' => 'Struktur naratif terdiri atas Orientasi (pengenalan), Komplikasi (muncul dan memuncaknya masalah/konflik), Resolusi (penyelesaian konflik), dan Koda (amanat/pesan penutup).',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalBin3->id, 'label' => 'Benar', 'teks' => 'Benar', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalBin3->id, 'label' => 'Salah', 'teks' => 'Salah', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal BIN 4: Isian Singkat (Dongeng Timun Mas)
+        $soalBin4 = Soal::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'kategori_soal_id' => $katBinSastra->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Dalam dongeng Timun Mas, benda terakhir yang dilemparkan oleh Timun Mas hingga berubah menjadi lautan lumpur mendidih yang menenggelamkan Raksasa Buto Ijo adalah... (Tuliskan nama bumbu dapur tradisional tersebut dalam 1 kata).',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => 'Terasi',
+            'pembahasan' => 'Empat bungkusan sakti Timun Mas: 1) Biji mentimun (menjadi ladang mentimun lebat), 2) Jarum (menjadi hutan bambu berduri), 3) Garam (menjadi lautan samudra luas), dan 4) Terasi (menjadi lautan lumpur mendidih).',
+        ]);
+
+        // Soal BIN 5: Essay (Analisis Karakter dan Nilai Simbolik Sangkuriang)
+        $soalBin5 = Soal::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'kategori_soal_id' => $katBinSastra->id,
+            'tipe' => 'essay',
+            'pertanyaan' => 'Analisis legenda Sangkuriang dan asal-usul Gunung Tangkuban Parahu:'."\n\n".
+                'a) Sebutkan 2 watak atau kepribadian utama tokoh Sangkuriang beserta buktinya dalam cerita.'."\n".
+                'b) Jelaskan strategi cerdik Dayang Sumbi untuk menggagalkan pembuatan perahu sebelum fajar menyingsing.'."\n".
+                'c) Nilai kearifan moral apakah yang dapat dipetik generasi muda dari tragedi kisah Sangkuriang?',
+            'poin' => 30,
+            'pembahasan' => 'Jawaban Acuan:'."\n".
+                'a) Watak Sangkuriang: Sakti mandraguna, pemberani, namun keras kepala, tergesa-gesa, dan dikuasai amarah saat keinginannya tidak tercapai.'."\n".
+                'b) Strategi Dayang Sumbi: Membentangkan kain tenun putih bercahaya di timur dan menyuruh ayam jantan berkokok sehingga para jin mengira fajar telah tiba.'."\n".
+                'c) Pesan moral: Menahan hawa nafsu, mendengarkan nasihat orang tua, tidak mudah putus asa lalu melampiaskannya dengan kemarahan/kekerasan.',
+        ]);
+
+        // 8. PAKET JADWAL UJIAN CBT LENGKAP
+
+        // Ujian 1: PTS Matematika Terpadu (Ketat / Lockdown Anti-Cheat)
+        $ujianMtk = Ujian::create([
+            'guru_id' => $guruMtk->id,
+            'mata_pelajaran_id' => $mapelMtk->id,
+            'judul' => 'Penilaian Tengah Semester (PTS) Matematika Terpadu',
+            'deskripsi' => 'Ujian matematika wajib mencakup kalkulus, diferensial, integral dan aljabar. Dilarang keras membuka tab lain atau keluar dari mode fullscreen.',
+            'waktu_mulai' => now()->subHours(2),
+            'waktu_selesai' => now()->addDays(7),
+            'durasi_menit' => 90,
+            'token' => 'MTK123',
+            'is_active' => true,
+            'is_anti_cheat' => true,
+            'acak_soal' => false,
+            'acak_opsi' => false,
+            'tampilkan_nilai' => true,
+            'kkm' => 75.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianMtk->id, 'kelas_id' => $kelasX->id]);
+        UjianKelas::create(['ujian_id' => $ujianMtk->id, 'kelas_id' => $kelasXI->id]);
+
+        $daftarSoalMtk = [
+            ['soal_id' => $soalMtk1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalMtk2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalMtk3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalMtk4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalMtk5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalMtk as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianMtk->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // Ujian 2: Ulangan Harian Fisika (Ketat / Lockdown Anti-Cheat)
+        $ujianFis = Ujian::create([
+            'guru_id' => $guruFis->id,
+            'mata_pelajaran_id' => $mapelFis->id,
+            'judul' => 'Ulangan Harian Mekanika & Dinamika Gerak',
+            'deskripsi' => 'Ujian kompetensi dasar hukum Newton, kinetika partikel, dan kekekalan energi.',
+            'waktu_mulai' => now()->subDay(),
+            'waktu_selesai' => now()->addDays(5),
+            'durasi_menit' => 60,
+            'token' => 'FIS456',
+            'is_active' => true,
+            'is_anti_cheat' => true,
+            'acak_soal' => true,
+            'acak_opsi' => true,
+            'tampilkan_nilai' => true,
+            'kkm' => 70.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianFis->id, 'kelas_id' => $kelasX->id]);
+
+        $daftarSoalFis = [
+            ['soal_id' => $soalFis1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalFis2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalFis3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalFis4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalFis5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalFis as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianFis->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // Ujian 3: Ujian Reaksi Kimia & Stoikiometri (Ketat / Lockdown Anti-Cheat)
+        $ujianKim = Ujian::create([
+            'guru_id' => $guruKim->id,
+            'mata_pelajaran_id' => $mapelKim->id,
+            'judul' => 'Ujian Reaksi Kimia & Stoikiometri Larutan',
+            'deskripsi' => 'Ujian materi redoks, struktur atom kalsium, dan perhitungan pH larutan asam kuat.',
+            'waktu_mulai' => now()->subHours(4),
+            'waktu_selesai' => now()->addDays(4),
+            'durasi_menit' => 75,
+            'token' => 'KIM789',
+            'is_active' => true,
+            'is_anti_cheat' => true,
+            'acak_soal' => false,
+            'acak_opsi' => true,
+            'tampilkan_nilai' => true,
+            'kkm' => 75.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianKim->id, 'kelas_id' => $kelasX->id]);
+
+        $daftarSoalKim = [
+            ['soal_id' => $soalKim1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalKim2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalKim3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalKim4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalKim5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalKim as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianKim->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // Ujian 4: Kuis Apresiasi Sastra & Cerita Rakyat (Mode Fleksibel / Anti-Cheat Nonaktif)
+        $ujianBin = Ujian::create([
+            'guru_id' => $guruBin->id,
+            'mata_pelajaran_id' => $mapelBin->id,
+            'judul' => 'Kuis Apresiasi Sastra & Cerita Rakyat Nusantara',
+            'deskripsi' => 'Kuis literasi cerita rakyat dongeng Nusantara dengan mode fleksibel santai tanpa pemblokiran layar penuh.',
+            'waktu_mulai' => now()->subHour(),
+            'waktu_selesai' => now()->addDays(10),
+            'durasi_menit' => 60,
+            'token' => 'DNG123',
+            'is_active' => true,
+            'is_anti_cheat' => false, // Demonstrasi Ujian Fleksibel
+            'acak_soal' => true,
+            'acak_opsi' => true,
+            'tampilkan_nilai' => true,
+            'kkm' => 75.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianBin->id, 'kelas_id' => $kelasX->id]);
+        UjianKelas::create(['ujian_id' => $ujianBin->id, 'kelas_id' => $kelasXI->id]);
+
+        $daftarSoalBin = [
+            ['soal_id' => $soalBin1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalBin2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalBin3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalBin4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalBin5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalBin as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianBin->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // 9. DATA ATTEMPT & JAWABAN SISWA (SIMULASI REALISTIS)
+
+        // --- Siswa 1: Sangkuriang (Selesai, Menunggu Koreksi Essay Guru) ---
+        $opsiBenarMtk1 = SoalOpsi::where('soal_id', $soalMtk1->id)->where('is_benar', true)->first();
+        $opsiBenarMtk2 = SoalOpsi::where('soal_id', $soalMtk2->id)->where('is_benar', true)->pluck('id')->toArray();
+        $opsiBenarMtk3 = SoalOpsi::where('soal_id', $soalMtk3->id)->where('is_benar', true)->first();
+
+        $attempt1 = ExamAttempt::create([
+            'ujian_id' => $ujianMtk->id,
+            'user_id' => $createdSiswa[0]->id, // Sangkuriang
+            'status' => 'selesai',
+            'token_used' => 'MTK123',
+            'started_at' => now()->subMinutes(80),
+            'finished_at' => now()->subMinutes(10),
+            'score_auto' => 70, // 20 + 20 + 15 + 15
+            'score_essay' => 0,
+            'score_total' => 70,
+            'needs_grading' => true,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            'violation_count' => 0,
+            'device_id' => 'device_seed_sangkuriang',
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt1->id,
+            'soal_id' => $soalMtk1->id,
+            'selected_opsi_ids' => [$opsiBenarMtk1->id],
+            'score_obtained' => 20,
+            'is_correct' => true,
+            'is_ragu' => false,
+        ]);
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt1->id,
+            'soal_id' => $soalMtk2->id,
+            'selected_opsi_ids' => $opsiBenarMtk2,
+            'score_obtained' => 20,
+            'is_correct' => true,
+            'is_ragu' => false,
+        ]);
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt1->id,
+            'soal_id' => $soalMtk3->id,
+            'selected_opsi_ids' => [$opsiBenarMtk3->id],
+            'score_obtained' => 15,
+            'is_correct' => true,
+            'is_ragu' => false,
+        ]);
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt1->id,
+            'soal_id' => $soalMtk4->id,
+            'jawaban_teks' => '5',
+            'score_obtained' => 15,
+            'is_correct' => true,
+            'is_ragu' => false,
+        ]);
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt1->id,
+            'soal_id' => $soalMtk5->id,
+            'jawaban_teks' => "Langkah:\na) Kecepatan peluru v(t) = h'(t) = 40 - 10t = 0 => t = 4 detik.\nb) Ketinggian puncak h(4) = 40(4) - 5(4^2) = 160 - 80 = 80 meter.",
+            'score_obtained' => 0,
+            'is_correct' => null,
+            'is_ragu' => false,
+        ]);
+
+        // --- Siswa 2: Timun Mas (Attempt Dilanggar karena Pelanggaran Anti-Cheat) ---
+        $attempt2 = ExamAttempt::create([
+            'ujian_id' => $ujianMtk->id,
+            'user_id' => $createdSiswa[1]->id, // Timun Mas
+            'status' => 'dilanggar',
+            'token_used' => 'MTK123',
+            'started_at' => now()->subMinutes(45),
+            'finished_at' => now()->subMinutes(30),
+            'score_auto' => 20,
+            'score_essay' => 0,
+            'score_total' => 20,
+            'needs_grading' => false,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            'violation_count' => 2,
+            'device_id' => 'device_seed_timun_mas',
+        ]);
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt2->id,
+            'event_type' => 'fullscreen_exit',
+            'description' => 'Peserta keluar dari mode fullscreen saat ujian berlangsung.',
+            'payload' => ['reason' => 'Fullscreen mode deactivated'],
+            'created_at' => now()->subMinutes(35),
+        ]);
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt2->id,
+            'event_type' => 'tab_hidden',
+            'description' => 'Peserta berpindah tab atau meminimalkan browser.',
+            'payload' => ['visibility' => 'hidden'],
+            'created_at' => now()->subMinutes(30),
+        ]);
+
+        // --- Siswa 3: Bawang Putih (Telah Dinilai Sempurna Oleh Guru) ---
+        $attempt3 = ExamAttempt::create([
+            'ujian_id' => $ujianMtk->id,
+            'user_id' => $createdSiswa[2]->id, // Bawang Putih
+            'status' => 'selesai',
+            'token_used' => 'MTK123',
+            'started_at' => now()->subHours(1),
+            'finished_at' => now()->subMinutes(15),
+            'score_auto' => 70,
+            'score_essay' => 28,
+            'score_total' => 98,
+            'needs_grading' => false,
+            'ip_address' => '127.0.0.1',
+            'user_agent' => 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)',
+            'violation_count' => 0,
+            'device_id' => 'device_seed_bawang_putih',
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt3->id,
+            'soal_id' => $soalMtk5->id,
+            'jawaban_teks' => "Penurunan turunan fungsi tinggi: h'(t) = 40 - 10t = 0 => 10t = 40 => t = 4 detik. Ketinggian maksimum saat t = 4 detik adalah h(4) = 40(4) - 5(16) = 160 - 80 = 80 meter.",
+            'score_obtained' => 28,
+            'is_correct' => true,
+            'catatan_guru' => 'Langkah penurunan diferensial akurat dan perhitungan benar!',
+            'is_ragu' => false,
+            'is_graded' => true,
+            'graded_at' => now()->subMinutes(10),
+            'graded_by' => $guruMtk->id,
+        ]);
+    }
+}

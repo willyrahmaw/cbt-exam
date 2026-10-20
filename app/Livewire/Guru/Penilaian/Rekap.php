@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Livewire\Guru\Penilaian;
+
+use App\Models\ExamAttempt;
+use App\Models\Kelas;
+use App\Models\Ujian;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Rekap extends Component
+{
+    use WithPagination;
+
+    public ?int $filterUjianId = null;
+
+    public ?int $filterKelasId = null;
+
+    public string $filterKelulusan = ''; // '', 'tuntas', 'belum_tuntas'
+
+    public string $search = '';
+
+    public function mount(): void
+    {
+        $guruId = Auth::id();
+        $firstUjian = Ujian::where('guru_id', $guruId)->latest('id')->first();
+        if ($firstUjian) {
+            $this->filterUjianId = $firstUjian->id;
+        }
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterUjianId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKelasId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKelulusan(): void
+    {
+        $this->resetPage();
+    }
+
+    public function render()
+    {
+        $guruId = Auth::id();
+
+        $ujians = Ujian::where('guru_id', $guruId)->orderBy('judul')->get();
+        $selectedUjian = $this->filterUjianId ? Ujian::with('kelas')->find($this->filterUjianId) : null;
+        $kelasList = $selectedUjian ? $selectedUjian->kelas : Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+        $stats = [
+            'total_peserta' => 0,
+            'rata_rata' => 0.0,
+            'tertinggi' => 0.0,
+            'terendah' => 0.0,
+            'tuntas' => 0,
+            'belum_tuntas' => 0,
+            'menunggu_koreksi' => 0,
+        ];
+
+        $attempts = collect();
+
+        if ($this->filterUjianId && $selectedUjian) {
+            $baseQuery = ExamAttempt::query()
+                ->where('ujian_id', $this->filterUjianId)
+                ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
+                ->with(['user.kelas', 'ujian']);
+
+            if ($this->filterKelasId) {
+                $baseQuery->whereHas('user', fn ($u) => $u->where('kelas_id', $this->filterKelasId));
+            }
+
+            $allCompleted = (clone $baseQuery)->get();
+            $kkm = (float) $selectedUjian->kkm;
+
+            if ($allCompleted->isNotEmpty()) {
+                $scores = $allCompleted->pluck('score_total');
+                $stats['total_peserta'] = $allCompleted->count();
+                $stats['rata_rata'] = (float) $scores->average();
+                $stats['tertinggi'] = (float) $scores->max();
+                $stats['terendah'] = (float) $scores->min();
+                $stats['tuntas'] = $allCompleted->filter(fn ($a) => $a->score_total >= $kkm)->count();
+                $stats['belum_tuntas'] = $allCompleted->filter(fn ($a) => $a->score_total < $kkm)->count();
+                $stats['menunggu_koreksi'] = $allCompleted->where('needs_grading', true)->count();
+            }
+
+            // Terapkan filter pencarian dan kelulusan untuk pagination
+            $paginatedQuery = clone $baseQuery;
+
+            if ($this->search) {
+                $paginatedQuery->whereHas('user', function ($u) {
+                    $u->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_induk', 'like', '%'.$this->search.'%');
+                });
+            }
+
+            if ($this->filterKelulusan === 'tuntas') {
+                $paginatedQuery->where('score_total', '>=', $kkm);
+            } elseif ($this->filterKelulusan === 'belum_tuntas') {
+                $paginatedQuery->where('score_total', '<', $kkm);
+            }
+
+            $attempts = $paginatedQuery->latest('id')->paginate(15);
+        }
+
+        return view('livewire.guru.penilaian.rekap', compact('ujians', 'selectedUjian', 'kelasList', 'stats', 'attempts'))
+            ->layout('layouts.guru', ['title' => 'Rekap Nilai Siswa - CBT Guru']);
+    }
+}

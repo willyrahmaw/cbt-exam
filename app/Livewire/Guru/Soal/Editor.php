@@ -1,0 +1,311 @@
+<?php
+
+namespace App\Livewire\Guru\Soal;
+
+use App\Models\KategoriSoal;
+use App\Models\MataPelajaran;
+use App\Models\Soal;
+use App\Models\SoalOpsi;
+use App\Services\ImageOptimizerService;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
+
+class Editor extends Component
+{
+    use AuthorizesRequests, WithFileUploads;
+
+    public ?int $soalId = null;
+
+    // Form fields
+    public ?int $mata_pelajaran_id = null;
+
+    public ?int $kategori_soal_id = null;
+
+    public string $new_kategori = '';
+
+    public string $tipe = 'pilihan_ganda';
+
+    public string $pertanyaan = '';
+
+    public float $poin = 2.0;
+
+    public string $kunci_jawaban_singkat = '';
+
+    public string $pembahasan = '';
+
+    /** @var UploadedFile|TemporaryUploadedFile|null */
+    public $mediaFile = null;
+
+    public ?string $existingMediaPath = null;
+
+    // Opsi dinamis untuk PG, PG Kompleks, Benar Salah
+    public array $opsis = [];
+
+    // Opsi yang dipilih sebagai jawaban benar untuk PG (single index)
+    public ?int $singleCorrectIndex = 0;
+
+    protected function rules(): array
+    {
+        return [
+            'mata_pelajaran_id' => ['required', 'exists:mata_pelajaran,id'],
+            'kategori_soal_id' => ['nullable', 'exists:kategori_soal,id'],
+            'new_kategori' => ['nullable', 'string', 'max:100'],
+            'tipe' => ['required', 'in:pilihan_ganda,pilihan_ganda_kompleks,benar_salah,isian_singkat,essay'],
+            'pertanyaan' => ['required', 'string'],
+            'poin' => ['required', 'numeric', 'min:0.01'],
+            'kunci_jawaban_singkat' => ['nullable', 'string'],
+            'pembahasan' => ['nullable', 'string'],
+            'mediaFile' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'], // Max 3MB
+            'opsis.*.teks' => ['nullable', 'string'],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'mata_pelajaran_id.required' => 'Mata pelajaran wajib dipilih.',
+            'pertanyaan.required' => 'Pertanyaan soal wajib diisi.',
+            'poin.required' => 'Bobot poin wajib diisi.',
+            'poin.min' => 'Bobot poin minimal 0.01.',
+            'mediaFile.image' => 'Berkas media harus berupa gambar.',
+            'mediaFile.max' => 'Ukuran gambar maksimal 3MB.',
+        ];
+    }
+
+    public function mount(?int $soal = null)
+    {
+        if ($soal) {
+            $existing = Soal::with('opsis')->findOrFail($soal);
+            $this->authorize('update', $existing);
+
+            $this->soalId = $existing->id;
+            $this->mata_pelajaran_id = $existing->mata_pelajaran_id;
+            $this->kategori_soal_id = $existing->kategori_soal_id;
+            $this->tipe = $existing->tipe;
+            $this->pertanyaan = $existing->pertanyaan;
+            $this->poin = (float) $existing->poin;
+            $this->kunci_jawaban_singkat = $existing->kunci_jawaban_singkat ?? '';
+            $this->pembahasan = $existing->pembahasan ?? '';
+            $this->existingMediaPath = $existing->media_path;
+
+            // Load opsi jika ada
+            if ($existing->opsis->isNotEmpty()) {
+                $this->opsis = [];
+                foreach ($existing->opsis as $idx => $op) {
+                    $this->opsis[] = [
+                        'id' => $op->id,
+                        'label' => $op->label,
+                        'teks' => $op->teks,
+                        'is_benar' => (bool) $op->is_benar,
+                    ];
+                    if ($op->is_benar && $this->tipe === 'pilihan_ganda') {
+                        $this->singleCorrectIndex = $idx;
+                    }
+                }
+            } else {
+                $this->initDefaultOptions();
+            }
+        } else {
+            // Default create
+            $guruId = Auth::id();
+            $queryKatId = request()->query('kategori_id');
+            if ($queryKatId) {
+                $kat = KategoriSoal::where('guru_id', $guruId)->find($queryKatId);
+                if ($kat) {
+                    $this->kategori_soal_id = $kat->id;
+                    $this->mata_pelajaran_id = $kat->mata_pelajaran_id;
+                }
+            }
+
+            if (! $this->mata_pelajaran_id) {
+                $firstMapel = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))->first()
+                    ?? MataPelajaran::first();
+                $this->mata_pelajaran_id = $firstMapel?->id;
+            }
+
+            $this->initDefaultOptions();
+        }
+    }
+
+    public function updatedTipe($val)
+    {
+        $this->initDefaultOptions();
+    }
+
+    public function initDefaultOptions()
+    {
+        if ($this->tipe === 'pilihan_ganda' || $this->tipe === 'pilihan_ganda_kompleks') {
+            $labels = ['A', 'B', 'C', 'D', 'E'];
+            $this->opsis = [];
+            foreach ($labels as $i => $l) {
+                $this->opsis[] = [
+                    'label' => $l,
+                    'teks' => '',
+                    'is_benar' => $i === 0,
+                ];
+            }
+            $this->singleCorrectIndex = 0;
+        } elseif ($this->tipe === 'benar_salah') {
+            $this->opsis = [
+                ['label' => 'Benar', 'teks' => 'Pernyataan Benar', 'is_benar' => true],
+                ['label' => 'Salah', 'teks' => 'Pernyataan Salah', 'is_benar' => false],
+            ];
+            $this->singleCorrectIndex = 0;
+        } else {
+            $this->opsis = [];
+        }
+    }
+
+    public function setSingleCorrect(int $index)
+    {
+        $this->singleCorrectIndex = $index;
+        foreach ($this->opsis as $i => $op) {
+            $this->opsis[$i]['is_benar'] = ($i === $index);
+        }
+    }
+
+    public function toggleComplexCorrect(int $index)
+    {
+        if (isset($this->opsis[$index])) {
+            $this->opsis[$index]['is_benar'] = ! $this->opsis[$index]['is_benar'];
+        }
+    }
+
+    public function addOption()
+    {
+        $count = count($this->opsis);
+        $labels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H'];
+        $nextLabel = $labels[$count] ?? chr(65 + $count);
+
+        $this->opsis[] = [
+            'label' => $nextLabel,
+            'teks' => '',
+            'is_benar' => false,
+        ];
+    }
+
+    public function removeOption(int $index)
+    {
+        if (count($this->opsis) > 2) {
+            unset($this->opsis[$index]);
+            $this->opsis = array_values($this->opsis);
+            if ($this->singleCorrectIndex >= count($this->opsis)) {
+                $this->singleCorrectIndex = 0;
+            }
+        }
+    }
+
+    public function removeMedia()
+    {
+        if ($this->existingMediaPath && Storage::disk('public')->exists($this->existingMediaPath)) {
+            Storage::disk('public')->delete($this->existingMediaPath);
+        }
+        $this->existingMediaPath = null;
+        $this->mediaFile = null;
+
+        if ($this->soalId) {
+            Soal::where('id', $this->soalId)->update(['media_path' => null]);
+        }
+    }
+
+    public function save()
+    {
+        $this->validate();
+
+        // Cek pembuatan kategori baru jika diinputkan
+        $kategoriId = $this->kategori_soal_id ?: null;
+        if (! empty($this->new_kategori)) {
+            $kat = KategoriSoal::firstOrCreate([
+                'mata_pelajaran_id' => $this->mata_pelajaran_id,
+                'guru_id' => Auth::id(),
+                'nama' => trim($this->new_kategori),
+            ]);
+            $kategoriId = $kat->id;
+        }
+
+        // Upload dan konversi media otomatis ke WebP jika ada berkas baru
+        $mediaPath = $this->existingMediaPath;
+        if ($this->mediaFile) {
+            if ($mediaPath && Storage::disk('public')->exists($mediaPath)) {
+                Storage::disk('public')->delete($mediaPath);
+            }
+            $optimizer = app(ImageOptimizerService::class);
+            $mediaPath = $optimizer->convertToWebp($this->mediaFile, 'soal_images', 1200, 82, 'public');
+        }
+
+        // Simpan / update Soal
+        $soal = Soal::updateOrCreate(
+            ['id' => $this->soalId],
+            [
+                'guru_id' => Auth::id(),
+                'mata_pelajaran_id' => $this->mata_pelajaran_id,
+                'kategori_soal_id' => $kategoriId,
+                'tipe' => $this->tipe,
+                'pertanyaan' => $this->pertanyaan,
+                'poin' => (float) $this->poin,
+                'kunci_jawaban_singkat' => in_array($this->tipe, ['isian_singkat', 'essay']) ? $this->kunci_jawaban_singkat : null,
+                'media_path' => $mediaPath,
+                'pembahasan' => $this->pembahasan ?: null,
+            ]
+        );
+
+        // Update opsi jawaban untuk PG / PG Kompleks / Benar Salah
+        if (in_array($this->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'])) {
+            // Hapus opsi lama lalu simpan ulang
+            SoalOpsi::where('soal_id', $soal->id)->delete();
+
+            foreach ($this->opsis as $urutan => $op) {
+                SoalOpsi::create([
+                    'soal_id' => $soal->id,
+                    'label' => $op['label'],
+                    'teks' => $op['teks'] ?: $op['label'],
+                    'is_benar' => (bool) $op['is_benar'],
+                    'urutan' => $urutan + 1,
+                ]);
+            }
+        } elseif (in_array($this->tipe, ['isian_singkat', 'essay'])) {
+            SoalOpsi::where('soal_id', $soal->id)->delete();
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tersimpan!',
+            'message' => 'Butir soal dan formula berhasil disimpan ke bank soal.',
+        ]);
+
+        return redirect()->route('guru.soal.index');
+    }
+
+    #[Layout('layouts.guru')]
+    public function render()
+    {
+        $guruId = Auth::id();
+
+        // Ambil hanya mata pelajaran yang diampu oleh guru ini
+        $assignedMapels = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+            ->orderBy('nama')
+            ->get();
+
+        $mapels = $assignedMapels->isNotEmpty()
+            ? $assignedMapels
+            : MataPelajaran::orderBy('nama')->get();
+
+        if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
+            $this->mata_pelajaran_id = $assignedMapels->first()->id;
+        }
+
+        $kategoris = KategoriSoal::where('guru_id', $guruId)
+            ->when($this->mata_pelajaran_id, fn ($q) => $q->where('mata_pelajaran_id', $this->mata_pelajaran_id))
+            ->orderBy('nama')
+            ->get();
+
+        return view('livewire.guru.soal.editor', compact('mapels', 'kategoris'))
+            ->with('title', ($this->soalId ? 'Edit Soal' : 'Buat Soal Baru').' - CBT Guru');
+    }
+}

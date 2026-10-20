@@ -1,0 +1,1244 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Panduan Pengguna CBT Terpadu</title>
+    <script>
+        if (window.location.protocol.startsWith('http')) {
+            const base = document.createElement('base');
+            base.href = '/docs/';
+            document.head.appendChild(base);
+        }
+    </script>
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-card: #131b2e;
+            --bg-card-hover: #1b2640;
+            --border-subtle: #1e293b;
+            --border-focus: #0f766e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --teal-primary: #0f766e;
+            --teal-light: #14b8a6;
+            --emerald-accent: #059669;
+            --amber-warn: #d97706;
+            --rose-danger: #e11d48;
+            --blue-info: #2563eb;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        /* Top Navigation Bar */
+        header.top-nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(9, 13, 22, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 24px;
+        }
+        .nav-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand-group {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.4);
+        }
+        .brand-text h1 {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            letter-spacing: -0.2px;
+        }
+        .brand-text p {
+            font-size: 11px;
+            color: var(--text-muted);
+        }
+
+        .nav-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .search-box {
+            position: relative;
+        }
+        .search-box input {
+            background: var(--bg-card);
+            border: 1px solid #334155;
+            color: #ffffff;
+            font-size: 12px;
+            padding: 7px 14px 7px 32px;
+            border-radius: 8px;
+            outline: none;
+            width: 200px;
+            transition: all 0.2s;
+        }
+        .search-box input:focus {
+            border-color: var(--teal-light);
+            width: 260px;
+        }
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .btn-action {
+            background: var(--bg-card);
+            border: 1px solid #334155;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-action:hover {
+            background: var(--bg-card-hover);
+            border-color: var(--teal-light);
+        }
+        .btn-print {
+            background: var(--teal-primary);
+            border-color: var(--teal-primary);
+        }
+        .btn-print:hover {
+            background: #115e59;
+        }
+
+        /* Layout Grid */
+        .wrapper {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            min-height: calc(100vh - 65px);
+        }
+
+        /* Sidebar Navigation */
+        aside.sidebar {
+            width: 300px;
+            flex-shrink: 0;
+            background: #0c111d;
+            border-right: 1px solid var(--border-subtle);
+            padding: 24px 16px;
+            position: sticky;
+            top: 65px;
+            height: calc(100vh - 65px);
+            overflow-y: auto;
+        }
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #64748b;
+            margin: 18px 8px 8px 8px;
+        }
+        .sidebar-menu {
+            list-style: none;
+        }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .sidebar-menu li a:hover {
+            background: var(--bg-card);
+            color: #ffffff;
+        }
+        .sidebar-menu li a.active {
+            background: rgba(15, 118, 110, 0.2);
+            color: var(--teal-light);
+            font-weight: 700;
+            border-left: 3px solid var(--teal-light);
+        }
+        .badge-role {
+            font-size: 9px;
+            font-family: monospace;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+        }
+        .badge-role-admin { background: #450a0a; color: #fca5a5; }
+        .badge-role-guru { background: #172554; color: #93c5fd; }
+        .badge-role-siswa { background: #064e3b; color: #6ee7b7; }
+
+        /* Main Content Container */
+        main.content {
+            flex: 1;
+            padding: 32px 48px 80px 48px;
+            max-width: 1040px;
+        }
+
+        /* Banner Box */
+        .hero-banner {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 32px;
+            position: relative;
+            overflow: hidden;
+        }
+        .hero-banner h2 {
+            font-size: 22px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 8px;
+        }
+        .hero-banner p {
+            color: var(--text-muted);
+            font-size: 13.5px;
+            max-width: 750px;
+        }
+        .filter-tabs {
+            display: flex;
+            gap: 8px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .tab-btn {
+            background: #090d16;
+            border: 1px solid #334155;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active, .tab-btn:hover {
+            background: var(--teal-primary);
+            border-color: var(--teal-primary);
+            color: #ffffff;
+        }
+
+        /* Section Styling */
+        section.guide-chapter {
+            margin-bottom: 56px;
+            scroll-margin-top: 90px;
+        }
+        .chapter-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+        }
+        .chapter-header h2 {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ffffff;
+        }
+        .role-tag {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .guide-article {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            transition: border-color 0.2s;
+        }
+        .guide-article:hover {
+            border-color: #334155;
+        }
+        .article-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .article-desc {
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-bottom: 16px;
+        }
+
+        /* Visual Screenshot Card */
+        .screenshot-frame {
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            background: #020617;
+            position: relative;
+            cursor: pointer;
+            margin-bottom: 16px;
+            aspect-ratio: 16 / 10;
+        }
+        .screenshot-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+        .screenshot-frame:hover img {
+            transform: scale(1.02);
+        }
+        .screenshot-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .screenshot-frame:hover .screenshot-overlay {
+            opacity: 1;
+        }
+        .zoom-hint {
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        /* Steps & Bullet Highlights */
+        .step-list {
+            list-style: none;
+            counter-reset: step-counter;
+            margin-top: 14px;
+        }
+        .step-list li {
+            position: relative;
+            padding-left: 36px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+        .step-list li::before {
+            counter-increment: step-counter;
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Callout Boxes */
+        .callout {
+            border-radius: 10px;
+            padding: 14px 18px;
+            font-size: 12.5px;
+            margin: 16px 0;
+            display: flex;
+            gap: 12px;
+            align-items: flex-start;
+        }
+        .callout-info {
+            background: rgba(37, 99, 235, 0.12);
+            border-left: 4px solid var(--blue-info);
+            color: #bfdbfe;
+        }
+        .callout-warning {
+            background: rgba(217, 119, 6, 0.12);
+            border-left: 4px solid var(--amber-warn);
+            color: #fde68a;
+        }
+        .callout-danger {
+            background: rgba(225, 29, 72, 0.12);
+            border-left: 4px solid var(--rose-danger);
+            color: #fecdd3;
+        }
+        .callout-success {
+            background: rgba(5, 150, 105, 0.12);
+            border-left: 4px solid var(--emerald-accent);
+            color: #a7f3d0;
+        }
+
+        /* Lightbox Fullscreen Modal */
+        .modal-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.94);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .modal-lightbox.active {
+            display: flex;
+        }
+        .modal-close {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: background 0.2s;
+            z-index: 101;
+        }
+        .modal-close:hover {
+            background: rgba(255, 255, 255, 0.35);
+        }
+        .modal-body {
+            max-width: 95vw;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .modal-img {
+            max-width: 100%;
+            max-height: 82vh;
+            object-fit: contain;
+            border-radius: 10px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8);
+        }
+        .modal-caption {
+            margin-top: 14px;
+            color: #f1f5f9;
+            font-size: 14px;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        /* Table Styling */
+        table.guide-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            margin: 14px 0;
+        }
+        table.guide-table th, table.guide-table td {
+            padding: 10px 14px;
+            border: 1px solid #334155;
+            text-align: left;
+        }
+        table.guide-table th {
+            background: #0f172a;
+            color: #ffffff;
+            font-weight: 700;
+        }
+        table.guide-table tr:nth-child(even) {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* Print Media Styles */
+        @media print {
+            body { background: #ffffff !important; color: #000000 !important; }
+            header.top-nav, aside.sidebar, .nav-actions, .screenshot-overlay, .tab-btn { display: none !important; }
+            .wrapper { display: block !important; }
+            main.content { max-width: 100% !important; padding: 0 !important; }
+            .guide-article { background: #ffffff !important; border: 1px solid #cccccc !important; page-break-inside: avoid; }
+            .screenshot-frame { aspect-ratio: auto !important; height: auto !important; border: 1px solid #cccccc !important; }
+            .screenshot-frame img { width: 100% !important; height: auto !important; }
+            .callout { background: #f8fafc !important; color: #000000 !important; border-left: 4px solid #333333 !important; }
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            aside.sidebar { display: none; }
+            main.content { padding: 24px; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header Navigation Bar -->
+    <header class="top-nav">
+        <div class="nav-container">
+            <div class="brand-group">
+                <div class="brand-logo">CBT</div>
+                <div class="brand-text">
+                    <h1>Buku Panduan Pengguna CBT Terpadu</h1>
+                    <p>Sistem Ujian Sekolah Berbasis Komputer & Sains Interaktif</p>
+                </div>
+            </div>
+
+            <div class="nav-actions">
+                <div class="search-box">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" id="guideSearch" placeholder="Cari panduan modul..." oninput="handleSearch()">
+                </div>
+                <a href="../screenshots/index.html" target="_blank" class="btn-action">
+                    🖼️ Galeri Tangkapan Layar
+                </a>
+                <button type="button" onclick="window.print()" class="btn-action btn-print">
+                    🖨️ Cetak Manual (PDF)
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <div class="wrapper">
+        <!-- Sidebar Table of Contents -->
+        <aside class="sidebar">
+            <div class="sidebar-section-title">Akses & Otentikasi</div>
+            <ul class="sidebar-menu">
+                <li><a href="#masuk-aplikasi">1. Halaman Masuk (Login) <span class="badge-role badge-role-admin">Guest</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Modul Administrator</div>
+            <ul class="sidebar-menu">
+                <li><a href="#admin-dashboard">2.1 Dashboard Admin <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-users">2.2 Kelola Pengguna & Reset Password <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-kelas">2.3 Data Rombongan Belajar / Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-mapel">2.4 Data Mata Pelajaran <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-guru-mapel">2.5 Penugasan Guru Mapel <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-monitoring">2.6 Monitoring Ujian Pusat <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-rekap">2.7 Rekapitulasi Nilai Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-naik-kelas">2.8 Alat Kenaikan Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-cetak-kartu">2.9 Cetak Kartu Peserta Ujian <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-settings">2.10 Pengaturan Sistem CBT <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-profile">2.11 Profil Administrator <span class="badge-role badge-role-admin">Admin</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Modul Guru Pengampu</div>
+            <ul class="sidebar-menu">
+                <li><a href="#guru-dashboard">3.1 Dashboard Guru <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-soal">3.2 Bank Soal KaTeX Sains <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-buat-soal">3.3 Editor 5 Tipe Soal & Gambar <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-jadwal-ujian">3.4 Jadwal Ujian & Token <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-monitoring">3.5 Monitoring & Regenerasi Token <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-koreksi">3.6 Koreksi Essay & Log Audit <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-rekap">3.7 Rekap Nilai & Ekspor Excel <span class="badge-role badge-role-guru">Guru</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Modul Pengerjaan Siswa</div>
+            <ul class="sidebar-menu">
+                <li><a href="#siswa-dashboard">4.1 Dashboard Siswa <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-ujian">4.2 Daftar Ujian & Input Token <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-tata-tertib">4.3 Tata Tertib & Anti-Cheat <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-ruang-ujian">4.4 Ruang Ujian, Autosave & Timer <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-soal-gambar">4.5 Soal Bergambar & Lightbox Bersih <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-benar-salah">4.6 Pengerjaan Soal Benar / Salah <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-riwayat-nilai">4.7 Riwayat Nilai & Hasil Evaluasi <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+            </ul>
+        </aside>
+
+        <!-- Main Guide Content -->
+        <main class="content">
+
+            <!-- Hero Banner -->
+            <div class="hero-banner">
+                <h2>Selamat Datang di Panduan Pengguna Resmi CBT</h2>
+                <p>Panduan visual interaktif ini menjelaskan langkah-demi-langkah penggunaan platform CBT untuk seluruh peran pengguna. Dilengkapi tangkapan layar asli antarmuka, tata tertib anti-cheat, panduan penulisan rumus ilmiah KaTeX, hingga petunjuk koreksi essay.</p>
+
+                <!-- PDF Download Section per Role -->
+                <div class="pdf-download-bar" style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                    <span style="font-size: 12px; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 6px;">
+                        📥 Unduh PDF per Peran:
+                    </span>
+                    <a href="PANDUAN_ADMINISTRATOR.pdf" target="_blank" download class="btn-action" style="background: #450a0a; border-color: #7f1d1d; color: #fecaca; font-size: 11.5px; padding: 6px 12px;">
+                        📕 PDF Administrator
+                    </a>
+                    <a href="PANDUAN_GURU.pdf" target="_blank" download class="btn-action" style="background: #172554; border-color: #1e3a8a; color: #bfdbfe; font-size: 11.5px; padding: 6px 12px;">
+                        📘 PDF Guru Pengampu
+                    </a>
+                    <a href="PANDUAN_SISWA.pdf" target="_blank" download class="btn-action" style="background: #064e3b; border-color: #065f46; color: #a7f3d0; font-size: 11.5px; padding: 6px 12px;">
+                        📗 PDF Siswa Peserta
+                    </a>
+                </div>
+
+                <div class="filter-tabs">
+                    <button type="button" class="tab-btn active" onclick="filterRole('all', this)">Semua Modul</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('admin', this)">Khusus Administrator</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('guru', this)">Khusus Guru</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('siswa', this)">Khusus Siswa</button>
+                </div>
+            </div>
+
+            <!-- BAB 1: MASUK APLIKASI -->
+            <section id="masuk-aplikasi" class="guide-chapter" data-role="guest">
+                <div class="chapter-header">
+                    <h2>1. Akses Masuk & Otentikasi Pengguna</h2>
+                    <span class="role-tag" style="background:#3b0764; color:#d8b4fe;">Guest / Login</span>
+                </div>
+
+                <div class="guide-article">
+                    <div class="article-title">
+                        <span>Halaman Masuk (Login 2 Sisi)</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/login</code>
+                    </div>
+                    <p class="article-desc">Antarmuka masuk CBT dirancang dengan tata letak modern dua sisi. Sisi kiri menampilkan grafis edukasi dan identitas CBT, sedangkan sisi kanan menyediakan formulir masuk yang ramah peramban mobile maupun komputer.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guest/01_login_page.png', 'Halaman Masuk CBT (Login 2 Sisi)')">
+                        <img src="assets/guest/01_login_page.png" alt="Halaman Masuk CBT">
+                        <div class="screenshot-overlay">
+                            <span class="zoom-hint">🔍 Klik untuk Melihat Gambar Resolusi Penuh</span>
+                        </div>
+                    </div>
+
+                    <ol class="step-list">
+                        <li>Buka peramban (Chrome, Edge, Firefox) dan kunjungi alamat server CBT sekolah: <code>http://[server-cbt]/login</code>.</li>
+                        <li>Masukkan <strong>Email</strong> atau <strong>Nomor Induk Resmi</strong> (NIP untuk Guru, NISN untuk Siswa, atau Nomor Induk untuk Administrator).</li>
+                        <li>Ketikkan <strong>Kata Sandi</strong> akun Anda.</li>
+                        <li>Klik tombol <strong>Masuk ke CBT</strong>. Sistem akan mengarahkan Anda ke Dashboard sesuai peran hak akses masing-masing.</li>
+                    </ol>
+
+                    <div class="callout callout-info">
+                        <span>💡 <strong>Rate Limiting Protektif:</strong> Sistem secara otomatis mengunci formulir masuk selama 60 detik apabila terjadi 5 kali kegagalan berturut-turut untuk melindungi akun dari upaya pembobolan kata sandi.</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAB 2: ADMINISTRATOR -->
+            <section id="admin-section" class="guide-chapter" data-role="admin">
+                <div class="chapter-header">
+                    <h2>2. Panduan Pengoperasian Administrator</h2>
+                    <span class="role-tag" style="background:#450a0a; color:#fca5a5;">Administrator</span>
+                </div>
+
+                <!-- 2.1 Dashboard Admin -->
+                <div id="admin-dashboard" class="guide-article">
+                    <div class="article-title">
+                        <span>2.1 Dashboard Statistik Administrator</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/dashboard</code>
+                    </div>
+                    <p class="article-desc">Pusat kendali eksekutif untuk melihat ringkasan data pengguna, jumlah kelas, mata pelajaran aktif, serta statistik ujian sekolah secara real-time.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/01_admin_dashboard.png', 'Dashboard Administrator')">
+                        <img src="assets/admin/01_admin_dashboard.png" alt="Dashboard Administrator">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.2 Kelola Pengguna -->
+                <div id="admin-users" class="guide-article">
+                    <div class="article-title">
+                        <span>2.2 Manajemen Pengguna & Fitur Reset Password 1-Klik</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/users</code>
+                    </div>
+                    <p class="article-desc">Mengelola akun Administrator, Guru, dan Siswa secara lengkap. Dilengkapi pencarian fleksibel, filter per kelas, impor spreadsheet massal, dan tombol reset kata sandi darurat.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/02_admin_kelola_pengguna.png', 'Kelola Pengguna & Reset Password 1-Klik')">
+                        <img src="assets/admin/02_admin_kelola_pengguna.png" alt="Kelola Pengguna">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="callout callout-success">
+                        <span>⚡ <strong>Fitur Reset Password 1-Klik:</strong> Jika ada siswa yang lupa kata sandi saat ujian berlangsung di lab, Admin cukup menekan tombol gembok kuning pada baris siswa tersebut. Kata sandi akan langsung direset ke <code>password</code> tanpa perlu mengetik ulang form panjang.</span>
+                    </div>
+                </div>
+
+                <!-- 2.3 Data Kelas -->
+                <div id="admin-kelas" class="guide-article">
+                    <div class="article-title">
+                        <span>2.3 Manajemen Data Kelas & Rombongan Belajar</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/kelas</code>
+                    </div>
+                    <p class="article-desc">Menetapkan nama rombongan belajar (X MIPA 1, XI MIPA 1, dll), jenjang tingkat kelas, jurusan peminatan, serta memantau daya tampung siswa per kelas.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/03_admin_data_kelas.png', 'Manajemen Data Kelas')">
+                        <img src="assets/admin/03_admin_data_kelas.png" alt="Data Kelas">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.4 Mata Pelajaran -->
+                <div id="admin-mapel" class="guide-article">
+                    <div class="article-title">
+                        <span>2.4 Manajemen Mata Pelajaran & Standar KKM</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/mapel</code>
+                    </div>
+                    <p class="article-desc">Menentukan kode mata pelajaran unik, nama mata pelajaran resmi, serta kriteria ketuntasan minimal (KKM) sebagai acuan status kelulusan evaluasi.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/04_admin_mata_pelajaran.png', 'Manajemen Mata Pelajaran')">
+                        <img src="assets/admin/04_admin_mata_pelajaran.png" alt="Mata Pelajaran">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.5 Penugasan Guru -->
+                <div id="admin-guru-mapel" class="guide-article">
+                    <div class="article-title">
+                        <span>2.5 Penugasan Guru Mata Pelajaran</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/guru-mapel</code>
+                    </div>
+                    <p class="article-desc">Memetakan guru pengampu terhadap mata pelajaran dan rombongan belajar binaan secara ketat dengan validasi anti-duplikasi penugasan.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/05_admin_penugasan_guru.png', 'Penugasan Guru Mata Pelajaran')">
+                        <img src="assets/admin/05_admin_penugasan_guru.png" alt="Penugasan Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.6 Monitoring Pusat -->
+                <div id="admin-monitoring" class="guide-article">
+                    <div class="article-title">
+                        <span>2.6 Monitoring Ujian Tingkat Sekolah</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/monitoring</code>
+                    </div>
+                    <p class="article-desc">Memantau seluruh sesi ujian yang berlangsung secara lintas kelas di sekolah, mengawasi token aktif, jumlah peserta online, serta status pelanggaran siswa.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/06_admin_monitoring_ujian.png', 'Monitoring Ujian Pusat Sekolah')">
+                        <img src="assets/admin/06_admin_monitoring_ujian.png" alt="Monitoring Pusat">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.7 Rekapitulasi Nilai -->
+                <div id="admin-rekap" class="guide-article">
+                    <div class="article-title">
+                        <span>2.7 Rekapitulasi Nilai & Analisis Ranking</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/rekap</code>
+                    </div>
+                    <p class="article-desc">Tabel agregat nilai seluruh peserta dengan statistik nilai tertinggi, terendah, rata-rata, persentase tuntas, serta tombol ekspor file Excel (.xlsx) dan CSV.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/07_admin_rekapitulasi_nilai.png', 'Rekapitulasi Nilai Sekolah')">
+                        <img src="assets/admin/07_admin_rekapitulasi_nilai.png" alt="Rekap Nilai">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.8 Kenaikan Kelas -->
+                <div id="admin-naik-kelas" class="guide-article">
+                    <div class="article-title">
+                        <span>2.8 Alat Kenaikan Kelas Akhir Tahun Ajaran</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/naik-kelas</code>
+                    </div>
+                    <p class="article-desc">Memindahkan rombongan belajar peserta didik secara massal dari kelas asal ke kelas tujuan hanya dalam satu kali klik konfirmasi.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/08_admin_kenaikan_kelas.png', 'Alat Kenaikan Kelas Siswa')">
+                        <img src="assets/admin/08_admin_kenaikan_kelas.png" alt="Kenaikan Kelas">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.9 Cetak Kartu Peserta -->
+                <div id="admin-cetak-kartu" class="guide-article">
+                    <div class="article-title">
+                        <span>2.9 Cetak Kartu Peserta Ujian Massal</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/cetak/kartu-peserta</code>
+                    </div>
+                    <p class="article-desc">Format kartu ujian resmi 3 kolom siap cetak langsung ke printer atau file PDF berisikan foto siswa, nomor peserta, NISN, kelas, dan kredensial login.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/09_admin_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Ujian')">
+                        <img src="assets/admin/09_admin_cetak_kartu_peserta.png" alt="Cetak Kartu Peserta">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.10 Pengaturan Sistem -->
+                <div id="admin-settings" class="guide-article">
+                    <div class="article-title">
+                        <span>2.10 Pengaturan Parameter & Zona Waktu CBT</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/settings</code>
+                    </div>
+                    <p class="article-desc">Menyesuaikan nama sekolah, kop laporan, nama & NIP kepala sekolah, pilihan zona waktu (WIB / WITA / WIT), serta batas toleransi pelanggaran anti-cheat.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/10_admin_pengaturan_sistem.png', 'Pengaturan Sistem CBT')">
+                        <img src="assets/admin/10_admin_pengaturan_sistem.png" alt="Pengaturan CBT">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 2.11 Profil Admin -->
+                <div id="admin-profile" class="guide-article">
+                    <div class="article-title">
+                        <span>2.11 Profil Akun Administrator</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/profile</code>
+                    </div>
+                    <p class="article-desc">Memperbarui informasi pribadi, alamat email, nomor kontak, serta mengganti kata sandi administrator.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/11_admin_profil.png', 'Profil Akun Administrator')">
+                        <img src="assets/admin/11_admin_profil.png" alt="Profil Administrator">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAB 3: GURU -->
+            <section id="guru-section" class="guide-chapter" data-role="guru">
+                <div class="chapter-header">
+                    <h2>3. Panduan Pengoperasian Guru Mata Pelajaran</h2>
+                    <span class="role-tag" style="background:#172554; color:#93c5fd;">Guru</span>
+                </div>
+
+                <!-- 3.1 Dashboard Guru -->
+                <div id="guru-dashboard" class="guide-article">
+                    <div class="article-title">
+                        <span>3.1 Dashboard Guru</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/dashboard</code>
+                    </div>
+                    <p class="article-desc">Menampilkan ringkasan bank soal yang dimiliki, jadwal ujian yang sedang aktif, dan indikator jumlah jawaban essay siswa yang masih perlu dinilai.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/01_guru_dashboard.png', 'Dashboard Guru')">
+                        <img src="assets/guru/01_guru_dashboard.png" alt="Dashboard Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 3.2 Bank Soal -->
+                <div id="guru-soal" class="guide-article">
+                    <div class="article-title">
+                        <span>3.2 Bank Soal & Notasi Ilmiah KaTeX</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/soal</code>
+                    </div>
+                    <p class="article-desc">Manajemen repositori butir soal guru. Mendukung 5 tipe soal, pembobotan poin mandiri, upload ilustrasi/diagram, serta ekspor/impor file Excel tanpa merusak rumus LaTeX.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/02_guru_bank_soal.png', 'Bank Soal Guru')">
+                        <img src="assets/guru/02_guru_bank_soal.png" alt="Bank Soal Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="callout callout-info">
+                        <span>📐 <strong>Panduan Cepat Rumus Sains:</strong><br>
+                        • Matematika: Apit kode dengan <code>$...$</code>, contoh: <code>$f(x) = ax^2 + bx + c$</code><br>
+                        • Reaksi Kimia: Gunakan format mhchem <code>$\ce{...}$</code>, contoh: <code>$\ce{2H2 + O2 -> 2H2O}$</code></span>
+                    </div>
+                </div>
+
+                <!-- 3.3 Editor Soal Baru -->
+                <div id="guru-buat-soal" class="guide-article">
+                    <div class="article-title">
+                        <span>3.3 Editor Soal Baru dengan Live Preview Real-Time</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/soal/create</code>
+                    </div>
+                    <p class="article-desc">Formulir pembuatan butir soal dengan tombol pintasan rumus (pecahan, akar, pangkat, reaksi kimia) dan panel pratinjau instan di samping layar.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/03_guru_buat_soal_baru.png', 'Editor Soal Baru KaTeX')">
+                        <img src="assets/guru/03_guru_buat_soal_baru.png" alt="Editor Soal Baru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="screenshot-frame" style="margin-top:14px;" onclick="openLightbox('assets/guru/04_guru_edit_soal.png', 'Preview & Edit Soal Berumus')">
+                        <img src="assets/guru/04_guru_edit_soal.png" alt="Edit Soal Berumus">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 3.4 Jadwal Ujian & Editor Ujian Lengkap -->
+                <div id="guru-jadwal-ujian" class="guide-article">
+                    <div class="article-title">
+                        <span>3.4 Penjadwalan Ujian & Konfigurasi Lengkap (/guru/ujian/create)</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/ujian/create</code>
+                    </div>
+                    <p class="article-desc">Modul perencanaan evaluasi belajar terpadu. Mengatur jadwal akses, token alfanumerik anti-cheat, target banyak rombongan belajar, hingga perakitan butir soal dengan bobot poin mandiri dan urutan yang fleksibel.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/05_guru_daftar_ujian.png', 'Daftar Jadwal Ujian & Token')">
+                        <img src="assets/guru/05_guru_daftar_ujian.png" alt="Daftar Ujian">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar Tabel Jadwal Ujian</span></div>
+                    </div>
+
+                    <div class="screenshot-frame" style="margin-top:14px;" onclick="openLightbox('assets/guru/06_guru_buat_ujian.png', 'Formulir Pembuatan & Pengaturan Ujian Baru')">
+                        <img src="assets/guru/06_guru_buat_ujian.png" alt="Formulir Buat Ujian">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Formulir Editor Ujian 2 Kolom</span></div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">A. Struktur Tata Letak 2 Kolom (Split-Screen)</h4>
+                        <p style="font-size: 12.5px; color: #cbd5e1; margin-bottom: 12px;">Halaman <code>/guru/ujian/create</code> memisahkan antara konfigurasi jadwal di sebelah kiri dan perakitan butir soal di sebelah kanan untuk efisiensi pengeditan:</p>
+
+                        <table class="guide-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 25%;">Area / Panel</th>
+                                    <th style="width: 35%;">Parameter & Fitur Utama</th>
+                                    <th>Keterangan Teknis & Aturan Sistem</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>1. Mata Pelajaran</strong></td>
+                                    <td>Proteksi Hak Ampu Guru</td>
+                                    <td>Otomatis <em>Terkunci</em> bila guru hanya mengampu 1 mapel. Jika mengampu banyak mapel, sistem menampilkan dropdown yang hanya memuat mapel resmi guru tersebut.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>2. Identitas & Petunjuk</strong></td>
+                                    <td>Judul Ujian & Deskripsi Pengerjaan</td>
+                                    <td>Judul wajib diisi (maks 150 karakter). Kotak deskripsi ditampilkan sebagai petunjuk khusus pengerjaan kepada siswa saat membuka ujian.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>3. Token Ujian</strong></td>
+                                    <td>Token 6–10 Karakter + Tombol "Acak Baru"</td>
+                                    <td>Kombinasi alfanumerik bebas karakter rancu (misal: <code>FIS892</code>). Guru dapat menekan tombol <strong>Acak Baru</strong> kapan saja untuk mengganti kombinasi sebelum ujian dirilis.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>4. Rentang Jadwal & Durasi</strong></td>
+                                    <td>Waktu Mulai, Waktu Selesai, Durasi (Menit), KKM</td>
+                                    <td>Waktu pengerjaan dibatasi durasi menit (1–600 menit) dan otomatis tertutup pada batas waktu selesai. Nilai KKM (0–100) menentukan status tuntas pada rekapitulasi nilai.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>5. Target Kelas</strong></td>
+                                    <td>Pemilihan Rombongan Belajar Multi-Select</td>
+                                    <td>Centang satu kelas atau banyak kelas paralel (misal: <em>X MIPA 1, X MIPA 2</em>). Siswa di luar kelas yang dicentang tidak akan melihat jadwal ujian ini.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>6. Mode Anti-Cheat</strong></td>
+                                    <td>Toggle: <em>Aktif (Ketat)</em> vs <em>Nonaktif (Fleksibel)</em></td>
+                                    <td>
+                                        • <strong>Aktif (Default):</strong> Wajib fullscreen otomatis, blokir pindah tab / split-screen, blokir klik kanan & inspect element.<br>
+                                        • <strong>Nonaktif:</strong> Sangat ideal untuk kuis mandiri santai, tugas rumah (PR), atau latihan remedial tanpa fullscreen paksa.
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td><strong>7. Acak Soal & Opsi</strong></td>
+                                    <td>Permutasi Urutan Butir & Pilihan A-E</td>
+                                    <td>Mengacak urutan butir soal per peserta didik dan mengacak letak pilihan ganda A–E untuk meniadakan contek-mencontek jawaban.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>8. Tampilkan Nilai</strong></td>
+                                    <td>Visibilitas Skor Otomatis Pasca-Submit</td>
+                                    <td>Jika dicentang, siswa dapat langsung melihat perolehan skor objektif sesaat setelah mengumpulkan ujian.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin: 20px 0 8px 0;">B. Kolom Kanan: Perakitan Butir Soal & Poin Override</h4>
+                        <ol class="step-list">
+                            <li><strong>Ringkasan Real-Time:</strong> Sistem menghitung jumlah soal yang telah terpilih dan mengakumulasikan <strong>Total Bobot Poin</strong> secara instan (misal: <em>25 Soal • Total Bobot: 100.00 Poin</em>).</li>
+                            <li><strong>Tombol "Pilih Semua Mapel":</strong> Satu klik untuk langsung memasukkan semua bank soal yang dimiliki guru pada mata pelajaran tersebut.</li>
+                            <li><strong>Modal Dialog "Pilih dari Bank Soal":</strong>
+                                <ul style="margin: 6px 0 6px 18px; font-size: 12px; color: #cbd5e1;">
+                                    <li>Dilengkapi pencarian teks pertanyaan secara instan.</li>
+                                    <li>Filter paket kategori soal (misal: <em>PTS Semester Ganjil</em>) dengan tombol cepat <strong>"Pilih Semua dari Kategori Ini"</strong>.</li>
+                                    <li>Filter 5 tipe soal (Pilihan Ganda, PG Kompleks, Benar/Salah, Isian Singkat, Essay).</li>
+                                    <li><strong>Live Preview KaTeX Math:</strong> Seluruh formula matematika dan kimia pada pertanyaan dirender langsung sehingga guru dapat meninjau soal sebelum memilih.</li>
+                                </ul>
+                            </li>
+                            <li><strong>Penyusunan Urutan Soal (Reordering):</strong> Gunakan tombol panah <strong>Naik (Move Up)</strong> atau <strong>Turun (Move Down)</strong> untuk menyusun alur soal (misal: nomor 1–20 Pilihan Ganda, nomor 21–25 Essay).</li>
+                            <li><strong>Override Bobot Poin Mandiri:</strong> Guru dapat menyesuaikan bobot poin setiap soal khusus pada ujian ini tanpa mengubah nilai asli di Bank Soal master.</li>
+                        </ol>
+
+                        <div class="callout callout-info" style="margin-top: 16px;">
+                            <span>💾 <strong>Integritas Penyimpanan:</strong> Menekan tombol <strong>Simpan Pengaturan Ujian</strong> di kanan atas akan memvalidasi bahwa waktu selesai setelah waktu mulai, minimal 1 kelas terpilih, dan minimal 1 butir soal terpilih sebelum data disimpan secara atomik ke basis data.</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3.5 Monitoring Ujian -->
+                <div id="guru-monitoring" class="guide-article">
+                    <div class="article-title">
+                        <span>3.5 Monitoring Ujian Real-Time & Regenerasi Token</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/ujian/{id}/monitoring</code>
+                    </div>
+                    <p class="article-desc">Halaman khusus pengawas saat ujian berlangsung. Dilengkapi kartu token besar untuk proyektor kelas, tombol ganti token instan, statistik status siswa, modal audit aktivitas, dan reset attempt.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/07_guru_monitoring_ujian.png', 'Monitoring Ujian & Token Generator')">
+                        <img src="assets/guru/07_guru_monitoring_ujian.png" alt="Monitoring Ujian Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 3.6 Koreksi Essay -->
+                <div id="guru-koreksi" class="guide-article">
+                    <div class="article-title">
+                        <span>3.6 Koreksi Essay Manual & Analisis Audit Pelanggaran Siswa</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/koreksi</code>
+                    </div>
+                    <p class="article-desc">Lembar koreksi jawaban uraian siswa yang menampilkan secara transparan panel rekam jejak integritas (jumlah keluar fullscreen, ganti tab, blur) sebelum guru memberikan skor evaluasi.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/08_guru_daftar_koreksi_essay.png', 'Daftar Antrean Koreksi Essay')">
+                        <img src="assets/guru/08_guru_daftar_koreksi_essay.png" alt="Antrean Koreksi">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="screenshot-frame" style="margin-top:14px;" onclick="openLightbox('assets/guru/09_guru_lembar_koreksi_siswa.png', 'Lembar Penilaian Essay & Panel Audit Anti-Cheat')">
+                        <img src="assets/guru/09_guru_lembar_koreksi_siswa.png" alt="Lembar Penilaian Essay">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 3.7 Rekap Nilai -->
+                <div id="guru-rekap" class="guide-article">
+                    <div class="article-title">
+                        <span>3.7 Rekapitulasi Nilai Ujian & Ekspor Excel</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/nilai</code>
+                    </div>
+                    <p class="article-desc">Melihat nilai objektif, nilai essay, nilai akhir total, dan status ketuntasan siswa per kelas binaan serta mengunduh berkas laporan format Excel (.xlsx).</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/10_guru_rekap_nilai.png', 'Rekapitulasi Nilai Ujian')">
+                        <img src="assets/guru/10_guru_rekap_nilai.png" alt="Rekap Nilai Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- BAB 4: SISWA -->
+            <section id="siswa-section" class="guide-chapter" data-role="siswa">
+                <div class="chapter-header">
+                    <h2>4. Panduan Pengerjaan Peserta Didik (Siswa)</h2>
+                    <span class="role-tag" style="background:#064e3b; color:#6ee7b7;">Siswa</span>
+                </div>
+
+                <!-- 4.1 Dashboard Siswa -->
+                <div id="siswa-dashboard" class="guide-article">
+                    <div class="article-title">
+                        <span>4.1 Dashboard Siswa</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/dashboard</code>
+                    </div>
+                    <p class="article-desc">Halaman utama siswa menampilkan informasi profil, NISN, kelas, jadwal ujian hari ini, dan rangkuman nilai yang telah diperoleh.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/01_siswa_dashboard.png', 'Dashboard Siswa CBT')">
+                        <img src="assets/siswa/01_siswa_dashboard.png" alt="Dashboard Siswa">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 4.2 Daftar Ujian & Token -->
+                <div id="siswa-ujian" class="guide-article">
+                    <div class="article-title">
+                        <span>4.2 Daftar Ujian & Memasukkan Token Ujian</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/ujian</code>
+                    </div>
+                    <p class="article-desc">Siswa memilih jadwal ujian aktif yang ditugaskan untuk kelasnya, kemudian memasukkan 6 karakter token ujian yang diumumkan oleh pengawas.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/02_siswa_daftar_ujian.png', 'Daftar Ujian Siswa & Validasi Token')">
+                        <img src="assets/siswa/02_siswa_daftar_ujian.png" alt="Daftar Ujian Siswa">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 4.3 Tata Tertib -->
+                <div id="siswa-tata-tertib" class="guide-article">
+                    <div class="article-title">
+                        <span>4.3 Tata Tertib & Ketentuan Proteksi Anti-Cheat</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/tata-tertib</code>
+                    </div>
+                    <p class="article-desc">Memahami aturan ketat selama ujian: wajib fullscreen, larangan berpindah tab, larangan membuka aplikasi lain, dan pemblokiran pintasan tombol.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/05_siswa_tata_tertib.png', 'Tata Tertib Ujian CBT')">
+                        <img src="assets/siswa/05_siswa_tata_tertib.png" alt="Tata Tertib Siswa">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="callout callout-danger">
+                        <span>🚫 <strong>PERINGATAN KERAS:</strong> Jangan menekan tombol <code>Escape</code>, <code>Alt+Tab</code>, atau membuka aplikasi lain! Sistem akan merekam setiap insiden ke database server dan mengunci ujian Anda dengan status <em>DILANGGAR</em>.</span>
+                    </div>
+                </div>
+
+                <!-- 4.4 Ruang Ujian -->
+                <div id="siswa-ruang-ujian" class="guide-article">
+                    <div class="article-title">
+                        <span>4.4 Ruang Ujian, Autosave Instan & Timer Server</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/ujian/{id}/kerjakan</code>
+                    </div>
+                    <p class="article-desc">Tampilan ruang ujian fokus bebas menu navigasi luar. Memuat timer server akurat, tombol ragu-ragu, palet nomor berkode warna, dan autosave otomatis.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/03_siswa_ruang_ujian_soal1.png', 'Ruang Ujian - Soal Pilihan Ganda & Palet Navigasi')">
+                        <img src="assets/siswa/03_siswa_ruang_ujian_soal1.png" alt="Ruang Ujian Siswa">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <table class="guide-table">
+                        <thead>
+                            <tr>
+                                <th>Warna Nomor Soal</th>
+                                <th>Arti / Status</th>
+                                <th>Tindakan Peserta</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>🟩 Hijau</td>
+                                <td>Sudah Dijawab (Yakin)</td>
+                                <td>Jawaban telah tersimpan aman di server.</td>
+                            </tr>
+                            <tr>
+                                <td>🟨 Kuning</td>
+                                <td>Ragu-Ragu</td>
+                                <td>Sudah dipilih namun ditandai untuk ditinjau ulang sebelum submit.</td>
+                            </tr>
+                            <tr>
+                                <td>⬜ Abu-Abu</td>
+                                <td>Belum Dijawab</td>
+                                <td>Wajib diisi sebelum waktu ujian habis.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- 4.5 Soal Bergambar & Lightbox -->
+                <div id="siswa-soal-gambar" class="guide-article">
+                    <div class="article-title">
+                        <span>4.5 Soal Bergambar & Mode Lightbox Layar Penuh</span>
+                    </div>
+                    <p class="article-desc">Jika soal memuat diagram kurva, grafik fisika, atau bagan reaksi kimia, klik gambar untuk memperbesar ke layar penuh tanpa tombol yang menghalangi.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/03_siswa_ruang_ujian_soal2_gambar.png', 'Ruang Ujian - Diagram Kurva Fungsi')">
+                        <img src="assets/siswa/03_siswa_ruang_ujian_soal2_gambar.png" alt="Soal Gambar Kurva">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="screenshot-frame" style="margin-top:14px;" onclick="openLightbox('assets/siswa/03_siswa_ruang_ujian_lightbox_bersih.png', 'Ruang Ujian - Lightbox Layar Penuh Bersih')">
+                        <img src="assets/siswa/03_siswa_ruang_ujian_lightbox_bersih.png" alt="Lightbox Bersih">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 4.6 Benar / Salah -->
+                <div id="siswa-benar-salah" class="guide-article">
+                    <div class="article-title">
+                        <span>4.6 Pengerjaan Soal Pernyataan Benar / Salah</span>
+                    </div>
+                    <p class="article-desc">Tombol visual tegas BENAR (Hijau) dan SALAH (Merah) memudahkan siswa menentukan kebenaran suatu pernyataan konsep dengan jelas.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png', 'Ruang Ujian - Tombol Benar / Salah')">
+                        <img src="assets/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png" alt="Soal Benar Salah">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 4.7 Riwayat Nilai -->
+                <div id="siswa-riwayat-nilai" class="guide-article">
+                    <div class="article-title">
+                        <span>4.7 Riwayat Nilai & Hasil Evaluasi Belajar</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/riwayat-nilai</code>
+                    </div>
+                    <p class="article-desc">Menampilkan riwayat nilai ujian yang telah dikerjakan, rincian skor, serta status ketuntasan terhadap KKM sekolah.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/04_siswa_riwayat_nilai.png', 'Riwayat Nilai Siswa')">
+                        <img src="assets/siswa/04_siswa_riwayat_nilai.png" alt="Riwayat Nilai Siswa">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Lightbox Modal Window -->
+    <div id="lightboxModal" class="modal-lightbox" onclick="closeLightbox(event)">
+        <button type="button" class="modal-close" onclick="closeLightbox(event)">&times;</button>
+        <div class="modal-body" onclick="event.stopPropagation()">
+            <img id="lightboxImg" class="modal-img" src="" alt="Preview">
+            <div id="lightboxCaption" class="modal-caption"></div>
+        </div>
+    </div>
+
+    <script>
+        // Modal Lightbox Controller
+        function openLightbox(src, caption) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            document.getElementById('lightboxModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('lightboxModal').classList.remove('active');
+            document.getElementById('lightboxImg').src = '';
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeLightbox();
+        });
+
+        // Role Filter Controller
+        function filterRole(role, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+
+            const chapters = document.querySelectorAll('.guide-chapter');
+            chapters.forEach(ch => {
+                const chRole = ch.getAttribute('data-role');
+                if (role === 'all' || chRole === role || (role === 'admin' && chRole === 'guest')) {
+                    ch.style.display = 'block';
+                } else {
+                    ch.style.display = 'none';
+                }
+            });
+        }
+
+        // Live Search Controller
+        function handleSearch() {
+            const query = document.getElementById('guideSearch').value.toLowerCase().trim();
+            const articles = document.querySelectorAll('.guide-article');
+
+            articles.forEach(art => {
+                const text = art.innerText.toLowerCase();
+                if (!query || text.includes(query)) {
+                    art.style.display = 'block';
+                } else {
+                    art.style.display = 'none';
+                }
+            });
+        }
+    </script>
+</body>
+</html>

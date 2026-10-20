@@ -1,0 +1,277 @@
+<div class="space-y-6 max-w-5xl">
+    <!-- Header Halaman Pengaturan CBT -->
+    <div class="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm flex items-center justify-between gap-4">
+        <div class="flex items-center space-x-4">
+            <div class="w-14 h-14 rounded-2xl bg-primary text-white flex items-center justify-center font-black text-xl shadow-sm shrink-0">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl sm:text-2xl font-bold text-neutral-900 dark:text-white">Pengaturan Sistem CBT</h1>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">Konfigurasi identitas sekolah, aturan pengerjaan ujian, dan toleransi anti-cheat.</p>
+            </div>
+        </div>
+    </div>
+
+    <form wire:submit.prevent="saveSettings" class="space-y-6">
+        <!-- 1. IDENTITAS SEKOLAH & TAHUN AJARAN -->
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
+                <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                    </svg>
+                    Identitas Institusi & Tahun Ajaran
+                </h2>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Informasi ini akan tercetak pada laporan hasil ujian dan kop dokumen resmi sekolah.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div class="sm:col-span-2">
+                    <label for="school_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Nama Sekolah / Lembaga <span class="text-danger">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="school_name"
+                        wire:model="school_name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('school_name') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition"
+                        placeholder="Contoh: SMA Negeri 1 Unggulan"
+                    />
+                    @error('school_name') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="academic_year" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Tahun Ajaran Aktif <span class="text-danger">*</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="academic_year"
+                        wire:model="academic_year"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('academic_year') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition"
+                        placeholder="Contoh: 2026/2027"
+                    />
+                    @error('academic_year') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="semester" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Semester Aktif <span class="text-danger">*</span>
+                    </label>
+                    <x-searchable-select
+                        id="semester"
+                        wire:model="semester"
+                        placeholder="Pilih Semester"
+                    >
+                        <option value="Ganjil">Semester Ganjil</option>
+                        <option value="Genap">Semester Genap</option>
+                    </x-searchable-select>
+                    @error('semester') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="headmaster_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Nama Kepala Sekolah
+                    </label>
+                    <input
+                        type="text"
+                        id="headmaster_name"
+                        wire:model="headmaster_name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Nama dan gelar Kepala Sekolah"
+                    />
+                </div>
+
+                <div>
+                    <label for="school_address" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Alamat Lengkap Sekolah
+                    </label>
+                    <input
+                        type="text"
+                        id="school_address"
+                        wire:model="school_address"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Alamat jalan, kota, dan kode pos"
+                    />
+                </div>
+
+                <div class="sm:col-span-2 bg-neutral-50 dark:bg-neutral-800/70 p-4 rounded-xl border border-neutral-200 dark:border-neutral-700/80">
+                    <label for="timezone" class="block text-xs font-bold text-neutral-800 dark:text-neutral-200 mb-1.5 flex items-center gap-1.5">
+                        <svg class="w-4 h-4 text-accent-700 dark:text-accent-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        Zona Waktu Sekolah (WIB / WITA / WIT) <span class="text-danger">*</span>
+                    </label>
+                    <x-searchable-select
+                        id="timezone"
+                        wire:model="timezone"
+                        placeholder="Pilih Zona Waktu"
+                    >
+                        <option value="Asia/Jakarta">WIB (Waktu Indonesia Barat - UTC+7: Jawa, Sumatera, Kalimantan Barat & Tengah)</option>
+                        <option value="Asia/Makassar">WITA (Waktu Indonesia Tengah - UTC+8: Bali, NTB, NTT, Sulawesi, Kalimantan Selatan, Timur & Utara)</option>
+                        <option value="Asia/Jayapura">WIT (Waktu Indonesia Timur - UTC+9: Maluku, Maluku Utara, Papua & Sekitarnya)</option>
+                    </x-searchable-select>
+                    <p class="mt-1.5 text-[11px] text-neutral-500 dark:text-neutral-400">
+                        Seluruh jadwal pelaksanaan ujian, countdown timer server, dan pencatatan audit aktivitas siswa akan mengikuti zona waktu ini.
+                    </p>
+                    @error('timezone') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. KEBIJAKAN UJIAN & ANTI-CHEAT -->
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
+                <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                    </svg>
+                    Kebijakan Pengawasan & Anti-Cheat Browser
+                </h2>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Aturan proteksi otomatis saat peserta ujian sedang mengerjakan soal.</p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- Toggle Anti Cheat Global -->
+                <div class="flex items-center justify-between p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Aktifkan Proteksi Anti-Cheat Server</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Mendeteksi tab hidden, perpindahan aplikasi, dan menutup ujian saat terjadi pelanggaran.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="enable_anti_cheat" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <!-- Toggle Fullscreen Otomatis -->
+                <div class="flex items-center justify-between p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Wajib Layar Penuh (Fullscreen Lockdown)</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Memaksa browser siswa masuk mode fullscreen otomatis sejak awal memulai pengerjaan.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="auto_fullscreen" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <!-- Toggle Blokir Shortcut -->
+                <div class="flex items-center justify-between p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 hover:border-neutral-300 dark:hover:border-neutral-700 transition">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Blokir Tombol Pintas & Klik Kanan</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Menonaktifkan F12 (Inspect), Ctrl+U, Ctrl+C, Ctrl+V, PrintScreen, dan Context Menu.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox" wire:model="block_shortcuts" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <!-- Batas Pelanggaran & Token Lifetime -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
+                    <div>
+                        <label for="max_violation_count" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Toleransi Maksimal Pelanggaran Sebelum Attempt Ditutup
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="number"
+                                id="max_violation_count"
+                                wire:model="max_violation_count"
+                                min="1"
+                                max="10"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                            />
+                            <span class="text-xs text-neutral-500 dark:text-neutral-400 font-medium shrink-0">Kali</span>
+                        </div>
+                        <p class="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">Jika melebihi batas, status ujian otomatis menjadi 'dilanggar'.</p>
+                    </div>
+
+                    <div>
+                        <label for="token_lifetime_minutes" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Masa Berlaku Default Token Ujian
+                        </label>
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="number"
+                                id="token_lifetime_minutes"
+                                wire:model="token_lifetime_minutes"
+                                min="15"
+                                max="1440"
+                                class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                            />
+                            <span class="text-xs text-neutral-500 dark:text-neutral-400 font-medium shrink-0">Menit</span>
+                        </div>
+                        <p class="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">Durasi keaktifan token sebelum perlu digenerate ulang.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. AUTENTIKASI & PASSWORD DEFAULT PENGGUNA -->
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
+                <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                    </svg>
+                    Autentikasi & Password Default Pengguna
+                </h2>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Konfigurasi kata sandi default untuk fitur reset password satu klik dan pembuatan akun baru.</p>
+            </div>
+
+            <div class="max-w-md">
+                <label for="default_password" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                    Password Default Reset Akun <span class="text-danger">*</span>
+                </label>
+                <div class="relative">
+                    <input
+                        type="text"
+                        id="default_password"
+                        wire:model="default_password"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('default_password') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition font-mono tracking-wider"
+                        placeholder="Contoh: password123 atau cbt12345"
+                    />
+                </div>
+                <p class="mt-2 text-xs text-neutral-500 dark:text-neutral-400 leading-relaxed">
+                    Ketika Admin menekan tombol <strong>Reset Password (1-Klik)</strong> pada tabel Manajemen Pengguna, kata sandi akun siswa/guru akan langsung direset menjadi password default di atas tanpa perlu mengetik ulang password secara manual.
+                </p>
+                @error('default_password') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+            </div>
+        </div>
+
+        <!-- Tombol Aksi Simpan Pengaturan (Bawah) -->
+        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
+                <svg class="w-4 h-4 text-success-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>Perubahan konfigurasi akan langsung diterapkan ke seluruh sistem CBT.</span>
+            </div>
+
+            <button
+                type="submit"
+                wire:loading.attr="disabled"
+                class="w-full sm:w-auto px-6 py-2.5 bg-primary hover:bg-primary-700 active:bg-primary-800 text-white text-xs sm:text-sm font-semibold rounded-xl transition cursor-pointer shadow-sm flex items-center justify-center gap-2"
+            >
+                <span wire:loading.remove wire:target="saveSettings" class="flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                    <span>Simpan Pengaturan</span>
+                </span>
+                <span wire:loading.flex wire:target="saveSettings" class="items-center gap-2">
+                    <svg class="animate-spin h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-100" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span>Menyimpan Pengaturan...</span>
+                </span>
+            </button>
+        </div>
+    </form>
+</div>

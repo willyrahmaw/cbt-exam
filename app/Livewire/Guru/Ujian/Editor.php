@@ -1,0 +1,361 @@
+<?php
+
+namespace App\Livewire\Guru\Ujian;
+
+use App\Models\CbtSetting;
+use App\Models\GuruMapel;
+use App\Models\KategoriSoal;
+use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\Soal;
+use App\Models\Ujian;
+use App\Services\ExamTokenService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('layouts.guru')]
+class Editor extends Component
+{
+    use AuthorizesRequests;
+
+    public ?int $ujianId = null;
+
+    public string $judul = '';
+
+    public ?int $mata_pelajaran_id = null;
+
+    public string $deskripsi = '';
+
+    public string $token = '';
+
+    public int $durasi_menit = 60;
+
+    public string $waktu_mulai = '';
+
+    public string $waktu_selesai = '';
+
+    public float $kkm = 75.00;
+
+    public bool $acak_soal = false;
+
+    public bool $acak_opsi = false;
+
+    public bool $tampilkan_nilai = true;
+
+    public bool $is_anti_cheat = true;
+
+    public bool $is_active = true;
+
+    public array $selectedKelasIds = [];
+
+    // Soal yang dipilih: array urutan ID soal [soal_id_1, soal_id_2, ...]
+    public array $selectedSoalIds = [];
+
+    // Poin override: [soal_id => poin_override]
+    public array $soalOverrides = [];
+
+    // State Modal Pemilihan Soal
+    public bool $isSoalModalOpen = false;
+
+    public string $modalSearch = '';
+
+    public ?int $modalFilterKategoriId = null;
+
+    public string $modalFilterTipe = '';
+
+    public function selectAllFromKategori(int $kategoriId): void
+    {
+        $guruId = Auth::id();
+        $soalIds = Soal::where('guru_id', $guruId)
+            ->where('kategori_soal_id', $kategoriId)
+            ->pluck('id')
+            ->toArray();
+
+        foreach ($soalIds as $id) {
+            if (! in_array($id, $this->selectedSoalIds)) {
+                $this->selectedSoalIds[] = $id;
+            }
+        }
+    }
+
+    public function mount(?Ujian $ujian, ExamTokenService $tokenService): void
+    {
+        if ($ujian && $ujian->exists) {
+            $this->authorize('update', $ujian);
+            $this->ujianId = $ujian->id;
+            $this->judul = $ujian->judul;
+            $this->mata_pelajaran_id = $ujian->mata_pelajaran_id;
+            $this->deskripsi = $ujian->deskripsi ?? '';
+            $this->token = $ujian->token ?? '';
+            $this->durasi_menit = $ujian->durasi_menit;
+            $this->waktu_mulai = $ujian->waktu_mulai ? $ujian->waktu_mulai->format('Y-m-d\TH:i') : '';
+            $this->waktu_selesai = $ujian->waktu_selesai ? $ujian->waktu_selesai->format('Y-m-d\TH:i') : '';
+            $this->kkm = (float) $ujian->kkm;
+            $this->acak_soal = (bool) $ujian->acak_soal;
+            $this->acak_opsi = (bool) $ujian->acak_opsi;
+            $this->tampilkan_nilai = (bool) $ujian->tampilkan_nilai;
+            $this->is_anti_cheat = (bool) ($ujian->is_anti_cheat ?? true);
+            $this->is_active = (bool) $ujian->is_active;
+
+            $this->selectedKelasIds = $ujian->kelas()->pluck('kelas.id')->toArray();
+
+            // Load soal-soal yang sudah dipilih dengan urutan
+            $attachedSoals = $ujian->soals()->get();
+            $this->selectedSoalIds = $attachedSoals->pluck('id')->toArray();
+            foreach ($attachedSoals as $soal) {
+                $this->soalOverrides[$soal->id] = $soal->pivot->poin_override ?? $soal->poin;
+            }
+        } else {
+            // Nilai default untuk ujian baru
+            $this->token = $tokenService->generateUniqueToken();
+            $this->is_anti_cheat = (bool) CbtSetting::get('enable_anti_cheat', true);
+            $now = Carbon::now()->addHour()->startOfHour();
+            $this->waktu_mulai = $now->format('Y-m-d\TH:i');
+            $this->waktu_selesai = $now->copy()->addDays(2)->format('Y-m-d\TH:i');
+
+            // Auto-select mata pelajaran jika guru memiliki penugasan
+            $guruId = Auth::id();
+            $assignedMapels = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))->get();
+            if ($assignedMapels->count() === 1) {
+                $this->mata_pelajaran_id = $assignedMapels->first()->id;
+            }
+        }
+    }
+
+    public function generateNewToken(ExamTokenService $tokenService): void
+    {
+        $this->token = $tokenService->generateUniqueToken(excludeToken: $this->token);
+    }
+
+    public function openSoalModal(): void
+    {
+        $this->isSoalModalOpen = true;
+    }
+
+    public function closeSoalModal(): void
+    {
+        $this->isSoalModalOpen = false;
+    }
+
+    public function toggleSelectSoal(int $soalId): void
+    {
+        if (in_array($soalId, $this->selectedSoalIds)) {
+            $this->selectedSoalIds = array_values(array_filter($this->selectedSoalIds, fn ($id) => $id !== $soalId));
+            unset($this->soalOverrides[$soalId]);
+        } else {
+            $this->selectedSoalIds[] = $soalId;
+            $soal = Soal::find($soalId);
+            if ($soal) {
+                $this->soalOverrides[$soalId] = $soal->poin;
+            }
+        }
+    }
+
+    public function removeSelectedSoal(int $soalId): void
+    {
+        $this->selectedSoalIds = array_values(array_filter($this->selectedSoalIds, fn ($id) => $id !== $soalId));
+        unset($this->soalOverrides[$soalId]);
+    }
+
+    public function moveSoalUp(int $index): void
+    {
+        if ($index > 0 && isset($this->selectedSoalIds[$index])) {
+            $prev = $this->selectedSoalIds[$index - 1];
+            $this->selectedSoalIds[$index - 1] = $this->selectedSoalIds[$index];
+            $this->selectedSoalIds[$index] = $prev;
+        }
+    }
+
+    public function moveSoalDown(int $index): void
+    {
+        if ($index < count($this->selectedSoalIds) - 1 && isset($this->selectedSoalIds[$index])) {
+            $next = $this->selectedSoalIds[$index + 1];
+            $this->selectedSoalIds[$index + 1] = $this->selectedSoalIds[$index];
+            $this->selectedSoalIds[$index] = $next;
+        }
+    }
+
+    public function selectAllBankSoal(): void
+    {
+        $guruId = Auth::id();
+        $query = Soal::where('guru_id', $guruId);
+        if ($this->mata_pelajaran_id) {
+            $query->where('mata_pelajaran_id', $this->mata_pelajaran_id);
+        }
+
+        $allIds = $query->pluck('id')->toArray();
+        foreach ($allIds as $soalId) {
+            if (! in_array($soalId, $this->selectedSoalIds)) {
+                $this->selectedSoalIds[] = $soalId;
+                $soal = Soal::find($soalId);
+                if ($soal) {
+                    $this->soalOverrides[$soalId] = $soal->poin;
+                }
+            }
+        }
+    }
+
+    public function save(): void
+    {
+        $guruId = Auth::id();
+
+        $this->validate([
+            'judul' => ['required', 'string', 'max:150'],
+            'mata_pelajaran_id' => [
+                'required',
+                'exists:mata_pelajaran,id',
+                function ($attribute, $value, $fail) use ($guruId) {
+                    $hasAssignment = GuruMapel::where('guru_id', $guruId)->exists();
+                    if ($hasAssignment) {
+                        $isAssigned = GuruMapel::where('guru_id', $guruId)
+                            ->where('mata_pelajaran_id', $value)
+                            ->exists();
+                        if (! $isAssigned) {
+                            $fail('Anda hanya dapat membuat ujian untuk mata pelajaran yang Anda ampu.');
+                        }
+                    }
+                },
+            ],
+            'durasi_menit' => ['required', 'integer', 'min:1', 'max:600'],
+            'waktu_mulai' => ['required', 'date'],
+            'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
+            'kkm' => ['required', 'numeric', 'min:0', 'max:100'],
+            'token' => ['required', 'string', 'min:4', 'max:10'],
+            'selectedKelasIds' => ['required', 'array', 'min:1'],
+            'selectedSoalIds' => ['required', 'array', 'min:1'],
+        ], [
+            'judul.required' => 'Judul ujian wajib diisi.',
+            'mata_pelajaran_id.required' => 'Pilih mata pelajaran untuk ujian ini.',
+            'durasi_menit.required' => 'Durasi pengerjaan wajib diisi.',
+            'waktu_mulai.required' => 'Waktu mulai ujian wajib diisi.',
+            'waktu_selesai.after' => 'Waktu selesai harus setelah waktu mulai.',
+            'selectedKelasIds.min' => 'Pilih minimal satu kelas peserta ujian.',
+            'selectedSoalIds.min' => 'Pilih minimal satu butir soal untuk ujian ini.',
+        ]);
+
+        DB::transaction(function () use ($guruId) {
+            $data = [
+                'guru_id' => $guruId,
+                'mata_pelajaran_id' => $this->mata_pelajaran_id,
+                'judul' => $this->judul,
+                'deskripsi' => $this->deskripsi,
+                'token' => strtoupper(trim($this->token)),
+                'durasi_menit' => $this->durasi_menit,
+                'waktu_mulai' => Carbon::parse($this->waktu_mulai),
+                'waktu_selesai' => Carbon::parse($this->waktu_selesai),
+                'kkm' => $this->kkm,
+                'acak_soal' => $this->acak_soal,
+                'acak_opsi' => $this->acak_opsi,
+                'tampilkan_nilai' => $this->tampilkan_nilai,
+                'is_anti_cheat' => $this->is_anti_cheat,
+                'is_active' => $this->is_active,
+            ];
+
+            if ($this->ujianId) {
+                $ujian = Ujian::findOrFail($this->ujianId);
+                $this->authorize('update', $ujian);
+                $ujian->update($data);
+            } else {
+                $ujian = Ujian::create($data);
+                $this->ujianId = $ujian->id;
+            }
+
+            // Sync kelas target
+            $ujian->kelas()->sync($this->selectedKelasIds);
+
+            // Sync butir soal beserta urutan dan bobot poin override
+            $syncSoal = [];
+            foreach ($this->selectedSoalIds as $index => $soalId) {
+                $poin = isset($this->soalOverrides[$soalId]) && is_numeric($this->soalOverrides[$soalId])
+                    ? (float) $this->soalOverrides[$soalId]
+                    : null;
+
+                $syncSoal[$soalId] = [
+                    'urutan' => $index + 1,
+                    'poin_override' => $poin,
+                ];
+            }
+            $ujian->soals()->sync($syncSoal);
+        });
+
+        session()->flash('swal_alert', [
+            'type' => 'success',
+            'title' => 'Berhasil Disimpan',
+            'message' => 'Jadwal dan pengaturan butir soal ujian berhasil disimpan.',
+        ]);
+
+        $this->redirect(route('guru.ujian.index'), navigate: true);
+    }
+
+    public function render()
+    {
+        $guruId = Auth::id();
+
+        // Ambil hanya mata pelajaran yang diampu oleh guru ini
+        $assignedMapels = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+            ->orderBy('nama')
+            ->get();
+
+        $mapels = $assignedMapels->isNotEmpty()
+            ? $assignedMapels
+            : MataPelajaran::orderBy('nama')->get();
+
+        if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
+            $this->mata_pelajaran_id = $assignedMapels->first()->id;
+        }
+
+        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+        // Ambil data soal terpilih
+        $selectedSoals = empty($this->selectedSoalIds)
+            ? collect()
+            : Soal::with(['kategoriSoal', 'mataPelajaran'])
+                ->whereIn('id', $this->selectedSoalIds)
+                ->get()
+                ->sortBy(function ($soal) {
+                    return array_search($soal->id, $this->selectedSoalIds);
+                });
+
+        // Hitung total poin
+        $totalPoin = 0;
+        foreach ($selectedSoals as $soal) {
+            $totalPoin += (float) ($this->soalOverrides[$soal->id] ?? $soal->poin);
+        }
+
+        // Ambil daftar bank soal untuk modal pemilih soal
+        $bankSoalQuery = Soal::with(['kategoriSoal', 'mataPelajaran'])
+            ->where('guru_id', $guruId);
+
+        if ($this->mata_pelajaran_id) {
+            $bankSoalQuery->where('mata_pelajaran_id', $this->mata_pelajaran_id);
+        }
+
+        if ($this->modalSearch) {
+            $bankSoalQuery->where('pertanyaan', 'like', '%'.$this->modalSearch.'%');
+        }
+
+        if ($this->modalFilterKategoriId) {
+            $bankSoalQuery->where('kategori_soal_id', $this->modalFilterKategoriId);
+        }
+
+        if ($this->modalFilterTipe) {
+            $bankSoalQuery->where('tipe', $this->modalFilterTipe);
+        }
+
+        $bankSoals = $bankSoalQuery->latest('id')->get();
+
+        $kategoris = KategoriSoal::where('guru_id', $guruId)
+            ->when($this->mata_pelajaran_id, fn ($q) => $q->where('mata_pelajaran_id', $this->mata_pelajaran_id))
+            ->orderBy('nama')
+            ->get();
+
+        return view('livewire.guru.ujian.editor', array_merge(
+            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris'),
+            ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT Guru']
+        ));
+    }
+}

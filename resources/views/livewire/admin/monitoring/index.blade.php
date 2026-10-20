@@ -1,0 +1,339 @@
+<div>
+    <!-- Header Halaman -->
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-neutral-900">Monitoring Pelaksanaan Ujian (Global)</h1>
+        <p class="text-sm text-neutral-500 mt-1">Pemantauan real-time seluruh aktivitas ujian sekolah, token pengawas, status pengerjaan, dan audit kecurangan.</p>
+    </div>
+
+    <!-- Ringkasan Statistik Global -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase text-neutral-500">Ujian Berlangsung</p>
+                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['ujian_berlangsung'] }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-3 text-xs text-neutral-500">
+                Sesi tes aktif saat ini
+            </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase text-neutral-500">Peserta Mengerjakan</p>
+                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['peserta_aktif'] }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-accent-700 text-white flex items-center justify-center font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-3 text-xs text-neutral-500">
+                Siswa di dalam ruang ujian
+            </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase text-neutral-500">Selesai Submit</p>
+                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['total_selesai'] }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-success text-white flex items-center justify-center font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-3 text-xs text-neutral-500">
+                Attempt tuntas dikumpulkan
+            </div>
+        </div>
+
+        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-semibold uppercase text-neutral-500">Pelanggaran Terdeteksi</p>
+                    <p class="text-2xl font-black text-danger mt-1">{{ $stats['total_pelanggaran'] }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-lg bg-danger text-white flex items-center justify-center font-bold">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                    </svg>
+                </div>
+            </div>
+            <div class="mt-3 text-xs text-neutral-500">
+                Pelanggaran anti-cheat
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter & Pencarian Bar -->
+    <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3 items-center">
+        <div class="flex-1 w-full">
+            <input
+                type="text"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Cari judul ujian atau nama guru pengampu..."
+                class="w-full px-3.5 py-2.5 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary text-neutral-900 bg-white"
+            />
+        </div>
+        <div class="w-full md:w-52">
+            <x-searchable-select
+                wire:model.live="filterMapelId"
+                placeholder="Semua Mata Pelajaran"
+            >
+                <option value="">Semua Mata Pelajaran</option>
+                @foreach ($mapels as $m)
+                    <option value="{{ $m->id }}">{{ $m->nama }} ({{ $m->kode }})</option>
+                @endforeach
+            </x-searchable-select>
+        </div>
+        <div class="w-full md:w-52">
+            <x-searchable-select
+                wire:model.live="filterGuruId"
+                placeholder="Semua Guru"
+            >
+                <option value="">Semua Guru</option>
+                @foreach ($gurus as $g)
+                    <option value="{{ $g->id }}">{{ $g->name }}</option>
+                @endforeach
+            </x-searchable-select>
+        </div>
+        <div class="w-full md:w-44">
+            <x-searchable-select
+                wire:model.live="filterStatus"
+                placeholder="Semua Status"
+            >
+                <option value="">Semua Status</option>
+                <option value="berlangsung">Sedang Berlangsung</option>
+                <option value="akan_datang">Akan Datang</option>
+                <option value="selesai">Sudah Selesai</option>
+            </x-searchable-select>
+        </div>
+    </div>
+
+    <!-- Tabel Daftar Ujian Terjadwal -->
+    <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden shadow-xs">
+        <div class="overflow-x-auto">
+            <table class="w-full text-left text-sm text-neutral-700">
+                <thead class="bg-neutral-50 text-neutral-600 font-semibold border-b border-neutral-200 text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="py-3 px-4">Judul Ujian & Mapel</th>
+                        <th class="py-3 px-4">Guru Pengampu</th>
+                        <th class="py-3 px-4">Waktu Pelaksanaan</th>
+                        <th class="py-3 px-4 text-center">Token</th>
+                        <th class="py-3 px-4 text-center">Peserta</th>
+                        <th class="py-3 px-4 text-center">Status</th>
+                        <th class="py-3 px-4 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-200 text-xs">
+                    @forelse ($ujians as $u)
+                        @php
+                            $now = \Carbon\Carbon::now();
+                            $isBerlangsung = $now->between($u->waktu_mulai, $u->waktu_selesai);
+                            $isAkanDatang = $now->isBefore($u->waktu_mulai);
+                            $isSelesai = $now->isAfter($u->waktu_selesai);
+                            $activeCount = $u->attempts->where('status', 'berlangsung')->count();
+                            $violationCount = $u->attempts->where('status', 'dilanggar')->count();
+                            $doneCount = $u->attempts->whereIn('status', ['selesai', 'waktu_habis'])->count();
+                        @endphp
+                        <tr class="hover:bg-neutral-50/80 transition">
+                            <td class="py-3.5 px-4">
+                                <div class="font-bold text-neutral-900 text-sm">{{ $u->judul }}</div>
+                                <div class="text-neutral-500 mt-0.5">
+                                    {{ $u->mataPelajaran->nama ?? '-' }} &bull; Durasi: {{ $u->durasi_menit }} Menit
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4">
+                                <span class="font-semibold text-neutral-900">{{ $u->guru->name ?? '-' }}</span>
+                            </td>
+                            <td class="py-3.5 px-4 font-mono text-[11px] text-neutral-600">
+                                <div>Mulai: {{ $u->waktu_mulai->format('d/m/Y H:i') }}</div>
+                                <div>Selesai: {{ $u->waktu_selesai->format('d/m/Y H:i') }}</div>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <span class="px-2 py-1 bg-neutral-100 border border-neutral-300 font-mono font-bold text-neutral-900 rounded text-xs">
+                                    {{ $u->token }}
+                                </span>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                <div class="flex items-center justify-center space-x-1.5">
+                                    <span class="px-1.5 py-0.5 rounded font-bold text-[10px] bg-primary-100 text-primary" title="Mengerjakan">
+                                        {{ $activeCount }} Aktif
+                                    </span>
+                                    <span class="px-1.5 py-0.5 rounded font-bold text-[10px] bg-success-100 text-success-800" title="Selesai">
+                                        {{ $doneCount }} Selesai
+                                    </span>
+                                    @if ($violationCount > 0)
+                                        <span class="px-1.5 py-0.5 rounded font-bold text-[10px] bg-danger-100 text-danger" title="Dilanggar">
+                                            {{ $violationCount }} Dilanggar
+                                        </span>
+                                    @endif
+                                </div>
+                            </td>
+                            <td class="py-3.5 px-4 text-center">
+                                @if ($isBerlangsung && $u->is_active)
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-success-100 text-success-800 border border-success-200">
+                                        Berlangsung
+                                    </span>
+                                @elseif ($isAkanDatang)
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-700">
+                                        Akan Datang
+                                    </span>
+                                @else
+                                    <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-neutral-100 text-neutral-500">
+                                        Selesai
+                                    </span>
+                                @endif
+                            </td>
+                            <td class="py-3.5 px-4 text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    <button
+                                        type="button"
+                                        wire:click="viewPeserta({{ $u->id }})"
+                                        class="px-2.5 py-1.5 bg-neutral-900 hover:bg-neutral-800 text-white font-medium rounded text-xs transition cursor-pointer"
+                                    >
+                                        Peserta
+                                    </button>
+                                    <a
+                                        href="{{ route('admin.ujian.cetak-berita-acara', $u) }}"
+                                        target="_blank"
+                                        title="Cetak Berita Acara"
+                                        class="p-1.5 rounded border border-neutral-300 hover:bg-neutral-100 text-neutral-700 transition"
+                                    >
+                                        <svg class="w-3.5 h-3.5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                                    </a>
+                                    <a
+                                        href="{{ route('admin.ujian.cetak-daftar-hadir', $u) }}"
+                                        target="_blank"
+                                        title="Cetak Daftar Hadir"
+                                        class="p-1.5 rounded border border-neutral-300 hover:bg-neutral-100 text-neutral-700 transition"
+                                    >
+                                        <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                                    </a>
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="py-12 text-center text-neutral-400">
+                                Tidak ada ujian yang cocok dengan kriteria pencarian.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Detail Peserta Ujian -->
+    @if ($isModalOpen && $selectedUjian)
+        <div
+            class="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 flex items-center justify-center p-4"
+            x-data
+            @keydown.escape.window="$wire.closeModal()"
+            @click.self="$wire.closeModal()"
+        >
+            <div class="bg-white rounded-xl max-w-4xl w-full border border-neutral-200 shadow-xl overflow-hidden max-h-[90vh] flex flex-col">
+                <!-- Header Modal -->
+                <div class="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
+                    <div>
+                        <h3 class="text-base font-bold text-neutral-900">{{ $selectedUjian->judul }}</h3>
+                        <p class="text-xs text-neutral-500 mt-0.5">
+                            Pengampu: {{ $selectedUjian->guru->name ?? '-' }} &bull; Token: <strong class="font-mono text-neutral-900">{{ $selectedUjian->token }}</strong>
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="closeModal"
+                        class="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition cursor-pointer"
+                        title="Tutup Modal"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Konten Tabel Peserta -->
+                <div class="p-5 overflow-y-auto flex-1">
+                    <table class="w-full text-left text-xs border-collapse">
+                        <thead>
+                            <tr class="border-b border-neutral-200 bg-neutral-50 text-neutral-600 font-semibold uppercase text-[10px]">
+                                <th class="py-2.5 px-3">Nama Siswa</th>
+                                <th class="py-2.5 px-3">NISN</th>
+                                <th class="py-2.5 px-3 text-center">Status Attempt</th>
+                                <th class="py-2.5 px-3 text-center">Waktu Mulai / Selesai</th>
+                                <th class="py-2.5 px-3 text-center">Pelanggaran Log</th>
+                                <th class="py-2.5 px-3 text-center">Nilai Total</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-200">
+                            @forelse ($selectedAttempts as $att)
+                                <tr class="hover:bg-neutral-50">
+                                    <td class="py-2.5 px-3 font-bold text-neutral-900">
+                                        {{ $att->user->name ?? '-' }}
+                                    </td>
+                                    <td class="py-2.5 px-3 font-mono text-neutral-600">
+                                        {{ $att->user->nomor_induk ?? '-' }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        @if ($att->status === 'berlangsung')
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-primary-100 text-primary">Mengerjakan</span>
+                                        @elseif ($att->status === 'dilanggar')
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-danger-100 text-danger">Dilanggar</span>
+                                        @else
+                                            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-success-100 text-success-800">Selesai</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center text-[10px] font-mono text-neutral-500">
+                                        {{ $att->started_at ? $att->started_at->format('H:i') : '-' }} s/d {{ $att->finished_at ? $att->finished_at->format('H:i') : 'Sekarang' }}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center">
+                                        @if ($att->activityLogs->count() > 0)
+                                            <span class="text-danger font-bold text-[11px]">
+                                                {{ $att->activityLogs->count() }} kejadian
+                                            </span>
+                                        @else
+                                            <span class="text-neutral-400">0</span>
+                                        @endif
+                                    </td>
+                                    <td class="py-2.5 px-3 text-center font-bold font-mono text-neutral-900">
+                                        {{ $att->score_total ?? '-' }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="6" class="py-8 text-center text-neutral-400">
+                                        Belum ada siswa yang memulai pengerjaan pada ujian ini.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Footer Modal -->
+                <div class="p-4 border-t border-neutral-200 bg-neutral-50 flex justify-end">
+                    <button
+                        type="button"
+                        wire:click="closeModal"
+                        class="px-5 py-2 bg-neutral-900 hover:bg-black text-white rounded-lg text-xs font-semibold cursor-pointer transition shadow-xs flex items-center gap-1.5"
+                    >
+                        <span>Tutup</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+</div>

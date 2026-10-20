@@ -1,0 +1,583 @@
+# AGENTS.md – Aplikasi CBT (Laravel 13 + Livewire)
+
+Panduan untuk AI coding agent yang mengerjakan repo ini. **Baca seluruh file sebelum mulai bekerja, dan baca kembali bagian "Progress Fase" setiap awal sesi.**
+
+## 1. Ringkasan Proyek
+
+Aplikasi **CBT (Computer Based Test)** dengan 3 role: **admin, guru, siswa**. Mendukung soal matematika, fisika, dan kimia (rumus LaTeX), soal dengan bobot poin berbeda, essay dengan koreksi manual, import/export soal, token ujian, dan anti-cheat berbasis browser.
+
+## 2. Aturan Kerja Agent (Wajib)
+
+1. Kerjakan **satu fase per sesi** sesuai bagian "Progress Fase". Jangan lompat fase dan jangan mengerjakan fase berikutnya tanpa diminta.
+2. Di awal sesi: baca "Progress Fase", sebutkan fase yang akan dikerjakan, lalu mulai.
+3. Di akhir sesi: **centang tugas yang selesai di file ini**, perbarui bagian "Catatan Terakhir", lalu ringkas: apa yang dibuat, cara menjalankan, dan yang belum selesai.
+4. Sebelum menandai fase selesai, pastikan kriteria "Selesai kalau" terpenuhi dan `npm run build` serta `php artisan migrate` tidak error.
+5. Jangan menambah dependensi di luar tech stack tanpa alasan jelas; jelaskan di ringkasan.
+6. Jangan mengubah `.env` atau menyimpan kredensial di repo.
+7. Jika ada keputusan yang ambigu, pilih opsi paling sederhana yang sesuai aturan di file ini dan catat di "Catatan Terakhir".
+
+## 3. Tech Stack
+
+- Laravel 13, Livewire (versi terbaru yang kompatibel), Alpine.js (bawaan Livewire)
+- MySQL
+- Tailwind CSS via **Vite build** (dilarang memakai CDN)
+- SweetAlert2 (npm) untuk semua dialog dan notifikasi
+- KaTeX + mhchem (npm) untuk rumus matematika, fisika, kimia
+- maatwebsite/excel untuk import/export (.xlsx, .csv)
+- Tanpa Safe Exam Browser atau aplikasi CBT pihak ketiga; anti-cheat murni browser (JS + Livewire)
+
+## 4. Perintah Penting
+
+```bash
+composer install && npm install
+cp .env.example .env && php artisan key:generate
+php artisan migrate --seed
+npm run dev        # pengembangan
+npm run build      # wajib sukses sebelum fase dianggap selesai
+php artisan test
+./vendor/bin/pint  # format kode PHP
+```
+
+## 5. Struktur Folder (per role terpisah)
+
+```
+app/Livewire/{Admin,Guru,Siswa}/...
+app/Models/
+app/Policies/
+app/Services/                      # logika bisnis (penilaian, attempt, token)
+app/Http/Middleware/EnsureRole.php
+resources/views/layouts/{admin,guru,siswa,exam,guest}.blade.php
+resources/views/livewire/{admin,guru,siswa}/...
+resources/views/components/        # komponen Blade bersama (sidebar, navbar, card, dll)
+resources/js/                      # anti-cheat.js, katex-init.js, sweetalert.js
+resources/css/app.css
+routes/web.php                     # group: /admin, /guru, /siswa
+```
+
+Setiap role **wajib** punya folder dan layout sendiri. Jangan mencampur komponen Livewire antar role; komponen bersama ditaruh di `resources/views/components`.
+
+## 6. Konvensi Kode
+
+- UI, label, validasi, dan notifikasi dalam **Bahasa Indonesia**.
+- Nama class/method/variabel bahasa Inggris; istilah domain (`ujian`, `soal`, `kelas`) boleh Indonesia sesuai skema.
+- Validasi lewat Form Request atau `#[Validate]`; otorisasi lewat Policy/Gate.
+- Logika bisnis berat ditaruh di Service/Action class, bukan di komponen Livewire.
+- Hindari N+1 (eager loading) dan beri index pada foreign key/kolom pencarian.
+- Jalankan `pint` sebelum selesai.
+
+## 7. Aturan Desain UI
+
+- Modern, **solid color** (tanpa gradient). Palet sebagai token di konfigurasi Tailwind (primer, aksen, netral, sukses, bahaya, peringatan); jangan hardcode warna di view.
+- Typography sederhana: satu font sans-serif (font sistem atau Inter self-hosted via npm).
+- **Login 2 sisi**: kiri gambar (disembunyikan di mobile), kanan form login.
+- **Sidebar hide/show** (state di localStorage, collapsed menampilkan ikon, drawer di mobile).
+- **Menu sidebar berkategori** (ada judul grup), bukan daftar polos.
+- **Profil dan Logout selalu di navbar atas pojok kanan** (dropdown).
+- Semua konfirmasi dan notifikasi memakai **SweetAlert2**, bukan `alert()`/`confirm()` bawaan.
+- Responsif (mobile, tablet, desktop).
+
+## 8. Aturan Domain (Jangan Dilanggar)
+
+### Soal
+
+- Tipe: pilihan ganda, pilihan ganda kompleks, benar/salah, isian singkat, essay.
+- **Setiap soal punya bobot poin sendiri** (`poin`), termasuk essay.
+- Rumus LaTeX (`$...$`, `$$...$$`, `\ce{...}`) dirender KaTeX dan harus utuh saat import/export.
+- Import/export Excel/CSV dengan template yang bisa diunduh; validasi per baris dan tampilkan laporan baris gagal.
+
+### Penilaian
+
+- Soal objektif dinilai otomatis sesuai poin.
+- **Essay dikoreksi manual** oleh guru; skor essay maksimal = poin soal. Selama ada essay belum dinilai, `needs_grading = true`.
+- Nilai akhir = skor otomatis + skor essay.
+
+### Token Ujian
+
+- Setiap ujian punya token; siswa wajib memasukkan token yang benar untuk mulai.
+- Jika siswa melanggar, attempt selesai dengan status `dilanggar`. Untuk ujian lagi, siswa **harus memakai token yang berbeda** dari token yang sudah dipakai pada attempt sebelumnya (simpan di `exam_attempts.token_used`, tolak token yang sama).
+- Rate limit pada input token dan login.
+
+### Anti-Cheat
+
+- Halaman pengerjaan (`layouts/exam`) otomatis **fullscreen** (dimulai dari user gesture lewat SweetAlert2 "Mulai Ujian").
+- Deteksi: `visibilitychange`, `blur`, `fullscreenchange`, klik kanan, copy/cut/paste, shortcut (F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+P, PrintScreen), sesi aktif ganda.
+- **Pelanggaran divalidasi dan ditutup di server** (Livewire action + status di DB), bukan hanya JS, sehingga refresh/back tidak bisa melanjutkan ujian.
+- Semua kejadian dicatat di `exam_activity_logs` dan **ditampilkan pada halaman koreksi siswa** (timeline + ringkasan jumlah pelanggaran).
+- Jawaban tersimpan otomatis (autosave); timer dihitung dari waktu server.
+
+### Keamanan
+
+- **Kunci jawaban tidak pernah dikirim ke browser siswa** (bukan di HTML, properti Livewire publik, maupun JSON).
+- Gunakan `#[Locked]` untuk properti Livewire penting (ID attempt, ID ujian).
+- Guru hanya mengelola soal/ujian miliknya; siswa hanya melihat ujian untuk kelasnya (Policy).
+
+## 9. Skema Database (minimal)
+
+`users` (role, kelas_id), `kelas`, `mata_pelajaran`, `guru_mapel`, `kategori_soal`, `soal`, `soal_opsi`, `ujian`, `ujian_soal`, `ujian_kelas`, `exam_attempts` (status, token_used, started_at, finished_at, score_auto, score_essay, score_total, needs_grading), `exam_answers`, `exam_activity_logs`. Gunakan foreign key, index, dan migrasi yang bisa di-rollback.
+
+## 10. Progress Fase
+
+Agent wajib memperbarui centang di bagian ini. Status saat ini: **belum dimulai**.
+
+### Fase 1 – Fondasi
+
+- [x] Install Laravel 13, Livewire, Tailwind (Vite), SweetAlert2, KaTeX + mhchem, maatwebsite/excel
+- [x] Setup `.env`, database, token palet warna solid
+- **Selesai kalau:** `npm run build` sukses dan halaman kosong tampil dengan styling.
+
+### Fase 2 – Database
+
+- [x] Semua migrasi dan model beserta relasinya
+- **Selesai kalau:** `php artisan migrate` sukses dan relasi model benar.
+
+### Fase 3 – Auth & Role
+
+- [x] Login 2 sisi (kiri gambar, kanan form)
+- [x] Middleware role, redirect dashboard per role, rate limit login
+- **Selesai kalau:** tiga role bisa login ke area masing-masing dan role lain ditolak.
+
+### Fase 4 – Layout
+
+- [x] Layout admin, guru, siswa (folder terpisah)
+- [x] Sidebar hide/show berkategori, navbar dengan profil dan logout di pojok kanan atas
+- **Selesai kalau:** tiga layout tampil benar di desktop dan mobile, sidebar bisa collapse.
+
+### Fase 5 – Admin
+
+- [x] CRUD user, kelas, mapel, penugasan guru
+- [x] Import siswa/guru dari Excel
+- [x] Dashboard statistik
+- **Selesai kalau:** admin dapat mengelola semua data master.
+
+### Fase 6 – Bank Soal (Guru)
+
+- [x] CRUD soal semua tipe dengan bobot poin
+- [x] Editor LaTeX dengan live preview, upload gambar
+- [x] Import/export Excel dengan template
+- **Selesai kalau:** soal berumus matematika, fisika, kimia tampil benar dan lolos import/export tanpa rumus rusak.
+
+### Fase 7 – Manajemen Ujian
+
+- [x] Buat ujian (soal, kelas, jadwal, durasi, acak soal/opsi, KKM)
+- [x] Generate dan regenerate token, monitoring dasar
+- **Selesai kalau:** ujian terjadwal dan token tampil di sisi guru.
+
+### Fase 8 – Pengerjaan Siswa
+
+- [x] Daftar ujian, input token (SweetAlert2)
+- [x] Halaman ujian: navigasi soal, ragu-ragu, timer server, autosave, submit
+- **Selesai kalau:** siswa bisa mengerjakan sampai selesai dan refresh tidak menghilangkan jawaban.
+
+### Fase 9 – Anti-Cheat
+
+- [x] Fullscreen otomatis, deteksi pelanggaran (JS)
+- [x] Penutupan attempt di server, aturan token berbeda, pencatatan log
+- **Selesai kalau:** pelanggaran menghentikan ujian, tidak bisa lanjut dengan refresh/back, dan hanya bisa masuk lagi dengan token baru.
+
+### Fase 10 – Penilaian
+
+- [x] Skor otomatis objektif
+- [x] Koreksi essay manual + **log mencurigakan di halaman koreksi**
+- [x] Rekap nilai dan export hasil
+- **Selesai kalau:** nilai akhir benar dan status "Menunggu Koreksi" berubah setelah essay dinilai.
+
+### Fase 11 – Finishing
+
+- [x] Seeder lengkap (1 admin, guru, kelas, siswa, mapel Matematika/Fisika/Kimia, soal berumus, contoh ujian)
+- [x] Test utama: penilaian otomatis, validasi token, alur pelanggaran, otorisasi role
+- [x] README (instalasi, akun seeder, alur per role)
+- **Selesai kalau:** `migrate --seed` dan `npm run build` sukses dan alur penuh lolos (guru buat soal + ujian + token → siswa mengerjakan fullscreen → pelanggaran menghentikan ujian → guru melihat log dan menilai essay).
+
+## 11. Catatan Terakhir
+
+Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan penting, masalah yang belum selesai.
+
+- **Fase 1 (Fondasi) Selesai**:
+  - Memasang `livewire/livewire` (v4) dan `maatwebsite/excel` (v4) via Composer.
+  - Memasang `sweetalert2` dan `katex` (termasuk modul ekstensi `mhchem` dan `auto-render`) via NPM.
+  - Mengonfigurasi token warna solid (`primary`, `accent`, `neutral`, `success`, `danger`, `warning`) di `resources/css/app.css` dengan Tailwind v4 tanpa efek gradient.
+  - Menyiapkan modul JavaScript modular: `resources/js/sweetalert.js` (notifikasi/konfirmasi SweetAlert2 terintegrasi Livewire event) dan `resources/js/katex-init.js` (render otomatis formula matematika, fisika, kimia).
+  - Menyiapkan `welcome.blade.php` sebagai demonstrasi uji visual dan memastikan `npm run build` sukses 100%.
+  - Belum ada kendala yang belum selesai. Siap dilanjutkan ke Fase 2 (Database & Model).
+
+- **Fase 2 (Database) Selesai**:
+  - Membuat 8 file migrasi database terstruktur: `kelas`, modifikasi `users` (kolom role, nomor_induk, kelas_id, telepon, foto, is_active), `mata_pelajaran`, `guru_mapel`, `kategori_soal`, `soal` & `soal_opsi`, `ujian`, `ujian_soal`, `ujian_kelas`, `exam_attempts`, `exam_answers`, serta `exam_activity_logs`.
+  - Mengimplementasikan seluruh Model Eloquent beserta relasinya: `User`, `Kelas`, `MataPelajaran`, `GuruMapel`, `KategoriSoal`, `Soal`, `SoalOpsi`, `Ujian`, `UjianSoal`, `UjianKelas`, `ExamAttempt`, `ExamAnswer`, `ExamActivityLog`.
+  - Memverifikasi migrasi dan rollback sukses (`php artisan migrate:rollback` dan `php artisan migrate` berjalan bersih).
+  - Menambahkan automated test `ModelRelationTest` yang memverifikasi seluruh relasi antar model lulus 100% (15 assertions passed).
+  - Kode diformat rapi dengan `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 3 (Auth & Role).
+
+- **Fase 3 (Auth & Role) Selesai**:
+  - Membuat halaman login 2 sisi (sisi kiri panel branding solid disembunyikan di mobile, sisi kanan formulir login responsif) menggunakan Livewire `app/Livewire/Auth/Login.php` dan `resources/views/livewire/auth/login.blade.php`.
+  - Mendukung input login fleksibel: email atau nomor induk (NIP untuk guru, NISN untuk siswa).
+  - Mengimplementasikan rate limiting login (maksimal 5 percobaan gagal per IP + ID, cooldown 60 detik) dan penolakan akun dinonaktifkan (`is_active = false`).
+  - Mengimplementasikan middleware `EnsureRole` (`app/Http/Middleware/EnsureRole.php`) yang terdaftar di `bootstrap/app.php` untuk memproteksi prefix `/admin`, `/guru`, dan `/siswa`.
+  - Mengimplementasikan pengalihan otomatis dashboard per role pada rute `/dashboard` dan rute awal root `/`.
+  - Menyiapkan halaman dashboard awal per role (`Admin/Dashboard`, `Guru/Dashboard`, `Siswa/Dashboard`).
+  - Menambahkan automated test `AuthRoleTest` yang memvalidasi otentikasi ketiga role, penolakan akses silang (403), validasi akun non-aktif, dan proteksi rate limiting (seluruh 10 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 4 (Layout).
+
+- **Fase 4 (Layout) Selesai**:
+  - Membuat komponen layout bersama di `resources/views/components/`: `navbar.blade.php` (dengan trigger toggle sidebar dan dropdown profil/logout di pojok kanan atas terintegrasi konfirmasi SweetAlert2), `sidebar-group.blade.php` (judul grup kategori), dan `sidebar-item.blade.php` (item link navigasi responsif terhadap state collapse).
+  - Membuat layout terpisah untuk ketiga role: `resources/views/layouts/admin.blade.php`, `resources/views/layouts/guru.blade.php`, dan `resources/views/layouts/siswa.blade.php`.
+  - Mengimplementasikan fitur sidebar hide/show (collapse ke ikon di desktop dengan penyimpanan state di `localStorage`, serta drawer overlay pada mobile).
+  - Mengelompokkan menu sidebar dalam kategori yang jelas per role (Menu Utama, Master Data, Monitoring, Bank Soal, Ujian & Penilaian, Informasi).
+  - Mengintegrasikan dashboard masing-masing role dengan layout barunya.
+  - Menambahkan automated test `LayoutTest` yang memverifikasi seluruh layout, kategori menu, dan navbar (seluruh 13 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 5 (Admin).
+
+- **Fase 5 (Admin) Selesai**:
+  - Mengimplementasikan CRUD Data Pengguna (`app/Livewire/Admin/Users/Index.php`) lengkap dengan pencarian, filter role/kelas, form modal, toggle aktif/nonaktif, dan proteksi akun diri sendiri.
+  - Mengimplementasikan CRUD Data Kelas (`app/Livewire/Admin/Kelas/Index.php`) dan CRUD Mata Pelajaran (`app/Livewire/Admin/Mapel/Index.php`).
+  - Mengimplementasikan CRUD Penugasan Guru (`app/Livewire/Admin/GuruMapel/Index.php`) dengan validasi anti-duplikasi penugasan.
+  - Mengimplementasikan fitur Import Pengguna via Excel/CSV (`app/Imports/UsersImport.php`) dengan validasi per baris dan laporan baris gagal, serta endpoint unduh template CSV (`app/Http/Controllers/Admin/UserTemplateController.php`).
+  - Menambahkan dashboard statistik operasional real-time di Admin Dashboard.
+  - Menambahkan automated test `AdminMasterDataTest` yang memverifikasi seluruh fungsionalitas master data admin dan import Excel (seluruh 20 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 6 (Bank Soal Guru).
+
+- **Fase 6 (Bank Soal Guru) Selesai**:
+  - Mengimplementasikan `SoalPolicy` untuk memastikan guru hanya dapat mengelola butir soal miliknya sendiri.
+  - Mengimplementasikan daftar Bank Soal (`app/Livewire/Guru/Soal/Index.php`) lengkap dengan filter tipe, mata pelajaran, kategori, pencarian, dan konfirmasi hapus SweetAlert2.
+  - Mengimplementasikan Editor Soal fleksibel (`app/Livewire/Guru/Soal/Editor.php`) untuk 5 tipe soal (pilihan ganda, pilihan ganda kompleks, benar/salah, isian singkat, essay) dengan bobot poin per soal, upload media gambar, quick formula insert, serta panel live preview KaTeX + mhchem real-time.
+  - Mengimplementasikan Import & Export Excel/CSV (`SoalsImport`, `SoalsExport`, `SoalExportController`) dengan validasi per baris, pelaporan baris gagal, dan preservasi formula LaTeX matematika/fisika/kimia.
+  - Menambahkan automated test `GuruBankSoalTest` yang memverifikasi CRUD 5 tipe soal, bobot poin, otorisasi guru, import Excel, dan preservasi rumus (seluruh 27 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 7 (Manajemen Ujian).
+
+- **Fase 7 (Manajemen Ujian) Selesai**:
+  - Mengimplementasikan `UjianPolicy` (`app/Policies/UjianPolicy.php`) untuk memastikan guru hanya dapat mengelola dan memonitor ujian miliknya sendiri.
+  - Mengimplementasikan `ExamTokenService` (`app/Services/ExamTokenService.php`) untuk menghasilkan token alfanumerik acak 6 digit tanpa karakter ambigu dan regenerasi token anti-duplikasi saat terjadi pelanggaran siswa.
+  - Mengimplementasikan Daftar Jadwal & Token Ujian (`app/Livewire/Guru/Ujian/Index.php` & `resources/views/livewire/guru/ujian/index.blade.php`) dengan pencarian, filter mata pelajaran & status pengerjaan, tombol ganti token, toggle status aktif, dan hapus ujian dengan konfirmasi SweetAlert2.
+  - Mengimplementasikan Editor Ujian (`app/Livewire/Guru/Ujian/Editor.php` & `resources/views/livewire/guru/ujian/editor.blade.php`) lengkap dengan pemilihan target banyak kelas, acak urutan soal, acak opsi pilihan ganda, tampilkan nilai, generator token, modal pemilih butir soal dari bank soal beserta preview KaTeX, pengurutan soal (move up/down), serta bobot poin override per butir soal.
+  - Mengimplementasikan Monitoring Ujian Real-Time (`app/Livewire/Guru/Ujian/Monitoring.php` & `resources/views/livewire/guru/ujian/monitoring.blade.php`) yang menampilkan kartu token besar dengan fitur salin & regenerate token, statistik agregat status peserta (total, belum mulai, berlangsung, selesai, dilanggar), tabel status siswa per kelas, modal audit log aktivitas/pelanggaran siswa, dan tombol izin ulang (reset attempt).
+  - Menambahkan automated test `GuruUjianTest` (`tests/Feature/GuruUjianTest.php`) yang memverifikasi seluruh alur manajemen ujian, isolasi otorisasi guru, regenerasi token, dan fitur monitoring (seluruh 33 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 8 (Pengerjaan Siswa).
+
+- **Fase 8 (Pengerjaan Siswa) Selesai**:
+  - Mengimplementasikan layanan penilaian otomatis `ExamScoringService` (`app/Services/ExamScoringService.php`) yang mengevaluasi soal objektif (pilihan ganda, PG kompleks, benar/salah, isian singkat) berdasarkan kunci `is_benar` dan bobot poin, serta menandai `needs_grading = true` jika terdapat soal essay.
+  - Mengimplementasikan layout ruang ujian khusus `resources/views/layouts/exam.blade.php` tanpa sidebar, terintegrasi KaTeX math renderer dan SweetAlert2.
+  - Mengimplementasikan daftar ujian siswa (`app/Livewire/Siswa/Ujian/Index.php` & `resources/views/livewire/siswa/ujian/index.blade.php`) dengan tab Ujian Tersedia, Akan Datang, dan Riwayat, dialog prompt input token SweetAlert2, rate limiting input token (5x gagal/menit), serta penolakan token lama pada attempt yang berstatus `dilanggar`.
+  - Mengimplementasikan ruang pengerjaan ujian (`app/Livewire/Siswa/Ujian/Kerjakan.php` & `resources/views/livewire/siswa/ujian/kerjakan.blade.php`) dengan pengamanan kunci jawaban (kunci jawaban tidak pernah dikirim ke browser), properti `#[Locked]`, autosave instan ke tabel `exam_answers`, navigasi nomor soal dengan kode warna (dijawab, ragu-ragu, belum dijawab), timer mundur berbasis server, dan submit ujian dengan konfirmasi SweetAlert2.
+  - Menambahkan automated test `SiswaUjianTest` (`tests/Feature/SiswaUjianTest.php`) dengan 8 skenario pengujian pengerjaan, validasi token, autosave, persistensi saat refresh, penandaan ragu-ragu, dan penilaian otomatis (seluruh 41 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 9 (Anti-Cheat).
+
+- **Fase 9 (Anti-Cheat) Selesai**:
+  - Mengimplementasikan modul JavaScript anti-cheat `resources/js/anti-cheat.js` yang terintegrasi di `resources/js/app.js`: prompt aktivasi fullscreen otomatis, deteksi keluar fullscreen (`fullscreenchange`), deteksi tab hidden (`visibilitychange`), deteksi window blur, pemblokiran klik kanan (context menu), pemblokiran copy/cut/paste, pemblokiran tombol pintas berbahaya (F12, Ctrl+Shift+I/J/C, Ctrl+U, Ctrl+P, PrintScreen, Ctrl+S).
+  - Mengimplementasikan penutupan attempt di server (`recordViolation` dan `logActivity` di `app/Livewire/Siswa/Ujian/Kerjakan.php`): status otomatis diubah menjadi `dilanggar`, waktu pengerjaan dihentikan, sisa jawaban disimpan, jumlah pelanggaran dihitung, dan detail audit tercatat di tabel `exam_activity_logs`.
+  - Mengimplementasikan deteksi sesi ganda (*multi-session protection* berbasis `device_id`/session binding) dan pemblokiran total refresh/back/re-enter URL pada attempt yang telah dilanggar lewat lifecycle `boot()` dan `mount()`.
+  - Memastikan aturan token berbeda berlaku: siswa yang dilanggar ditolak jika memasukkan token lama dan hanya dapat masuk kembali setelah guru meregenerasi token baru.
+  - Menambahkan automated test `AntiCheatTest` (`tests/Feature/AntiCheatTest.php`) dengan 6 skenario pengujian penutupan attempt, pencatatan log audit, penolakan token lama, penerimaan token baru pasca-regenerasi, logging aktivitas non-kritis, dan deteksi multi-sesi (seluruh 47 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 10 (Penilaian).
+
+- **Fase 10 (Penilaian) Selesai**:
+  - Mengimplementasikan daftar antrean koreksi essay guru (`app/Livewire/Guru/Penilaian/KoreksiList.php` & `resources/views/livewire/guru/penilaian/koreksi-list.blade.php`) dengan filter ujian, kelas, status koreksi, dan pencarian siswa.
+  - Mengimplementasikan lembar penilaian essay interaktif (`app/Livewire/Guru/Penilaian/KoreksiAttempt.php` & `resources/views/livewire/guru/penilaian/koreksi-attempt.blade.php`) lengkap dengan **panel audit log aktivitas & pelanggaran mencurigakan siswa** (menampilkan timeline rekaman keluar fullscreen, tab hidden, blur, dll secara transparan sebelum memberi nilai), validasi skor maksimal sesuai bobot poin soal, input catatan/feedback guru, dan pembaruan otomatis status `needs_grading = false` beserta kalkulasi nilai akhir total.
+  - Mengimplementasikan rekapitulasi nilai ujian (`app/Livewire/Guru/Penilaian/Rekap.php` & `resources/views/livewire/guru/penilaian/rekap.blade.php`) dengan statistik kelulusan KKM, analisis nilai tertinggi/terendah/rata-rata, dan filter kelas.
+  - Mengimplementasikan ekspor rekap nilai ke format Excel (.xlsx) dan CSV via Maatwebsite Excel (`app/Exports/NilaiUjianExport.php` & `app/Http/Controllers/Guru/NilaiExportController.php`).
+  - Menambahkan automated test `GuruPenilaianTest` (`tests/Feature/GuruPenilaianTest.php`) dengan 7 skenario pengujian koreksi essay, validasi batas nilai, timeline log pelanggaran, rekap nilai, dan ekspor file (seluruh 54 test di test suite lulus 100%).
+  - Kode lolos formatting `pint` dan aset teruji dengan `npm run build`. Siap dilanjutkan ke Fase 11 (Finishing).
+
+- **Fase 11 (Finishing) Selesai**:
+  - Mengimplementasikan Seeder Lengkap (`database/seeders/DatabaseSeeder.php`):
+    - 1 Akun Administrator (`admin@cbt.com`, nomor induk: `ADM001`).
+    - 3 Kelas (`X MIPA 1`, `XI MIPA 1`, `XII MIPA 1`).
+    - 3 Mata Pelajaran Sains (`Matematika` - MTK, `Fisika` - FIS, `Kimia` - KIM).
+    - 3 Guru Mapel (`Budi Santoso, M.Pd.` [MTK], `Dewi Lestari, S.Si.` [FIS], `Hendra Wijaya, M.Sc.` [KIM]) dengan relasi penugasan kelas.
+    - 5 Siswa dengan NISN unik dan penempatan kelas.
+    - Bank soal lengkap dengan format KaTeX LaTeX (`$...$`, `$$...$$`, `\ce{...}`) mencakup seluruh 5 tipe butir soal (Pilihan Ganda, PG Kompleks, Benar/Salah, Isian Singkat, Essay).
+    - 3 Jadwal Ujian (PTS Matematika, Ulangan Harian Fisika, Ujian Kimia) dengan token aktif, alokasi kelas target, dan point override.
+    - Data attempt siswa realistis (attempt selesai menunggu penilaian essay, attempt yang terkena status pelanggaran anti-cheat dengan audit log `fullscreen_exit` & `tab_hidden`, serta attempt yang telah dinilai tuntas).
+  - Mengimplementasikan Automated Integration Test (`tests/Feature/FullExamFlowTest.php`) yang memverifikasi seluruh siklus end-to-end:
+    - Guru membuat butir soal formula LaTeX dan menjadwalkan ujian dengan token.
+    - Siswa memasukkan token, divalidasi, dan mengerjakan soal (autosave).
+    - Deteksi pelanggaran anti-cheat menghentikan ujian di server (`status = dilanggar`) dan mencatat audit log.
+    - Aturan token baru: siswa ditolak saat mencoba masuk lagi dengan token lama yang telah dilanggar.
+    - Guru meregenerasi token baru di panel monitoring.
+    - Siswa masuk kembali dengan token baru, menyelesaikan ujian, dan submit.
+    - Guru memeriksa log kecurangan, menilai soal essay, dan memvalidasi skor akhir (`needs_grading = false`).
+    - Verifikasi otorisasi role terisolasi (403) dan penilaian otomatis seluruh tipe objektif.
+  - Menyusun Dokumentasi Lengkap (`README.md`): ringkasan aplikasi, daftar fitur unggulan, tabel tech stack, panduan instalasi langkah demi langkah, tabel kredensial seeder semua role, alur operasional kerja per role, arsitektur anti-cheat murni browser, serta instruksi testing & code formatting.
+  - Seluruh rangkaian test suite (57 tests, 294 assertions) lulus 100% tanpa error (`php artisan test`).
+  - Pemformatan kode PSR-12 / Pint bersih 100% (`./vendor/bin/pint`).
+  - Kompilasi aset Vite frontend sukses 100% (`npm run build`).
+  - Seluruh fase (Fase 1 sampai Fase 11) dari proyek CBT CBTv2 telah **tuntas secara paripurna**.
+
+- **Komponen Searchable Dropdown Terpadu (Seluruh Dropdown Berfitur Pencarian)**:
+  - Membuat komponen Blade `<x-searchable-select>` (`resources/views/components/searchable-select.blade.php`) terintegrasi Alpine.js (`resources/js/searchable-select.js`).
+  - Mengganti seluruh elemen `<select>` di seluruh view aplikasi menjadi searchable dropdown yang mendukung:
+    - Input pencarian real-time (case-insensitive substring filtering).
+    - Navigasi keyboard penuh (Panah Bawah, Panah Atas, Enter untuk memilih, Escape untuk menutup).
+    - Sinkronisasi dua arah otomatis dengan Livewire `wire:model` dan `wire:model.live` via native event dispatching (`change` & `input`) serta DOM MutationObserver saat Livewire me-render ulang opsi.
+    - Desain solid color tokens Tailwind CSS v4 tanpa ketergantungan library pihak ketiga eksternal.
+  - Seluruh rangkaian test suite (67 tests, 321 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+
+- **Perbaikan Seluruh Menu Dead Link (Eliminasi `href="#"`)**:
+  - Menghilangkan seluruh tautan mati (`href="#"`) pada sidebar Admin dan Siswa.
+  - Mengimplementasikan modul **Monitoring Ujian Global Admin** (`app/Livewire/Admin/Monitoring/Index.php` & `resources/views/livewire/admin/monitoring/index.blade.php`) lengkap dengan rute `/admin/monitoring`, filter mapel/guru/status, agregat peserta aktif/pelanggaran, dan modal detail audit peserta per ujian.
+  - Mengimplementasikan modul **Statistik & Rekap Nilai Admin** (`app/Livewire/Admin/Rekap/Index.php` & `resources/views/livewire/admin/rekap/index.blade.php`) lengkap dengan rute `/admin/rekap`, filter ujian/mapel/kelas, dan tabel performa akademik siswa.
+  - Memperbaiki menu Siswa **Riwayat & Hasil** dengan rute dinamis `/siswa/ujian?tab=riwayat` terintegrasi atribut `#[Url]` dan lifecycle `mount()`.
+  - Mengimplementasikan modul **Tata Tertib & Panduan Asesmen Siswa** (`app/Livewire/Siswa/TataTertib.php` & `resources/views/livewire/siswa/tata-tertib.blade.php`) dengan rute `/siswa/tata-tertib`.
+  - Menambahkan automated test di `LayoutTest` yang memverifikasi tidak ada satupun `href="#"` yang tersisa di seluruh sidebar dan seluruh rute menu dapat diklik dengan status 200. Seluruh test suite (68 tests, 335 assertions) lulus 100%.
+
+- **Modul Pengaturan CBT & Pengaturan Zona Waktu Indonesia (WIB, WITA, WIT)**:
+  - Membuat tabel `cbt_settings` (key-value store) dan model `CbtSetting` untuk menyimpan konfigurasi global sistem CBT.
+  - Mengimplementasikan modul **Pengaturan CBT Admin** (`app/Livewire/Admin/Settings/Index.php` & `resources/views/livewire/admin/settings/index.blade.php`) dengan rute `/admin/pengaturan`.
+  - Mengintegrasikan **Pengaturan 3 Zona Waktu Indonesia**:
+    - **WIB (Waktu Indonesia Barat - UTC+7)**: `Asia/Jakarta` (Jawa, Sumatera, Kalimantan Barat & Tengah).
+    - **WITA (Waktu Indonesia Tengah - UTC+8)**: `Asia/Makassar` (Bali, NTB, NTT, Sulawesi, Kalimantan Selatan, Timur & Utara).
+    - **WIT (Waktu Indonesia Timur - UTC+9)**: `Asia/Jayapura` (Maluku, Maluku Utara, Papua & Sekitarnya).
+  - Mengonfigurasi `AppServiceProvider::boot()` agar secara dinamis memuat zona waktu terpilih ke PHP runtime `date_default_timezone_set()` dan `config(['app.timezone'])` secara aman.
+  - Seluruh jadwal ujian, server timer, dan log anti-cheat otomatis tersinkronisasi secara akurat sesuai zona waktu wilayah sekolah/pembeli.
+  - Menambahkan automated test `AdminSettingsTest` (seluruh 77 tests di test suite lulus 100%).
+
+- **Fitur Reset Password Pengguna 1-Klik (Default Password dari Pengaturan)**:
+  - Menambahkan konfigurasi `default_password` pada Pengaturan CBT Admin (`/admin/pengaturan`) di bawah section **Autentikasi & Password Default Pengguna** (default: `password123` atau dapat disesuaikan admin/sekolah).
+  - Menambahkan tombol aksi **Reset Password (1-Klik)** pada setiap baris tabel Manajemen Pengguna (`/admin/users`) dengan konfirmasi SweetAlert2.
+  - Admin dapat mereset kata sandi akun siswa maupun guru dalam satu kali klik tanpa perlu mengetik ulang password secara manual.
+  - Password akun langsung diperbarui menggunakan Hash dari password default yang berlaku di pengaturan, serta menampilkan notifikasi sukses berisi nama akun dan kata sandi baru untuk kemudahan admin membagikan info ke pengguna.
+  - Menambahkan automated test di `AdminSettingsTest` (`test_admin_can_reset_user_password_with_one_click`). Seluruh rangkaian test suite (78 tests, 374 assertions) lulus 100%.
+
+- **Peningkatan Estetika & Fungsionalitas Dashboard Administrator**:
+  - Mendesain ulang `app/Livewire/Admin/Dashboard.php` dan `resources/views/livewire/admin/dashboard.blade.php` dengan palet warna solid tokens Tailwind CSS v4 (tanpa efek gradient sesuai aturan desain UI).
+  - Menambahkan **Hero Banner Selamat Datang**: identitas sekolah dinamis, tahun ajaran & semester aktif, jam server real-time dengan zona waktu Indonesia (WIB/WITA/WIT), serta tombol aksi cepat (Kelola Pengguna, Monitoring Ujian, Pengaturan CBT).
+  - Menambahkan **5 Solid Cards Aktivitas Ujian Real-Time**: Ujian Aktif, Peserta Sedang Mengerjakan (dengan indikator live pulse), Peserta Selesai, Pelanggaran Anti-Cheat Ditutup Server, dan Antrean Koreksi Essay.
+  - Menambahkan **4 Cards Ringkasan Data Master**: Total Siswa, Total Guru Pengampu, Total Rombel Kelas & Mapel, dan Total Butir Bank Soal & Paket Ujian.
+  - Menambahkan **Tabel Jadwal & Token Ujian Terkini** dengan link pintas ke monitoring.
+  - Menambahkan **Widget Radar Pengawasan Anti-Cheat Terkini (Live Audit Feed)** yang menampilkan riwayat pelanggaran browser peserta (keluar fullscreen, tab hidden, shortcut, dll) secara instan.
+  - Menambahkan **Spesifikasi Konfigurasi Sistem CBT**: status proteksi server, zona waktu aktif, dan password default reset.
+
+- **Penerapan Tema Sidebar "Clean Light" & Fitur Dark Mode di Navbar**:
+  - Mengonfigurasi sidebar ke tema **Clean Light** di seluruh layout (`resources/views/layouts/{admin,guru,siswa}.blade.php`): background putih bersih (`bg-white dark:bg-neutral-900`), border pembatas tipis (`border-neutral-200 dark:border-neutral-800`), logo header terang, dan item navigasi abu-abu netral (`text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900 dark:text-neutral-300 dark:hover:bg-neutral-800`).
+  - Menu aktif menggunakan balok solid kontras tinggi `bg-primary text-white font-semibold shadow-xs`.
+  - Mengimplementasikan **Tombol Toggle Dark Mode di Navbar Atas** (`resources/views/components/navbar.blade.php`) dengan transisi ikon dinamis (Matahari untuk mode gelap, Bulan untuk mode terang).
+  - Menyimpan status tema di `localStorage ('cbt_theme')` dan menyematkan inline script anti-flicker di `<head>` untuk transisi instan tanpa jeda putih saat reload.
+  - Menambahkan modul `resources/js/dark-mode.js` dan konfigurasi `@custom-variant dark (&:where(.dark, .dark *));` pada `resources/css/app.css`.
+  - Menambahkan automated test di `LayoutTest` (`test_navbar_renders_dark_mode_toggle_button`). Seluruh rangkaian test suite (79 tests, 377 assertions) lulus 100%.
+
+- **Penyempurnaan Arsitektur Dark Mode Global (Senior Software Engineer Spec)**:
+  - Mengatasi masalah kontras dan kebocoran kartu terang saat beralih ke mode gelap dengan menerapkan lapisan arsitektur CSS global terpadu di `resources/css/app.css`.
+  - Seluruh kartu dan panel `.bg-white` otomatis dikonversi ke warna dark slate solid `var(--color-neutral-900)` (`#0f172a`) di bawah selector `.dark`.
+  - Mengonfigurasi kontras tipografi lengkap: teks utama `.text-neutral-900`/`800` menjadi putih bersih (`#ffffff`), teks sekunder `.text-neutral-700`/`600` menjadi abu-abu terang (`#cbd5e1`), dan teks pendukung `.text-neutral-500`/`400` menjadi `#94a3b8`.
+  - Mengonfigurasi highlight teks semantik (`text-primary-800`, `text-danger-800`, `text-success-800`, dsb.) agar otomatis beradaptasi menjadi warna cerah terbaca (Blue 300, Red 300, Green 300) pada dark mode.
+  - Menyesuaikan badge berwarna lembut (`bg-primary-50`, `bg-danger-50`, dsb.), input form, modal, table hover, dan popup SweetAlert2 agar berpenampilan solid dan berdaya kontras tinggi.
+  - Memperbarui `resources/js/dark-mode.js` dengan sinkronisasi ke `document.body` serta lifecycle hook `livewire:navigated` untuk persistensi tema saat perpindahan halaman.
+  - Terverifikasi 100% pada mode terang (Clean Light murni) dan mode gelap (Solid Dark) melalui pengujian visual headless. Seluruh automated test suite (79 tests, 377 assertions) lulus 100%.
+
+- **Peningkatan Estetika Kartu Guru (Gravity Line & Interactive Micro-Interactions)**:
+  - Mengimplementasikan elemen visual modern **Gravity Line Card** (`.card-gravity` dan `.card-gravity-left`) khusus pada area kerja Guru (Dashboard, Bank Soal, Jadwal & Monitoring Ujian, dan Koreksi Lembar Essay).
+  - Garis aksen solid (`var(--gravity-color)`) berada di atas/kiri card: dalam kondisi idle memiliki aksen micro-line yang elegan, dan saat kursor diarahkan (hover), garis memanjang dinamis melintasi seluruh lebar card dengan efek elevasi melayang (*anti-gravity levitation* `translateY(-3px)` dan solid soft shadow) menggunakan kurva transisi fisika `cubic-bezier(0.4, 0, 0.2, 1)`.
+  - Mendukung varian token warna semantik solid sesuai aturan CBT AGENTS.md (tanpa gradient): `card-gravity-primary`, `card-gravity-accent`, `card-gravity-success`, `card-gravity-warning`, `card-gravity-danger`, dan `card-gravity-neutral`.
+  - Menerapkan `.card-gravity-left` untuk baris daftar data dan butir soal mandiri (garis aksen vertikal meluncur ke bawah saat disorot).
+  - Mengadaptasi seluruh styling secara sempurna pada Light Mode maupun Dark Mode.
+  - Memverifikasi build aset `npm run build` berhasil bersih dan seluruh 89 automated tests (414 assertions) lulus 100%.
+
+- **Input Pilihan Jawaban Fleksibel & Auto-Expanding di Editor Soal Guru (`/guru/soal/create`)**:
+  - Mengganti input single-line `<input type="text">` pada opsi jawaban pilihan ganda, PG kompleks, dan benar/salah menjadi elemen textarea auto-expanding adaptif (`x-data` resize Alpine.js).
+  - Textarea otomatis membesar ke bawah (*auto-grow*) ketika opsi jawaban panjang, memiliki kalimat banyak, ataupun terdapat baris baru/rumus KaTeX, dan kembali ringkas jika teks pendek (minimal tinggi setara 1 baris input).
+  - Mengatur alignment vertikal label (`A`, `B`, `C`, dsb.) dan radio/checkbox agar tetap proporsional dan presisi di bagian atas (`items-start`, `shrink-0`) saat opsi memanjang.
+  - Memperbarui panel Pratinjau KaTeX Real-Time di sisi kanan agar otomatis membungkus teks panjang (`break-words`, `leading-relaxed`, `{!! nl2br(...) !!}`) tanpa terpotong atau merusak layout.
+  - Menambahkan automated test di `GuruBankSoalTest` (`test_guru_can_create_question_with_flexible_long_multiline_options`). Seluruh 90 automated tests (420 assertions) lulus 100%.
+
+- **Pembatasan Pemilihan Mata Pelajaran Sesuai Tugas Mengajar Guru (`/guru/ujian/create` & `/guru/soal/create`)**:
+  - Membatasi daftar mata pelajaran di formulir pembuatan ujian dan pembuatan soal agar strictly sesuai penugasan `guru_mapel` yang diampu oleh akun guru yang sedang login.
+  - Jika guru hanya mengampu **1 mata pelajaran** (sebagian besar guru sekolah), mata pelajaran otomatis terisi dan tampil dalam kartu terkunci (*locked badge*: "Terkunci (Mata Pelajaran Anda)"), sehingga guru tidak dapat memilih atau mengganti ke mata pelajaran lain.
+  - Jika guru mengampu lebih dari 1 mata pelajaran, dropdown hanya menampilkan mata pelajaran yang diampunya saja dan menolak mata pelajaran milik guru lain.
+  - Menambahkan validasi ketat di sisi server (`save()`): jika request dimanipulasi dengan ID mapel yang bukan hak ajarnya, sistem langsung menolak dengan pesan error validasi.
+  - Menambahkan automated test di `GuruUjianTest` (`test_guru_can_only_create_exam_for_their_assigned_subject`). Seluruh 91 automated tests (425 assertions) lulus 100%.
+
+- **Implementasi Animated Dark Mode Toggle Switch (Uiverse.io by jubayer-10) di Navbar Atas**:
+  - Mengganti tombol ikon tunggal di navbar bersama (`resources/views/components/navbar.blade.php`) dengan animated toggle switch bernuansa matahari dan bulan sabit.
+  - Saat mode terang: bola matahari oranye-kuning cerah berada di kiri dengan ikon matahari putih kontras di dalamnya.
+  - Saat mode gelap: bola bergeser mulus ke kanan menjadi bola malam zinc-900 dengan ikon bulan sabit putih bercahaya di atas background gelap.
+  - Dilengkapi efek animasi mikro interaktif `active:after:w-[50px]`, `peer-checked:after:translate-x-[-100%]`, dan transisi 300ms.
+  - Diberikan skala proporsional yang presisi pada navbar desktop maupun mobile (`scale-[0.62] sm:scale-[0.70]`) tanpa mengganggu tinggi navbar.
+  - Terintegrasi penuh dengan Alpine.js, sistem event `cbt-theme-changed`, dan persistensi `localStorage`.
+  - Seluruh 91 automated tests (425 assertions) dan aset build Vite sukses 100%.
+
+- **Penyelarasan Ukuran Vertikal Navbar dengan Header Sidebar**:
+  - Mengunci tinggi vertikal navbar pada `resources/views/components/navbar.blade.php` dengan deklarasi tegas `h-16 max-h-16 shrink-0` agar identik 1:1 (tepat 64px) dengan header sidebar (`<aside> > div.h-16.shrink-0`).
+  - Mengisolasi container animasi toggle switch Uiverse ke dalam kotak layout terukur `w-[78px] h-9` (36px) dengan `overflow-visible`, sehingga tidak merenggangkan atau mendistorsi tinggi baris navbar.
+  - Memastikan garis batas bawah (`border-b border-neutral-200 dark:border-neutral-800`) antara header sidebar di sebelah kiri dan navbar di sebelah kanan terhubung lurus sejajar secara horizontal tanpa selisih piksel.
+  - Seluruh 91 automated tests (425 assertions) dan build aset Vite sukses 100%.
+
+- **Penyederhanaan Tampilan & Eliminasi Animasi Berlebih pada Area Guru**:
+  - Merespons umpan balik pengguna mengenai animasi kartu guru yang dinilai berlebihan dan mengganggu fokus pengajar.
+  - Menghapus efek animasi bouncing/melayang (`translateY(-3px)`, `translateX(3px)`), laser line ekspansi (`width: 100%`), dan perubahan shadow ekstrem pada kartu guru (`resources/css/app.css`).
+  - Mengembalikan styling kartu pada seluruh antarmuka Guru (`dashboard`, `soal/index`, `ujian/index`, `ujian/monitoring`, `penilaian/koreksi-list`) ke kartu standar yang bersih, rapi, dan stabil: `bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xs`.
+  - Menghapus animasi `animate-ping` yang berkedip mencolok pada kartu statistik ujian aktif.
+  - Tampilan portal Guru kini tetap modern, profesional, tenang, dan tidak berlebihan, selaras dengan prinsip desain CBT pada Aturan Desain UI (Rule 7).
+  - Seluruh 91 automated tests (425 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+
+- **Perbaikan Komprehensif Ruang Ujian Siswa (Exam Siswa Fixes)**:
+  - **Dukungan Dark Mode Penuh di Ruang Ujian**: Menambahkan skrip inisialisasi tema instan di `<head>` `resources/views/layouts/exam.blade.php` sehingga mode gelap tidak mengalami efek flickering putih saat masuk ujian. Mengaplikasikan token warna solid gelap (`dark:bg-neutral-900`, `dark:border-neutral-800`, `dark:text-white`, `dark:text-neutral-300`, `dark:hover:bg-neutral-800/60`) pada seluruh elemen soal (pilihan ganda, PG kompleks, benar/salah, isian singkat, essay), navigasi grid nomor soal, panel status ragu-ragu, dan status timer.
+  - **Stabilisasi Deteksi Anti-Cheat & Pencegahan False-Positive**:
+    - Menambahkan jendela toleransi 3 detik (`isInitializing`) saat halaman pengerjaan pertama kali dimuat agar transisi browser tidak langsung memicu penutupan ujian.
+    - Menambahkan state `hasEnteredFullscreen` sehingga event keluar fullscreen hanya akan memicu pelanggaran jika siswa memang telah berhasil mengaktifkan mode fullscreen.
+    - Menyesuaikan batas waktu toleransi `window.blur` menjadi 1500ms dan mengecualikan event blur ketika dialog modal SweetAlert2 sedang aktif/terbuka.
+    - Mengikat pemicu aktivasi fullscreen (`requestFullscreen()`) langsung pada gesture klik user pada tombol konfirmasi SweetAlert2 sebelum diarahkan ke pengerjaan.
+  - **Pencegahan Error SPA Navigation Cross-Layout**:
+    - Menghapus parameter `navigate: true` pada `redirect()` saat berpindah dari layout dashboard/daftar ujian (`layouts.siswa` dengan sidebar) ke ruang pengerjaan ujian (`layouts.exam` standalone tanpa sidebar) di `app/Livewire/Siswa/Ujian/Index.php` untuk memastikan siklus render JavaScript dan event listener anti-cheat berjalan bersih.
+    - Menambahkan validasi proteksi jika ujian belum memiliki butir soal (`soals()->count() === 0`) agar siswa tidak terperangkap dalam layar kosong.
+    - Memperbaiki parsing linter Intelephense dengan menggunakan atribut `#[Layout]` dan `#[Title]` di `Index.php`, `TataTertib.php`, dan `Kerjakan.php`.
+  - **Implementasi Fitur Kesiapan Operasional Publikasi (Production-Ready Release Features)**:
+  - **Fitur A - Deteksi Koneksi Internet Siswa & Auto Resync Offline**:
+    - Menambahkan real-time badge indikator internet (`ONLINE` hijau / `OFFLINE` merah) di navbar ruang ujian siswa (`resources/views/livewire/siswa/ujian/kerjakan.blade.php`).
+    - Event listener `window.addEventListener('offline')` dan `window.addEventListener('online')` via Alpine.js.
+    - Banner peringatan darurat offline saat koneksi terputus dan antrean penyimpanan lokal (`localStorage.setItem('cbt_offline_queue_{attemptId}')`).
+    - Sinkronisasi massal otomatis ke database server (`syncOfflineAnswers()`) begitu perangkat siswa kembali terhubung ke jaringan internet, tanpa kehilangan satupun jawaban siswa.
+  - **Fitur B - Cetak Kartu Peserta Ujian Standar A4**:
+    - Kontroller cetak `app/Http/Controllers/Print/KartuPesertaController.php` dengan rute `/admin/cetak/kartu-peserta` dan `/guru/cetak/kartu-peserta`.
+    - Template layout cetak `resources/views/print/kartu-peserta.blade.php` dengan format grid A4 (2 kolom, 4-8 kartu per halaman), foto siswa, No. Induk, Nama, Username, Password, dan kolom tanda tangan panitia. Dilengkapi styling khusus `@media print` dan toolbar kontrol cetak/filter kelas.
+    - Tombol pintas cetak kartu ditambahkan di Header Data Pengguna Admin dan menu sidebar Admin & Guru.
+  - **Fitur C - Cetak Berita Acara & Daftar Hadir Ujian Standar A4**:
+    - Kontroller cetak `app/Http/Controllers/Print/DokumenUjianController.php` dengan rute cetak berita acara dan daftar hadir per ujian.
+    - Template cetak Berita Acara Pelaksanaan Ujian (`resources/views/print/berita-acara.blade.php`) lengkap dengan kop instansi, rincian jadwal, statistik peserta (hadir, tidak hadir, dilanggar), catatan pengawas, dan tanda tangan 2 pengawas ruang.
+    - Template cetak Daftar Hadir Peserta Ujian (`resources/views/print/daftar-hadir.blade.php`) dengan kolom Nomor, NISN, Nama Siswa, Kelas, Status Pengerjaan, dan kotak tanda tangan/paraf selang-seling peserta.
+    - Menu dropdown cetak dokumen ditambahkan di Monitoring Guru dan Admin.
+  - **Fitur D - Siaran Pengumuman Guru ke Layar Siswa (Live Announcement Broadcast)**:
+    - Migrasi tabel `ujian_pengumuman` (`ujian_id`, `guru_id`, `pesan`, `tipe`, `is_active`) dan model Eloquent `App\Models\UjianPengumuman`.
+    - Di ruang Guru Monitoring: modal siaran pengumuman instan dengan pilihan jenis pesan (*Informasi*, *Peringatan*, *Penting/Bahaya*), serta tabel daftar pengumuman aktif dengan tombol nonaktifkan.
+    - Di layar Siswa Ujian: banner pengumuman bergerak di atas lembar soal yang otomatis diperbarui secara live (`wire:poll.15s`) serta notifikasi toast SweetAlert2 saat ada pengumuman baru dari pengawas.
+  - **Fitur E - Reset Password Cepat 1-Klik**:
+    - Tombol Reset Password 1-Klik di tabel Data Pengguna Admin (`app/Livewire/Admin/Users/Index.php`) dan di tabel peserta Monitoring Guru (`app/Livewire/Guru/Ujian/Monitoring.php`).
+    - Menyetel ulang password siswa ke password default sekolah atau nomor induk (NISN) secara instan tanpa perlu mengetik ulang, dengan dialog konfirmasi SweetAlert2.
+  - **Pengujian & Validasi Mutu**:
+    - Menambahkan test suite baru `tests/Feature/FiturTambahanPublishTest.php`.
+    - Seluruh **97 automated tests (461 assertions)** lulus 100%, seluruh kode rapi terformat dengan Laravel Pint, dan kompilasi Vite (`npm.cmd run build`) sukses tanpa error.
+
+- **Penyempurnaan Halaman Manajemen Cetak Kartu Peserta (`/guru/cetak/kartu-peserta` & `/admin/cetak/kartu-peserta`)**:
+  - Merespons kebutuhan pengguna dengan mengubah alur yang semula langsung menampilkan kertas print A4 menjadi **Halaman Portal Resmi** di dalam layout Guru dan Admin (`layouts.guru` dan `layouts.admin`).
+  - Menyediakan navigasi lengkap: header breadcrumb, filter kelas, input pencarian siswa real-time, toggle switch tampilkan/sembunyikan password, checkbox "Pilih Semua" dan checklist per siswa.
+  - Menyediakan tombol aksi fleksibel: **"Cetak Semua (Kelas Ini)"**, **"Cetak Terpilih (X Siswa)"**, dan tombol cetak per baris siswa.
+  - Memisahkan tampilan cetak print fisik ke endpoint `/guru/cetak/kartu-peserta/print` dan `/admin/cetak/kartu-peserta/print` dengan layout grid A4 (2 kolom).
+  - Menambahkan tombol **"Kembali"** yang jelas pada toolbar cetak serta fungsi `smartClose()` (fallback ke halaman sebelumnya jika `window.close()` diblokir oleh browser).
+  - Seluruh 97 automated tests (461 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+
+- **Implementasi Halaman Error Keren & Modern (Custom Error Pages: 404, 403, 419, 500, 503)**:
+  - Membuat master template error terpadu `resources/views/errors/illustrated.blade.php` dengan desain solid, typography bersih, inisialisasi dark mode instan bebas flicker (`localStorage.getItem('cbt-theme')`), dan tombol toggle tema di pojok kanan atas.
+  - **404 Not Found (`resources/views/errors/404.blade.php`)**: Ilustrasi kompas/kaca pembesar modern dengan badge 404 dinamis dan arahan navigasi kembali ke dashboard.
+  - **403 Forbidden (`resources/views/errors/403.blade.php`)**: Ilustrasi perisai keamanan dan gembok merah solid untuk akses yang dilarang/tidak memiliki otorisasi.
+  - **419 Page Expired (`resources/views/errors/419.blade.php`)**: Ilustrasi jam pasir dan tombol aksi "Segarkan Halaman" (`window.location.reload()`) saat sesi atau CSRF token kedaluwarsa.
+  - **500 Server Error (`resources/views/errors/500.blade.php`)**: Ilustrasi server dengan penanda bahaya dan tombol "Coba Muat Ulang".
+  - **503 Maintenance Mode (`resources/views/errors/503.blade.php`)**: Ilustrasi toolkit pemeliharaan sistem dengan tombol "Cek Status Server".
+  - Tombol aksi cerdas mendeteksi status login (`auth()->check()`) untuk mengarahkan siswa, guru, atau admin kembali ke dashboard masing-masing secara otomatis.
+  - Menambahkan automated test di `tests/Feature/ErrorPagesTest.php`. Seluruh 100 automated tests (478 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+
+- **Implementasi Security Headers Grade A & Middleware RBAC (Role-Based Access Control)**:
+  - **Security Headers Grade A (`app/Http/Middleware/SecurityHeaders.php`)**:
+    - `X-Frame-Options: SAMEORIGIN` (proteksi anti-clickjacking).
+    - `X-Content-Type-Options: nosniff` (proteksi MIME-sniffing).
+    - `X-XSS-Protection: 1; mode=block` (legacy XSS sanitization).
+    - `Referrer-Policy: strict-origin-when-cross-origin` (privasi transfer URL).
+    - `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=(), ...` (pemblokiran sensor & hardware yang tidak relevan untuk CBT).
+    - `Content-Security-Policy`: Kebijakan konten yang ketat namun kompatibel dengan Livewire v4, Alpine.js, KaTeX, mhchem, dan Vite.
+    - `Strict-Transport-Security` (HSTS: max-age 1 tahun) pada koneksi HTTPS / produksi.
+    - Pembersihan header sensitif server (`X-Powered-By`, `Server`).
+    - Didaftarkan secara global pada grup `web` middleware di `bootstrap/app.php`.
+  - **Middleware RBAC Granular (`app/Http/Middleware/EnsureRbac.php`)**:
+    - Mendukung otorisasi multi-role (`rbac:admin,guru` atau `rbac:role:admin`), otorisasi berbasis izin granular (`rbac:permission:users.manage`, `rbac:permission:exams.manage`), dan validasi akun aktif (`is_active`).
+    - Menambahkan method `hasRole()`, `getPermissions()`, dan `hasPermission()` pada model `App\Models\User`.
+    - Didaftarkan sebagai alias `'rbac'` dan `'permission'` di `bootstrap/app.php`.
+  - **Pengujian & Validasi Mutu**:
+    - Menambahkan test suite baru `tests/Feature/SecurityHeadersAndRbacTest.php`.
+    - Seluruh **104 automated tests (511 assertions)** lulus 100%, Pint lolos bersih, dan Vite build sukses tanpa error.
+
+- **Penyelarasan Error Pages dengan Desain EduQuest CBT Portal**:
+  - Mengadopsi template desain error visual modern pilihan pengguna pada `resources/views/errors/illustrated.blade.php`:
+    - Aura blur spheres gradasi lembut di latar belakang.
+    - Header brand CBT System dengan logo dan tombol toggle tema instant mode gelap/terang.
+    - Badge status error berdenyut (`animate-pulse`).
+    - Headline judul besar tegas dengan font Plus Jakarta Sans / Inter.
+    - Kotak input pencarian menu CBT dan halaman alternatif.
+    - Banner penjelas informasi sistem dengan ikon peringatan sistem terpadu.
+    - Tombol aksi utama: **"Kembali ke Lobi Ujian"**, **"Panggil Pengawas / Proctor"** (interaktif dengan SweetAlert2), dan tombol reload sesi/halaman.
+    - 3 Kartu Bantuan Cepat di bawah: *Cek Status Sesi Ujian*, *Panduan & Tata Tertib*, serta *Hubungi Meja Pengawas*.
+    - Footer sesi dinamis dengan ID sesi terenkripsi dan indikator status server online.
+  - Menerapkan tema ini secara konsisten pada:
+    - **404 (`resources/views/errors/404.blade.php`)**: Halaman Portal CBT Tidak Ditemukan.
+    - **403 (`resources/views/errors/403.blade.php`)**: Akses ke Ruang Portal CBT Dibatasi (RBAC Protected).
+    - **419 (`resources/views/errors/419.blade.php`)**: Sesi Halaman CBT Anda Telah Berakhir + tombol Segarkan Sesi.
+    - **500 (`resources/views/errors/500.blade.php`)**: Terjadi Kendala pada Mesin Server CBT + tombol Muat Ulang.
+    - **503 (`resources/views/errors/503.blade.php`)**: Sistem CBT Sedang Ditingkatkan / Pemeliharaan.
+  - Memperbarui automated test di `tests/Feature/ErrorPagesTest.php`. Seluruh 104 tests (511 assertions) lulus 100%.
+
+- **Dukungan Ngrok & Reverse Proxy Tunneling Selesai**:
+  - Mengaktifkan `$middleware->trustProxies(at: '*')` di `bootstrap/app.php` sehingga header proxy (`X-Forwarded-For`, `X-Forwarded-Proto`, `X-Forwarded-Host`) dipercaya oleh Laravel.
+  - Mengonfigurasi `URL::forceScheme('https')` otomatis di `AppServiceProvider::boot()` saat aplikasi diakses melalui domain ngrok atau protokol HTTPS, mencegah kendala *Mixed Content* pada asset dan form submission.
+  - Menambahkan fetch interceptor di `resources/js/app.js` untuk menyematkan header `ngrok-skip-browser-warning` otomatis pada setiap panggilan AJAX/Livewire jika dijalankan di domain ngrok gratis.
+  - Memastikan seluruh 104 test tetap lulus 100% dan build Vite berjalan sukses.
+
+- **Integrasi Nama Sistem & Brand Dinamis pada Error Pages**:
+  - Mengubah teks dan identitas brand yang sebelumnya memakai "EduQuest CBT" agar sepenuhnya mengikuti nama sistem dan konfigurasi institusi yang aktif di database (`CbtSetting::get('school_name')` atau `config('app.name')`).
+  - Mengganti logo statis eksternal dengan badge inisial brand institusi dinamis (`{{ strtoupper(substr($schoolName, 0, 1)) }}`) yang elegan, solid, dan serasi dengan tema panel CBT.
+  - Memperbarui title tag, header portal, dan footer copyright agar otomatis tersinkronisasi saat nama sekolah diubah di Pengaturan Admin.
+
+- **Pencegahan Switch Screen & Anti-Cheat Mobile Selesai**:
+  - **Screen Wake Lock API**: Mengimplementasikan `navigator.wakeLock` di `anti-cheat.js` agar layar HP siswa tetap menyala tanpa sleep/mati otomatis selama pengerjaan ujian.
+  - **Deteksi Layar Terbelah (Split Screen / Multi-Window)**: Menambahkan pendeteksi penyusutan viewport mendadak (>35%) di `anti-cheat.js` yang secara cerdas mengabaikan keyboard virtual HP (`isInputFocused`) dan mencatat pelanggaran `split_screen`.
+  - **Hardening CSS Mobile**: Menerapkan `overscroll-behavior-y: none` (mencegah pull-to-refresh) dan `-webkit-touch-callout: none` (mencegah menu konteks tahan lama/Google Lens) pada `layouts/exam.blade.php`.
+  - **Edukasi Penguncian Layar**: Menyematkan notifikasi tips aktivasi *Sematkan Aplikasi (App Pinning)* pada dialog modal mulai ujian dan token baru bagi pengguna mobile.
+
+- **Alur Peringatan Pelanggaran (Alert Sebelum Ujian Ditutup) Selesai**:
+  - Mengubah penanganan pelanggaran agar **tidak langsung menutup ujian seketika**, melainkan menampilkan dialog modal peringatan SweetAlert2 terlebih dahulu di layar ujian.
+  - **Mekanisme Toleransi Peringatan**: Memanfaatkan setting `max_violation_count` (default: 3x). Jika siswa melanggar (misal keluar fullscreen, beralih tab, split screen), server mencatat log dan menampilkan modal peringatan interaktif `anti-cheat:warning` dengan sisa kesempatan. Siswa dapat menekan tombol *"Saya Mengerti & Lanjutkan Ujian"* untuk kembali ke fullscreen tanpa kehilangan sesi/jawaban.
+  - **Penutupan Terkendali (Final Alert)**: Jika batas toleransi habis (atau pelanggaran kritis seperti sesi ganda), sistem memunculkan modal `anti-cheat:terminated` yang menjelaskan penyebab penutupan. Pengalihan halaman ke lobi ujian hanya terjadi setelah siswa menekan tombol *"Tutup & Kembali ke Lobi Ujian"*.
+  - Menyediakan penampil flash message otomatis di halaman lobi siswa jika terdapat notifikasi pelanggaran.
+- **Perbaikan Responsivitas & Kestabilan Ruang Ujian Mobile Selesai**:
+  - Mengatasi kendala crash Alpine.js pada soal nomor 1 yang disebabkan oleh `@entangle('remainingSeconds')` sebelum inisialisasi komponen Livewire selesai.
+  - Memperbaiki parsing atribut inline HTML `x-data` pada `kerjakan.blade.php` dengan menghilangkan injeksi `@json(...)` berkarakter petik ganda (`"`) yang memotong atribut HTML dan menyebabkan `SyntaxError: Unexpected end of input`.
+  - Mengembalikan interaktivitas tombol aksesibilitas (font resizing `A- / A+`, high-contrast toggle, dan prompt fullscreen otomatis) pada perangkat seluler.
+  - Menyesuaikan scrolling layout mobile pada `layouts/exam.blade.php` (`min-h-full flex flex-col`) dan menambahkan penanganan scroll horizontal formula panjang KaTeX LaTeX (`.katex-display`).
+
+- **Perangkat Otomasi Screenshot Seluruh Modul (Node.js & Puppeteer) Selesai**:
+  - Memasang `puppeteer` dan membuat script otomasi `scripts/screenshot.js` yang mendukung viewport Desktop (1440x900) dan Mobile (390x844 - iPhone 14 / modern Android).
+  - Mengotomasi login dan tangkapan layar penuh (*full page screenshots*) seluruh 60 halaman modul (Guest, Admin, Guru, Siswa).
+  - Menyediakan file generator galeri HTML interaktif di `screenshots/index.html` dengan filter peran (*role*) dan jenis layar (*viewport*).
+  - Mendaftarkan perintah pintas di `package.json`: `npm run screenshot`, `npm run screenshot:desktop`, `npm run screenshot:mobile`.
+
+- **Pembaruan Header Sidebar (Nama Sekolah & Tahun Ajaran) Selesai**:
+  - Mengganti teks brand sidebar lama (`CBT ADMIN`, `CBT GURU`, `CBT SISWA`) pada ketiga layout (`resources/views/layouts/{admin,guru,siswa}.blade.php`):
+    - Baris 1: **Nama Sekolah** dinamis dari pengaturan database (`CbtSetting::get('school_name')`), dilengkapi tooltip dan penanganan teks panjang (`truncate`).
+    - Baris 2: **Tahun Ajaran** aktif (`Tahun Ajaran {{ $cbtAcademicYear }}`).
+  - Menggunakan ikon SVG topi akademik/institusi pendidikan yang modern, solid, dan elegan di dalam kotak berwarna peran (`primary`, `accent`, `success`).
+  - Mengonfigurasi `view()->composer()` di `AppServiceProvider` untuk membagikan variabel `$cbtSchoolName` dan `$cbtAcademicYear` secara efisien dan konsisten ke seluruh layout.
+  - Menambahkan data default identitas sekolah di `DatabaseSeeder.php` dan memperbarui `LayoutTest` (seluruh 106 tests, 536 assertions lulus 100%).
+
+- **Opsi Fleksibilitas Anti-Cheat per Paket Ujian Selesai**:
+  - Menambahkan kolom `is_anti_cheat` (boolean, default true) pada tabel `ujian` melalui migrasi `2026_10_19_000002_add_is_anti_cheat_to_ujian_table.php` dan model `App\Models\Ujian`.
+  - Mengimplementasikan kartu opsi toggle **"Proteksi Anti-Cheat Browser"** pada formulir pembuatan & pengeditan ujian guru (`app/Livewire/Guru/Ujian/Editor.php` dan `editor.blade.php`).
+  - Guru dapat menentukan apakah ujian bersifat **Ketat (Lockdown)** atau **Fleksibel (Nonaktif)** untuk keperluan latihan mandiri, remedial, atau tugas rumah tanpa pemaksaan layar penuh atau pemblokiran tab.
+  - Menampilkan badge indikator status anti-cheat pada tabel daftar ujian (`index.blade.php`) dan dashboard monitoring (`monitoring.blade.php`).
+  - Di ruang pengerjaan siswa (`kerjakan.blade.php` & `Kerjakan.php`): script inisialisasi anti-cheat hanya diluncurkan jika `is_anti_cheat` aktif, penanganan pelanggaran server tidak memblokir siswa jika ujian berstatus fleksibel, serta menyematkan badge header `LOCKDOWN` / `FLEKSIBEL`.
+  - Menambahkan automated tests di `GuruUjianTest` dan `AntiCheatTest` (seluruh 108 tests, 547 assertions lulus 100%).
+
+- **Seeder Tokoh Cerita Rakyat / Dongeng Nusantara & Bank Soal Asli Kurikulum Selesai**:
+  - Memperbarui `database/seeders/DatabaseSeeder.php` dengan penamaan bertema dongeng & legenda Nusantara:
+    - Administrator: **Prabu Siliwangi** (`admin@cbt.com`).
+    - Kepala Sekolah: **Dewa Ruci, M.Pd.**
+    - Guru Pengampu: **Raden Panji Asmarabangun, M.Pd.** (MTK), **Dayang Sumbi, S.Si.** (FIS), **Dewi Sri Pohaci, M.Sc.** (KIM), **Patih Gajah Mada, M.Pd.** (BIN).
+    - Siswa: **Sangkuriang**, **Timun Mas**, **Bawang Putih**, **Malin Kundang**, **Roro Jonggrang**, **Lutung Kasarung**, **Si Pitung**, **Ken Dedes**, **Keong Mas**, **Ande Ande Lumut**, **Bawang Merah**, dan **Jaka Tarub**.
+  - Menyediakan **20 Butir Soal Asli (Autentik)** standar kurikulum UN / UTBK / SBMPTN mencakup 5 tipe lengkap (Pilihan Ganda, PG Kompleks, Benar/Salah, Isian Singkat, Essay) dengan formula presisi KaTeX LaTeX dan mhchem:
+    - **Matematika**: Integral tentu, Teorema Vieta persamaan kuadrat, turunan trigonometri rantai, barisan aritmetika, dan aplikasi nilai maksimum diferensial.
+    - **Fisika**: Hukum II Newton, kekekalan energi mekanik jatuh bebas, pembiasan cahaya Snellius, cermin cekung, dan elektrostatika gaya Coulomb.
+    - **Kimia**: Stoikiometri pembakaran gas propana, struktur atom kalsium $\ce{^{40}_{20}Ca}$, larutan penyangga asetat, perhitungan pH asam kuat $\ce{HCl}$, dan sel Volta elektrode $\ce{Zn/Cu}$.
+    - **Bahasa & Sastra Indonesia**: Analisis amanat kutipan Malin Kundang, ciri khas cerita rakyat lisan anonim, tahapan komplikasi naratif, bumbu dapur sakti Timun Mas (Terasi), dan analisis moral legenda Sangkuriang.
+  - Memperbarui 4 paket ujian aktif (`MTK123`, `FIS456`, `KIM789` - Lockdown, dan `DNG123` - Fleksibel) serta simulasi attempt realistis.
+  - Seluruh migrasi, seeder fresh (`php artisan migrate:fresh --seed`), formatting (`pint`), dan pengujian otomatis (108 tests, 547 assertions) lulus 100%.
+
+- **Security Middleware Laravel 13, Pengerasan OWASP, & Buku Panduan Pengguna Selesai**:
+  - Mengimplementasikan `App\Http\Middleware\SecurityHeaders` dengan Grade-A HTTP Security Headers (`X-Content-Type-Options: nosniff`, `X-Frame-Options: SAMEORIGIN`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Permitted-Cross-Domain-Policies: none`, `Permissions-Policy`, CSP ketat tanpa CDN luar, dan conditional HSTS).
+  - Mengimplementasikan `App\Http\Middleware\AuditSuspiciousRequests` untuk mendeteksi scanner probe (`.env`, `wp-admin`, `phpmyadmin`, `.git`), path traversal (`../`, `%2e%2e`), dan null byte (`%00`) dengan pencatatan log harian di `storage/logs/security.log`. Bebas false-positive terhadap formula matematika/kimia KaTeX.
+  - Menghilangkan User Enumeration pada `App\Livewire\Auth\Login.php` dengan menyeragamkan pesan kegagalan login.
+  - Mendaftarkan named rate limiters terpusat di `AppServiceProvider` (`auth`, `exports`, `token-input`, `api`) dan menerapkan `throttle:exports` pada seluruh rute pembuatan berkas PDF dan Excel.
+  - Mengimplementasikan `App\Policies\ExamAttemptPolicy` untuk mengeliminasi potensi celah IDOR sesi ujian siswa.
+  - Membuat `App\Services\Security\SafeUrlService` untuk proteksi komprehensif terhadap celah SSRF (Server-Side Request Forgery).
+  - Membuat dokumentasi lengkap `SECURITY.md`, buku panduan pengguna web interaktif `docs/index.html` dan markdown `docs/PANDUAN_PENGGUNA.md` lengkap dengan 34 aset tangkapan layar.
+  - Menyelesaikan 10 skenario automated test di `tests/Feature/SecurityMiddlewareTest.php`.
+
+- **Konversi Otomatis Berkas Unggahan Gambar ke WebP Teroptimasi (Intervention Image v4) Selesai**:
+  - Memasang library `intervention/image: ^4.4` via Composer dengan driver GD.
+  - Mengimplementasikan service class `App\Services\ImageOptimizerService` yang secara otomatis mengonversi format gambar (JPEG, PNG, GIF, BMP) menjadi **WebP kualitas 82%** dan melakukan *scale down* proporsional jika lebar melebihi 1200 px guna menghemat memori dan bandwidth lab komputer sekolah hingga 70-80%.
+  - Mengintegrasikan konversi otomatis ke `app/Livewire/Guru/Soal/Editor.php` saat guru menyimpan butir soal bergambar baru atau mengganti gambar lama.
+  - Memperbaiki linter problem `@current_problems`: menerapkan atribut `#[Layout]` dan `#[Title]` di `Login.php` & `Editor.php`, serta menambahkan PHPDoc type annotation untuk `$mediaFile`.
+  - Menambahkan automated tests di `tests/Feature/ImageOptimizerTest.php`. Seluruh rangkaian test suite (120 tests, 603 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+

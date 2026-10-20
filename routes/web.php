@@ -1,0 +1,146 @@
+<?php
+
+use App\Http\Controllers\Admin\RekapNilaiExportController;
+use App\Http\Controllers\Admin\UserTemplateController;
+use App\Http\Controllers\DocsController;
+use App\Http\Controllers\Guru\NilaiExportController;
+use App\Http\Controllers\Guru\SoalExportController;
+use App\Http\Controllers\Print\DokumenUjianController;
+use App\Http\Controllers\Print\KartuPesertaController;
+use App\Http\Controllers\Siswa\RiwayatNilaiExportController;
+use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
+use App\Livewire\Admin\Dashboard as AdminDashboard;
+use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
+use App\Livewire\Admin\Kelas\Index as KelasIndex;
+use App\Livewire\Admin\Mapel\Index as MapelIndex;
+use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
+use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
+use App\Livewire\Admin\Rekap\Index as AdminRekapIndex;
+use App\Livewire\Admin\Settings\Index as AdminSettingsIndex;
+use App\Livewire\Admin\Users\Index as UsersIndex;
+use App\Livewire\Auth\Login;
+use App\Livewire\Guru\Cetak\KartuPeserta as GuruCetakKartuPeserta;
+use App\Livewire\Guru\Dashboard as GuruDashboard;
+use App\Livewire\Guru\Penilaian\KoreksiAttempt;
+use App\Livewire\Guru\Penilaian\KoreksiList;
+use App\Livewire\Guru\Penilaian\Rekap as PenilaianRekap;
+use App\Livewire\Guru\Soal\Editor as SoalEditor;
+use App\Livewire\Guru\Soal\Index as SoalIndex;
+use App\Livewire\Guru\Soal\PaketDetail as SoalPaketDetail;
+use App\Livewire\Guru\Ujian\Editor as UjianEditor;
+use App\Livewire\Guru\Ujian\Index as UjianIndex;
+use App\Livewire\Guru\Ujian\Monitoring as UjianMonitoring;
+use App\Livewire\Profile\Index as ProfileIndex;
+use App\Livewire\Siswa\Dashboard as SiswaDashboard;
+use App\Livewire\Siswa\Nilai\Index as SiswaNilaiIndex;
+use App\Livewire\Siswa\TataTertib as SiswaTataTertib;
+use App\Livewire\Siswa\Ujian\Index as SiswaUjianIndex;
+use App\Livewire\Siswa\Ujian\Kerjakan as SiswaUjianKerjakan;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Route;
+
+// Akses Panduan Pengguna & Tangkapan Layar Sistem
+Route::get('/docs/{path?}', [DocsController::class, 'showDocs'])->where('path', '.*')->name('docs');
+Route::get('/screenshots/{path?}', [DocsController::class, 'showScreenshots'])->where('path', '.*')->name('screenshots');
+
+// Fallback jika browser memuat aset panduan & screenshot secara langsung tanpa prefiks
+Route::get('/assets/{path}', [DocsController::class, 'showDocsAsset'])->where('path', '.*');
+Route::get('/desktop/{path}', [DocsController::class, 'showScreenshotAssetDesktop'])->where('path', '.*');
+Route::get('/mobile/{path}', [DocsController::class, 'showScreenshotAssetMobile'])->where('path', '.*');
+
+// Redirect root ke halaman login atau dashboard
+Route::get('/', function () {
+    if (Auth::check()) {
+        return redirect()->route('dashboard');
+    }
+
+    return redirect()->route('login');
+});
+
+// Autentikasi Tamu (Guest)
+Route::middleware('guest')->group(function () {
+    Route::get('/login', Login::class)->name('login');
+});
+
+// Route bersama setelah login
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', function (Request $request) {
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
+    })->name('logout');
+
+    Route::get('/dashboard', function () {
+        $user = Auth::user();
+
+        return match ($user->role) {
+            'admin' => redirect()->route('admin.dashboard'),
+            'guru' => redirect()->route('guru.dashboard'),
+            default => redirect()->route('siswa.dashboard'),
+        };
+    })->name('dashboard');
+
+    Route::get('/profile', ProfileIndex::class)->name('profile');
+});
+
+// Area Administrator
+Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/dashboard', AdminDashboard::class)->name('dashboard');
+    Route::get('/profile', ProfileIndex::class)->name('profile');
+    Route::get('/users', UsersIndex::class)->name('users');
+    Route::get('/users/template', [UserTemplateController::class, 'downloadTemplate'])->name('users.template');
+    Route::get('/kelas', KelasIndex::class)->name('kelas');
+    Route::get('/naik-kelas', NaikKelasIndex::class)->name('naik-kelas');
+    Route::get('/mapel', MapelIndex::class)->name('mapel');
+    Route::get('/guru-mapel', GuruMapelIndex::class)->name('guru-mapel');
+    Route::get('/monitoring', AdminMonitoringIndex::class)->name('monitoring');
+    Route::get('/rekap', AdminRekapIndex::class)->name('rekap');
+    Route::get('/rekap/export/pdf', [RekapNilaiExportController::class, 'exportPdf'])->name('rekap.export-pdf')->middleware('throttle:exports');
+    Route::get('/rekap/export/excel', [RekapNilaiExportController::class, 'exportExcel'])->name('rekap.export-excel')->middleware('throttle:exports');
+    Route::get('/rekap/siswa/{siswa}/pdf', [RekapNilaiExportController::class, 'exportSiswaPdf'])->name('rekap.siswa-pdf')->middleware('throttle:exports');
+    Route::get('/cetak/kartu-peserta', AdminCetakKartuPeserta::class)->name('cetak.kartu-peserta');
+    Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('cetak.kartu-peserta.print');
+    Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
+    Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
+    Route::get('/settings', AdminSettingsIndex::class)->name('settings');
+});
+
+// Area Guru
+Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(function () {
+    Route::get('/dashboard', GuruDashboard::class)->name('dashboard');
+    Route::get('/profile', ProfileIndex::class)->name('profile');
+    Route::get('/cetak/kartu-peserta', GuruCetakKartuPeserta::class)->name('cetak.kartu-peserta');
+    Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('cetak.kartu-peserta.print');
+    Route::get('/soal', SoalIndex::class)->name('soal.index');
+    Route::get('/soal/paket/{kategoriSoal}', SoalPaketDetail::class)->name('soal.paket');
+    Route::get('/soal/create', SoalEditor::class)->name('soal.create');
+    Route::get('/soal/{soal}/edit', SoalEditor::class)->name('soal.edit');
+    Route::get('/soal/template', [SoalExportController::class, 'downloadTemplate'])->name('soal.template');
+    Route::get('/soal/export', [SoalExportController::class, 'export'])->name('soal.export');
+    Route::get('/ujian', UjianIndex::class)->name('ujian.index');
+    Route::get('/ujian/create', UjianEditor::class)->name('ujian.create');
+    Route::get('/ujian/{ujian}/edit', UjianEditor::class)->name('ujian.edit');
+    Route::get('/ujian/{ujian}/monitoring', UjianMonitoring::class)->name('ujian.monitoring');
+    Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
+    Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
+    Route::get('/koreksi', KoreksiList::class)->name('penilaian.koreksi-list');
+    Route::get('/koreksi/{attempt}', KoreksiAttempt::class)->name('penilaian.koreksi');
+    Route::get('/nilai', PenilaianRekap::class)->name('penilaian.rekap');
+    Route::get('/nilai/{ujian}/export', [NilaiExportController::class, 'export'])->name('penilaian.export')->middleware('throttle:exports');
+    Route::get('/nilai/{ujian}/export-pdf', [NilaiExportController::class, 'exportPdf'])->name('penilaian.export-pdf')->middleware('throttle:exports');
+});
+
+// Area Siswa
+Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
+    Route::get('/dashboard', SiswaDashboard::class)->name('dashboard');
+    Route::get('/profile', ProfileIndex::class)->name('profile');
+    Route::get('/ujian', SiswaUjianIndex::class)->name('ujian.index');
+    Route::get('/ujian/{attempt}/kerjakan', SiswaUjianKerjakan::class)->name('ujian.kerjakan');
+    Route::get('/riwayat-nilai', SiswaNilaiIndex::class)->name('riwayat-nilai.index');
+    Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');
+    Route::get('/riwayat-nilai/export/excel', [RiwayatNilaiExportController::class, 'exportExcel'])->name('riwayat-nilai.export-excel')->middleware('throttle:exports');
+    Route::get('/tata-tertib', SiswaTataTertib::class)->name('tata-tertib');
+});

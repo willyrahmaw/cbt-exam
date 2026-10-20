@@ -1,0 +1,112 @@
+<?php
+
+namespace App\Livewire\Guru\Ujian;
+
+use App\Models\MataPelajaran;
+use App\Models\Ujian;
+use App\Services\ExamTokenService;
+use Carbon\Carbon;
+use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+class Index extends Component
+{
+    use AuthorizesRequests, WithPagination;
+
+    public string $search = '';
+
+    public ?int $filterMapelId = null;
+
+    public string $filterStatus = '';
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterMapelId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function regenerateToken(int $id, ExamTokenService $tokenService): void
+    {
+        $ujian = Ujian::findOrFail($id);
+        $this->authorize('manage', $ujian);
+
+        $newToken = $tokenService->regenerateForUjian($ujian);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Token Diperbarui',
+            'message' => "Token ujian '{$ujian->judul}' berhasil diperbarui menjadi {$newToken}.",
+        ]);
+    }
+
+    public function toggleStatus(int $id): void
+    {
+        $ujian = Ujian::findOrFail($id);
+        $this->authorize('update', $ujian);
+
+        $ujian->update([
+            'is_active' => ! $ujian->is_active,
+        ]);
+
+        $statusText = $ujian->is_active ? 'diaktifkan' : 'dinonaktifkan';
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Status Berubah',
+            'message' => "Ujian berhasil {$statusText}.",
+        ]);
+    }
+
+    public function delete(int $id): void
+    {
+        $ujian = Ujian::findOrFail($id);
+        $this->authorize('delete', $ujian);
+
+        $ujian->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Terhapus!',
+            'message' => 'Ujian berhasil dihapus.',
+        ]);
+    }
+
+    public function render()
+    {
+        $guruId = Auth::id();
+        $now = Carbon::now();
+
+        $ujians = Ujian::with(['mataPelajaran', 'kelas', 'soals', 'attempts'])
+            ->where('guru_id', $guruId)
+            ->when($this->search, function ($q) {
+                $q->where(function ($sub) {
+                    $sub->where('judul', 'like', '%'.$this->search.'%')
+                        ->orWhere('token', 'like', '%'.$this->search.'%');
+                });
+            })
+            ->when($this->filterMapelId, fn ($q) => $q->where('mata_pelajaran_id', $this->filterMapelId))
+            ->when($this->filterStatus === 'aktif', fn ($q) => $q->where('is_active', true))
+            ->when($this->filterStatus === 'nonaktif', fn ($q) => $q->where('is_active', false))
+            ->when($this->filterStatus === 'berjalan', fn ($q) => $q->where('is_active', true)->where('waktu_mulai', '<=', $now)->where('waktu_selesai', '>=', $now))
+            ->when($this->filterStatus === 'akan_datang', fn ($q) => $q->where('waktu_mulai', '>', $now))
+            ->when($this->filterStatus === 'selesai', fn ($q) => $q->where('waktu_selesai', '<', $now))
+            ->latest('id')
+            ->paginate(10);
+
+        $mapels = MataPelajaran::orderBy('nama')->get();
+
+        return view('livewire.guru.ujian.index', compact('ujians', 'mapels'))
+            ->layout('layouts.guru', ['title' => 'Jadwal & Token Ujian - CBT Guru']);
+    }
+}

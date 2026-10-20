@@ -1,0 +1,874 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Alpine.js cloak directive */
+[x-cloak] {
+    display: none !important;
+}
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+
+@theme {
+    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+    /* Primary solid palette */
+    --color-primary-50: #eff6ff;
+    --color-primary-100: #dbeafe;
+    --color-primary-200: #bfdbfe;
+    --color-primary-300: #93c5fd;
+    --color-primary-400: #60a5fa;
+    --color-primary-500: #3b82f6;
+    --color-primary-600: #2563eb;
+    --color-primary-700: #1d4ed8;
+    --color-primary-800: #1e40af;
+    --color-primary-900: #1e3a8a;
+    --color-primary-950: #172554;
+    --color-primary: #1d4ed8;
+
+    /* Accent solid palette */
+    --color-accent-50: #f0fdfa;
+    --color-accent-100: #ccfbf1;
+    --color-accent-200: #99f6e4;
+    --color-accent-300: #5eead4;
+    --color-accent-400: #2dd4bf;
+    --color-accent-500: #14b8a6;
+    --color-accent-600: #0d9488;
+    --color-accent-700: #0f766e;
+    --color-accent-800: #115e59;
+    --color-accent-900: #134e4a;
+    --color-accent: #0f766e;
+
+    /* Neutral solid palette */
+    --color-neutral-50: #f8fafc;
+    --color-neutral-100: #f1f5f9;
+    --color-neutral-200: #e2e8f0;
+    --color-neutral-300: #cbd5e1;
+    --color-neutral-400: #94a3b8;
+    --color-neutral-500: #64748b;
+    --color-neutral-600: #475569;
+    --color-neutral-700: #334155;
+    --color-neutral-800: #1e293b;
+    --color-neutral-900: #0f172a;
+    --color-neutral-950: #020617;
+    --color-neutral: #334155;
+
+    /* Success solid palette */
+    --color-success-50: #f0fdf4;
+    --color-success-100: #dcfce7;
+    --color-success-200: #bbf7d0;
+    --color-success-500: #22c55e;
+    --color-success-600: #16a34a;
+    --color-success-700: #15803d;
+    --color-success: #16a34a;
+
+    /* Danger solid palette */
+    --color-danger-50: #fef2f2;
+    --color-danger-100: #fee2e2;
+    --color-danger-200: #fecaca;
+    --color-danger-500: #ef4444;
+    --color-danger-600: #dc2626;
+    --color-danger-700: #b91c1c;
+    --color-danger: #dc2626;
+
+    /* Warning solid palette */
+    --color-warning-50: #fffbeb;
+    --color-warning-100: #fef3c7;
+    --color-warning-200: #fde68a;
+    --color-warning-500: #f59e0b;
+    --color-warning-600: #d97706;
+    --color-warning-700: #b45309;
+    --color-warning: #d97706;
+
+    /* EduQuest CBT Error & Portal Theme Tokens */
+    --color-tertiary-container: #331d00;
+    --color-inverse-surface: #213145;
+    --color-tertiary-fixed-dim: #ffb95f;
+    --color-on-tertiary-fixed: #2a1700;
+    --color-on-secondary-fixed: #00174b;
+    --color-on-tertiary-container: #c07a00;
+    --color-on-secondary-fixed-variant: #003ea8;
+    --color-on-primary: #ffffff;
+    --color-on-surface: #0b1c30;
+    --color-on-tertiary-fixed-variant: #653e00;
+    --color-surface-dim: #cbdbf5;
+    --color-surface-variant: #d3e4fe;
+    --color-surface-container-low: #eff4ff;
+    --color-on-background: #0b1c30;
+    --color-surface-container-lowest: #ffffff;
+    --color-inverse-on-surface: #eaf1ff;
+    --color-primary-fixed: #e3dfff;
+    --color-surface-tint: #5b598c;
+    --color-outline-variant: #c8c5d0;
+    --color-surface-container-highest: #d3e4fe;
+    --color-on-secondary-container: #fefcff;
+    --color-surface-container: #e5eeff;
+    --color-tertiary-fixed: #ffddb8;
+    --color-surface-bright: #f8f9ff;
+    --color-inverse-primary: #c4c1fb;
+    --color-on-secondary: #ffffff;
+    --color-secondary-fixed-dim: #b4c5ff;
+    --color-on-surface-variant: #47464f;
+    --color-surface-container-high: #dce9ff;
+    --color-outline: #787680;
+    --color-on-error-container: #93000a;
+    --color-tertiary: #140900;
+    --color-primary-fixed-dim: #c4c1fb;
+    --color-primary-container: #1e1b4b;
+    --color-on-error: #ffffff;
+    --color-on-primary-fixed: #181445;
+    --color-error-container: #ffdad6;
+    --color-secondary-fixed: #dbe1ff;
+    --color-on-primary-fixed-variant: #444173;
+    --color-on-tertiary: #ffffff;
+    --color-surface: #f8f9ff;
+    --color-background: #f8f9ff;
+    --color-on-primary-container: #8683ba;
+    --color-secondary-container: #316bf3;
+
+    --spacing-margin: 2rem;
+    --spacing-space-lg: 1.5rem;
+    --spacing-space-md: 1rem;
+    --spacing-margin-mobile: 1rem;
+    --spacing-gutter: 1.5rem;
+    --spacing-gutter-mobile: 1rem;
+    --spacing-space-sm: 0.5rem;
+    --spacing-space-xl: 2.5rem;
+    --spacing-space-xs: 0.25rem;
+
+    --font-body-md: 'Inter', sans-serif;
+    --font-display-hero: 'Plus Jakarta Sans', sans-serif;
+    --font-label-lg: 'Plus Jakarta Sans', sans-serif;
+    --font-body-sm: 'Inter', sans-serif;
+    --font-title-md: 'Plus Jakarta Sans', sans-serif;
+    --font-label-sm: 'Plus Jakarta Sans', sans-serif;
+    --font-label-md: 'Plus Jakarta Sans', sans-serif;
+    --font-body-lg: 'Inter', sans-serif;
+    --font-headline-md: 'Plus Jakarta Sans', sans-serif;
+    --font-headline-lg: 'Plus Jakarta Sans', sans-serif;
+    --font-headline-sm: 'Plus Jakarta Sans', sans-serif;
+}
+
+[x-cloak] {
+    display: none !important;
+}
+
+/* ==========================================================================
+   SOLID DARK MODE SYSTEM (SENIOR ARCHITECT SPEC)
+   Zero invisible text, zero light card leaks, 100% solid high-contrast dark theme.
+   ========================================================================== */
+
+.dark {
+    color-scheme: dark;
+}
+
+/* 1. Base App Surfaces & Layout Containers */
+.dark,
+.dark body,
+html.dark,
+html.dark body {
+    background-color: var(--color-neutral-950) !important;
+    color: var(--color-neutral-100) !important;
+}
+
+/* 2. All Cards, Panels, Dropdowns, and Modals */
+.dark .bg-white {
+    background-color: var(--color-neutral-900) !important;
+}
+
+/* 3. Secondary Neutral Backgrounds (Headers, stat inner boxes, chips, and opacity variants) */
+.dark .bg-neutral-50,
+.dark [class*="bg-neutral-50/"],
+.dark .bg-neutral-50\/50,
+.dark .bg-neutral-50\/75,
+.dark .bg-neutral-50\/80,
+.dark .bg-neutral-100,
+.dark [class*="bg-neutral-100/"] {
+    background-color: var(--color-neutral-800) !important;
+}
+
+.dark .bg-neutral-200 {
+    background-color: var(--color-neutral-800) !important;
+    color: var(--color-neutral-200) !important;
+    border: 1px solid var(--color-neutral-700) !important;
+}
+.dark .hover\:bg-neutral-200:hover,
+.dark .hover\:bg-neutral-300:hover {
+    background-color: var(--color-neutral-700) !important;
+}
+.dark button.bg-neutral-900,
+.dark a.bg-neutral-900 {
+    background-color: var(--color-neutral-800) !important;
+    color: #ffffff !important;
+    border: 1px solid var(--color-neutral-700) !important;
+}
+.dark button.bg-neutral-900:hover,
+.dark a.bg-neutral-900:hover,
+.dark .hover\:bg-black:hover {
+    background-color: var(--color-neutral-700) !important;
+}
+
+/* Semi-transparent semantic backgrounds in dark mode */
+.dark [class*="bg-primary-50/"],
+.dark .bg-primary-50\/20,
+.dark .bg-primary-50\/40,
+.dark .bg-primary-50\/50,
+.dark .bg-primary-50\/60 {
+    background-color: rgba(30, 58, 138, 0.25) !important;
+}
+.dark [class*="bg-danger-50/"],
+.dark .bg-danger-50\/30,
+.dark .bg-danger-50\/50 {
+    background-color: rgba(127, 29, 29, 0.25) !important;
+}
+
+/* 4. Borders & Dividers */
+.dark .border-neutral-100,
+.dark .border-neutral-200 {
+    border-color: #334155 !important;
+}
+.dark .border-neutral-300 {
+    border-color: var(--color-neutral-700) !important;
+}
+.dark .divide-neutral-100 > :not([hidden]) ~ :not([hidden]),
+.dark .divide-neutral-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--color-neutral-800) !important;
+}
+
+/* 5. Typography Contrast (Guaranteed high readability on dark cards) */
+.dark .text-neutral-900 {
+    color: #ffffff !important;
+}
+.dark .text-neutral-800 {
+    color: var(--color-neutral-200) !important;
+}
+.dark .text-neutral-700 {
+    color: var(--color-neutral-300) !important;
+}
+.dark .text-neutral-600 {
+    color: var(--color-neutral-400) !important;
+}
+.dark .text-neutral-500 {
+    color: var(--color-neutral-400) !important;
+}
+.dark .text-neutral-400 {
+    color: var(--color-neutral-400) !important;
+}
+
+/* 6. Semantic Highlight Texts (Light & vibrant on dark surfaces) */
+.dark .text-primary-900,
+.dark .text-primary-800,
+.dark .text-primary-700 {
+    color: #93c5fd !important; /* Blue 300 */
+}
+.dark .text-danger-900,
+.dark .text-danger-800,
+.dark .text-danger-700 {
+    color: #fca5a5 !important; /* Red 300 */
+}
+.dark .text-success-900,
+.dark .text-success-800,
+.dark .text-success-700 {
+    color: #86efac !important; /* Green 300 */
+}
+.dark .text-warning-900,
+.dark .text-warning-800,
+.dark .text-warning-700 {
+    color: #fde047 !important; /* Amber 300 */
+}
+.dark .text-accent-900,
+.dark .text-accent-800,
+.dark .text-accent-700 {
+    color: #5eead4 !important; /* Teal 300 */
+}
+
+/* 7. Soft Tinted Badges (Solid dark backgrounds with vibrant border & text) */
+.dark .bg-primary-50 {
+    background-color: rgba(30, 58, 138, 0.45) !important;
+    border-color: rgba(59, 130, 246, 0.4) !important;
+    color: #93c5fd !important;
+}
+.dark .bg-danger-50 {
+    background-color: rgba(127, 29, 29, 0.45) !important;
+    border-color: rgba(239, 68, 68, 0.4) !important;
+    color: #fca5a5 !important;
+}
+.dark .bg-success-50 {
+    background-color: rgba(20, 83, 45, 0.45) !important;
+    border-color: rgba(34, 197, 94, 0.4) !important;
+    color: #86efac !important;
+}
+.dark .bg-warning-50 {
+    background-color: rgba(120, 53, 15, 0.45) !important;
+    border-color: rgba(245, 158, 11, 0.4) !important;
+    color: #fde047 !important;
+}
+.dark .bg-accent-50 {
+    background-color: rgba(19, 78, 74, 0.45) !important;
+    border-color: rgba(20, 184, 166, 0.4) !important;
+    color: #5eead4 !important;
+}
+
+/* 7.1 Badge 100 Series (Commonly used in Tables and Lists) */
+.dark .bg-primary-100 {
+    background-color: rgba(30, 58, 138, 0.45) !important;
+    border: 1px solid rgba(59, 130, 246, 0.35) !important;
+    color: #93c5fd !important;
+}
+.dark .bg-accent-100 {
+    background-color: rgba(19, 78, 74, 0.45) !important;
+    border: 1px solid rgba(20, 184, 166, 0.35) !important;
+    color: #5eead4 !important;
+}
+.dark .bg-success-100 {
+    background-color: rgba(20, 83, 45, 0.45) !important;
+    border: 1px solid rgba(34, 197, 94, 0.35) !important;
+    color: #86efac !important;
+}
+.dark .bg-danger-100 {
+    background-color: rgba(127, 29, 29, 0.45) !important;
+    border: 1px solid rgba(239, 68, 68, 0.35) !important;
+    color: #fca5a5 !important;
+}
+.dark .bg-warning-100 {
+    background-color: rgba(120, 53, 15, 0.45) !important;
+    border: 1px solid rgba(245, 158, 11, 0.35) !important;
+    color: #fde047 !important;
+}
+.dark .bg-neutral-100 {
+    background-color: var(--color-neutral-800) !important;
+    border: 1px solid var(--color-neutral-700) !important;
+    color: var(--color-neutral-300) !important;
+}
+
+/* Badge Hover Overrides in Dark Mode */
+.dark .hover\:bg-primary-100:hover {
+    background-color: rgba(30, 58, 138, 0.65) !important;
+}
+.dark .hover\:bg-success-100:hover {
+    background-color: rgba(20, 83, 45, 0.65) !important;
+}
+.dark .hover\:bg-danger-100:hover {
+    background-color: rgba(127, 29, 29, 0.65) !important;
+}
+.dark .hover\:bg-warning-100:hover {
+    background-color: rgba(120, 53, 15, 0.65) !important;
+}
+.dark .hover\:bg-accent-100:hover {
+    background-color: rgba(19, 78, 74, 0.65) !important;
+}
+
+/* 8. Table Rows & Interactive Elements Hover */
+.dark tr.hover\:bg-neutral-50:hover,
+.dark tr.hover\:bg-neutral-50\/75:hover,
+.dark tr.hover\:bg-neutral-50\/80:hover,
+.dark .hover\:bg-neutral-50:hover,
+.dark .hover\:bg-neutral-50\/75:hover,
+.dark .hover\:bg-neutral-50\/80:hover {
+    background-color: rgba(30, 41, 59, 0.85) !important;
+}
+.dark .hover\:bg-neutral-100:hover {
+    background-color: var(--color-neutral-800) !important;
+}
+
+/* 9. Form Inputs, Selects, & Textareas */
+.dark input:not([type="checkbox"]):not([type="radio"]),
+.dark select,
+.dark textarea {
+    background-color: var(--color-neutral-800) !important;
+    color: #ffffff !important;
+    border-color: var(--color-neutral-700) !important;
+}
+.dark input::placeholder,
+.dark textarea::placeholder {
+    color: var(--color-neutral-500) !important;
+}
+.dark input:disabled,
+.dark textarea:disabled,
+.dark select:disabled {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+    color: var(--color-neutral-400) !important;
+    border-color: var(--color-neutral-800) !important;
+}
+
+/* 10. SweetAlert2 Popups in Dark Mode */
+.dark .swal2-popup {
+    background-color: var(--color-neutral-900) !important;
+    color: var(--color-neutral-100) !important;
+    border: 1px solid var(--color-neutral-800) !important;
+}
+.dark .swal2-title {
+    color: #ffffff !important;
+}
+.dark .swal2-html-container {
+    color: var(--color-neutral-300) !important;
+}
+
+/* 11. Table System in Dark Mode */
+.dark table {
+    background-color: var(--color-neutral-900) !important;
+    color: var(--color-neutral-200) !important;
+}
+
+/* Table Card Container Outer Border */
+.dark .bg-white.border.border-neutral-200,
+.dark .border.border-neutral-200 {
+    border-color: #334155 !important;
+}
+
+/* Distinct Header Strip with High-Contrast Pure White Text */
+.dark table thead,
+.dark thead {
+    background-color: #1e293b !important;
+    border-bottom: 2px solid #334155 !important;
+}
+
+.dark table thead tr,
+.dark thead tr {
+    background-color: #1e293b !important;
+}
+
+.dark table thead th,
+.dark thead th,
+.dark th,
+.dark thead.text-neutral-600,
+.dark thead .text-neutral-600,
+.dark thead.text-neutral-700,
+.dark thead .text-neutral-700,
+.dark thead.text-neutral-500,
+.dark thead .text-neutral-500 {
+    background-color: #1e293b !important;
+    color: #ffffff !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.05em !important;
+    border-bottom: 2px solid #334155 !important;
+}
+
+.dark thead th *,
+.dark th * {
+    color: #ffffff !important;
+}
+
+.dark tbody {
+    background-color: var(--color-neutral-900) !important;
+}
+
+.dark tbody tr {
+    background-color: var(--color-neutral-900) !important;
+    border-color: #1e293b !important;
+}
+
+.dark tbody tr:hover,
+.dark tbody tr.hover\:bg-neutral-50:hover,
+.dark tbody tr.hover\:bg-neutral-50\/75:hover,
+.dark tbody tr.hover\:bg-neutral-50\/80:hover {
+    background-color: rgba(30, 41, 59, 0.75) !important;
+}
+
+.dark tbody td,
+.dark td {
+    border-color: var(--color-neutral-800) !important;
+    color: var(--color-neutral-300) !important;
+}
+
+.dark tbody td .text-neutral-900,
+.dark td .font-semibold,
+.dark td .font-bold,
+.dark td strong {
+    color: #ffffff !important;
+}
+
+.dark tbody td .text-neutral-800,
+.dark tbody td .text-neutral-700 {
+    color: var(--color-neutral-200) !important;
+}
+
+.dark tbody td .text-neutral-500,
+.dark tbody td .text-neutral-600 {
+    color: var(--color-neutral-400) !important;
+}
+
+.dark tbody td .text-neutral-400 {
+    color: var(--color-neutral-500) !important;
+}
+
+/* Action Buttons inside Table Cells */
+.dark td button.hover\:bg-primary-50:hover,
+.dark td a.hover\:bg-primary-50:hover,
+.dark td .hover\:bg-primary-50:hover {
+    background-color: rgba(30, 58, 138, 0.45) !important;
+}
+
+.dark td button.hover\:bg-danger-50:hover,
+.dark td a.hover\:bg-danger-50:hover,
+.dark td .hover\:bg-danger-50:hover {
+    background-color: rgba(127, 29, 29, 0.45) !important;
+}
+
+.dark td button.hover\:bg-warning-50:hover,
+.dark td a.hover\:bg-warning-50:hover,
+.dark td .hover\:bg-warning-50:hover {
+    background-color: rgba(120, 53, 15, 0.45) !important;
+}
+
+.dark td button.hover\:bg-accent-50:hover,
+.dark td a.hover\:bg-accent-50:hover,
+.dark td .hover\:bg-accent-50:hover {
+    background-color: rgba(19, 78, 74, 0.45) !important;
+}
+
+.dark td button.hover\:bg-neutral-100:hover,
+.dark td a.hover\:bg-neutral-100:hover,
+.dark td .hover\:bg-neutral-100:hover {
+    background-color: var(--color-neutral-800) !important;
+}
+
+/* 12. Laravel & Livewire Pagination in Dark Mode */
+.dark nav[role="navigation"] {
+    color: var(--color-neutral-300) !important;
+}
+
+.dark nav[role="navigation"] a,
+.dark nav[role="navigation"] button,
+.dark nav[role="navigation"] span.relative,
+.dark nav[role="navigation"] div > span {
+    background-color: var(--color-neutral-800) !important;
+    border-color: var(--color-neutral-700) !important;
+    color: var(--color-neutral-300) !important;
+}
+
+.dark nav[role="navigation"] a:hover,
+.dark nav[role="navigation"] button:hover {
+    background-color: var(--color-neutral-700) !important;
+    color: #ffffff !important;
+}
+
+.dark nav[role="navigation"] [aria-current="page"] span,
+.dark nav[role="navigation"] span[aria-current="page"] > span,
+.dark nav[role="navigation"] .bg-primary-600,
+.dark nav[role="navigation"] .bg-primary {
+    background-color: var(--color-primary) !important;
+    color: #ffffff !important;
+    border-color: var(--color-primary) !important;
+}
+
+.dark nav[role="navigation"] [aria-disabled="true"] span,
+.dark nav[role="navigation"] span[aria-disabled="true"] {
+    background-color: rgba(30, 41, 59, 0.5) !important;
+    border-color: var(--color-neutral-800) !important;
+    color: var(--color-neutral-500) !important;
+}
+
+.dark nav[role="navigation"] svg {
+    color: inherit;
+}
+
+/* ==========================================================================
+   Exam Font Scaling (A-, A, A+)
+   ========================================================================== */
+.exam-font-sm .exam-question-text {
+    font-size: 0.95rem !important;
+    line-height: 1.6 !important;
+}
+.exam-font-sm .exam-option-text {
+    font-size: 0.875rem !important;
+    line-height: 1.5 !important;
+}
+.exam-font-sm .exam-input-text {
+    font-size: 0.875rem !important;
+}
+
+.exam-font-md .exam-question-text {
+    font-size: 1.125rem !important;
+    line-height: 1.75 !important;
+}
+.exam-font-md .exam-option-text {
+    font-size: 1rem !important;
+    line-height: 1.6 !important;
+}
+.exam-font-md .exam-input-text {
+    font-size: 1rem !important;
+}
+
+.exam-font-lg .exam-question-text {
+    font-size: 1.35rem !important;
+    line-height: 1.8 !important;
+}
+.exam-font-lg .exam-option-text {
+    font-size: 1.18rem !important;
+    line-height: 1.7 !important;
+}
+.exam-font-lg .exam-input-text {
+    font-size: 1.18rem !important;
+}
+
+.exam-font-xl .exam-question-text {
+    font-size: 1.6rem !important;
+    line-height: 1.85 !important;
+}
+.exam-font-xl .exam-option-text {
+    font-size: 1.35rem !important;
+    line-height: 1.75 !important;
+}
+.exam-font-xl .exam-input-text {
+    font-size: 1.35rem !important;
+}
+
+/* ==========================================================================
+   Exam High Contrast Mode (Standar Aksesibilitas CBT / ANBK)
+   ========================================================================== */
+.exam-high-contrast {
+    background-color: #000000 !important;
+    color: #ffffff !important;
+}
+
+.exam-high-contrast header {
+    background-color: #000000 !important;
+    border-color: #ffffff !important;
+    border-bottom-width: 2px !important;
+}
+
+.exam-high-contrast header h1,
+.exam-high-contrast header span:not(.exam-timer-text),
+.exam-high-contrast header svg:not(.exam-timer-svg) {
+    color: #ffffff !important;
+}
+
+.exam-high-contrast .exam-timer-box {
+    background-color: #000000 !important;
+    border: 2px solid #facc15 !important;
+    color: #facc15 !important;
+}
+.exam-high-contrast .exam-timer-text,
+.exam-high-contrast .exam-timer-svg {
+    color: #facc15 !important;
+}
+
+.exam-high-contrast .exam-card {
+    background-color: #0a0a0a !important;
+    border: 2px solid #e4e4e7 !important;
+    box-shadow: none !important;
+}
+
+.exam-high-contrast .exam-question-number {
+    background-color: #ffffff !important;
+    color: #000000 !important;
+    font-weight: 900 !important;
+}
+
+.exam-high-contrast .exam-question-type {
+    background-color: #27272a !important;
+    color: #facc15 !important;
+    border: 1px solid #facc15 !important;
+}
+
+.exam-high-contrast .exam-point-label {
+    color: #e4e4e7 !important;
+}
+.exam-high-contrast .exam-point-label strong {
+    color: #facc15 !important;
+}
+
+.exam-high-contrast .exam-question-text {
+    color: #ffffff !important;
+}
+.exam-high-contrast .katex {
+    color: #ffffff !important;
+}
+
+.exam-high-contrast .exam-image-box {
+    background-color: #18181b !important;
+    border: 2px solid #71717a !important;
+}
+
+.exam-high-contrast .exam-option-item {
+    background-color: #121212 !important;
+    border: 2px solid #52525b !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-option-item:hover {
+    border-color: #ffffff !important;
+    background-color: #1c1917 !important;
+}
+.exam-high-contrast .exam-option-badge {
+    background-color: #27272a !important;
+    color: #ffffff !important;
+    border: 1px solid #71717a !important;
+}
+
+.exam-high-contrast .exam-option-item.exam-option-selected {
+    background-color: #1e1b18 !important;
+    border: 3px solid #facc15 !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-option-item.exam-option-selected .exam-option-badge {
+    background-color: #facc15 !important;
+    color: #000000 !important;
+    border: 1px solid #facc15 !important;
+    font-weight: 900 !important;
+}
+
+.exam-high-contrast .exam-checkbox-box {
+    border: 2px solid #71717a !important;
+    background-color: #18181b !important;
+}
+.exam-high-contrast .exam-checkbox-box.exam-checkbox-selected {
+    background-color: #facc15 !important;
+    border-color: #facc15 !important;
+    color: #000000 !important;
+}
+
+.exam-high-contrast .exam-input-text {
+    background-color: #050505 !important;
+    color: #ffffff !important;
+    border: 2px solid #a1a1aa !important;
+}
+.exam-high-contrast .exam-input-text:focus {
+    border-color: #facc15 !important;
+    outline: none !important;
+}
+
+.exam-high-contrast .exam-action-bar {
+    background-color: #0a0a0a !important;
+    border: 2px solid #e4e4e7 !important;
+}
+
+.exam-high-contrast .exam-btn-nav {
+    background-color: #18181b !important;
+    border: 2px solid #a1a1aa !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-btn-nav:hover {
+    background-color: #27272a !important;
+    border-color: #ffffff !important;
+}
+
+.exam-high-contrast .exam-btn-ragu-inactive {
+    background-color: #18181b !important;
+    border: 2px solid #eab308 !important;
+    color: #fef08a !important;
+}
+.exam-high-contrast .exam-btn-ragu-active {
+    background-color: #ca8a04 !important;
+    border: 2px solid #fef08a !important;
+    color: #000000 !important;
+    font-weight: 900 !important;
+}
+
+.exam-high-contrast .exam-nav-box {
+    background-color: #18181b !important;
+    border: 2px solid #71717a !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-nav-box.exam-nav-answered {
+    background-color: #166534 !important;
+    border: 2px solid #4ade80 !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-nav-box.exam-nav-ragu {
+    background-color: #854d0e !important;
+    border: 2px solid #facc15 !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-nav-box.exam-nav-current {
+    box-shadow: 0 0 0 3px #ffffff !important;
+    border: 2px solid #ffffff !important;
+    font-weight: 900 !important;
+}
+
+.exam-high-contrast .exam-legend-answered {
+    background-color: #22c55e !important;
+    border: 1px solid #ffffff !important;
+}
+.exam-high-contrast .exam-legend-ragu {
+    background-color: #facc15 !important;
+    border: 1px solid #ffffff !important;
+}
+.exam-high-contrast .exam-legend-unanswered {
+    background-color: #18181b !important;
+    border: 1px solid #71717a !important;
+}
+
+.exam-high-contrast .exam-btn-submit {
+    background-color: #15803d !important;
+    border: 2px solid #4ade80 !important;
+    color: #ffffff !important;
+}
+.exam-high-contrast .exam-btn-submit:hover {
+    background-color: #16a34a !important;
+}
+
+/* SweetAlert2 High Contrast */
+.exam-swal-contrast {
+    background-color: #000000 !important;
+    border: 3px solid #ffffff !important;
+    color: #ffffff !important;
+}
+.exam-swal-contrast .swal2-title,
+.exam-swal-contrast .swal2-html-container {
+    color: #ffffff !important;
+}
+.exam-swal-contrast .swal2-html-container div {
+    background-color: #121212 !important;
+    border-color: #71717a !important;
+    color: #ffffff !important;
+}
+
+/* Subtle Custom Scrollbar for CBT Navigation */
+.cbt-custom-scrollbar {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(148, 163, 184, 0.5) transparent;
+}
+.cbt-custom-scrollbar::-webkit-scrollbar {
+    width: 5px;
+    height: 5px;
+}
+.cbt-custom-scrollbar::-webkit-scrollbar-track {
+    background: transparent;
+}
+.cbt-custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(148, 163, 184, 0.4);
+    border-radius: 9999px;
+}
+.cbt-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(100, 116, 139, 0.7);
+}
+.dark .cbt-custom-scrollbar::-webkit-scrollbar-thumb {
+    background-color: rgba(100, 116, 139, 0.5);
+}
+.dark .cbt-custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(148, 163, 184, 0.8);
+}
+
+/* Mobile Safe Area Inset Support for Exam Bottom Bar */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+    .safe-bottom {
+        padding-bottom: calc(0.625rem + env(safe-area-inset-bottom, 0px));
+    }
+}
+
+/* Mobile Optimizations: Touch Targets & KaTeX Responsive Math */
+button, a, input, select, textarea, [role="button"] {
+    touch-action: manipulation;
+}
+
+.math-content {
+    max-width: 100%;
+    word-break: break-word;
+}
+
+.math-content .katex-display {
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding: 0.25rem 0;
+    max-width: 100%;
+    -webkit-overflow-scrolling: touch;
+}
+
+.math-content .katex {
+    max-width: 100%;
+}
+
+

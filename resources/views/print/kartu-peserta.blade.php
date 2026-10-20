@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cetak Kartu Peserta Ujian CBT</title>
+    @vite(['resources/css/app.css'])
+    <style>
+        @media print {
+            .no-print { display: none !important; }
+            body { font-size: 10pt; background: #fff !important; color: #000 !important; }
+            @page { size: A4 portrait; margin: 1cm; }
+            .kartu-item { page-break-inside: avoid; }
+        }
+    </style>
+</head>
+<body class="bg-neutral-100 text-neutral-900 font-sans p-4 sm:p-6">
+    <!-- Toolbar Non-Print -->
+    <div class="no-print max-w-5xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-neutral-300 shadow-sm">
+        <div class="flex items-center gap-3">
+            <span class="text-sm font-bold text-neutral-800">Cetak Kartu Peserta Ujian CBT</span>
+            <!-- Filter Kelas -->
+            <select onchange="window.location.href = '?kelas_id=' + this.value" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-semibold">
+                @foreach ($kelasList as $k)
+                    <option value="{{ $k->id }}" {{ $selectedKelasId == $k->id ? 'selected' : '' }}>Kelas {{ $k->nama }} ({{ $k->users_count ?? $k->users()->where('role', 'siswa')->count() }} Siswa)</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="flex items-center gap-2">
+            <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary-700 cursor-pointer shadow-xs flex items-center gap-1.5">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                <span>Cetak Kartu (Ctrl+P)</span>
+            </button>
+            @if (!empty($returnUrl))
+                <a href="{{ $returnUrl }}" class="px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-100 text-sm font-semibold flex items-center gap-1.5 cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>
+                    <span>Kembali</span>
+                </a>
+            @endif
+            <button onclick="smartClose()" class="px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-100 text-sm font-semibold cursor-pointer">
+                Tutup
+            </button>
+        </div>
+    </div>
+
+    <!-- Container Grid Kartu A4 (2 Kolom) -->
+    <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
+        @forelse ($students as $student)
+            <div class="kartu-item bg-white border-2 border-neutral-800 rounded-xl p-4 shadow-sm print:shadow-none flex flex-col justify-between h-[6.8cm] relative overflow-hidden">
+                <!-- Header Kartu -->
+                <div class="border-b-2 border-neutral-800 pb-2 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                        <div class="w-7 h-7 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-black text-xs">
+                            CBT
+                        </div>
+                        <div>
+                            <h4 class="text-xs font-black uppercase tracking-wider leading-none">KARTU PESERTA UJIAN</h4>
+                            <span class="text-[9px] text-neutral-500 font-semibold uppercase">Computer Based Test Online</span>
+                        </div>
+                    </div>
+                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300">
+                        {{ $student->kelas->nama ?? '-' }}
+                    </span>
+                </div>
+
+                <!-- Konten Identitas Siswa -->
+                <div class="grid grid-cols-4 gap-3 items-center py-1">
+                    <!-- Foto / Avatar Siswa -->
+                    <div class="col-span-1 flex flex-col items-center">
+                        @if ($student->foto)
+                            <img src="{{ asset('storage/' . $student->foto) }}" alt="Foto" class="w-16 h-20 object-cover rounded-lg border border-neutral-400">
+                        @else
+                            <div class="w-16 h-20 bg-neutral-100 border border-neutral-300 rounded-lg flex flex-col items-center justify-center text-neutral-500 font-bold text-lg">
+                                {{ strtoupper(substr($student->name, 0, 2)) }}
+                                <span class="text-[8px] font-normal text-neutral-400 mt-1">FOTO</span>
+                            </div>
+                        @endif
+                    </div>
+
+                    <!-- Detail Teks -->
+                    <div class="col-span-3 text-[11px] space-y-1">
+                        <div class="flex">
+                            <span class="w-20 font-bold text-neutral-600">No. Induk</span>
+                            <span class="w-2">:</span>
+                            <span class="font-mono font-bold text-neutral-900">{{ $student->nomor_induk ?? '-' }}</span>
+                        </div>
+                        <div class="flex">
+                            <span class="w-20 font-bold text-neutral-600">Nama</span>
+                            <span class="w-2">:</span>
+                            <span class="font-black text-neutral-900 truncate max-w-[160px]">{{ $student->name }}</span>
+                        </div>
+                        <div class="flex">
+                            <span class="w-20 font-bold text-neutral-600">Username</span>
+                            <span class="w-2">:</span>
+                            <span class="font-mono font-bold text-primary">{{ $student->nomor_induk ?? $student->email }}</span>
+                        </div>
+                        <div class="flex">
+                            <span class="w-20 font-bold text-neutral-600">Password</span>
+                            <span class="w-2">:</span>
+                            <span class="font-mono text-neutral-600 font-bold">{{ $student->nomor_induk ?? '******' }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Footer Tanda Tangan & Ketentuan -->
+                <div class="border-t border-neutral-300 pt-1.5 flex items-end justify-between text-[9px]">
+                    <div class="text-neutral-500 leading-tight">
+                        <p>* Simpan kartu ini selama ujian.</p>
+                        <p>* Dilarang membuka tab lain saat CBT.</p>
+                    </div>
+                    <div class="text-center font-semibold">
+                        <span>Panitia CBT</span>
+                        <div class="h-6"></div>
+                        <span class="font-bold underline text-[10px]">Tanda Tangan Panitia</span>
+                    </div>
+                </div>
+            </div>
+        @empty
+            <div class="col-span-2 p-8 text-center bg-white rounded-xl border border-neutral-300">
+                <p class="text-neutral-500">Tidak ada siswa yang terdaftar di kelas ini.</p>
+            </div>
+        @endforelse
+    </div>
+
+    <script>
+    function smartClose() {
+        window.close();
+        setTimeout(function() {
+            var fallbackUrl = "{{ $returnUrl ?? url('/') }}";
+            if (window.history.length > 1) {
+                window.history.back();
+            } else {
+                window.location.href = fallbackUrl;
+            }
+        }, 150);
+    }
+    </script>
+</body>
+</html>

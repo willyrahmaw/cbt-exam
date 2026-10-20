@@ -1,0 +1,291 @@
+<?php
+
+namespace App\Livewire\Admin\Users;
+
+use App\Imports\UsersImport;
+use App\Models\CbtSetting;
+use App\Models\Kelas;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+use Livewire\Component;
+use Livewire\WithFileUploads;
+use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
+
+class Index extends Component
+{
+    use WithFileUploads, WithPagination;
+
+    // Filter & Search
+    public string $search = '';
+
+    public string $filterRole = '';
+
+    public ?int $filterKelasId = null;
+
+    // Modal Form State
+    public bool $isModalOpen = false;
+
+    public ?int $userId = null;
+
+    public string $name = '';
+
+    public string $email = '';
+
+    public string $role = 'siswa';
+
+    public string $nomor_induk = '';
+
+    public ?int $kelas_id = null;
+
+    public string $telepon = '';
+
+    public string $password = '';
+
+    public bool $is_active = true;
+
+    // Modal Import State
+    public bool $isImportModalOpen = false;
+
+    public $importFile = null;
+
+    public array $importErrors = [];
+
+    public int $importedCount = 0;
+
+    protected function rules(): array
+    {
+        return [
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$this->userId],
+            'role' => ['required', 'in:admin,guru,siswa'],
+            'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk,'.$this->userId],
+            'kelas_id' => ['nullable', 'exists:kelas,id'],
+            'telepon' => ['nullable', 'string', 'max:25'],
+            'password' => [$this->userId ? 'nullable' : 'required', 'string', 'min:6'],
+            'is_active' => ['boolean'],
+        ];
+    }
+
+    protected function messages(): array
+    {
+        return [
+            'name.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah terdaftar.',
+            'role.required' => 'Role pengguna wajib dipilih.',
+            'nomor_induk.unique' => 'Nomor Induk sudah terdaftar.',
+            'password.required' => 'Kata sandi wajib diisi untuk pengguna baru.',
+            'password.min' => 'Kata sandi minimal 6 karakter.',
+        ];
+    }
+
+    public function updatingSearch()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterRole()
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKelasId()
+    {
+        $this->resetPage();
+    }
+
+    public function openCreateModal()
+    {
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active']);
+        $this->role = 'siswa';
+        $this->is_active = true;
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function edit(int $id)
+    {
+        $user = User::findOrFail($id);
+        $this->userId = $user->id;
+        $this->name = $user->name;
+        $this->email = $user->email;
+        $this->role = $user->role;
+        $this->nomor_induk = $user->nomor_induk ?? '';
+        $this->kelas_id = $user->kelas_id;
+        $this->telepon = $user->telepon ?? '';
+        $this->password = '';
+        $this->is_active = (bool) $user->is_active;
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function closeModal()
+    {
+        $this->isModalOpen = false;
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active']);
+        $this->resetErrorBag();
+    }
+
+    public function save()
+    {
+        $this->validate();
+
+        $data = [
+            'name' => $this->name,
+            'email' => $this->email,
+            'role' => $this->role,
+            'nomor_induk' => $this->nomor_induk ?: null,
+            'kelas_id' => $this->role === 'siswa' ? ($this->kelas_id ?: null) : null,
+            'telepon' => $this->telepon ?: null,
+            'is_active' => $this->is_active,
+        ];
+
+        if (! empty($this->password)) {
+            $data['password'] = Hash::make($this->password);
+        }
+
+        User::updateOrCreate(['id' => $this->userId], $data);
+
+        $action = $this->userId ? 'diperbarui' : 'ditambahkan';
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Berhasil!',
+            'message' => "Pengguna {$this->name} berhasil {$action}.",
+        ]);
+
+        $this->closeModal();
+    }
+
+    public function toggleActive(int $id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id()) {
+            $this->dispatch('swal:alert', [
+                'type' => 'warning',
+                'title' => 'Tindakan Ditolak',
+                'message' => 'Anda tidak dapat menonaktifkan akun Anda sendiri.',
+            ]);
+
+            return;
+        }
+
+        $user->is_active = ! $user->is_active;
+        $user->save();
+
+        $statusText = $user->is_active ? 'diaktifkan' : 'dinonaktifkan';
+        $this->dispatch('swal:alert', [
+            'type' => 'info',
+            'title' => 'Status Berubah',
+            'message' => "Akun {$user->name} berhasil {$statusText}.",
+        ]);
+    }
+
+    public function delete(int $id)
+    {
+        $user = User::findOrFail($id);
+
+        if ($user->id === Auth::id()) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Gagal Hapus',
+                'message' => 'Anda tidak dapat menghapus akun Anda sendiri saat sedang masuk.',
+            ]);
+
+            return;
+        }
+
+        $nama = $user->name;
+        $user->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pengguna Dihapus',
+            'message' => "Pengguna {$nama} berhasil dihapus dari sistem.",
+        ]);
+    }
+
+    public function resetPassword(int $id): void
+    {
+        $user = User::findOrFail($id);
+        $defaultPassword = CbtSetting::get('default_password', 'password123');
+
+        $user->password = Hash::make($defaultPassword);
+        $user->save();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Password Berhasil Direset!',
+            'message' => "Password untuk {$user->name} berhasil direset ke password default: {$defaultPassword}",
+        ]);
+    }
+
+    public function openImportModal()
+    {
+        $this->reset(['importFile', 'importErrors', 'importedCount']);
+        $this->isImportModalOpen = true;
+    }
+
+    public function closeImportModal()
+    {
+        $this->isImportModalOpen = false;
+        $this->reset(['importFile', 'importErrors', 'importedCount']);
+    }
+
+    public function processImport()
+    {
+        $this->validate([
+            'importFile' => ['required', 'file', 'mimes:xlsx,csv,xls', 'max:5120'],
+        ], [
+            'importFile.required' => 'Pilih berkas Excel/CSV terlebih dahulu.',
+            'importFile.mimes' => 'Format berkas harus .xlsx, .xls, atau .csv.',
+            'importFile.max' => 'Ukuran berkas maksimal 5MB.',
+        ]);
+
+        $importer = new UsersImport;
+        Excel::import($importer, $this->importFile->getRealPath());
+
+        $this->importedCount = $importer->importedCount;
+        $this->importErrors = $importer->errors;
+
+        if ($this->importedCount > 0 && empty($this->importErrors)) {
+            $this->dispatch('swal:alert', [
+                'type' => 'success',
+                'title' => 'Import Selesai',
+                'message' => "Berhasil mengimpor {$this->importedCount} data pengguna.",
+            ]);
+            $this->closeImportModal();
+        } elseif ($this->importedCount > 0 && ! empty($this->importErrors)) {
+            $this->dispatch('swal:alert', [
+                'type' => 'warning',
+                'title' => 'Import Sebagian Berhasil',
+                'message' => "{$this->importedCount} data berhasil diimpor. Terdapat ".count($this->importErrors).' baris yang gagal.',
+            ]);
+        }
+    }
+
+    public function render()
+    {
+        $users = User::with('kelas')
+            ->when($this->filterRole, fn ($q) => $q->where('role', $this->filterRole))
+            ->when($this->filterKelasId, fn ($q) => $q->where('kelas_id', $this->filterKelasId))
+            ->when($this->search, function ($query) {
+                $query->where(function ($q) {
+                    $q->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('email', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_induk', 'like', '%'.$this->search.'%');
+                });
+            })
+            ->latest()
+            ->paginate(10);
+
+        $kelasList = Kelas::orderBy('nama')->get();
+        $defaultPassword = CbtSetting::get('default_password', 'password123');
+
+        return view('livewire.admin.users.index', compact('users', 'kelasList', 'defaultPassword'))
+            ->layout('layouts.admin', ['title' => 'Manajemen Pengguna - CBT Admin']);
+    }
+}

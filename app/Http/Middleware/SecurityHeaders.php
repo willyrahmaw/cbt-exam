@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class SecurityHeaders
+{
+    /**
+     * Handle an incoming request and apply Grade-A Production Security Headers.
+     *
+     * @param  Closure(Request): (Response)  $next
+     */
+    public function handle(Request $request, Closure $next): Response
+    {
+        $response = $next($request);
+
+        // 1. Mencegah MIME-Type Sniffing
+        $response->headers->set('X-Content-Type-Options', 'nosniff');
+
+        // 2. Mencegah Clickjacking (Frame Embedding)
+        $response->headers->set('X-Frame-Options', 'SAMEORIGIN');
+
+        // 3. Kebijakan Referrer yang Aman (Strict Origin When Cross Origin)
+        $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
+
+        // 4. Proteksi XSS Legacy untuk browser lama
+        $response->headers->set('X-XSS-Protection', '1; mode=block');
+
+        // 5. Mencegah eksploitasi cross-domain policy file (Flash/PDF reader)
+        $response->headers->set('X-Permitted-Cross-Domain-Policies', 'none');
+
+        // 5. Pembatasan Fitur Perangkat Keras & Sensor Browser (Permissions-Policy)
+        $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=(), magnetometer=(), midi=(), sync-xhr=()');
+
+        // 6. Content Security Policy (CSP)
+        // Disesuaikan untuk Livewire v4, Alpine.js, KaTeX, Vite, dan font sistem / Google Fonts
+        $isLocal = app()->environment('local');
+        $connectSrc = $isLocal ? "'self' ws: wss: http: https:" : "'self' ws: wss:";
+        $scriptSrc = "'self' 'unsafe-inline' 'unsafe-eval'";
+        $styleSrc = "'self' 'unsafe-inline' https://fonts.googleapis.com";
+        $fontSrc = "'self' data: https://fonts.gstatic.com";
+        $imgSrc = "'self' data: blob:";
+
+        $csp = [
+            "default-src 'self'",
+            "script-src {$scriptSrc}",
+            "style-src {$styleSrc}",
+            "font-src {$fontSrc}",
+            "img-src {$imgSrc}",
+            "connect-src {$connectSrc}",
+            "frame-ancestors 'self'",
+            "object-src 'none'",
+            "base-uri 'self'",
+            "form-action 'self'",
+        ];
+
+        $response->headers->set('Content-Security-Policy', implode('; ', $csp));
+
+        // 7. Strict-Transport-Security (HSTS)
+        // Hanya diaktifkan ketika request benar-benar menggunakan HTTPS
+        if ($request->isSecure() && (bool) env('SECURITY_HSTS_ENABLED', true)) {
+            $maxAge = (int) env('SECURITY_HSTS_MAX_AGE', 31536000);
+            $response->headers->set('Strict-Transport-Security', "max-age={$maxAge}; includeSubDomains");
+        }
+
+        // 8. Hapus header pengenal server/versi (Information Disclosure)
+        if (function_exists('header_remove')) {
+            @header_remove('X-Powered-By');
+            @header_remove('Server');
+        }
+        $response->headers->remove('X-Powered-By');
+        $response->headers->remove('Server');
+
+        return $response;
+    }
+}

@@ -1,0 +1,553 @@
+<div x-data="{
+    activeTab: 'editor',
+    insertFormula(code) {
+        let el = document.getElementById('pertanyaan-input');
+        if (!el) return;
+        let start = el.selectionStart;
+        let end = el.selectionEnd;
+        let text = el.value;
+        el.value = text.substring(0, start) + code + text.substring(end);
+        el.focus();
+        el.selectionStart = el.selectionEnd = start + code.length;
+        $wire.set('pertanyaan', el.value);
+    }
+}">
+    <!-- Header Halaman -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+            <div class="flex items-center space-x-2 text-xs text-neutral-500 mb-1">
+                <a href="{{ route('guru.soal.index') }}" class="hover:text-primary">Bank Soal</a>
+                <span>&bull;</span>
+                <span>{{ $soalId ? 'Edit Soal #'.$soalId : 'Buat Soal Baru' }}</span>
+            </div>
+            <h1 class="text-2xl font-bold text-neutral-900">
+                {{ $soalId ? 'Edit Butir Soal' : 'Buat Butir Soal Baru' }}
+            </h1>
+        </div>
+        <div class="flex items-center space-x-3">
+            <a
+                href="{{ route('guru.soal.index') }}"
+                class="px-4 py-2 border border-neutral-300 hover:bg-neutral-100 text-neutral-700 text-sm font-medium rounded-md transition"
+            >
+                Kembali
+            </a>
+            <button
+                type="button"
+                wire:click="save"
+                wire:loading.attr="disabled"
+                class="px-5 py-2 bg-primary hover:bg-primary-700 text-white text-sm font-medium rounded-md transition cursor-pointer flex items-center space-x-2 shadow-xs"
+            >
+                <span wire:loading.remove wire:target="save">Simpan Butir Soal</span>
+                <span wire:loading wire:target="save">Menyimpan...</span>
+            </button>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        <!-- KOLOM KIRI: FORMULIR SOAL (7 Cols) -->
+        <div class="lg:col-span-7 space-y-6">
+            
+            <!-- Metadata Soal -->
+            <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-100 pb-2">
+                    Klasifikasi & Bobot
+                </h3>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="mata_pelajaran_id" class="block text-sm font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                            Mata Pelajaran <span class="text-danger">*</span>
+                        </label>
+                        @if ($mapels->count() === 1)
+                            @php $singleMapel = $mapels->first(); @endphp
+                            <div class="flex items-center justify-between p-2.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800">
+                                <span class="font-bold text-xs text-neutral-900 dark:text-white">
+                                    {{ $singleMapel->nama }} ({{ $singleMapel->kode }})
+                                </span>
+                                <span class="text-[10px] font-semibold px-2 py-0.5 rounded bg-primary-100 dark:bg-primary-950 text-primary-800 dark:text-primary-300 border border-primary-200 dark:border-primary-800">Terkunci (Mata Pelajaran Anda)</span>
+                            </div>
+                            <input type="hidden" wire:model="mata_pelajaran_id" value="{{ $singleMapel->id }}">
+                        @else
+                            <x-searchable-select
+                                id="mata_pelajaran_id"
+                                wire:model.live="mata_pelajaran_id"
+                                placeholder="-- Pilih Mapel --"
+                            >
+                                <option value="">-- Pilih Mapel --</option>
+                                @foreach ($mapels as $m)
+                                    <option value="{{ $m->id }}">{{ $m->nama }} ({{ $m->kode }})</option>
+                                @endforeach
+                            </x-searchable-select>
+                        @endif
+                        @error('mata_pelajaran_id') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label for="poin" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Bobot Poin Soal <span class="text-danger">*</span>
+                        </label>
+                        <input
+                            type="number"
+                            step="0.01"
+                            id="poin"
+                            wire:model.live="poin"
+                            class="w-full px-3 py-2 rounded-md border text-sm @error('poin') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                            placeholder="Contoh: 2.0 atau 5.0"
+                        />
+                        @error('poin') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="tipe" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Tipe Soal <span class="text-danger">*</span>
+                        </label>
+                        <x-searchable-select
+                            id="tipe"
+                            wire:model.live="tipe"
+                            placeholder="Pilih Tipe Soal"
+                        >
+                            <option value="pilihan_ganda">Pilihan Ganda (Single Choice)</option>
+                            <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks (Multi Choice)</option>
+                            <option value="benar_salah">Benar / Salah</option>
+                            <option value="isian_singkat">Isian Singkat</option>
+                            <option value="essay">Essay (Koreksi Manual)</option>
+                        </x-searchable-select>
+                    </div>
+
+                    <div>
+                        <label for="kategori_soal_id" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Kategori / Topik Soal
+                        </label>
+                        <x-searchable-select
+                            id="kategori_soal_id"
+                            wire:model="kategori_soal_id"
+                            placeholder="-- Tanpa Kategori / Umum --"
+                        >
+                            <option value="">-- Tanpa Kategori / Umum --</option>
+                            @foreach ($kategoris as $k)
+                                <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                            @endforeach
+                        </x-searchable-select>
+                    </div>
+                </div>
+
+                <!-- Opsi Buat Kategori Baru -->
+                <div>
+                    <input
+                        type="text"
+                        wire:model="new_kategori"
+                        placeholder="Atau ketik nama topik baru (misal: Hukum Newton, Stoikiometri)..."
+                        class="w-full px-3 py-1.5 rounded-md border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-primary"
+                    />
+                </div>
+            </div>
+
+            <!-- Konten Pertanyaan & Rumus LaTeX -->
+            <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                <div class="flex items-center justify-between border-b border-neutral-100 pb-2">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900">
+                        Pertanyaan Soal
+                    </h3>
+                    <span class="text-xs text-neutral-500">Mendukung formula KaTeX & mhchem</span>
+                </div>
+
+                <!-- Tombol Pintas Formula Cepat -->
+                <div class="p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg">
+                    <p class="text-[11px] font-semibold text-neutral-600 mb-1.5 uppercase">Sisipkan Rumus Cepat:</p>
+                    <div class="flex flex-wrap gap-1.5 text-xs">
+                        <button type="button" @click="insertFormula(' $x^2$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$x^2$</button>
+                        <button type="button" @click="insertFormula(' $\\frac{a}{b}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\frac{a}{b}$</button>
+                        <button type="button" @click="insertFormula(' $\\sqrt{x}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\sqrt{x}$</button>
+                        <button type="button" @click="insertFormula(' $\\int_{a}^{b} f(x) \\, dx$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\int$ Integral</button>
+                        <button type="button" @click="insertFormula(' $\\Delta t$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\Delta$ Delta</button>
+                        <button type="button" @click="insertFormula(' $\\vec{F} = m \\cdot \\vec{a}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">Vektor $\vec{F}$</button>
+                        <button type="button" @click="insertFormula(' $\\ce{H2SO4}$ ')" class="px-2 py-1 bg-accent-50 border border-accent-300 hover:bg-accent-100 rounded text-accent-800 font-medium cursor-pointer">$\ce{H2SO4}$</button>
+                        <button type="button" @click="insertFormula(' $\\ce{2H2 + O2 -> 2H2O}$ ')" class="px-2 py-1 bg-accent-50 border border-accent-300 hover:bg-accent-100 rounded text-accent-800 font-medium cursor-pointer">$\ce{Reaksi Kimia}$</button>
+                    </div>
+                </div>
+
+                <div>
+                    <textarea
+                        id="pertanyaan-input"
+                        wire:model.live.debounce.300ms="pertanyaan"
+                        rows="5"
+                        placeholder="Ketik teks pertanyaan soal di sini. Gunakan $...$ untuk rumus sebaris atau $$...$$ untuk rumus blok..."
+                        class="w-full px-3.5 py-2.5 rounded-md border text-sm font-mono leading-relaxed @error('pertanyaan') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                    ></textarea>
+                    @error('pertanyaan') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                </div>
+
+                <!-- Unggah Gambar Soal -->
+                <div class="pt-2 border-t border-neutral-100">
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-2">
+                        Lampiran Gambar / Diagram Soal (Opsional)
+                    </label>
+
+                    @if ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
+                        <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
+                            <img src="{{ $mediaFile->temporaryUrl() }}" class="h-16 w-auto object-cover rounded border" alt="Preview Gambar Baru">
+                            <div class="flex-1 text-xs">
+                                <p class="font-medium text-neutral-800">Berkas baru dipilih</p>
+                                <button type="button" wire:click="$set('mediaFile', null)" class="text-danger hover:underline mt-1 cursor-pointer">Batalkan</button>
+                            </div>
+                        </div>
+                    @elseif ($mediaFile)
+                        <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
+                            <div class="flex-1 text-xs text-danger-600">
+                                <p class="font-medium">Berkas bukan gambar yang valid.</p>
+                                <button type="button" wire:click="$set('mediaFile', null)" class="text-danger hover:underline mt-1 cursor-pointer">Batalkan</button>
+                            </div>
+                        </div>
+                    @elseif ($existingMediaPath)
+                        <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
+                            <img src="{{ Storage::url($existingMediaPath) }}" class="h-16 w-auto object-cover rounded border" alt="Gambar Soal Tersimpan">
+                            <div class="flex-1 text-xs">
+                                <p class="font-medium text-neutral-800">Gambar soal aktif</p>
+                                <button type="button" wire:click="removeMedia" class="text-danger hover:underline mt-1 cursor-pointer">Hapus Gambar</button>
+                            </div>
+                        </div>
+                    @else
+                        <input
+                            type="file"
+                            wire:model="mediaFile"
+                            accept="image/*"
+                            class="block w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 border border-neutral-300 rounded p-1 cursor-pointer"
+                        />
+                    @endif
+                    @error('mediaFile') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                </div>
+            </div>
+
+            <!-- Bagian Opsi Jawaban Sesuai Tipe -->
+            @if (in_array($tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah']))
+                <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                    <div class="flex items-center justify-between border-b border-neutral-100 pb-2">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900">
+                                Pilihan Jawaban
+                            </h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">
+                                @if ($tipe === 'pilihan_ganda')
+                                    Pilih satu radio button di sebelah kiri sebagai kunci jawaban benar.
+                                @elseif ($tipe === 'pilihan_ganda_kompleks')
+                                    Centang kotak di sebelah kiri untuk menandai semua opsi yang benar.
+                                @else
+                                    Pilih pernyataan mana yang merupakan kunci jawaban.
+                                @endif
+                            </p>
+                        </div>
+                        @if ($tipe !== 'benar_salah')
+                            <button
+                                type="button"
+                                wire:click="addOption"
+                                class="text-xs font-semibold text-primary hover:text-primary-800 flex items-center space-x-1 cursor-pointer"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                                </svg>
+                                <span>Tambah Opsi</span>
+                            </button>
+                        @endif
+                    </div>
+
+                    @if ($tipe === 'benar_salah')
+                        <!-- Opsi Khusus Benar / Salah (Dua Pilihan Ergonomis) -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                            @foreach ($opsis as $index => $op)
+                                @php
+                                    $isBenar = ($index === 0 || stripos($op['label'], 'benar') !== false);
+                                @endphp
+                                <div
+                                    wire:click="setSingleCorrect({{ $index }})"
+                                    class="p-4 rounded-xl border-2 cursor-pointer transition-all flex items-start gap-3 select-none {{ $op['is_benar'] ? ($isBenar ? 'border-success-600 bg-success-50 dark:bg-success-950/40 text-success-950 dark:text-success-100 ring-1 ring-success-500' : 'border-danger-600 bg-danger-50 dark:bg-danger-950/40 text-danger-950 dark:text-danger-100 ring-1 ring-danger-500') : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-700' }}"
+                                >
+                                    <div class="pt-0.5 shrink-0">
+                                        <input
+                                            type="radio"
+                                            name="correct_option"
+                                            wire:click.stop="setSingleCorrect({{ $index }})"
+                                            {{ $op['is_benar'] ? 'checked' : '' }}
+                                            class="h-4 w-4 text-primary focus:ring-primary border-neutral-300 cursor-pointer"
+                                        />
+                                    </div>
+                                    <div class="flex-1 min-w-0">
+                                        <div class="flex items-center justify-between mb-1.5">
+                                            <span class="text-sm font-black {{ $isBenar ? 'text-success-700 dark:text-success-300' : 'text-danger-700 dark:text-danger-300' }}">
+                                                {{ $isBenar ? 'Pilihan: BENAR' : 'Pilihan: SALAH' }}
+                                            </span>
+                                            @if ($op['is_benar'])
+                                                <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider {{ $isBenar ? 'bg-success-600 text-white' : 'bg-danger-600 text-white' }}">
+                                                    Kunci Jawaban
+                                                </span>
+                                            @endif
+                                        </div>
+                                        <input
+                                            type="text"
+                                            wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                            placeholder="Label keterangan..."
+                                            class="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800"
+                                        />
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="space-y-3">
+                            @foreach ($opsis as $index => $op)
+                                <div class="flex items-start space-x-3 p-3 rounded-lg border transition-all {{ $op['is_benar'] ? 'border-primary-300 bg-primary-50/40 dark:border-primary-700 dark:bg-primary-950/40' : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900' }}">
+                                    <!-- Checkbox / Radio Kunci Jawaban -->
+                                    <div class="pt-2 shrink-0">
+                                        @if ($tipe === 'pilihan_ganda')
+                                            <input
+                                                type="radio"
+                                                name="correct_option"
+                                                wire:click="setSingleCorrect({{ $index }})"
+                                                {{ $op['is_benar'] ? 'checked' : '' }}
+                                                class="h-4 w-4 text-primary focus:ring-primary border-neutral-300 cursor-pointer"
+                                                title="Tandai sebagai kunci benar"
+                                            />
+                                        @else
+                                            <input
+                                                type="checkbox"
+                                                wire:click="toggleComplexCorrect({{ $index }})"
+                                                {{ $op['is_benar'] ? 'checked' : '' }}
+                                                class="h-4 w-4 text-primary focus:ring-primary rounded border-neutral-300 cursor-pointer"
+                                                title="Tandai sebagai kunci benar"
+                                            />
+                                        @endif
+                                    </div>
+
+                                    <!-- Label Opsi (A, B, C, ...) -->
+                                    <div class="w-7 pt-2 font-bold text-sm text-neutral-800 dark:text-neutral-200 text-center shrink-0">
+                                        {{ $op['label'] }}
+                                    </div>
+
+                                    <!-- Input Opsi Fleksibel (Auto-Expand Textarea) -->
+                                    <div class="flex-1 min-w-0">
+                                        <textarea
+                                            x-data="{
+                                                resize() {
+                                                    $el.style.height = '0px';
+                                                    $el.style.height = Math.max($el.scrollHeight, 38) + 'px';
+                                                }
+                                            }"
+                                            x-init="resize()"
+                                            x-effect="resize()"
+                                            @input="resize()"
+                                            wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                            rows="1"
+                                            placeholder="Teks pilihan {{ $op['label'] }} (otomatis fleksibel jika panjang, mendukung KaTeX $...$)..."
+                                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800 resize-none overflow-hidden leading-relaxed block break-words"
+                                            style="min-height: 38px;"
+                                        ></textarea>
+                                    </div>
+
+                                    @if ($tipe !== 'benar_salah' && count($opsis) > 2)
+                                        <button
+                                            type="button"
+                                            wire:click="removeOption({{ $index }})"
+                                            class="pt-2 text-neutral-400 hover:text-danger cursor-pointer shrink-0"
+                                            title="Hapus Opsi"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @endif
+                </div>
+            @elseif ($tipe === 'isian_singkat')
+                <!-- Kunci Jawaban Isian Singkat -->
+                <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-100 pb-2">
+                        Kunci Jawaban Isian Singkat
+                    </h3>
+                    <div>
+                        <label for="kunci_jawaban_singkat" class="block text-xs font-medium text-neutral-700 mb-1">
+                            Jawaban Tepat (Teks / Angka)
+                        </label>
+                        <input
+                            type="text"
+                            id="kunci_jawaban_singkat"
+                            wire:model="kunci_jawaban_singkat"
+                            placeholder="Contoh: 18 g/mol atau Soekarno"
+                            class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-primary"
+                        />
+                        <p class="mt-1 text-xs text-neutral-500">Sistem otomatis mencocokkan jawaban siswa dengan kunci ini.</p>
+                    </div>
+                </div>
+            @elseif ($tipe === 'essay')
+                <!-- Petunjuk Koreksi Essay -->
+                <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-100 pb-2">
+                        Pedoman Koreksi Essay Manual
+                    </h3>
+                    <div>
+                        <label for="kunci_jawaban_singkat" class="block text-xs font-medium text-neutral-700 mb-1">
+                            Rubrik / Kriteria Penilaian Maksimal {{ $poin }} Poin
+                        </label>
+                        <textarea
+                            id="kunci_jawaban_singkat"
+                            wire:model="kunci_jawaban_singkat"
+                            rows="3"
+                            placeholder="Tuliskan pedoman penilaian atau poin-poin yang wajib ada pada jawaban siswa..."
+                            class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-primary"
+                        ></textarea>
+                    </div>
+                </div>
+            @endif
+
+            <!-- Pembahasan Soal -->
+            <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
+                <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 border-b border-neutral-100 pb-2">
+                    Pembahasan / Solusi Soal (Opsional)
+                </h3>
+                <textarea
+                    wire:model.live.debounce.300ms="pembahasan"
+                    rows="3"
+                    placeholder="Tuliskan langkah penyelesaian soal atau pembahasan (mendukung KaTeX $...$)..."
+                    class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-primary"
+                ></textarea>
+            </div>
+        </div>
+
+        <!-- KOLOM KANAN: LIVE PREVIEW KATEX REAL-TIME (5 Cols) -->
+        <div class="lg:col-span-5 sticky top-20 space-y-4">
+            <div class="bg-white border border-neutral-200 rounded-lg shadow-sm overflow-hidden"
+                 x-init="
+                     $nextTick(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); });
+                     $watch('$wire.pertanyaan', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
+                     $watch('$wire.pembahasan', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
+                     $watch('$wire.opsis', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
+                 "
+                 x-effect="setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 50)">
+                
+                <div class="px-5 py-3.5 bg-neutral-900 text-white flex items-center justify-between">
+                    <div class="flex items-center space-x-2">
+                        <div class="w-2.5 h-2.5 rounded-full bg-accent-400"></div>
+                        <span class="text-xs font-bold uppercase tracking-wide">Pratinjau KaTeX Real-Time</span>
+                    </div>
+                    <span class="text-xs font-semibold px-2 py-0.5 rounded bg-neutral-800 text-accent-300">
+                        {{ $poin }} Poin
+                    </span>
+                </div>
+
+                <div x-ref="previewCard" class="p-6 space-y-4 text-neutral-800">
+                    <!-- Preview Pertanyaan -->
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                            Tampilan Pada Siswa:
+                        </span>
+                        <div class="text-sm font-medium leading-relaxed bg-neutral-50 p-4 rounded-lg border border-neutral-200 min-h-[80px]">
+                            @if (!empty($pertanyaan))
+                                {!! nl2br(e($pertanyaan)) !!}
+                            @else
+                                <span class="text-neutral-400 italic">Pertanyaan masih kosong...</span>
+                            @endif
+                        </div>
+                    </div>
+
+                    <!-- Preview Gambar jika ada -->
+                    @if ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
+                        <div>
+                            <img src="{{ $mediaFile->temporaryUrl() }}" class="max-h-48 w-auto rounded border" alt="Preview Gambar">
+                        </div>
+                    @elseif ($existingMediaPath)
+                        <div>
+                            <img src="{{ Storage::url($existingMediaPath) }}" class="max-h-48 w-auto rounded border" alt="Gambar Soal">
+                        </div>
+                    @endif
+
+                    <!-- Preview Opsi Sesuai Tipe -->
+                    @if ($tipe === 'benar_salah')
+                        <div class="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                                Preview Pilihan Benar / Salah:
+                            </span>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                                @foreach ($opsis as $index => $op)
+                                    @php
+                                        $isBenar = ($index === 0 || stripos($op['label'], 'benar') !== false);
+                                    @endphp
+                                    <div class="flex items-center space-x-3 p-3 rounded-xl border text-sm font-semibold {{ $op['is_benar'] ? ($isBenar ? 'border-success-500 bg-success-50 dark:bg-success-950/40 text-success-900 dark:text-success-200' : 'border-danger-500 bg-danger-50 dark:bg-danger-950/40 text-danger-900 dark:text-danger-200') : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300' }}">
+                                        <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold shrink-0 {{ $isBenar ? ($op['is_benar'] ? 'bg-success-600 text-white' : 'bg-success-100 dark:bg-success-950/50 text-success-700') : ($op['is_benar'] ? 'bg-danger-600 text-white' : 'bg-danger-100 dark:bg-danger-950/50 text-danger-700') }}">
+                                            @if ($isBenar)
+                                                ✓
+                                            @else
+                                                ✕
+                                            @endif
+                                        </span>
+                                        <div class="flex-1 min-w-0">
+                                            <span class="block font-black text-xs uppercase">{{ $isBenar ? 'BENAR' : 'SALAH' }}</span>
+                                            <span class="block text-xs font-normal opacity-80 truncate">{{ !empty($op['teks']) ? $op['teks'] : ($isBenar ? 'Pernyataan Benar' : 'Pernyataan Salah') }}</span>
+                                        </div>
+                                        @if ($op['is_benar'])
+                                            <span class="text-[10px] font-bold px-1.5 py-0.5 rounded uppercase shrink-0 {{ $isBenar ? 'bg-success-600 text-white' : 'bg-danger-600 text-white' }}">Kunci</span>
+                                        @endif
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+                    @elseif (in_array($tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks']))
+                        <div class="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                                Opsi Jawaban:
+                            </span>
+                            @foreach ($opsis as $op)
+                                <div class="flex items-start space-x-3 p-2.5 rounded-lg border text-sm {{ $op['is_benar'] ? 'border-primary-400 bg-primary-50/50 dark:border-primary-700 dark:bg-primary-950/40 font-medium' : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900' }}">
+                                    <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 {{ $op['is_benar'] ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300' }}">
+                                        {{ $op['label'] }}
+                                    </span>
+                                    <div class="flex-1 min-w-0 break-words leading-relaxed text-neutral-800 dark:text-neutral-200">
+                                        {!! !empty($op['teks']) ? nl2br(e($op['teks'])) : '<span class="text-neutral-400 italic">(Opsi Kosong)</span>' !!}
+                                    </div>
+                                    @if ($op['is_benar'])
+                                        <span class="text-[11px] font-semibold text-primary uppercase shrink-0 mt-0.5">Kunci Benar</span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif ($tipe === 'isian_singkat')
+                        <div class="pt-2 border-t border-neutral-100 text-xs">
+                            <span class="font-bold text-neutral-700">Kunci Jawaban Singkat:</span>
+                            <div class="mt-1 p-2 bg-neutral-100 rounded text-neutral-800 font-mono">
+                                {{ $kunci_jawaban_singkat ?: '(Belum ditentukan)' }}
+                            </div>
+                        </div>
+                    @elseif ($tipe === 'essay')
+                        <div class="pt-2 border-t border-neutral-100 text-xs text-neutral-600">
+                            <em>Soal bertipe Essay akan dinilai manual oleh Guru setelah pengerjaan selesai.</em>
+                        </div>
+                    @endif
+
+                    <!-- Preview Pembahasan -->
+                    @if (!empty($pembahasan))
+                        <div class="pt-3 border-t border-neutral-100 text-xs">
+                            <span class="font-bold text-neutral-700 block mb-1">Solusi & Pembahasan:</span>
+                            <div class="p-3 bg-neutral-50 rounded border border-neutral-200 text-neutral-700">
+                                {!! nl2br(e($pembahasan)) !!}
+                            </div>
+                        </div>
+                    @endif
+                </div>
+
+                <div class="px-5 py-3 bg-neutral-50 border-t border-neutral-200 text-right">
+                    <button
+                        type="button"
+                        onclick="if(window.renderKatex) window.renderKatex();"
+                        class="text-xs font-semibold text-primary hover:text-primary-800 cursor-pointer"
+                    >
+                        &circlearrowright; Refresh Render Rumus
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>

@@ -1,0 +1,552 @@
+<div class="space-y-6">
+    <!-- Breadcrumb & Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
+        <div>
+            <div class="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1">
+                <a href="{{ route('guru.ujian.index') }}" class="hover:text-accent-700 transition">Jadwal Ujian</a>
+                <span>/</span>
+                <span class="text-neutral-800">Monitoring Pelaksanaan</span>
+            </div>
+            <h1 class="text-2xl font-bold text-neutral-900 tracking-tight">{{ $ujian->judul }}</h1>
+            <div class="flex flex-wrap items-center gap-2 mt-1 text-xs text-neutral-500">
+                <span class="px-2 py-0.5 rounded bg-neutral-100 font-semibold text-neutral-700">
+                    {{ $ujian->mataPelajaran->nama ?? '-' }}
+                </span>
+                <span>•</span>
+                <span>{{ $ujian->waktu_mulai->format('d M Y, H:i') }} - {{ $ujian->waktu_selesai->format('d M Y, H:i') }}</span>
+                <span>•</span>
+                <span>Durasi: {{ $ujian->durasi_menit }} Menit</span>
+                <span>•</span>
+                <span>KKM: {{ number_format($ujian->kkm, 0) }}</span>
+                <span>•</span>
+                @if ($ujian->is_anti_cheat)
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800/50">
+                        <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        Proteksi Anti-Cheat Aktif
+                    </span>
+                @else
+                    <span class="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-700">
+                        Mode Fleksibel (Tanpa Anti-Cheat)
+                    </span>
+                @endif
+            </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+            <!-- Tombol Siarkan Pengumuman -->
+            <button
+                type="button"
+                wire:click="openBroadcastModal"
+                class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                <span>Siarkan Pengumuman</span>
+            </button>
+
+            <!-- Dropdown Cetak Dokumen Ujian -->
+            <div x-data="{ openPrint: false }" class="relative">
+                <button
+                    type="button"
+                    @click="openPrint = !openPrint"
+                    class="px-3.5 py-2 rounded-lg border border-neutral-300 bg-white hover:bg-neutral-50 text-neutral-800 text-xs sm:text-sm font-semibold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+                >
+                    <svg class="w-4 h-4 text-neutral-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
+                    <span>Cetak Dokumen</span>
+                    <svg class="w-3.5 h-3.5 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/></svg>
+                </button>
+                <div
+                    x-show="openPrint"
+                    @click.outside="openPrint = false"
+                    x-cloak
+                    class="absolute right-0 mt-1 w-52 bg-white rounded-xl shadow-lg border border-neutral-200 py-1.5 z-20 text-xs font-semibold"
+                >
+                    <a
+                        href="{{ route('guru.ujian.cetak-berita-acara', $ujian) }}"
+                        target="_blank"
+                        class="px-4 py-2 hover:bg-neutral-50 flex items-center gap-2 text-neutral-700"
+                    >
+                        <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        <span>Cetak Berita Acara</span>
+                    </a>
+                    <a
+                        href="{{ route('guru.ujian.cetak-daftar-hadir', $ujian) }}"
+                        target="_blank"
+                        class="px-4 py-2 hover:bg-neutral-50 flex items-center gap-2 text-neutral-700"
+                    >
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        <span>Cetak Daftar Hadir</span>
+                    </a>
+                </div>
+            </div>
+
+            <a
+                href="{{ route('guru.ujian.edit', $ujian) }}"
+                class="px-3.5 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+                Edit Pengaturan
+            </a>
+            <a
+                href="{{ route('guru.ujian.index') }}"
+                class="px-3.5 py-2 rounded-lg bg-neutral-900 text-white hover:bg-black text-xs sm:text-sm font-semibold transition cursor-pointer"
+            >
+                Kembali
+            </a>
+        </div>
+    </div>
+
+    <!-- Banner Token Ujian Aktif -->
+    <div class="bg-neutral-900 text-white p-6 rounded-2xl border border-neutral-800 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
+        <div class="space-y-1 text-center md:text-left">
+            <span class="text-xs uppercase font-bold text-neutral-400 tracking-wider">Token Ujian Aktif</span>
+            <div class="text-sm text-neutral-300">
+                Berikan token ini kepada siswa untuk mulai mengerjakan. Jika siswa terkena pelanggaran, generate token baru untuk mengizinkan attempt ulang.
+            </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row items-center gap-3 shrink-0" x-data="{ copied: false }">
+            <div class="flex items-center gap-2 bg-neutral-950 px-5 py-3 rounded-xl border border-neutral-800">
+                <span class="text-2xl font-mono font-black tracking-widest text-accent-400 select-all">
+                    {{ $ujian->token ?? '------' }}
+                </span>
+                <button
+                    type="button"
+                    @click="
+                        navigator.clipboard.writeText('{{ $ujian->token }}');
+                        copied = true;
+                        setTimeout(() => copied = false, 2000);
+                    "
+                    title="Salin Token"
+                    class="p-1.5 rounded-lg text-neutral-400 hover:text-white hover:bg-neutral-800 transition cursor-pointer"
+                >
+                    <svg x-show="!copied" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/>
+                    </svg>
+                    <svg x-show="copied" class="w-5 h-5 text-success-400" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="display: none;">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                    </svg>
+                </button>
+            </div>
+
+            <button
+                type="button"
+                x-data
+                @click="
+                    window.swalConfirm({
+                        title: 'Generate Token Baru?',
+                        message: 'Token lama tidak akan dapat digunakan lagi. Siswa yang sedang mengerjakan atau akan masuk harus menggunakan token baru ini.',
+                        confirmText: 'Ya, Buat Token Baru',
+                        danger: false
+                    }).then(confirmed => {
+                        if (confirmed) {
+                            $wire.regenerateToken();
+                        }
+                    })
+                "
+                class="px-4 py-3 rounded-xl bg-accent-700 hover:bg-accent-800 text-white font-semibold text-sm transition flex items-center gap-2 cursor-pointer shadow-sm"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                </svg>
+                Regenerate Token
+            </button>
+        </div>
+    </div>
+
+    <!-- Ringkasan Statistik Status Siswa -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <span class="text-xs font-semibold text-neutral-500 uppercase">Total Peserta</span>
+            <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{{ $stats['total'] }}</div>
+            <span class="text-[11px] text-neutral-400">Siswa di kelas target</span>
+        </div>
+
+        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <span class="text-xs font-semibold text-neutral-500 uppercase">Belum Mulai</span>
+            <div class="text-2xl font-black text-neutral-700 dark:text-neutral-300 mt-1">{{ $stats['belum_mulai'] }}</div>
+            <span class="text-[11px] text-neutral-400">Belum memasukkan token</span>
+        </div>
+
+        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <span class="text-xs font-semibold text-primary-700 dark:text-primary-400 uppercase">Berlangsung</span>
+            <div class="text-2xl font-black text-primary-800 dark:text-primary-300 mt-1 flex items-center gap-2">
+                {{ $stats['berlangsung'] }}
+                @if ($stats['berlangsung'] > 0)
+                    <span class="w-2.5 h-2.5 rounded-full bg-primary-600"></span>
+                @endif
+            </div>
+            <span class="text-[11px] text-primary-600 dark:text-primary-400">Sedang aktif menjawab</span>
+        </div>
+
+        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <span class="text-xs font-semibold text-success-700 dark:text-success-400 uppercase">Selesai</span>
+            <div class="text-2xl font-black text-success-800 dark:text-success-300 mt-1">{{ $stats['selesai'] }}</div>
+            <span class="text-[11px] text-success-600 dark:text-success-400">Telah submit jawaban</span>
+        </div>
+
+        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
+            <span class="text-xs font-semibold text-danger-700 dark:text-danger-400 uppercase">Dilanggar</span>
+            <div class="text-2xl font-black text-danger-800 dark:text-danger-300 mt-1">{{ $stats['dilanggar'] }}</div>
+            <span class="text-[11px] text-danger-600 dark:text-danger-400">Terhenti oleh anti-cheat</span>
+        </div>
+    </div>
+
+    <!-- Filter & Pencarian Peserta -->
+    <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div>
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Cari Nama / NISN Siswa</label>
+            <input
+                type="text"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Ketik nama atau NISN..."
+                class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-accent-700"
+            >
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Filter Kelas</label>
+            <x-searchable-select
+                wire:model.live="filterKelasId"
+                placeholder="Semua Kelas Sasaran"
+            >
+                <option value="">Semua Kelas Sasaran</option>
+                @foreach ($kelasList as $kelas)
+                    <option value="{{ $kelas->id }}">{{ $kelas->nama }}</option>
+                @endforeach
+            </x-searchable-select>
+        </div>
+
+        <div>
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Filter Status Attempt</label>
+            <x-searchable-select
+                wire:model.live="filterStatus"
+                placeholder="Semua Status Siswa"
+            >
+                <option value="">Semua Status Siswa</option>
+                <option value="belum_mulai">Belum Mulai</option>
+                <option value="berlangsung">Sedang Mengerjakan</option>
+                <option value="selesai">Selesai</option>
+                <option value="dilanggar">Terkena Pelanggaran</option>
+            </x-searchable-select>
+        </div>
+    </div>
+
+    <!-- Tabel Monitoring Siswa -->
+    <div class="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-neutral-200 text-left text-sm">
+                <thead class="bg-neutral-50 text-neutral-600 font-semibold text-xs uppercase tracking-wider">
+                    <tr>
+                        <th class="px-5 py-3.5">Identitas Siswa</th>
+                        <th class="px-5 py-3.5">Status Pengerjaan</th>
+                        <th class="px-5 py-3.5">Token Dipakai</th>
+                        <th class="px-5 py-3.5">Waktu Pengerjaan</th>
+                        <th class="px-5 py-3.5">Pelanggaran</th>
+                        <th class="px-5 py-3.5">Nilai Total</th>
+                        <th class="px-5 py-3.5 text-right">Aksi</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100 font-normal text-neutral-700">
+                    @forelse ($students as $student)
+                        @php
+                            $attempt = $student->attempts->first();
+                        @endphp
+                        <tr class="hover:bg-neutral-50/80 transition-colors">
+                            <!-- Identitas Siswa -->
+                            <td class="px-5 py-4">
+                                <div class="font-bold text-neutral-900">{{ $student->name }}</div>
+                                <div class="text-xs text-neutral-500 mt-0.5">
+                                    NISN: {{ $student->nomor_induk ?? '-' }} • {{ $student->kelas->nama ?? 'Tanpa Kelas' }}
+                                </div>
+                            </td>
+
+                            <!-- Status Pengerjaan -->
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                @if (! $attempt)
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-neutral-100 text-neutral-600">
+                                        Belum Mulai
+                                    </span>
+                                @elseif ($attempt->status === 'berlangsung')
+                                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold bg-primary-100 text-primary-800">
+                                        <span class="w-1.5 h-1.5 rounded-full bg-primary-600 animate-pulse"></span>
+                                        Sedang Mengerjakan
+                                    </span>
+                                @elseif ($attempt->status === 'dilanggar')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold bg-danger-100 text-danger-800">
+                                        DILANGGAR
+                                    </span>
+                                @elseif ($attempt->status === 'waktu_habis')
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-warning-100 text-warning-800">
+                                        Waktu Habis
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-success-100 text-success-800">
+                                        Selesai
+                                    </span>
+                                @endif
+                            </td>
+
+                            <!-- Token Dipakai -->
+                            <td class="px-5 py-4 whitespace-nowrap font-mono font-bold text-xs">
+                                {{ $attempt->token_used ?? '-' }}
+                            </td>
+
+                            <!-- Waktu Pengerjaan -->
+                            <td class="px-5 py-4 whitespace-nowrap text-xs">
+                                @if ($attempt && $attempt->started_at)
+                                    <div>Mulai: {{ $attempt->started_at->format('H:i:s') }}</div>
+                                    @if ($attempt->finished_at)
+                                        <div class="text-neutral-500">Selesai: {{ $attempt->finished_at->format('H:i:s') }}</div>
+                                    @endif
+                                @else
+                                    <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+
+                            <!-- Pelanggaran -->
+                            <td class="px-5 py-4 whitespace-nowrap">
+                                @if ($attempt && $attempt->violation_count > 0)
+                                    <button
+                                        type="button"
+                                        wire:click="openLogs({{ $attempt->id }})"
+                                        class="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-bold bg-danger-100 text-danger-800 hover:bg-danger-200 transition cursor-pointer"
+                                    >
+                                        {{ $attempt->violation_count }} Pelanggaran
+                                    </button>
+                                @elseif ($attempt)
+                                    <span class="text-xs text-neutral-400">0</span>
+                                @else
+                                    <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+
+                            <!-- Nilai Total -->
+                            <td class="px-5 py-4 whitespace-nowrap text-xs font-bold text-neutral-900">
+                                @if ($attempt && in_array($attempt->status, ['selesai', 'waktu_habis']))
+                                    {{ number_format($attempt->score_total, 1) }}
+                                    @if ($attempt->needs_grading)
+                                        <span class="text-[10px] text-warning-700 block font-normal">(Menunggu koreksi essay)</span>
+                                    @endif
+                                @else
+                                    <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+
+                            <!-- Aksi Guru -->
+                            <td class="px-5 py-4 whitespace-nowrap text-right">
+                                <div class="flex items-center justify-end gap-1.5">
+                                    @if ($attempt)
+                                        <button
+                                            type="button"
+                                            wire:click="openLogs({{ $attempt->id }})"
+                                            title="Lihat Log Aktivitas"
+                                            class="p-1.5 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                            </svg>
+                                        </button>
+
+                                        @if ($attempt->status === 'dilanggar' || $attempt->status === 'berlangsung')
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Reset Pengerjaan Siswa?',
+                                                        message: 'Attempt siswa {{ addslashes($student->name) }} akan direset sehingga siswa dapat masuk kembali dengan token ujian aktif.',
+                                                        confirmText: 'Ya, Reset Attempt',
+                                                        danger: true
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.resetAttempt({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Izinkan Ujian Ulang / Reset Attempt"
+                                                class="px-2 py-1 rounded bg-warning-600 hover:bg-warning-700 text-white text-xs font-medium transition cursor-pointer"
+                                            >
+                                                Izinkan Ulang
+                                            </button>
+                                        @endif
+
+                                        <!-- Tombol Reset Password Siswa Cepat -->
+                                        <button
+                                            type="button"
+                                            x-data
+                                            @click="
+                                                window.swalConfirm({
+                                                    title: 'Reset Password Siswa?',
+                                                    message: 'Password akun {{ addslashes($student->name) }} akan direset ke nomor induk siswa.',
+                                                    confirmText: 'Ya, Reset Password'
+                                                }).then(confirmed => {
+                                                    if (confirmed) {
+                                                        $wire.resetPasswordSiswa({{ $student->id }});
+                                                    }
+                                                })
+                                            "
+                                            title="Reset Password Siswa ke Nomor Induk"
+                                            class="p-1.5 rounded text-amber-600 hover:text-amber-800 hover:bg-amber-50 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                        </button>
+                                    @else
+                                        <!-- Siswa Belum Mulai: Opsi Reset Password -->
+                                        <button
+                                            type="button"
+                                            x-data
+                                            @click="
+                                                window.swalConfirm({
+                                                    title: 'Reset Password Siswa?',
+                                                    message: 'Password akun {{ addslashes($student->name) }} akan direset ke nomor induk siswa.',
+                                                    confirmText: 'Ya, Reset Password'
+                                                }).then(confirmed => {
+                                                    if (confirmed) {
+                                                        $wire.resetPasswordSiswa({{ $student->id }});
+                                                    }
+                                                })
+                                            "
+                                            title="Reset Password Siswa ke Nomor Induk"
+                                            class="p-1.5 rounded text-amber-600 hover:text-amber-800 hover:bg-amber-50 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                                        </button>
+                                        <span class="text-xs text-neutral-400 italic">Menunggu</span>
+                                    @endif
+                                </div>
+                            </td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-5 py-10 text-center text-neutral-400">
+                                Tidak ada data siswa yang cocok dengan filter.
+                            </td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Modal Log Aktivitas & Pelanggaran -->
+    @if ($isLogModalOpen && $selectedAttempt)
+        <div
+            class="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 flex items-center justify-center p-4"
+            x-data
+            @keydown.escape.window="$wire.closeLogModal()"
+        >
+            <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl border border-neutral-200 overflow-hidden flex flex-col max-h-[85vh]">
+                <!-- Modal Header -->
+                <div class="px-6 py-4 bg-neutral-900 text-white flex items-center justify-between shrink-0">
+                    <div>
+                        <h3 class="font-bold text-base">Log Aktivitas & Pelanggaran</h3>
+                        <p class="text-xs text-neutral-300 mt-0.5">
+                            Siswa: {{ $selectedAttempt->user->name ?? '-' }} (NISN: {{ $selectedAttempt->user->nomor_induk ?? '-' }})
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="closeLogModal"
+                        class="p-1 rounded text-neutral-400 hover:text-white transition cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Log Items -->
+                <div class="p-6 overflow-y-auto space-y-3 flex-1">
+                    @forelse ($activeLogs as $log)
+                        <div class="p-3 rounded-lg border border-neutral-200 bg-neutral-50 space-y-1">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="font-bold uppercase tracking-wider text-danger-700 bg-danger-50 px-2 py-0.5 rounded border border-danger-200">
+                                    {{ $log['event_type'] }}
+                                </span>
+                                <span class="text-neutral-500 font-mono text-[11px]">
+                                    {{ \Carbon\Carbon::parse($log['created_at'])->format('d M Y H:i:s') }}
+                                </span>
+                            </div>
+                            <p class="text-xs text-neutral-800 font-medium">
+                                {{ $log['description'] }}
+                            </p>
+                            @if (! empty($log['payload']))
+                                <pre class="text-[10px] bg-neutral-900 text-neutral-200 p-2 rounded overflow-x-auto mt-1">{{ json_encode($log['payload'], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES) }}</pre>
+                            @endif
+                        </div>
+                    @empty
+                        <div class="py-8 text-center text-neutral-400">
+                            <p class="text-xs">Tidak ada catatan pelanggaran atau log aktivitas mencurigakan.</p>
+                        </div>
+                    @endforelse
+                </div>
+
+                <!-- Modal Footer -->
+                <div class="px-6 py-3 bg-neutral-50 border-t border-neutral-200 flex justify-end shrink-0">
+                    <button
+                        type="button"
+                        wire:click="closeLogModal"
+                        class="px-4 py-2 rounded-lg bg-neutral-900 text-white text-xs font-medium hover:bg-black transition cursor-pointer"
+                    >
+                        Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Modal Siarkan Pengumuman ke Layar Siswa -->
+    @if ($isBroadcastModalOpen)
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div class="bg-white rounded-2xl shadow-xl border border-neutral-200 max-w-lg w-full overflow-hidden">
+                <div class="px-6 py-4 border-b border-neutral-100 flex items-center justify-between bg-sky-50">
+                    <div class="flex items-center gap-2">
+                        <div class="p-1.5 rounded-lg bg-sky-600 text-white">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
+                        </div>
+                        <h3 class="font-bold text-sm text-neutral-900">Siarkan Pengumuman ke Layar Siswa</h3>
+                    </div>
+                    <button type="button" wire:click="closeBroadcastModal" class="p-1 rounded text-neutral-400 hover:text-neutral-700 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form wire:submit="sendBroadcast" class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-700 mb-1">Tipe Pesan</label>
+                        <select wire:model="broadcastTipe" class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-sky-500">
+                            <option value="info">Informasi (Biru - Info umum / ralat soal)</option>
+                            <option value="warning">Peringatan (Kuning - Pengingat waktu / tata tertib)</option>
+                            <option value="danger">Penting / Darurat (Merah - Instruksi segera)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-700 mb-1">Isi Pesan Pengumuman</label>
+                        <textarea
+                            wire:model="broadcastPesan"
+                            rows="4"
+                            placeholder="Contoh: Perhatian seluruh peserta, untuk butir soal no. 4 satuan besaran yang benar adalah m/s..."
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-sky-500 leading-relaxed"
+                        ></textarea>
+                        @error('broadcastPesan')
+                            <span class="text-[11px] text-danger-600 font-semibold block mt-1">{{ $message }}</span>
+                        @enderror
+                    </div>
+
+                    <div class="p-3 bg-neutral-50 rounded-xl border border-neutral-200 text-[11px] text-neutral-600 leading-relaxed">
+                        Pesan ini akan langsung muncul di layar siswa yang sedang mengerjakan ujian secara real-time.
+                    </div>
+
+                    <div class="flex items-center justify-end gap-2 pt-2">
+                        <button type="button" wire:click="closeBroadcastModal" class="px-4 py-2 rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer">
+                            Batal
+                        </button>
+                        <button type="submit" class="px-5 py-2 rounded-xl bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition cursor-pointer shadow-xs flex items-center gap-1.5">
+                            <span>Kirim Pengumuman</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+</div>
