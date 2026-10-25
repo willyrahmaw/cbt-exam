@@ -47,7 +47,7 @@ class Dashboard extends Component
         ];
 
         $examLiveStats = [
-            'ujian_aktif' => Ujian::where('is_aktif', true)->count(),
+            'ujian_aktif' => Ujian::where('is_active', true)->count(),
             'peserta_berlangsung' => ExamAttempt::where('status', 'berlangsung')->count(),
             'peserta_selesai' => ExamAttempt::whereIn('status', ['selesai', 'waktu_habis'])->count(),
             'peserta_dilanggar' => ExamAttempt::where('status', 'dilanggar')->count(),
