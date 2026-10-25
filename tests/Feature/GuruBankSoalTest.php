@@ -374,4 +374,46 @@ class GuruBankSoalTest extends TestCase
         $this->assertEquals($longOptionText, $firstOption->teks);
         $this->assertTrue((bool) $firstOption->is_benar);
     }
+
+    public function test_guru_can_create_arabic_and_religious_question_with_harakat_and_quranic_verse(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $mapelArab = MataPelajaran::create(['kode' => 'ARB', 'nama' => 'Bahasa Arab & PAI']);
+
+        $pertanyaanArab = "Perhatikan kutipan ayat suci Al-Qur'an berikut:\n"
+            ."« ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ »\n"
+            ."مَا هُوَ مَعْنَى كَلِمَةِ «لَا رَيْبَ فِيهِ» فِي الآيَةِ الكَرِيمَةِ؟";
+
+        $opsiA = 'لَا شَكَّ فِيهِ أَنَّهُ مِنْ عِنْدِ اللَّهِ (Tidak ada keraguan)';
+        $opsiB = 'كِتَابٌ قَدِيمٌ لِلْعَرَبِ';
+        $opsiC = 'قِرَاءَةٌ صَعْبَةٌ';
+        $opsiD = 'قَصَصُ الأَوَّلِينَ';
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $mapelArab->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', $pertanyaanArab)
+            ->set('poin', 4.0)
+            ->set('opsis.0.teks', $opsiA)
+            ->set('opsis.1.teks', $opsiB)
+            ->set('opsis.2.teks', $opsiC)
+            ->set('opsis.3.teks', $opsiD)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $mapelArab->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => $pertanyaanArab,
+        ]);
+
+        $savedSoal = Soal::where('mata_pelajaran_id', $mapelArab->id)->first();
+        $this->assertNotNull($savedSoal);
+        $this->assertStringContainsString('ذَٰلِكَ الْكِتَابُ لَا رَيْبَ', $savedSoal->pertanyaan);
+        $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
+        $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
+    }
 }

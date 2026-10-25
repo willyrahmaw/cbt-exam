@@ -871,4 +871,18 @@ button, a, input, select, textarea, [role="button"] {
     max-width: 100%;
 }
 
+/* Dukungan Tipografi Bahasa Arab / Pendidikan Agama Islam (PAI) & BiDi (RTL/LTR Auto) */
+.exam-question-text,
+.exam-option-text,
+.math-content,
+[dir="auto"] {
+    unicode-bidi: plaintext;
+}
 
+/* Font fallback ramah huruf Arab & Al-Qur'an berharakat */
+.exam-question-text:lang(ar),
+.exam-option-text:lang(ar),
+.arabic-text {
+    font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Segoe UI', 'Noto Sans Arabic', system-ui, sans-serif;
+    line-height: 2 !important;
+}

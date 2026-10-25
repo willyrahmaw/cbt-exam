@@ -172,6 +172,7 @@
                 <div>
                     <textarea
                         id="pertanyaan-input"
+                        dir="auto"
                         wire:model.live.debounce.300ms="pertanyaan"
                         rows="5"
                         placeholder="Ketik teks pertanyaan soal di sini. Gunakan $...$ untuk rumus sebaris atau $$...$$ untuk rumus blok..."
@@ -444,7 +445,7 @@
                         <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                             Tampilan Pada Siswa:
                         </span>
-                        <div class="text-sm font-medium leading-relaxed bg-neutral-50 p-4 rounded-lg border border-neutral-200 min-h-[80px]">
+                        <div dir="auto" class="text-sm font-medium leading-relaxed bg-neutral-50 p-4 rounded-lg border border-neutral-200 min-h-[80px]">
                             @if (!empty($pertanyaan))
                                 {!! nl2br(e($pertanyaan)) !!}
                             @else
@@ -504,7 +505,7 @@
                                     <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 {{ $op['is_benar'] ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300' }}">
                                         {{ $op['label'] }}
                                     </span>
-                                    <div class="flex-1 min-w-0 break-words leading-relaxed text-neutral-800 dark:text-neutral-200">
+                                    <div dir="auto" class="flex-1 min-w-0 break-words leading-relaxed text-neutral-800 dark:text-neutral-200">
                                         {!! !empty($op['teks']) ? nl2br(e($op['teks'])) : '<span class="text-neutral-400 italic">(Opsi Kosong)</span>' !!}
                                     </div>
                                     @if ($op['is_benar'])

@@ -531,10 +531,11 @@
                             </div>
                         @endif
 
-                        <!-- Teks Pertanyaan (KaTeX Math Render) -->
+                        <!-- Teks Pertanyaan (KaTeX Math Render & Dukungan Bahasa Arab dir=auto) -->
                         <div
                             wire:key="pertanyaan-{{ $currentQuestionIndex }}"
                             x-init="$nextTick(() => { if (window.renderKatex) window.renderKatex($el); })"
+                            dir="auto"
                             class="exam-question-text text-sm sm:text-base lg:text-lg text-neutral-900 dark:text-neutral-100 leading-relaxed math-content pl-3 sm:pl-4 border-l-4 border-primary py-0.5 sm:py-1"
                         >
                             {!! nl2br(e($currentPertanyaan)) !!}
@@ -625,7 +626,7 @@
                                         </div>
 
                                         <!-- Teks Opsi Jawaban -->
-                                        <div class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
+                                        <div dir="auto" class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
                                             {!! nl2br(e($opsi['teks'])) !!}
                                             @if (! empty($opsi['gambar']))
                                                 <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
@@ -667,7 +668,7 @@
                                             @endif
                                         </div>
 
-                                        <div class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
+                                        <div dir="auto" class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
                                             {!! nl2br(e($opsi['teks'])) !!}
                                             @if (! empty($opsi['gambar']))
                                                 <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
@@ -684,6 +685,7 @@
                                 <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Jawaban Singkat Anda:</label>
                                 <input
                                     type="text"
+                                    dir="auto"
                                     wire:model.live.debounce.400ms="jawabanTeks"
                                     placeholder="Ketik jawaban di sini..."
                                     class="exam-input-text w-full px-4 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base font-semibold"
@@ -694,6 +696,7 @@
                             <div class="space-y-2">
                                 <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Uraian Lengkap Jawaban Anda:</label>
                                 <textarea
+                                    dir="auto"
                                     wire:model.live.debounce.400ms="jawabanTeks"
                                     rows="6"
                                     placeholder="Tuliskan uraian atau langkah-langkah di sini..."

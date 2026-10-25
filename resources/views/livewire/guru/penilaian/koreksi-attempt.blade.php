@@ -167,23 +167,23 @@
                     </span>
                 </div>
 
-                <!-- Pertanyaan Soal (KaTeX) -->
-                <div class="text-sm sm:text-base text-neutral-900 leading-relaxed math-content bg-neutral-50 p-4 rounded-lg border border-neutral-100">
+                <!-- Pertanyaan Soal (KaTeX & Dukungan Bahasa Arab dir=auto) -->
+                <div dir="auto" class="text-sm sm:text-base text-neutral-900 leading-relaxed math-content bg-neutral-50 p-4 rounded-lg border border-neutral-100">
                     {!! nl2br(e($soal->pertanyaan)) !!}
                 </div>
 
                 <!-- Pembahasan Guru (jika ada) -->
                 @if (! empty($soal->pembahasan))
-                    <div class="p-3 rounded-lg bg-primary-50/60 border border-primary-200 text-xs text-primary-900 space-y-1">
+                    <div dir="auto" class="p-3 rounded-lg bg-primary-50/60 border border-primary-200 text-xs text-primary-900 space-y-1">
                         <span class="font-bold uppercase tracking-wider text-[10px] text-primary-800 block">Kunci / Panduan Penilaian Guru:</span>
                         <div class="math-content">{!! nl2br(e($soal->pembahasan)) !!}</div>
                     </div>
                 @endif
 
-                <!-- Lembar Jawaban Siswa -->
+                <!-- Lembar Jawaban Siswa (Mendukung Bahasa Arab dir=auto) -->
                 <div class="space-y-1.5">
                     <label class="block text-xs font-bold text-neutral-700 uppercase tracking-wider">Jawaban Siswa:</label>
-                    <div class="p-4 rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-900 text-sm whitespace-pre-wrap font-sans min-h-[5rem]">
+                    <div dir="auto" class="p-4 rounded-xl border border-neutral-300 bg-neutral-50 text-neutral-900 text-sm whitespace-pre-wrap font-sans min-h-[5rem]">
                         @if (trim($answer->jawaban_teks ?? '') !== '')
                             {{ $answer->jawaban_teks }}
                         @else
