@@ -640,10 +640,16 @@
 
                                         <!-- Teks Opsi Jawaban -->
                                         <div dir="auto" class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
-                                            {!! nl2br(e($opsi['teks'])) !!}
+                                            @if (! empty($opsi['teks']))
+                                                {!! nl2br(e($opsi['teks'])) !!}
+                                            @endif
                                             @if (! empty($opsi['gambar']))
-                                                <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
-                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi" class="max-h-40 sm:max-h-48 rounded-xl border dark:border-neutral-700 hover:opacity-90 transition">
+                                                <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
+                                                    <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                                                        Klik untuk perbesar gambar
+                                                    </span>
                                                 </div>
                                             @endif
                                         </div>
@@ -682,10 +688,16 @@
                                         </div>
 
                                         <div dir="auto" class="exam-option-text flex-1 text-sm sm:text-base math-content pt-0.5 sm:pt-1 leading-normal">
-                                            {!! nl2br(e($opsi['teks'])) !!}
+                                            @if (! empty($opsi['teks']))
+                                                {!! nl2br(e($opsi['teks'])) !!}
+                                            @endif
                                             @if (! empty($opsi['gambar']))
-                                                <div class="mt-2.5 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
-                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi" class="max-h-40 sm:max-h-48 rounded-xl border dark:border-neutral-700 hover:opacity-90 transition">
+                                                <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
+                                                    <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
+                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                                                        Klik untuk perbesar gambar
+                                                    </span>
                                                 </div>
                                             @endif
                                         </div>

@@ -536,4 +536,78 @@ class SiswaUjianTest extends TestCase
         $this->assertEquals(100.0, (float) $attempt->score_auto);
         $this->assertEquals(100.0, (float) $attempt->score_total);
     }
+
+    public function test_student_can_view_and_answer_question_with_image_options(): void
+    {
+        $soalGambar = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Perhatikan gambar rangkaian listrik berikut! Manakah konfigurasi paralel yang tepat?',
+            'poin' => 10,
+        ]);
+
+        $opsi1 = SoalOpsi::create([
+            'soal_id' => $soalGambar->id,
+            'label' => 'A',
+            'teks' => 'Rangkaian 1',
+            'media_path' => 'soal_images/sample_paralel.webp',
+            'is_benar' => true,
+            'urutan' => 1,
+        ]);
+
+        $opsi2 = SoalOpsi::create([
+            'soal_id' => $soalGambar->id,
+            'label' => 'B',
+            'teks' => 'Rangkaian 2',
+            'media_path' => 'soal_images/sample_seri.webp',
+            'is_benar' => false,
+            'urutan' => 2,
+        ]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Fisika Bergambar',
+            'token' => 'GAMBAR',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinute(),
+            'waktu_selesai' => Carbon::now()->addHour(),
+            'kkm' => 70,
+            'is_active' => true,
+        ]);
+        $ujian->soals()->attach([$soalGambar->id]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $this->siswa1->id,
+            'token_used' => 'GAMBAR',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now(),
+        ]);
+
+        $ans = ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soalGambar->id,
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->siswa1);
+
+        Livewire::test(Kerjakan::class, ['attempt' => $attempt])
+            ->assertSee('sample_paralel.webp')
+            ->assertSee('sample_seri.webp')
+            ->assertSee('Klik untuk perbesar gambar')
+            ->call('selectSingleOpsi', $opsi1->id)
+            ->call('submitExam');
+
+        $attempt->refresh();
+        $this->assertEquals('selesai', $attempt->status);
+        $this->assertEquals(10.0, (float) $attempt->score_auto);
+        $this->assertEquals(10.0, (float) $attempt->score_total);
+
+        $ans->refresh();
+        $this->assertEquals([$opsi1->id], $ans->selected_opsi_ids);
+    }
 }

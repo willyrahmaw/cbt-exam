@@ -501,4 +501,51 @@ class GuruBankSoalTest extends TestCase
         $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
         $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
     }
+
+    public function test_guru_can_create_question_with_image_options_and_manage_them(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $fakeImgA = UploadedFile::fake()->image('diagram_a.png', 400, 300);
+        $fakeImgB = UploadedFile::fake()->image('diagram_b.png', 400, 300);
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $this->mapelMtk->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', 'Manakah diagram Venn yang menunjukkan himpunan bagian A ⊂ B?')
+            ->set('poin', 3.0)
+            ->set('opsis.0.teks', 'Diagram 1')
+            ->set('opsiMediaFiles.0', $fakeImgA)
+            ->set('opsis.1.teks', 'Diagram 2')
+            ->set('opsiMediaFiles.1', $fakeImgB)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $soal = Soal::with('opsis')->where('pertanyaan', 'like', '%diagram Venn%')->first();
+        $this->assertNotNull($soal);
+        $this->assertCount(5, $soal->opsis);
+
+        $opsiA = $soal->opsis->firstWhere('label', 'A');
+        $this->assertNotNull($opsiA);
+        $this->assertNotNull($opsiA->media_path);
+        $this->assertTrue(Storage::disk('public')->exists($opsiA->media_path));
+
+        $opsiB = $soal->opsis->firstWhere('label', 'B');
+        $this->assertNotNull($opsiB);
+        $this->assertNotNull($opsiB->media_path);
+        $this->assertTrue(Storage::disk('public')->exists($opsiB->media_path));
+
+        // Test editing: guru can load existing question and remove an option's image
+        Livewire::test(Editor::class, ['soal' => $soal->id])
+            ->assertSet('opsis.0.media_path', $opsiA->media_path)
+            ->call('removeOptionMedia', 0)
+            ->assertSet('opsis.0.media_path', null)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $soal->refresh();
+        $opsiARefreshed = $soal->opsis->firstWhere('label', 'A');
+        $this->assertNull($opsiARefreshed->media_path);
+    }
 }

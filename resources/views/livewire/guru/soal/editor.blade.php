@@ -503,8 +503,8 @@
                                         {{ $op['label'] }}
                                     </div>
 
-                                    <!-- Input Opsi Fleksibel (Auto-Expand Textarea) -->
-                                    <div class="flex-1 min-w-0">
+                                    <!-- Input Opsi Fleksibel (Auto-Expand Textarea & Lampiran Gambar) -->
+                                    <div class="flex-1 min-w-0 space-y-2">
                                         <textarea
                                             x-data="{
                                                 resize() {
@@ -523,6 +523,53 @@
                                             class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800 resize-none overflow-hidden leading-relaxed block break-words"
                                             style="min-height: 38px;"
                                         ></textarea>
+
+                                        <!-- Lampiran Gambar Opsi (Opsional) -->
+                                        <div>
+                                            @if (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
+                                                <div class="flex items-center gap-3 p-2 bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 rounded-lg">
+                                                    <img src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}" class="h-16 w-auto max-w-xs object-contain rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Preview Gambar Opsi {{ $op['label'] }}">
+                                                    <div class="flex-1 min-w-0 text-xs">
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-primary-100 text-primary-800 dark:bg-primary-900/60 dark:text-primary-200 mb-1">
+                                                            Gambar Baru
+                                                        </span>
+                                                        <p class="text-neutral-600 dark:text-neutral-400 text-[11px] truncate">Akan disimpan sebagai WebP</p>
+                                                        <button type="button" wire:click="removeOptionMedia({{ $index }})" class="text-danger hover:underline mt-1 font-semibold text-xs cursor-pointer block">Hapus / Ganti</button>
+                                                    </div>
+                                                </div>
+                                            @elseif (!empty($op['media_path']))
+                                                <div class="flex items-center gap-3 p-2 bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 rounded-lg">
+                                                    <img src="{{ Storage::url($op['media_path']) }}" class="h-16 w-auto max-w-xs object-contain rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Gambar Opsi {{ $op['label'] }}">
+                                                    <div class="flex-1 min-w-0 text-xs">
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-200 text-neutral-800 dark:bg-neutral-700 dark:text-neutral-200 mb-1">
+                                                            Gambar Aktif
+                                                        </span>
+                                                        <p class="text-neutral-500 text-[11px]">Tersimpan di sistem</p>
+                                                        <button type="button" wire:click="removeOptionMedia({{ $index }})" class="text-danger hover:underline mt-1 font-semibold text-xs cursor-pointer block">Hapus Gambar</button>
+                                                    </div>
+                                                </div>
+                                            @else
+                                                <div class="flex items-center gap-2">
+                                                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dashed border-neutral-300 dark:border-neutral-600 hover:border-primary text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-primary bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-primary-50/30 cursor-pointer transition select-none">
+                                                        <svg class="w-3.5 h-3.5 text-neutral-400 group-hover:text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                        </svg>
+                                                        <span>+ Gambar Opsi {{ $op['label'] }}</span>
+                                                        <input
+                                                            type="file"
+                                                            wire:model="opsiMediaFiles.{{ $index }}"
+                                                            accept="image/*"
+                                                            class="hidden"
+                                                        />
+                                                    </label>
+                                                    <div wire:loading wire:target="opsiMediaFiles.{{ $index }}" class="text-[11px] text-neutral-500 flex items-center gap-1">
+                                                        <svg class="w-3 h-3 animate-spin text-primary" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
+                                                        <span>Mengunggah gambar...</span>
+                                                    </div>
+                                                </div>
+                                            @endif
+                                            @error("opsiMediaFiles.{$index}") <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                                        </div>
                                     </div>
 
                                     @if ($tipe !== 'benar_salah' && count($opsis) > 2)
@@ -681,13 +728,27 @@
                             <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                                 Opsi Jawaban:
                             </span>
-                            @foreach ($opsis as $op)
+                            @foreach ($opsis as $index => $op)
                                 <div class="flex items-start space-x-3 p-2.5 rounded-lg border text-sm {{ $op['is_benar'] ? 'border-primary-400 bg-primary-50/50 dark:border-primary-700 dark:bg-primary-950/40 font-medium' : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900' }}">
                                     <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 {{ $op['is_benar'] ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300' }}">
                                         {{ $op['label'] }}
                                     </span>
                                     <div dir="auto" class="flex-1 min-w-0 break-words leading-relaxed text-neutral-800 dark:text-neutral-200">
-                                        {!! !empty($op['teks']) ? nl2br(e($op['teks'])) : '<span class="text-neutral-400 italic">(Opsi Kosong)</span>' !!}
+                                        @if (!empty($op['teks']))
+                                            {!! nl2br(e($op['teks'])) !!}
+                                        @elseif (empty($op['media_path']) && !isset($opsiMediaFiles[$index]))
+                                            <span class="text-neutral-400 italic">(Opsi Kosong)</span>
+                                        @endif
+
+                                        @if (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
+                                            <div class="mt-2">
+                                                <img src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}" class="max-h-24 w-auto rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Preview Gambar Opsi">
+                                            </div>
+                                        @elseif (!empty($op['media_path']))
+                                            <div class="mt-2">
+                                                <img src="{{ Storage::url($op['media_path']) }}" class="max-h-24 w-auto rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Gambar Opsi">
+                                            </div>
+                                        @endif
                                     </div>
                                     @if ($op['is_benar'])
                                         <span class="text-[11px] font-semibold text-primary uppercase shrink-0 mt-0.5">Kunci Benar</span>

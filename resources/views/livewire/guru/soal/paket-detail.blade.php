@@ -171,7 +171,14 @@
                                             <span class="w-5 h-5 rounded-full flex items-center justify-center shrink-0 {{ $op->is_benar ? 'bg-success text-white font-bold' : 'bg-neutral-200 text-neutral-700' }}">
                                                 {{ $op->label }}
                                             </span>
-                                            <span class="katex-render truncate">{!! e($op->teks) !!}</span>
+                                            <div class="flex-1 min-w-0">
+                                                @if (!empty($op->teks))
+                                                    <span class="katex-render truncate block">{!! e($op->teks) !!}</span>
+                                                @endif
+                                                @if (!empty($op->media_path))
+                                                    <img src="{{ Storage::url($op->media_path) }}" class="h-8 w-auto rounded border border-neutral-200 bg-white p-0.5 mt-0.5" alt="Gambar Opsi">
+                                                @endif
+                                            </div>
                                             @if ($op->is_benar)
                                                 <svg class="w-3.5 h-3.5 text-success ml-auto shrink-0" fill="currentColor" viewBox="0 0 20 20">
                                                     <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>

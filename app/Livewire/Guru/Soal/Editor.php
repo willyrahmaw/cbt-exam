@@ -47,6 +47,9 @@ class Editor extends Component
     // Opsi dinamis untuk PG, PG Kompleks, Benar Salah
     public array $opsis = [];
 
+    // Unggahan gambar untuk setiap opsi jawaban (opsional)
+    public array $opsiMediaFiles = [];
+
     // Opsi yang dipilih sebagai jawaban benar untuk PG (single index)
     public ?int $singleCorrectIndex = 0;
 
@@ -63,6 +66,7 @@ class Editor extends Component
             'pembahasan' => ['nullable', 'string'],
             'mediaFile' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'], // Max 3MB
             'opsis.*.teks' => ['nullable', 'string'],
+            'opsiMediaFiles.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'],
         ];
     }
 
@@ -75,6 +79,9 @@ class Editor extends Component
             'poin.min' => 'Bobot poin minimal 0.01.',
             'mediaFile.image' => 'Berkas media harus berupa gambar.',
             'mediaFile.max' => 'Ukuran gambar maksimal 3MB.',
+            'opsiMediaFiles.*.image' => 'Berkas gambar opsi harus berupa gambar yang valid.',
+            'opsiMediaFiles.*.mimes' => 'Format gambar opsi harus jpeg, png, jpg, webp, atau gif.',
+            'opsiMediaFiles.*.max' => 'Ukuran gambar opsi maksimal 3MB.',
         ];
     }
 
@@ -102,6 +109,7 @@ class Editor extends Component
                         'id' => $op->id,
                         'label' => $op->label,
                         'teks' => $op->teks,
+                        'media_path' => $op->media_path,
                         'is_benar' => (bool) $op->is_benar,
                     ];
                     if ($op->is_benar && $this->tipe === 'pilihan_ganda') {
@@ -147,18 +155,22 @@ class Editor extends Component
                 $this->opsis[] = [
                     'label' => $l,
                     'teks' => '',
+                    'media_path' => null,
                     'is_benar' => $i === 0,
                 ];
             }
             $this->singleCorrectIndex = 0;
+            $this->opsiMediaFiles = [];
         } elseif ($this->tipe === 'benar_salah') {
             $this->opsis = [
-                ['label' => 'Benar', 'teks' => 'Pernyataan Benar', 'is_benar' => true],
-                ['label' => 'Salah', 'teks' => 'Pernyataan Salah', 'is_benar' => false],
+                ['label' => 'Benar', 'teks' => 'Pernyataan Benar', 'media_path' => null, 'is_benar' => true],
+                ['label' => 'Salah', 'teks' => 'Pernyataan Salah', 'media_path' => null, 'is_benar' => false],
             ];
             $this->singleCorrectIndex = 0;
+            $this->opsiMediaFiles = [];
         } else {
             $this->opsis = [];
+            $this->opsiMediaFiles = [];
         }
     }
 
@@ -186,6 +198,7 @@ class Editor extends Component
         $this->opsis[] = [
             'label' => $nextLabel,
             'teks' => '',
+            'media_path' => null,
             'is_benar' => false,
         ];
     }
@@ -193,11 +206,38 @@ class Editor extends Component
     public function removeOption(int $index)
     {
         if (count($this->opsis) > 2) {
+            $this->removeOptionMedia($index);
             unset($this->opsis[$index]);
             $this->opsis = array_values($this->opsis);
+
+            // Susun ulang index array file gambar
+            $newMediaFiles = [];
+            foreach ($this->opsiMediaFiles as $i => $file) {
+                if ($i < $index) {
+                    $newMediaFiles[$i] = $file;
+                } elseif ($i > $index) {
+                    $newMediaFiles[$i - 1] = $file;
+                }
+            }
+            $this->opsiMediaFiles = $newMediaFiles;
+
             if ($this->singleCorrectIndex >= count($this->opsis)) {
                 $this->singleCorrectIndex = 0;
             }
+        }
+    }
+
+    public function removeOptionMedia(int $index): void
+    {
+        if (isset($this->opsis[$index]['media_path']) && $this->opsis[$index]['media_path']) {
+            if (Storage::disk('public')->exists($this->opsis[$index]['media_path'])) {
+                Storage::disk('public')->delete($this->opsis[$index]['media_path']);
+            }
+            $this->opsis[$index]['media_path'] = null;
+        }
+
+        if (isset($this->opsiMediaFiles[$index])) {
+            unset($this->opsiMediaFiles[$index]);
         }
     }
 
@@ -260,11 +300,24 @@ class Editor extends Component
             // Hapus opsi lama lalu simpan ulang
             SoalOpsi::where('soal_id', $soal->id)->delete();
 
+            $optimizer = app(ImageOptimizerService::class);
+
             foreach ($this->opsis as $urutan => $op) {
+                $optionMediaPath = $op['media_path'] ?? null;
+
+                // Jika ada berkas gambar baru yang diunggah untuk opsi ini
+                if (isset($this->opsiMediaFiles[$urutan]) && $this->opsiMediaFiles[$urutan]) {
+                    if ($optionMediaPath && Storage::disk('public')->exists($optionMediaPath)) {
+                        Storage::disk('public')->delete($optionMediaPath);
+                    }
+                    $optionMediaPath = $optimizer->convertToWebp($this->opsiMediaFiles[$urutan], 'soal_images', 800, 80, 'public');
+                }
+
                 SoalOpsi::create([
                     'soal_id' => $soal->id,
                     'label' => $op['label'],
-                    'teks' => $op['teks'] ?: $op['label'],
+                    'teks' => $op['teks'] ?? '',
+                    'media_path' => $optionMediaPath,
                     'is_benar' => (bool) $op['is_benar'],
                     'urutan' => $urutan + 1,
                 ]);
