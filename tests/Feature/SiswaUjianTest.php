@@ -524,7 +524,7 @@ class SiswaUjianTest extends TestCase
         // Siswa menjawab Soal 1 dengan huruf kapital beraksen (ÉCOLE)
         // Dan Soal 2 dengan aksara Jawa (ꦱꦼꦏꦺꦴꦭꦃ)
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
-            ->assertSee('Karakter Khusus (Jerman / Prancis / Jawa)', false)
+            ->assertSee('Karakter Khusus (Jepang / Jerman / Prancis / Jawa)', false)
             ->set('jawabanTeks', 'ÉCOLE')
             ->call('nextQuestion')
             ->set('jawabanTeks', 'ꦱꦼꦏꦺꦴꦭꦃ')
@@ -671,10 +671,81 @@ class SiswaUjianTest extends TestCase
 
         // Siswa menjawab Soal 1 dengan 'SCHULE' (kapital) dan Soal 2 dengan 'gross' (fleksibilitas ss untuk ß)
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
-            ->assertSee('Karakter Khusus (Jerman / Prancis / Jawa)')
+            ->assertSee('Karakter Khusus (Jepang / Jerman / Prancis / Jawa)')
             ->set('jawabanTeks', 'SCHULE')
             ->call('nextQuestion')
             ->set('jawabanTeks', 'gross')
+            ->call('submitExam');
+
+        $attempt->refresh();
+        $this->assertEquals('selesai', $attempt->status);
+        $this->assertEquals(100.0, (float) $attempt->score_auto);
+        $this->assertEquals(100.0, (float) $attempt->score_total);
+    }
+
+    public function test_student_can_answer_japanese_questions_with_kana_kanji_and_zenkaku_normalization(): void
+    {
+        $soalJpn1 = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Bagaimanakah penulisan kosakata bahasa Jepang untuk « sekolah »?',
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'がっこう | 学校 | gakkou',
+        ]);
+
+        $soalJpn2 = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Sebutkan nama ibukota Jepang (Tokyo) dalam huruf Katakana:',
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'トウキョウ | とうきょう | tokyo',
+        ]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Bahasa Jepang Nihongo N5',
+            'deskripsi' => 'Ujian bahasa Jepang',
+            'waktu_mulai' => Carbon::now()->subHour(),
+            'waktu_selesai' => Carbon::now()->addHour(),
+            'durasi_menit' => 60,
+            'token' => 'NIHONGO',
+            'is_active' => true,
+        ]);
+
+        $ujian->soals()->attach([$soalJpn1->id, $soalJpn2->id]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $this->siswa1->id,
+            'token_used' => 'NIHONGO',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now(),
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soalJpn1->id,
+            'is_ragu' => false,
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soalJpn2->id,
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->siswa1);
+
+        // Siswa menjawab Soal 1 dengan Hiragana 'がっこう' dan Soal 2 dengan Katakana 'トウキョウ'
+        Livewire::test(Kerjakan::class, ['attempt' => $attempt])
+            ->assertSee('Karakter Khusus (Jepang / Jerman / Prancis / Jawa)')
+            ->set('jawabanTeks', 'がっこう')
+            ->call('nextQuestion')
+            ->set('jawabanTeks', 'トウキョウ。') // dengan tanda baca titik jepang, tetap benar
             ->call('submitExam');
 
         $attempt->refresh();

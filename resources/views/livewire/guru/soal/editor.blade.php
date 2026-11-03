@@ -211,6 +211,14 @@
                             >
                                 <span>🕌</span> Arab / PAI
                             </button>
+                            <button
+                                type="button"
+                                @click="activeCharCategory = 'ja'"
+                                :class="activeCharCategory === 'ja' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1 font-semibold"
+                            >
+                                <span>🇯🇵</span> 日本語
+                            </button>
                         </div>
                     </div>
 
@@ -384,6 +392,110 @@
                         <button type="button" @click="insertChar('ﷻ')" class="char-btn" title="Jalla Jalaluh">ﷻ</button>
                         <button type="button" @click="insertChar('﷽')" class="char-btn text-xs font-bold" title="Basmalah">﷽</button>
                     </div>
+
+                    <!-- Panel Bahasa Jepang (日本語 - Hiragana, Katakana, Furigana & Tanda Baca) -->
+                    <div x-show="activeCharCategory === 'ja'" class="space-y-2 text-xs" style="display: none;">
+                        <!-- Sub-baris Furigana & Tanda Baca Jepang -->
+                        <div class="flex flex-wrap items-center gap-1.5 pb-1 border-b border-neutral-100 dark:border-neutral-800">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Furigana / Format:</span>
+                            <button type="button" @click="insertChar('<ruby>漢字<rt>かんじ</rt></ruby>')" class="char-btn text-xs font-bold text-primary px-2" title="Format Furigana (Ruby)">
+                                &lt;ruby&gt;漢字&lt;rt&gt;かんじ&lt;/rt&gt;&lt;/ruby&gt;
+                            </button>
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase ml-2 mr-1">Tanda Baca:</span>
+                            <button type="button" @click="insertChar('「')" class="char-btn font-bold" title="Kagikakko buka">「</button>
+                            <button type="button" @click="insertChar('」')" class="char-btn font-bold" title="Kagikakko tutup">」</button>
+                            <button type="button" @click="insertChar('『')" class="char-btn font-bold" title="Futatsu-kagikakko buka">『</button>
+                            <button type="button" @click="insertChar('』')" class="char-btn font-bold" title="Futatsu-kagikakko tutup">』</button>
+                            <button type="button" @click="insertChar('、')" class="char-btn font-bold" title="Touten (Koma)">、</button>
+                            <button type="button" @click="insertChar('。')" class="char-btn font-bold" title="Kuten (Titik)">。</button>
+                            <button type="button" @click="insertChar('ー')" class="char-btn font-bold" title="Chouonpu (Vokal panjang)">ー</button>
+                            <button type="button" @click="insertChar('〜')" class="char-btn font-bold" title="Nami-dash">〜</button>
+                            <button type="button" @click="insertChar('¥')" class="char-btn font-bold" title="Yen">¥</button>
+                        </div>
+
+                        <!-- Sub-baris Hiragana Dasar -->
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Hiragana:</span>
+                            <button type="button" @click="insertChar('あ')" class="char-btn">あ</button>
+                            <button type="button" @click="insertChar('い')" class="char-btn">い</button>
+                            <button type="button" @click="insertChar('う')" class="char-btn">う</button>
+                            <button type="button" @click="insertChar('え')" class="char-btn">え</button>
+                            <button type="button" @click="insertChar('お')" class="char-btn">お</button>
+                            <button type="button" @click="insertChar('か')" class="char-btn">か</button>
+                            <button type="button" @click="insertChar('き')" class="char-btn">き</button>
+                            <button type="button" @click="insertChar('く')" class="char-btn">く</button>
+                            <button type="button" @click="insertChar('け')" class="char-btn">け</button>
+                            <button type="button" @click="insertChar('こ')" class="char-btn">こ</button>
+                            <button type="button" @click="insertChar('さ')" class="char-btn">さ</button>
+                            <button type="button" @click="insertChar('し')" class="char-btn">し</button>
+                            <button type="button" @click="insertChar('す')" class="char-btn">す</button>
+                            <button type="button" @click="insertChar('せ')" class="char-btn">せ</button>
+                            <button type="button" @click="insertChar('そ')" class="char-btn">そ</button>
+                            <button type="button" @click="insertChar('た')" class="char-btn">た</button>
+                            <button type="button" @click="insertChar('ち')" class="char-btn">ち</button>
+                            <button type="button" @click="insertChar('つ')" class="char-btn">つ</button>
+                            <button type="button" @click="insertChar('て')" class="char-btn">て</button>
+                            <button type="button" @click="insertChar('と')" class="char-btn">と</button>
+                            <button type="button" @click="insertChar('な')" class="char-btn">な</button>
+                            <button type="button" @click="insertChar('に')" class="char-btn">に</button>
+                            <button type="button" @click="insertChar('ぬ')" class="char-btn">ぬ</button>
+                            <button type="button" @click="insertChar('ね')" class="char-btn">ね</button>
+                            <button type="button" @click="insertChar('の')" class="char-btn">の</button>
+                            <button type="button" @click="insertChar('は')" class="char-btn">は</button>
+                            <button type="button" @click="insertChar('ひ')" class="char-btn">ひ</button>
+                            <button type="button" @click="insertChar('ふ')" class="char-btn">ふ</button>
+                            <button type="button" @click="insertChar('へ')" class="char-btn">へ</button>
+                            <button type="button" @click="insertChar('ほ')" class="char-btn">ほ</button>
+                            <button type="button" @click="insertChar('ま')" class="char-btn">ま</button>
+                            <button type="button" @click="insertChar('み')" class="char-btn">み</button>
+                            <button type="button" @click="insertChar('む')" class="char-btn">む</button>
+                            <button type="button" @click="insertChar('め')" class="char-btn">め</button>
+                            <button type="button" @click="insertChar('も')" class="char-btn">も</button>
+                            <button type="button" @click="insertChar('や')" class="char-btn">や</button>
+                            <button type="button" @click="insertChar('ゆ')" class="char-btn">ゆ</button>
+                            <button type="button" @click="insertChar('よ')" class="char-btn">よ</button>
+                            <button type="button" @click="insertChar('ら')" class="char-btn">ら</button>
+                            <button type="button" @click="insertChar('り')" class="char-btn">り</button>
+                            <button type="button" @click="insertChar('る')" class="char-btn">る</button>
+                            <button type="button" @click="insertChar('れ')" class="char-btn">れ</button>
+                            <button type="button" @click="insertChar('ろ')" class="char-btn">ろ</button>
+                            <button type="button" @click="insertChar('わ')" class="char-btn">わ</button>
+                            <button type="button" @click="insertChar('を')" class="char-btn">を</button>
+                            <button type="button" @click="insertChar('ん')" class="char-btn">ん</button>
+                            <button type="button" @click="insertChar('っ')" class="char-btn font-bold" title="Sokuon (tsu kecil)">っ</button>
+                        </div>
+
+                        <!-- Sub-baris Katakana & Partikel Populer -->
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Katakana:</span>
+                            <button type="button" @click="insertChar('ア')" class="char-btn">ア</button>
+                            <button type="button" @click="insertChar('イ')" class="char-btn">イ</button>
+                            <button type="button" @click="insertChar('ウ')" class="char-btn">ウ</button>
+                            <button type="button" @click="insertChar('エ')" class="char-btn">エ</button>
+                            <button type="button" @click="insertChar('オ')" class="char-btn">オ</button>
+                            <button type="button" @click="insertChar('カ')" class="char-btn">カ</button>
+                            <button type="button" @click="insertChar('サ')" class="char-btn">サ</button>
+                            <button type="button" @click="insertChar('タ')" class="char-btn">タ</button>
+                            <button type="button" @click="insertChar('ナ')" class="char-btn">ナ</button>
+                            <button type="button" @click="insertChar('ハ')" class="char-btn">ハ</button>
+                            <button type="button" @click="insertChar('マ')" class="char-btn">マ</button>
+                            <button type="button" @click="insertChar('ヤ')" class="char-btn">ヤ</button>
+                            <button type="button" @click="insertChar('ラ')" class="char-btn">ラ</button>
+                            <button type="button" @click="insertChar('ワ')" class="char-btn">ワ</button>
+                            <button type="button" @click="insertChar('ン')" class="char-btn">ン</button>
+                            <button type="button" @click="insertChar('ッ')" class="char-btn font-bold">ッ</button>
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase ml-2 mr-1">Partikel/Kopula:</span>
+                            <button type="button" @click="insertChar('は ')" class="char-btn text-xs">は</button>
+                            <button type="button" @click="insertChar('が ')" class="char-btn text-xs">が</button>
+                            <button type="button" @click="insertChar('を ')" class="char-btn text-xs">を</button>
+                            <button type="button" @click="insertChar('に ')" class="char-btn text-xs">に</button>
+                            <button type="button" @click="insertChar('で ')" class="char-btn text-xs">で</button>
+                            <button type="button" @click="insertChar('と ')" class="char-btn text-xs">と</button>
+                            <button type="button" @click="insertChar('も ')" class="char-btn text-xs">も</button>
+                            <button type="button" @click="insertChar('です。')" class="char-btn text-xs font-semibold">です。</button>
+                            <button type="button" @click="insertChar('ではありません。')" class="char-btn text-xs font-semibold">ではありません。</button>
+                        </div>
+                    </div>
                 </div>
 
                 <div>
@@ -393,7 +505,7 @@
                         @focus="trackFocus($el)"
                         wire:model.live.debounce.300ms="pertanyaan"
                         rows="5"
-                        placeholder="Ketik teks pertanyaan soal di sini. Mendukung Bahasa Indonesia, Français, Aksara Jawa (ꦲꦤꦕꦫꦏ), Arab, dan rumus KaTeX $...$..."
+                        placeholder="Ketik teks pertanyaan soal di sini. Mendukung Bahasa Indonesia, Nihongo (日本語 / Furigana), Français, Aksara Jawa (ꦲꦤꦕꦫꦏ), Arab, Deutsch, dan rumus KaTeX $...$..."
                         class="w-full px-3.5 py-2.5 rounded-md border text-sm font-sans leading-relaxed @error('pertanyaan') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
                     ></textarea>
                     @error('pertanyaan') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror

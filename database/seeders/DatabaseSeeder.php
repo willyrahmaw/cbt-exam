@@ -97,6 +97,10 @@ class DatabaseSeeder extends Seeder
             ['kode' => 'DEU'],
             ['nama' => 'Bahasa & Sastra Jerman', 'deskripsi' => 'Deutsch als Fremdsprache - Grammatik, Wortschatz, Kultur, und Leseverständnis']
         );
+        $mapelJpn = MataPelajaran::firstOrCreate(
+            ['kode' => 'JPN'],
+            ['nama' => 'Bahasa & Sastra Jepang', 'deskripsi' => 'Nihongo N5/N4 - Huruf Hiragana, Katakana, Kanji Dasar, Tata Bahasa (Bunpou), dan Dokkai']
+        );
 
         // 4. Data Guru (Tokoh Dongeng & Legenda Bijak Nusantara)
         // Guru Matematika: Raden Panji Asmarabangun
@@ -201,6 +205,21 @@ class DatabaseSeeder extends Seeder
         GuruMapel::firstOrCreate(['guru_id' => $guruDeu->id, 'mata_pelajaran_id' => $mapelDeu->id, 'kelas_id' => $kelasX->id]);
         GuruMapel::firstOrCreate(['guru_id' => $guruDeu->id, 'mata_pelajaran_id' => $mapelDeu->id, 'kelas_id' => $kelasXI->id]);
 
+        // Guru Bahasa Jepang: Sensei Kenji Takahashi
+        $guruJpn = User::firstOrCreate(
+            ['email' => 'guru.jepang@cbt.com'],
+            [
+                'name' => 'Sensei Kenji Takahashi, M.Ed.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198808082012011008',
+                'telepon' => '081298765439',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruJpn->id, 'mata_pelajaran_id' => $mapelJpn->id, 'kelas_id' => $kelasX->id]);
+        GuruMapel::firstOrCreate(['guru_id' => $guruJpn->id, 'mata_pelajaran_id' => $mapelJpn->id, 'kelas_id' => $kelasXI->id]);
+
         // 5. Data Siswa (Tokoh-tokoh Dongeng & Cerita Rakyat Nusantara)
         $siswaList = [
             ['name' => 'Sangkuriang', 'email' => 'siswa1@cbt.com', 'nomor_induk' => '0012345671', 'kelas_id' => $kelasX->id],
@@ -268,6 +287,11 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelDeu->id,
             'nama' => 'Bank Soal PAS - Deutsch A1/A2 Grundstufe & Wortschatz',
         ], ['guru_id' => $guruDeu->id, 'deskripsi' => 'Paket evaluasi komprehensif kosakata Jerman, ortografi Umlaut & Eszett, artikel der/die/das, dan tata bahasa']);
+
+        $katJpnBunpou = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'nama' => 'Bank Soal PAS - Nihongo N5/N4 & Bunpou',
+        ], ['guru_id' => $guruJpn->id, 'deskripsi' => 'Paket evaluasi komprehensif kosakata Jepang, partikel joshi, huruf Kana & Kanji, dan dokkai']);
 
         // 7. BUTIR SOAL ASLI (AUTENTIK) BERMUTU TINGGI LENGKAP 5 TIPE
 
@@ -855,6 +879,174 @@ class DatabaseSeeder extends Seeder
                 '- Angemessener Wortschatz der Stufen A1-A2.',
         ]);
 
+        // ==========================================
+        // SOAL BAHASA JEPANG (日本語 NIHONGO N5/N4)
+        // ==========================================
+
+        // Soal Jpn 1: Pilihan Ganda (Landmark Budaya Jepang dengan Opsi Gambar)
+        $soalJpn1 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => "Perhatikan ilustrasi di bawah ini dengan saksama!\n".
+                'Manakah nama gunung berapi tertinggi dan termasyhur di Jepang (3.776 mdpl) yang menjadi simbol sakral kebudayaan nasional Negeri Sakura?',
+            'poin' => 20,
+            'pembahasan' => 'Gunung Fuji (富士山 - Fujisan) adalah gunung tertinggi di Jepang dengan ketinggian 3.776 meter. Gunung ini menjadi salah satu dari « Tiga Gunung Suci » di Jepang bersama Gunung Tate dan Gunung Haku, serta ditetapkan sebagai Situs Warisan Dunia UNESCO.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'A', 'teks' => '富士山 (Fujisan - Gunung Fuji)', 'media_path' => 'soal/opsi-gunung-fuji.png', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'B', 'teks' => '阿蘇山 (Asosan - Gunung Aso)', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'C', 'teks' => '金閣寺 (Kinkaku-ji - Kuil Emas)', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'D', 'teks' => '東京タワー (Tokyo Tower)', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Jpn 2: Pilihan Ganda Kompleks (Partikel / 助詞 Joshi & Furigana)
+        $soalJpn2 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => "Perhatikan kalimat-kalimat berbahasa Jepang di bawah ini!\n".
+                'Manakah kalimat yang menggunakan partikel (助詞) dan tata bahasa (文法) secara TEPAT dan BENAR? (Pilih semua opsi yang benar)',
+            'poin' => 20,
+            'pembahasan' => "Analisis tata bahasa dan partikel:\n".
+                "1) « 毎日<ruby>図書館<rt>としょかん</rt></ruby>で日本語を<ruby>勉強<rt>べんきょう</rt></ruby>します。» (Benar: で menyatakan tempat aktivitas, を menyatakan objek langsung).\n".
+                "2) « 私は明日<ruby>友達<rt>ともだち</rt></ruby>と<ruby>新幹線<rt>しんかんせん</rt></ruby>で東京へ行きます。» (Benar: と menyatakan kawan penyerta, で menyatakan sarana transportasi, へ menyatakan arah tujuan).\n".
+                "3) « 朝ごはんを食べてから、学校に行きます。» (Benar: pola ~te kara menyatakan urutan kegiatan, に menyatakan tujuan perpindahan).\n".
+                "4) « 私は日本語がを話します。» (Salah: partikel 'ga' dan 'o' bertumpukan dan tidak baku).",
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'A', 'teks' => '毎日図書館で日本語を勉強します。 (Setiap hari belajar bahasa Jepang di perpustakaan)', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'B', 'teks' => '私は明日友達と新幹線で東京へ行きます。 (Besok saya pergi ke Tokyo naik shinkansen bersama kawan)', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'C', 'teks' => '朝ごはんを食べてから、学校に行きます。 (Setelah sarapan, pergi ke sekolah)', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'D', 'teks' => '私は日本語がを話します。', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Jpn 3: Benar / Salah (Fonetik Partikel は dan Pola Kalimat SOV)
+        $soalJpn3 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'Dalam tata bahasa Jepang standar, partikel penanda topik「は」selalu dilafalkan sebagai "wa" (bukan "ha"), dan struktur kalimat dasar bahasa Jepang umumnya berpola Subjek - Objek - Predikat (SOV) di mana kata kerja (動詞) selalu diletakkan di akhir kalimat.',
+            'poin' => 15,
+            'pembahasan' => 'Aturan fonetik partikel Jepang menyatakan bahwa huruf Hiragana「は」ketika berfungsi sebagai partikel penanda topik wajib diucapkan "wa". Selain itu, sintaksis bahasa Jepang menganut tipologi SOV di mana verba/predikat selalu menutup kalimat. Pernyataan tersebut BENAR (正しい).',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Benar', 'teks' => 'Benar (正しい - Tadashii)', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Salah', 'teks' => 'Salah (誤り - Ayamari)', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal Jpn 4: Isian Singkat (Kosakata Sekolah / がっこう)
+        $soalJpn4 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Bagaimanakah penulisan kosakata bahasa Jepang untuk kata « sekolah » dalam huruf Hiragana atau Kanji? (Tuliskan kosakata dalam Hiragana seperti « がっこう » atau Kanji « 学校 » atau Romaji « gakkou »):',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => 'がっこう | 学校 | gakkou',
+            'pembahasan' => 'Kosakata bahasa Jepang untuk sekolah adalah がっこう (Gakkou) dengan penulisan kanji 学校 (Gaku = belajar, Kou = bangunan).',
+        ]);
+
+        // Soal Jpn 5: Essay (Perkenalan Diri - 自己紹介 Jikoshoukai)
+        $soalJpn5 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'essay',
+            'pertanyaan' => "Tuliskan sebuah teks perkenalan diri sederhana (自己紹介 - Jikoshoukai) dalam bahasa Jepang (3 sampai 5 kalimat) dengan memuat unsur-unsur berikut:\n".
+                "1) Salam pembuka dan nama Anda (contoh: « 初めまして、私は...です。»).\n".
+                "2) Asal negara atau tempat tinggal (contoh: « インドネシアから来ました。...に住んでいます。»).\n".
+                "3) Hobi atau hal yang disukai (contoh: « 趣味は...です。» atau « ...が好きです。»).\n".
+                '4) Salam penutup (contoh: « どうぞよろしくお願いします。»).',
+            'poin' => 30,
+            'pembahasan' => "Pedoman penilaian teks perkenalan diri (Jikoshoukai):\n".
+                "- Kesesuaian struktur baku perkenalan (Hajimemashite di awal, Yoroshiku onegaishimasu di akhir).\n".
+                "- Ketepatan penggunaan partikel (wa, kara, ni, ga).\n".
+                "- Penggunaan bentuk sopan desu/masu secara konsisten.\n".
+                '- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.',
+        ]);
+
+        // ==========================================
+        // SOAL BAHASA JEPANG (日本語 NIHONGO N5/N4)
+        // ==========================================
+
+        // Soal Jpn 1: Pilihan Ganda (Landmark Budaya Jepang dengan Opsi Gambar)
+        $soalJpn1 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => "Perhatikan ilustrasi di bawah ini dengan saksama!\n".
+                "Manakah nama gunung berapi tertinggi dan termasyhur di Jepang (3.776 mdpl) yang menjadi simbol sakral kebudayaan nasional Negeri Sakura?",
+            'poin' => 20,
+            'pembahasan' => "Gunung Fuji (富士山 - Fujisan) adalah gunung tertinggi di Jepang dengan ketinggian 3.776 meter. Gunung ini menjadi salah satu dari « Tiga Gunung Suci » di Jepang bersama Gunung Tate dan Gunung Haku, serta ditetapkan sebagai Situs Warisan Dunia UNESCO.",
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'A', 'teks' => '富士山 (Fujisan - Gunung Fuji)', 'media_path' => 'soal/opsi-gunung-fuji.png', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'B', 'teks' => '阿蘇山 (Asosan - Gunung Aso)', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'C', 'teks' => '金閣寺 (Kinkaku-ji - Kuil Emas)', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'D', 'teks' => '東京タワー (Tokyo Tower)', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Jpn 2: Pilihan Ganda Kompleks (Partikel / 助詞 Joshi & Furigana)
+        $soalJpn2 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => "Perhatikan kalimat-kalimat berbahasa Jepang di bawah ini!\n".
+                "Manakah kalimat yang menggunakan partikel (助詞) dan tata bahasa (文法) secara TEPAT dan BENAR? (Pilih semua opsi yang benar)",
+            'poin' => 20,
+            'pembahasan' => "Analisis tata bahasa dan partikel:\n".
+                "1) « 毎日<ruby>図書館<rt>としょかん</rt></ruby>で日本語を<ruby>勉強<rt>べんきょう</rt></ruby>します。» (Benar: で menyatakan tempat aktivitas, を menyatakan objek langsung).\n".
+                "2) « 私は明日<ruby>友達<rt>ともだち</rt></ruby>と<ruby>新幹線<rt>しんかんせん</rt></ruby>で東京へ行きます。» (Benar: と menyatakan kawan penyerta, で menyatakan sarana transportasi, へ menyatakan arah tujuan).\n".
+                "3) « 朝ごはんを食べてから、学校に行きます。» (Benar: pola ~te kara menyatakan urutan kegiatan, に menyatakan tujuan perpindahan).\n".
+                "4) « 私は日本語がを話します。» (Salah: partikel 'ga' dan 'o' bertumpukan dan tidak baku).",
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'A', 'teks' => '毎日図書館で日本語を勉強します。 (Setiap hari belajar bahasa Jepang di perpustakaan)', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'B', 'teks' => '私は明日友達と新幹線で東京へ行きます。 (Besok saya pergi ke Tokyo naik shinkansen bersama kawan)', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'C', 'teks' => '朝ごはんを食べてから、学校に行きます。 (Setelah sarapan, pergi ke sekolah)', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'D', 'teks' => '私は日本語がを話します。', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Jpn 3: Benar / Salah (Fonetik Partikel は dan Pola Kalimat SOV)
+        $soalJpn3 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => "Dalam tata bahasa Jepang standar, partikel penanda topik「は」selalu dilafalkan sebagai \"wa\" (bukan \"ha\"), dan struktur kalimat dasar bahasa Jepang umumnya berpola Subjek - Objek - Predikat (SOV) di mana kata kerja (動詞) selalu diletakkan di akhir kalimat.",
+            'poin' => 15,
+            'pembahasan' => "Aturan fonetik partikel Jepang menyatakan bahwa huruf Hiragana「は」ketika berfungsi sebagai partikel penanda topik wajib diucapkan \"wa\". Selain itu, sintaksis bahasa Jepang menganut tipologi SOV di mana verba/predikat selalu menutup kalimat. Pernyataan tersebut BENAR (正しい).",
+        ]);
+        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Benar', 'teks' => 'Benar (正しい - Tadashii)', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Salah', 'teks' => 'Salah (誤り - Ayamari)', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal Jpn 4: Isian Singkat (Kosakata Sekolah / がっこう)
+        $soalJpn4 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => "Bagaimanakah penulisan kosakata bahasa Jepang untuk kata « sekolah » dalam huruf Hiragana atau Kanji? (Tuliskan kosakata dalam Hiragana seperti « がっこう » atau Kanji « 学校 » atau Romaji « gakkou »):",
+            'poin' => 15,
+            'kunci_jawaban_singkat' => 'がっこう | 学校 | gakkou',
+            'pembahasan' => "Kosakata bahasa Jepang untuk sekolah adalah がっこう (Gakkou) dengan penulisan kanji 学校 (Gaku = belajar, Kou = bangunan).",
+        ]);
+
+        // Soal Jpn 5: Essay (Perkenalan Diri - 自己紹介 Jikoshoukai)
+        $soalJpn5 = Soal::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'kategori_soal_id' => $katJpnBunpou->id,
+            'tipe' => 'essay',
+            'pertanyaan' => "Tuliskan sebuah teks perkenalan diri sederhana (自己紹介 - Jikoshoukai) dalam bahasa Jepang (3 sampai 5 kalimat) dengan memuat unsur-unsur berikut:\n".
+                "1) Salam pembuka dan nama Anda (contoh: « 初めまして、私は...です。»).\n".
+                "2) Asal negara atau tempat tinggal (contoh: « インドネシアから来ました。...に住んでいます。»).\n".
+                "3) Hobi atau hal yang disukai (contoh: « 趣味は...です。» atau « ...が好きです。»).\n".
+                "4) Salam penutup (contoh: « どうぞよろしくお願いします。»).",
+            'poin' => 30,
+            'pembahasan' => "Pedoman penilaian teks perkenalan diri (Jikoshoukai):\n".
+                "- Kesesuaian struktur baku perkenalan (Hajimemashite di awal, Yoroshiku onegaishimasu di akhir).\n".
+                "- Ketepatan penggunaan partikel (wa, kara, ni, ga).\n".
+                "- Penggunaan bentuk sopan desu/masu secara konsisten.\n".
+                "- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.",
+        ]);
+
         // 8. PAKET JADWAL UJIAN CBT LENGKAP
 
         // Ujian 1: PTS Matematika Terpadu (Ketat / Lockdown Anti-Cheat)
@@ -1101,6 +1293,42 @@ class DatabaseSeeder extends Seeder
         foreach ($daftarSoalDeu as $su) {
             UjianSoal::create([
                 'ujian_id' => $ujianDeu->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // Ujian 8: Penilaian Akhir Semester (PAS) Bahasa Jepang N5
+        $ujianJpn = Ujian::create([
+            'guru_id' => $guruJpn->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'judul' => 'Penilaian Akhir Semester (PAS) Bahasa Jepang - Tingkat Dasar N5',
+            'deskripsi' => 'Ujian Bahasa Jepang komprehensif mencakup kosakata & objek wisata Jepang bergambar, partikel joshi, fonetik wa & pola SOV, kanji/hiragana gakkou, dan perkenalan diri.',
+            'waktu_mulai' => now()->subHours(2),
+            'waktu_selesai' => now()->addDays(8),
+            'durasi_menit' => 60,
+            'token' => 'JPN123',
+            'is_active' => true,
+            'is_anti_cheat' => true,
+            'acak_soal' => false,
+            'acak_opsi' => true,
+            'tampilkan_nilai' => true,
+            'kkm' => 75.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianJpn->id, 'kelas_id' => $kelasX->id]);
+        UjianKelas::create(['ujian_id' => $ujianJpn->id, 'kelas_id' => $kelasXI->id]);
+
+        $daftarSoalJpn = [
+            ['soal_id' => $soalJpn1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalJpn2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalJpn3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalJpn4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalJpn5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalJpn as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianJpn->id,
                 'soal_id' => $su['soal_id'],
                 'urutan' => $su['urutan'],
                 'poin_override' => $su['poin'],

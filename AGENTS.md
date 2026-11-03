@@ -585,4 +585,17 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Memperbarui `DatabaseSeeder.php`: mata pelajaran `[DEU] Bahasa & Sastra Jerman`, guru `Herr Johann Bach, M.Pd.` (`guru.jerman@cbt.com`), kategori bank soal PAS Deutsch A1/A2, 5 butir soal autentik (termasuk soal landmark *Das Brandenburger Tor* bergambar), dan jadwal ujian aktif `Prüfung Deutsch - Grundstufe A1/A2` (Token: `DEU123`).
   - Menambahkan automated tests di `GuruBankSoalTest` dan `SiswaUjianTest`. Seluruh test suite (122 tests, 615 assertions) lulus 100%, kompilasi Vite aset sukses, dan database ter-migrate serta terseed rapi.
 
+- **Dukungan Penuh Bahasa Jepang (日本語 - Japanese N5/N4) Selesai**:
+  - Mengimplementasikan tipografi dan ortografi Bahasa Jepang komprehensif: Hiragana, Katakana, Kanji, Furigana (`<ruby>` dan `<rt>`), tanda baca Jepang (`「 」`, `『 』`, `、`, `。`, `ー`, `〜`, `¥`).
+  - Menambahkan tab `🇯🇵 日本語` pada bilah Quick Insert di Editor Soal Guru (`resources/views/livewire/guru/soal/editor.blade.php`) dengan tombol cepat generator Furigana (`<ruby>漢字<rt>かんじ</rt></ruby>`), karakter Hiragana/Katakana lengkap, dan partikel populer (`は, が, を, に, で, と, も, です, ではありません`).
+  - Menambahkan tab `🇯🇵 日本語` pada papan bantuan virtual siswa di layar pengerjaan ujian (`resources/views/livewire/siswa/ujian/kerjakan.blade.php`) untuk soal Isian Singkat dan Essay.
+  - Memperkaya mesin penilaian otomatis `App\Services\ExamScoringService`:
+    - Normalisasi Zenkaku/Hankaku via `mb_convert_kana` (mengonversi kana setengah lebar ke penuh, alfanumerik penuh ke setengah).
+    - Pembersihan otomatis tanda baca akhir Jepang (`。`) dan spasi ganda.
+    - Fleksibilitas alternatif penulisan (Hiragana, Kanji, Romaji) via delimiter `|` (contoh: `がっこう | 学校 | gakkou`).
+  - Opsi jawaban bergambar untuk landmark Jepang (*Gunung Fuji / 富士山*).
+  - Memperbarui `DatabaseSeeder.php`: mata pelajaran `[JPN] Bahasa & Sastra Jepang`, guru pengampu `Sensei Kenji Takahashi, M.Ed.` (`guru.jepang@cbt.com`), kategori bank soal PAS Nihongo N5/N4 & Bunpou, 5 butir soal autentik, dan jadwal ujian aktif `Penilaian Akhir Semester (PAS) Bahasa Jepang - Tingkat Dasar N5` (Token: `JPN123`).
+  - Menambahkan automated tests di `GuruBankSoalTest` dan `SiswaUjianTest`. Seluruh 41 tests (216 assertions) lulus 100%, Pint bersih, Vite build sukses, dan database terseed rapi.
+
+
 

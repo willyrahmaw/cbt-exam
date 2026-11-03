@@ -89,12 +89,23 @@ class ExamScoringService
                         if (in_array($studentText, $correctAnswers)) {
                             $isCorrect = true;
                         } else {
-                            // Dukungan fleksibilitas ortografi Jerman: ß <=> ss
-                            $studentNorm = str_replace('ß', 'ss', $studentText);
+                            // 1. Dukungan fleksibilitas ortografi Jerman: ß <=> ss
+                            $studentNormDe = str_replace('ß', 'ss', $studentText);
                             foreach ($correctAnswers as $ca) {
-                                if (str_replace('ß', 'ss', $ca) === $studentNorm) {
+                                if (str_replace('ß', 'ss', $ca) === $studentNormDe) {
                                     $isCorrect = true;
                                     break;
+                                }
+                            }
+
+                            // 2. Dukungan ortografi & kana Jepang (Zenkaku/Hankaku & pembersihan tanda baca/spasi)
+                            if (! $isCorrect) {
+                                $studentNormJa = $this->normalizeJapaneseText($studentText);
+                                foreach ($correctAnswers as $ca) {
+                                    if ($this->normalizeJapaneseText($ca) === $studentNormJa) {
+                                        $isCorrect = true;
+                                        break;
+                                    }
                                 }
                             }
                         }
@@ -135,5 +146,24 @@ class ExamScoringService
             'score_total' => $scoreTotal,
             'needs_grading' => $hasEssay,
         ]);
+    }
+
+    /**
+     * Normalisasi teks bahasa Jepang untuk penilaian otomatis yang fleksibel:
+     * - Mengubah kana setengah-lebar (hankaku) ke penuh-lebar (zenkaku)
+     * - Mengubah alfanumerik penuh-lebar ke setengah-lebar
+     * - Menghilangkan tag HTML (seperti <ruby>/<rt>), spasi, dan titik akhir (。)
+     */
+    private function normalizeJapaneseText(string $text): string
+    {
+        $clean = strip_tags($text);
+
+        if (function_exists('mb_convert_kana')) {
+            $clean = mb_convert_kana($clean, 'KVas', 'UTF-8');
+        }
+
+        $clean = str_replace([' ', '　', '。'], '', $clean);
+
+        return mb_strtolower($clean, 'UTF-8');
     }
 }

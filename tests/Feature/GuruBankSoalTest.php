@@ -586,4 +586,41 @@ class GuruBankSoalTest extends TestCase
         $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
         $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
     }
+
+    public function test_guru_can_create_japanese_language_question_with_kanji_and_furigana(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $mapelJpn = MataPelajaran::create(['kode' => 'JPN', 'nama' => 'Bahasa & Sastra Jepang']);
+
+        $pertanyaanJpn = "次の文を読んで、正しい助詞を選んでください。\n"
+            .'「毎日<ruby>図書館<rt>としょかん</rt></ruby>で日本語を勉強します。」';
+
+        $opsiA = '富士山 (Fujisan)';
+        $opsiB = '東京タワー (Tokyo Tower)';
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $mapelJpn->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', $pertanyaanJpn)
+            ->set('poin', 4.0)
+            ->set('opsis.0.teks', $opsiA)
+            ->set('opsis.1.teks', $opsiB)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $mapelJpn->id,
+            'tipe' => 'pilihan_ganda',
+        ]);
+
+        $savedSoal = Soal::where('mata_pelajaran_id', $mapelJpn->id)->first();
+        $this->assertNotNull($savedSoal);
+        $this->assertStringContainsString('日本語を勉強します', $savedSoal->pertanyaan);
+        $this->assertStringContainsString('<ruby>図書館<rt>としょかん</rt></ruby>', $savedSoal->pertanyaan);
+        $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
+        $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
+    }
 }

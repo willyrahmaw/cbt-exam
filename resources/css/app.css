@@ -911,6 +911,31 @@ button, a, input, select, textarea, [role="button"] {
     font-variant-numeric: tabular-nums;
 }
 
+/* Dukungan Tipografi Bahasa Jepang (日本語 - Japanese) & Furigana */
+.japanese-text,
+[lang="ja"] {
+    font-family: 'Meiryo', 'Yu Gothic', 'Hiragino Sans', 'Noto Sans JP', 'Segoe UI', system-ui, sans-serif;
+    font-feature-settings: "palt" 1, "pkna" 1;
+    line-height: 1.8;
+}
+
+ruby {
+    ruby-position: over;
+    ruby-align: center;
+}
+
+rt {
+    font-size: 0.58em;
+    font-weight: 500;
+    line-height: 1;
+    color: #4b5563;
+    user-select: none;
+}
+
+.dark rt {
+    color: #9ca3af;
+}
+
 /* Tombol bilah karakter cepat editor guru & siswa */
 .char-btn {
     display: inline-flex;
