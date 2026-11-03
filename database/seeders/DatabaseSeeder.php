@@ -93,6 +93,10 @@ class DatabaseSeeder extends Seeder
             ['kode' => 'JAW'],
             ['nama' => 'Basa & Sastra Jawa', 'deskripsi' => 'Aksara Jawa Hanacaraka, Unggah-Ungguh Basa, lan Kasusastran Gagrag Anyar/Lawas']
         );
+        $mapelDeu = MataPelajaran::firstOrCreate(
+            ['kode' => 'DEU'],
+            ['nama' => 'Bahasa & Sastra Jerman', 'deskripsi' => 'Deutsch als Fremdsprache - Grammatik, Wortschatz, Kultur, und Leseverständnis']
+        );
 
         // 4. Data Guru (Tokoh Dongeng & Legenda Bijak Nusantara)
         // Guru Matematika: Raden Panji Asmarabangun
@@ -182,6 +186,21 @@ class DatabaseSeeder extends Seeder
         GuruMapel::firstOrCreate(['guru_id' => $guruJaw->id, 'mata_pelajaran_id' => $mapelJaw->id, 'kelas_id' => $kelasX->id]);
         GuruMapel::firstOrCreate(['guru_id' => $guruJaw->id, 'mata_pelajaran_id' => $mapelJaw->id, 'kelas_id' => $kelasXI->id]);
 
+        // Guru Bahasa Jerman: Herr Johann Bach
+        $guruDeu = User::firstOrCreate(
+            ['email' => 'guru.jerman@cbt.com'],
+            [
+                'name' => 'Herr Johann Bach, M.Pd.',
+                'password' => $defaultPassword,
+                'role' => 'guru',
+                'nomor_induk' => '198607072011011007',
+                'telepon' => '081298765438',
+                'is_active' => true,
+            ]
+        );
+        GuruMapel::firstOrCreate(['guru_id' => $guruDeu->id, 'mata_pelajaran_id' => $mapelDeu->id, 'kelas_id' => $kelasX->id]);
+        GuruMapel::firstOrCreate(['guru_id' => $guruDeu->id, 'mata_pelajaran_id' => $mapelDeu->id, 'kelas_id' => $kelasXI->id]);
+
         // 5. Data Siswa (Tokoh-tokoh Dongeng & Cerita Rakyat Nusantara)
         $siswaList = [
             ['name' => 'Sangkuriang', 'email' => 'siswa1@cbt.com', 'nomor_induk' => '0012345671', 'kelas_id' => $kelasX->id],
@@ -244,6 +263,11 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'nama' => 'Bank Soal PTS - Wacan Aksara Jawa & Unggah-Ungguh Basa',
         ], ['guru_id' => $guruJaw->id, 'deskripsi' => 'Paket soal komprehensif aksara Jawa Hanacaraka, sandhangan swara/panyigeg, lan tata krama']);
+
+        $katDeuGrammatik = KategoriSoal::firstOrCreate([
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'nama' => 'Bank Soal PAS - Deutsch A1/A2 Grundstufe & Wortschatz',
+        ], ['guru_id' => $guruDeu->id, 'deskripsi' => 'Paket evaluasi komprehensif kosakata Jerman, ortografi Umlaut & Eszett, artikel der/die/das, dan tata bahasa']);
 
         // 7. BUTIR SOAL ASLI (AUTENTIK) BERMUTU TINGGI LENGKAP 5 TIPE
 
@@ -592,7 +616,7 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelFra->id,
             'kategori_soal_id' => $katFraGrammaire->id,
             'tipe' => 'pilihan_ganda',
-            'pertanyaan' => "Observez bien les options ci-dessous ! Quel monument emblématique de Paris correspond à la célèbre tour de fer conçue par Gustave Eiffel ?",
+            'pertanyaan' => 'Observez bien les options ci-dessous ! Quel monument emblématique de Paris correspond à la célèbre tour de fer conçue par Gustave Eiffel ?',
             'poin' => 20,
             'pembahasan' => "La Tour Eiffel est une tour de fer puddlé de 330 mètres de hauteur située à Paris, construite par Gustave Eiffel pour l'Exposition universelle de 1889.",
         ]);
@@ -639,10 +663,10 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelFra->id,
             'kategori_soal_id' => $katFraGrammaire->id,
             'tipe' => 'isian_singkat',
-            'pertanyaan' => "Traduisez en français le mot indonésien « sekolah » : (Tuliskan kosakata dalam bahasa Prancis dengan aksen yang tepat, huruf kecil atau kapital diterima).",
+            'pertanyaan' => 'Traduisez en français le mot indonésien « sekolah » : (Tuliskan kosakata dalam bahasa Prancis dengan aksen yang tepat, huruf kecil atau kapital diterima).',
             'poin' => 15,
             'kunci_jawaban_singkat' => 'école',
-            'pembahasan' => "Le mot indonésien « sekolah » se traduit par « école » (avec accent aigu sur le premier e).",
+            'pembahasan' => 'Le mot indonésien « sekolah » se traduit par « école » (avec accent aigu sur le premier e).',
         ]);
 
         // Soal Fra 5: Essay (Production Écrite - Se Présenter)
@@ -651,17 +675,17 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelFra->id,
             'kategori_soal_id' => $katFraGrammaire->id,
             'tipe' => 'essay',
-            'pertanyaan' => "Rédigez un court paragraphe de présentation personnelle en français (3 à 5 phrases) contenant obligatoirement :"."\n".
-                "1) Votre prénom et votre âge."."\n".
-                "2) Votre ville de résidence et votre nationalité."."\n".
-                "3) Une activité ou matière scolaire que vous aimez particulièrement."."\n".
+            'pertanyaan' => 'Rédigez un court paragraphe de présentation personnelle en français (3 à 5 phrases) contenant obligatoirement :'."\n".
+                '1) Votre prénom et votre âge.'."\n".
+                '2) Votre ville de résidence et votre nationalité.'."\n".
+                '3) Une activité ou matière scolaire que vous aimez particulièrement.'."\n".
                 "Exemple d'amorce : « Bonjour, je m'appelle... J'ai ... ans. J'habite à... »",
             'poin' => 30,
             'pembahasan' => "Critères d'évaluation de la rédaction :\n".
                 "- Respect de la consigne (3-5 phrases complètes).\n".
                 "- Conjugaison correcte des verbes (s'appeler, avoir, habiter, être, aimer).\n".
                 "- Orthographe des accords et accents français (é, è, ê, ç, à).\n".
-                "- Richesse lexicale adaptée au niveau débutant/intermédiaire A1-A2.",
+                '- Richesse lexicale adaptée au niveau débutant/intermédiaire A1-A2.',
         ]);
 
         // ==========================================
@@ -674,15 +698,15 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'kategori_soal_id' => $katJawHanacaraka->id,
             'tipe' => 'pilihan_ganda',
-            'pertanyaan' => "Wacanen ukara aksara Jawa ing ngisor iki kanthi premati!"."\n\n".
-                "« ꦲꦤꦕꦫꦏ꧈ꦢꦠꦱꦮꦭ꧈ꦥꦝꦗꦪꦚ꧈ꦩꦒꦧꦛꦔ »"."\n\n".
-                "Aksara Jawa « ꦱꦼꦏꦺꦴꦭꦃ » menawa disalin menyang aksara Latin unine yaiku...",
+            'pertanyaan' => 'Wacanen ukara aksara Jawa ing ngisor iki kanthi premati!'."\n\n".
+                '« ꦲꦤꦕꦫꦏ꧈ꦢꦠꦱꦮꦭ꧈ꦥꦝꦗꦪꦚ꧈ꦩꦒꦧꦛꦔ »'."\n\n".
+                'Aksara Jawa « ꦱꦼꦏꦺꦴꦭꦃ » menawa disalin menyang aksara Latin unine yaiku...',
             'poin' => 20,
             'pembahasan' => "Aksara « ꦱꦼꦏꦺꦴꦭꦃ » kaperang saka:\n".
                 "- Aksara Sa dipepet (ꦱꦼ) = se\n".
                 "- Aksara Ka ditaling-tarung (ꦏꦺꦴ) = ko\n".
                 "- Aksara La kawuwuhan wignyan (ꦭꦃ) = lah\n".
-                "Mula unine yaiku « sekolah ».",
+                'Mula unine yaiku « sekolah ».',
         ]);
         SoalOpsi::create(['soal_id' => $soalJaw1->id, 'label' => 'A', 'teks' => 'sekolah', 'media_path' => 'soal/opsi-aksara-ha.png', 'is_benar' => true, 'urutan' => 1]);
         SoalOpsi::create(['soal_id' => $soalJaw1->id, 'label' => 'B', 'teks' => 'surabaya', 'is_benar' => false, 'urutan' => 2]);
@@ -695,7 +719,7 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'kategori_soal_id' => $katJawHanacaraka->id,
             'tipe' => 'pilihan_ganda_kompleks',
-            'pertanyaan' => "Ing panulisan aksara Jawa, sandhangan dipérang dadi telu yaiku sandhangan swara, panyigeging wanda, lan wyanjana. Ing ngisor iki endi wae kang klebu Sandhangan Swara? (Pilih kabeh wangsulan kang bener)",
+            'pertanyaan' => 'Ing panulisan aksara Jawa, sandhangan dipérang dadi telu yaiku sandhangan swara, panyigeging wanda, lan wyanjana. Ing ngisor iki endi wae kang klebu Sandhangan Swara? (Pilih kabeh wangsulan kang bener)',
             'poin' => 20,
             'pembahasan' => "Sandhangan swara ana 5:\n".
                 "1) Wulu (ꦶ) kanggo swara i (BENER)\n".
@@ -703,7 +727,7 @@ class DatabaseSeeder extends Seeder
                 "3) Taling (ꦺ) kanggo swara é / è (BENER)\n".
                 "4) Pepet (ꦼ) kanggo swara e\n".
                 "5) Taling tarung (ꦺꦴ) kanggo swara o\n".
-                "Dene Layar (ꦂ) iku klebu sandhangan panyigeging wanda (sigeg r), dudu sandhangan swara.",
+                'Dene Layar (ꦂ) iku klebu sandhangan panyigeging wanda (sigeg r), dudu sandhangan swara.',
         ]);
         SoalOpsi::create(['soal_id' => $soalJaw2->id, 'label' => 'A', 'teks' => 'Wulu (ꦶ) kanggo ngowahi swara dadi [i]', 'is_benar' => true, 'urutan' => 1]);
         SoalOpsi::create(['soal_id' => $soalJaw2->id, 'label' => 'B', 'teks' => 'Suku (ꦸ) kanggo ngowahi swara dadi [u]', 'is_benar' => true, 'urutan' => 2]);
@@ -716,9 +740,9 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'kategori_soal_id' => $katJawHanacaraka->id,
             'tipe' => 'benar_salah',
-            'pertanyaan' => "Aksara Jawa Nglegena utawa Dentawyanjana iku cacahe ana 20 aksara, kang kabeh isih wutuh durung kawuwuhan sandhangan apa-apa, diwiwiti saka aksara Ha (ꦲ) lan dipungkasi aksara Nga (ꦔ).",
+            'pertanyaan' => 'Aksara Jawa Nglegena utawa Dentawyanjana iku cacahe ana 20 aksara, kang kabeh isih wutuh durung kawuwuhan sandhangan apa-apa, diwiwiti saka aksara Ha (ꦲ) lan dipungkasi aksara Nga (ꦔ).',
             'poin' => 15,
-            'pembahasan' => "Aksara Jawa baku (Nglegena) cacahe pancen ana 20 aksara: ha, na, ca, ra, ka, da, ta, sa, wa, la, pa, dha, ja, ya, nya, ma, ga, ba, tha, nga. Mula pranyatan iki BENER.",
+            'pembahasan' => 'Aksara Jawa baku (Nglegena) cacahe pancen ana 20 aksara: ha, na, ca, ra, ka, da, ta, sa, wa, la, pa, dha, ja, ya, nya, ma, ga, ba, tha, nga. Mula pranyatan iki BENER.',
         ]);
         SoalOpsi::create(['soal_id' => $soalJaw3->id, 'label' => 'Benar', 'teks' => 'Benar (Bener)', 'is_benar' => true, 'urutan' => 1]);
         SoalOpsi::create(['soal_id' => $soalJaw3->id, 'label' => 'Salah', 'teks' => 'Salah (Kleru)', 'is_benar' => false, 'urutan' => 2]);
@@ -729,10 +753,10 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'kategori_soal_id' => $katJawHanacaraka->id,
             'tipe' => 'isian_singkat',
-            'pertanyaan' => "Salinen tembung « sekolah » ing ngisor iki migunakake aksara Jawa kanthi bener lan trep! (Gunakake papan tombol bantuan karakter khusus ing ngisor iki):",
+            'pertanyaan' => 'Salinen tembung « sekolah » ing ngisor iki migunakake aksara Jawa kanthi bener lan trep! (Gunakake papan tombol bantuan karakter khusus ing ngisor iki):',
             'poin' => 15,
             'kunci_jawaban_singkat' => 'ꦱꦼꦏꦺꦴꦭꦃ',
-            'pembahasan' => "Tembung « sekolah » ditulis aksara Jawa: Sa dipepet (ꦱꦼ), Ka ditaling tarung (ꦏꦺꦴ), La diwignyan (ꦭꦃ) dadi « ꦱꦼꦏꦺꦴꦭꦃ ».",
+            'pembahasan' => 'Tembung « sekolah » ditulis aksara Jawa: Sa dipepet (ꦱꦼ), Ka ditaling tarung (ꦏꦺꦴ), La diwignyan (ꦭꦃ) dadi « ꦱꦼꦏꦺꦴꦭꦃ ».',
         ]);
 
         // Soal Jaw 5: Essay (Unggah-Ungguh Basa Jawa)
@@ -741,13 +765,94 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJaw->id,
             'kategori_soal_id' => $katJawHanacaraka->id,
             'tipe' => 'essay',
-            'pertanyaan' => "Unggah-ungguh basa mujudake tata caraning basa Jawa miturut trapsila lan subasita nalika sesrawungan."."\n\n".
-                "a) Terangna bedane antarane Basa Ngoko Lugu lan Basa Krama Alus (Inggil)!"."\n".
-                "b) Tulisen tuladha ukara 1 wae nganggo Basa Krama Alus nalika kowe matur nyuwun ijin marang Bapak utawa Ibu Guru ing sekolahan!",
+            'pertanyaan' => 'Unggah-ungguh basa mujudake tata caraning basa Jawa miturut trapsila lan subasita nalika sesrawungan.'."\n\n".
+                'a) Terangna bedane antarane Basa Ngoko Lugu lan Basa Krama Alus (Inggil)!'."\n".
+                'b) Tulisen tuladha ukara 1 wae nganggo Basa Krama Alus nalika kowe matur nyuwun ijin marang Bapak utawa Ibu Guru ing sekolahan!',
             'poin' => 30,
             'pembahasan' => "Pedoman pambiji essay:\n".
                 "a) Basa Ngoko Lugu digunakake marang kanca sapantaran, tetembungane kabeh ngoko. Dene Basa Krama Alus digunakake marang wong kang luwih sepuh/diajeni, tetembungane nganggo krama inggil kanggo ngurmati wong liya.\n".
-                "b) Tuladha ukara Krama Alus: « Nyuwun sewu Bapak/Ibu Guru, kepareng kula nyuwun ijin badhe dhateng pakiwan rumiyin. » utawa ukara liyane kang trep tata kramane.",
+                'b) Tuladha ukara Krama Alus: « Nyuwun sewu Bapak/Ibu Guru, kepareng kula nyuwun ijin badhe dhateng pakiwan rumiyin. » utawa ukara liyane kang trep tata kramane.',
+        ]);
+
+        // ==========================================
+        // SOAL BAHASA JERMAN (DEUTSCH A1/A2)
+        // ==========================================
+
+        // Soal Deu 1: Pilihan Ganda (Wortschatz & Bauwerk mit Bildoptionen)
+        $soalDeu1 = Soal::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'kategori_soal_id' => $katDeuGrammatik->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => 'Betrachten Sie die Abbildung unten aufmerksam! Welches weltberühmte klassizistische Baudenkmal in der deutschen Hauptstadt Berlin ist auf der Abbildung zu sehen?',
+            'poin' => 20,
+            'pembahasan' => 'Das Brandenburger Tor in Berlin ist ein frühklassizistisches Triumphtor, das auf Anweisung des preußischen Königs Friedrich Wilhelm II. erbaut wurde. Es ist das bekannteste Wahrzeichen Berlins und ein nationales Symbol für die deutsche Einheit.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalDeu1->id, 'label' => 'A', 'teks' => 'Das Brandenburger Tor', 'media_path' => 'soal/opsi-brandenburger-tor.png', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalDeu1->id, 'label' => 'B', 'teks' => 'Der Kölner Dom', 'is_benar' => false, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalDeu1->id, 'label' => 'C', 'teks' => 'Das Schloss Neuschwanstein', 'is_benar' => false, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalDeu1->id, 'label' => 'D', 'teks' => 'Die Frauenkirche Dresden', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Deu 2: Pilihan Ganda Kompleks (Umlaute ä, ö, ü und Eszett ß)
+        $soalDeu2 = Soal::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'kategori_soal_id' => $katDeuGrammatik->id,
+            'tipe' => 'pilihan_ganda_kompleks',
+            'pertanyaan' => 'Welche der folgenden deutschen Sätze verwenden die Umlaute (ä, ö, ü) und das Eszett (ß) grammatikalisch und orthographisch völlig KORREKT? (Wählen Sie alle zutreffenden Optionen aus)',
+            'poin' => 20,
+            'pembahasan' => "Grammatikalische und orthographische Analyse:\n".
+                "1) « Die fleißigen Schüler essen frische Äpfel während der Pause. » (fleißigen mit ß, Äpfel mit Ä-Umlaut sind absolut korrekt).\n".
+                "2) « Mein älterer Bruder wohnt in einer großen und schönen Wohnung in Österreich. » (älterer, großen, schönen, Österreich sind alle korrekt geschrieben).\n".
+                "3) « Wir müssen pünktlich am Hauptbahnhof sein, um den Schnellzug nach München zu nehmen. » (müssen, pünktlich, München sind korrekt).\n".
+                '4) « ich trinke gerne kalten kaffee ohne zucker » ist falsch, weil Substantive im Deutschen immer großgeschrieben werden müssen (Kaffee, Zucker) und der Satzanfang großgeschrieben wird.',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalDeu2->id, 'label' => 'A', 'teks' => 'Die fleißigen Schüler essen frische Äpfel während der Pause.', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalDeu2->id, 'label' => 'B', 'teks' => 'Mein älterer Bruder wohnt in einer großen und schönen Wohnung in Österreich.', 'is_benar' => true, 'urutan' => 2]);
+        SoalOpsi::create(['soal_id' => $soalDeu2->id, 'label' => 'C', 'teks' => 'Wir müssen pünktlich am Hauptbahnhof sein, um den Schnellzug nach München zu nehmen.', 'is_benar' => true, 'urutan' => 3]);
+        SoalOpsi::create(['soal_id' => $soalDeu2->id, 'label' => 'D', 'teks' => 'ich trinke gerne kalten kaffee ohne zucker am morgen.', 'is_benar' => false, 'urutan' => 4]);
+
+        // Soal Deu 3: Benar / Salah (Großschreibung der Substantive)
+        $soalDeu3 = Soal::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'kategori_soal_id' => $katDeuGrammatik->id,
+            'tipe' => 'benar_salah',
+            'pertanyaan' => 'In der deutschen Rechtschreibung und Grammatik werden ausnahmslos alle Substantive (Nomen) unabhängig von ihrer Stellung im Satz immer mit einem großen Anfangsbuchstaben geschrieben (z. B. der Tisch, das Buch, die Schule).',
+            'poin' => 15,
+            'pembahasan' => 'Eines der wichtigsten Kennzeichen der deutschen Orthographie ist die konsequente Substantivgroßschreibung: Alle Nomen und substantivierten Wörter werden mit großem Anfangsbuchstaben geschrieben. Die Aussage ist daher RICHTIG (BENAR).',
+        ]);
+        SoalOpsi::create(['soal_id' => $soalDeu3->id, 'label' => 'Benar', 'teks' => 'Benar (Richtig)', 'is_benar' => true, 'urutan' => 1]);
+        SoalOpsi::create(['soal_id' => $soalDeu3->id, 'label' => 'Salah', 'teks' => 'Salah (Falsch)', 'is_benar' => false, 'urutan' => 2]);
+
+        // Soal Deu 4: Isian Singkat (Wortschatz mit Artikel)
+        $soalDeu4 = Soal::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'kategori_soal_id' => $katDeuGrammatik->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Wie lautet das deutsche Nomen für das indonesische Wort « sekolah »? (Tuliskan kosakata dalam bahasa Jerman beserta artikel pastinya, contoh: « die Schule » atau kata bendanya « Schule »):',
+            'poin' => 15,
+            'kunci_jawaban_singkat' => 'die Schule',
+            'pembahasan' => 'Das indonesische Wort « sekolah » heißt auf Deutsch « die Schule » (feminin, daher mit dem bestimmten Artikel « die »).',
+        ]);
+
+        // Soal Deu 5: Essay (Schriftlicher Ausdruck - Sich Vorstellen)
+        $soalDeu5 = Soal::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'kategori_soal_id' => $katDeuGrammatik->id,
+            'tipe' => 'essay',
+            'pertanyaan' => 'Schreiben Sie einen kurzen und strukturierten Vorstellungstext auf Deutsch (3 bis 5 Sätze) mit folgenden Angaben:'."\n".
+                '1) Ihr Name und wie alt Sie sind (z. B. « Hallo! Ich heiße... und ich bin ... Jahre alt »).'."\n".
+                '2) Woher Sie kommen und wo Sie wohnen (z. B. « Ich komme aus Indonesien und ich wohne in... »).'."\n".
+                '3) Ihr Lieblingshobby oder Schulfach (z. B. « Mein Lieblingsfach ist... » oder « In meiner Freizeit spiele ich gerne... »).',
+            'poin' => 30,
+            'pembahasan' => "Bewertungskriterien für die Textproduktion:\n".
+                "- Inhaltliche Vollständigkeit (Name, Alter, Herkunft/Wohnort, Hobby/Lieblingsfach).\n".
+                "- Korrekte Verbbildung und Verbposition im Hauptsatz (Verb an zweiter Position).\n".
+                "- Großschreibung aller Substantive und Satzanfänge.\n".
+                '- Angemessener Wortschatz der Stufen A1-A2.',
         ]);
 
         // 8. PAKET JADWAL UJIAN CBT LENGKAP
@@ -960,6 +1065,42 @@ class DatabaseSeeder extends Seeder
         foreach ($daftarSoalJaw as $su) {
             UjianSoal::create([
                 'ujian_id' => $ujianJaw->id,
+                'soal_id' => $su['soal_id'],
+                'urutan' => $su['urutan'],
+                'poin_override' => $su['poin'],
+            ]);
+        }
+
+        // Ujian 7: Prüfung Deutsch - Grundstufe A1/A2
+        $ujianDeu = Ujian::create([
+            'guru_id' => $guruDeu->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'judul' => 'Prüfung Deutsch - Grundstufe A1/A2',
+            'deskripsi' => 'Ujian Bahasa Jerman autentik mencakup pemahaman monumen dan kosakata, ortografi Umlaut & Eszett, Substantivgroßschreibung, dan penulisan pengantar.',
+            'waktu_mulai' => now()->subHours(2),
+            'waktu_selesai' => now()->addDays(8),
+            'durasi_menit' => 60,
+            'token' => 'DEU123',
+            'is_active' => true,
+            'is_anti_cheat' => true,
+            'acak_soal' => false,
+            'acak_opsi' => true,
+            'tampilkan_nilai' => true,
+            'kkm' => 75.0,
+        ]);
+        UjianKelas::create(['ujian_id' => $ujianDeu->id, 'kelas_id' => $kelasX->id]);
+        UjianKelas::create(['ujian_id' => $ujianDeu->id, 'kelas_id' => $kelasXI->id]);
+
+        $daftarSoalDeu = [
+            ['soal_id' => $soalDeu1->id, 'urutan' => 1, 'poin' => 20],
+            ['soal_id' => $soalDeu2->id, 'urutan' => 2, 'poin' => 20],
+            ['soal_id' => $soalDeu3->id, 'urutan' => 3, 'poin' => 15],
+            ['soal_id' => $soalDeu4->id, 'urutan' => 4, 'poin' => 15],
+            ['soal_id' => $soalDeu5->id, 'urutan' => 5, 'poin' => 30],
+        ];
+        foreach ($daftarSoalDeu as $su) {
+            UjianSoal::create([
+                'ujian_id' => $ujianDeu->id,
                 'soal_id' => $su['soal_id'],
                 'urutan' => $su['urutan'],
                 'poin_override' => $su['poin'],

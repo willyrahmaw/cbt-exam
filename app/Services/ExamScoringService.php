@@ -65,14 +65,41 @@ class ExamScoringService
                     break;
 
                 case 'isian_singkat':
-                    // Jawaban benar dicocokkan dengan opsi atau kunci_jawaban_singkat (dukungan multibyte UTF-8 untuk Prancis & Jawa)
-                    $correctAnswers = $soal->opsis->pluck('teks')->map(fn ($t) => mb_strtolower(trim($t), 'UTF-8'))->toArray();
+                    // Jawaban benar dicocokkan dengan opsi atau kunci_jawaban_singkat (dukungan multibyte UTF-8 untuk Jerman, Prancis & Jawa)
+                    $rawCorrect = $soal->opsis->pluck('teks')->toArray();
                     if (! empty($soal->kunci_jawaban_singkat)) {
-                        $correctAnswers[] = mb_strtolower(trim($soal->kunci_jawaban_singkat), 'UTF-8');
+                        $rawCorrect[] = $soal->kunci_jawaban_singkat;
                     }
-                    $studentText = mb_strtolower(trim($answer->jawaban_teks ?? ''), 'UTF-8');
 
-                    $isCorrect = ! empty($studentText) && in_array($studentText, $correctAnswers);
+                    $correctAnswers = [];
+                    foreach ($rawCorrect as $rc) {
+                        $parts = preg_split('/[,\|\/\n\r]+/', (string) $rc);
+                        foreach ($parts as $p) {
+                            $cleaned = mb_strtolower(trim($p), 'UTF-8');
+                            if ($cleaned !== '') {
+                                $correctAnswers[] = $cleaned;
+                            }
+                        }
+                    }
+
+                    $studentText = mb_strtolower(trim($answer->jawaban_teks ?? ''), 'UTF-8');
+                    $isCorrect = false;
+
+                    if (! empty($studentText)) {
+                        if (in_array($studentText, $correctAnswers)) {
+                            $isCorrect = true;
+                        } else {
+                            // Dukungan fleksibilitas ortografi Jerman: ß <=> ss
+                            $studentNorm = str_replace('ß', 'ss', $studentText);
+                            foreach ($correctAnswers as $ca) {
+                                if (str_replace('ß', 'ss', $ca) === $studentNorm) {
+                                    $isCorrect = true;
+                                    break;
+                                }
+                            }
+                        }
+                    }
+
                     $score = $isCorrect ? $maxPoin : 0.0;
 
                     $answer->update([

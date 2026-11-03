@@ -904,6 +904,13 @@ button, a, input, select, textarea, [role="button"] {
     font-variant-ligatures: common-ligatures;
 }
 
+/* Dukungan Tipografi Bahasa Jerman (Deutsch) */
+.german-text,
+[lang="de"] {
+    font-feature-settings: "liga" 1, "kern" 1;
+    font-variant-numeric: tabular-nums;
+}
+
 /* Tombol bilah karakter cepat editor guru & siswa */
 .char-btn {
     display: inline-flex;

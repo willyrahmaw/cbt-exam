@@ -574,10 +574,15 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Membuat dokumentasi lengkap `SECURITY.md`, buku panduan pengguna web interaktif `docs/index.html` dan markdown `docs/PANDUAN_PENGGUNA.md` lengkap dengan 34 aset tangkapan layar.
   - Menyelesaikan 10 skenario automated test di `tests/Feature/SecurityMiddlewareTest.php`.
 
-- **Konversi Otomatis Berkas Unggahan Gambar ke WebP Teroptimasi (Intervention Image v4) Selesai**:
-  - Memasang library `intervention/image: ^4.4` via Composer dengan driver GD.
-  - Mengimplementasikan service class `App\Services\ImageOptimizerService` yang secara otomatis mengonversi format gambar (JPEG, PNG, GIF, BMP) menjadi **WebP kualitas 82%** dan melakukan *scale down* proporsional jika lebar melebihi 1200 px guna menghemat memori dan bandwidth lab komputer sekolah hingga 70-80%.
-  - Mengintegrasikan konversi otomatis ke `app/Livewire/Guru/Soal/Editor.php` saat guru menyimpan butir soal bergambar baru atau mengganti gambar lama.
-  - Memperbaiki linter problem `@current_problems`: menerapkan atribut `#[Layout]` dan `#[Title]` di `Login.php` & `Editor.php`, serta menambahkan PHPDoc type annotation untuk `$mediaFile`.
-  - Menambahkan automated tests di `tests/Feature/ImageOptimizerTest.php`. Seluruh rangkaian test suite (120 tests, 603 assertions) lulus 100%, Pint bersih, dan Vite build sukses.
+- **Dukungan Penuh Bahasa Jerman (Deutsch) & Opsi Jawaban Gambar Selesai**:
+  - Mengimplementasikan dukungan tipografi dan ortografi Bahasa Jerman komprehensif di seluruh modul CBT (Admin, Guru, Siswa).
+  - Menambahkan karakter khusus: Umlaut (`ä, ö, ü, Ä, Ö, Ü`), Eszett/scharfes S (`ß, ẞ`), petik tanda kutip Jerman (`„ “, » «`), dan simbol Euro (`€`).
+  - Menambahkan tab `🇩🇪 Deutsch` pada bilah Quick Insert di Editor Soal Guru (`resources/views/livewire/guru/soal/editor.blade.php`) dan bilah bantuan karakter khusus di layar ujian siswa (`resources/views/livewire/siswa/ujian/kerjakan.blade.php`) untuk soal Isian Singkat dan Essay.
+  - Memperkaya mesin penilaian otomatis `App\Services\ExamScoringService`:
+    - Normalisasi ortografi Jerman: siswa yang menjawab menggunakan `ss` (misal `gross`, `strasse`) tetap mendapatkan skor penuh jika kunci guru menggunakan `ß` (`groß`, `Straße`), mengatasi kendala tata letak keyboard internasional/Swiss.
+    - Fleksibilitas delimiter kunci jawaban (`|`, `,`, `/`, enter), memungkinkan guru menentukan beberapa alternatif jawaban (misal `die Schule | Schule`).
+  - Mendukung opsi jawaban bergambar (gambar pada opsi pilihan ganda A, B, C, D) dengan konversi otomatis WebP teroptimasi.
+  - Memperbarui `DatabaseSeeder.php`: mata pelajaran `[DEU] Bahasa & Sastra Jerman`, guru `Herr Johann Bach, M.Pd.` (`guru.jerman@cbt.com`), kategori bank soal PAS Deutsch A1/A2, 5 butir soal autentik (termasuk soal landmark *Das Brandenburger Tor* bergambar), dan jadwal ujian aktif `Prüfung Deutsch - Grundstufe A1/A2` (Token: `DEU123`).
+  - Menambahkan automated tests di `GuruBankSoalTest` dan `SiswaUjianTest`. Seluruh test suite (122 tests, 615 assertions) lulus 100%, kompilasi Vite aset sukses, dan database ter-migrate serta terseed rapi.
+
 

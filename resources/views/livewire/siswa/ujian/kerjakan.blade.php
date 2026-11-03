@@ -714,7 +714,7 @@
                                         @click="showSpecialChars = !showSpecialChars"
                                         class="text-xs font-semibold text-primary hover:text-primary-700 flex items-center gap-1 cursor-pointer transition select-none"
                                     >
-                                        <span>⌨️ Karakter Khusus (Prancis / Jawa)</span>
+                                        <span>⌨️ Karakter Khusus (Jerman / Prancis / Jawa)</span>
                                         <svg class="w-3.5 h-3.5 transition-transform" :class="showSpecialChars ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                         </svg>
@@ -725,7 +725,7 @@
                                     type="text"
                                     dir="auto"
                                     wire:model.live.debounce.400ms="jawabanTeks"
-                                    placeholder="Ketik jawaban di sini (mendukung Français, Aksara Jawa, dll)..."
+                                    placeholder="Ketik jawaban di sini (mendukung Deutsch, Français, Aksara Jawa, dll)..."
                                     class="exam-input-text w-full px-4 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base font-semibold"
                                 >
 
@@ -734,9 +734,16 @@
                                     <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 pb-2">
                                         <span class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Pilih Karakter untuk Disisipkan:</span>
                                         <div class="inline-flex rounded-lg p-0.5 bg-neutral-200 dark:bg-neutral-700 text-xs font-semibold">
+                                            <button type="button" @click="specialCharTab = 'de'" :class="specialCharTab === 'de' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇩🇪 Deutsch</button>
                                             <button type="button" @click="specialCharTab = 'fr'" :class="specialCharTab === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇫🇷 Français</button>
                                             <button type="button" @click="specialCharTab = 'jv'" :class="specialCharTab === 'jv' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">ꦗ Basa Jawa</button>
                                         </div>
+                                    </div>
+                                    <!-- Deutsch -->
+                                    <div x-show="specialCharTab === 'de'" class="flex flex-wrap gap-1 text-xs">
+                                        <template x-for="ch in ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü', 'ẞ', '„', '“', '»', '«', '€']">
+                                            <button type="button" @click="insertStudentChar(ch, '#input-isian-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
+                                        </template>
                                     </div>
                                     <!-- Français -->
                                     <div x-show="specialCharTab === 'fr'" class="flex flex-wrap gap-1 text-xs">
@@ -770,7 +777,7 @@
                                         @click="showSpecialChars = !showSpecialChars"
                                         class="text-xs font-semibold text-primary hover:text-primary-700 flex items-center gap-1 cursor-pointer transition select-none"
                                     >
-                                        <span>⌨️ Karakter Khusus (Prancis / Jawa)</span>
+                                        <span>⌨️ Karakter Khusus (Jerman / Prancis / Jawa)</span>
                                         <svg class="w-3.5 h-3.5 transition-transform" :class="showSpecialChars ? 'rotate-180' : ''" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                         </svg>
@@ -790,9 +797,16 @@
                                     <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 pb-2">
                                         <span class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Pilih Karakter untuk Disisipkan:</span>
                                         <div class="inline-flex rounded-lg p-0.5 bg-neutral-200 dark:bg-neutral-700 text-xs font-semibold">
+                                            <button type="button" @click="specialCharTab = 'de'" :class="specialCharTab === 'de' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇩🇪 Deutsch</button>
                                             <button type="button" @click="specialCharTab = 'fr'" :class="specialCharTab === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇫🇷 Français</button>
                                             <button type="button" @click="specialCharTab = 'jv'" :class="specialCharTab === 'jv' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">ꦗ Basa Jawa</button>
                                         </div>
+                                    </div>
+                                    <!-- Deutsch -->
+                                    <div x-show="specialCharTab === 'de'" class="flex flex-wrap gap-1 text-xs">
+                                        <template x-for="ch in ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü', 'ẞ', '„', '“', '»', '«', '€']">
+                                            <button type="button" @click="insertStudentChar(ch, '#textarea-essay-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
+                                        </template>
                                     </div>
                                     <!-- Français -->
                                     <div x-show="specialCharTab === 'fr'" class="flex flex-wrap gap-1 text-xs">

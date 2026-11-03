@@ -181,6 +181,14 @@
                             </button>
                             <button
                                 type="button"
+                                @click="activeCharCategory = 'de'"
+                                :class="activeCharCategory === 'de' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1"
+                            >
+                                <span>🇩🇪</span> Deutsch
+                            </button>
+                            <button
+                                type="button"
                                 @click="activeCharCategory = 'fr'"
                                 :class="activeCharCategory === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
                                 class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1"
@@ -260,6 +268,39 @@
                             <button type="button" @click="insertChar('« ')" class="char-btn" title="Kutip buka Prancis">&laquo;</button>
                             <button type="button" @click="insertChar(' »')" class="char-btn" title="Kutip tutup Prancis">&raquo;</button>
                             <button type="button" @click="insertChar('€')" class="char-btn font-bold" title="Euro">&euro;</button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Bahasa Jerman (Deutsch) -->
+                    <div x-show="activeCharCategory === 'de'" class="space-y-2 text-xs" style="display: none;">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Umlaut & Eszett:</span>
+                            <button type="button" @click="insertChar('ä')" class="char-btn font-semibold" title="a-umlaut">ä</button>
+                            <button type="button" @click="insertChar('ö')" class="char-btn font-semibold" title="o-umlaut">ö</button>
+                            <button type="button" @click="insertChar('ü')" class="char-btn font-semibold" title="u-umlaut">ü</button>
+                            <button type="button" @click="insertChar('ß')" class="char-btn font-semibold" title="Eszett / Scharfes S">ß</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Kapital & Tanda Baca Jerman:</span>
+                            <button type="button" @click="insertChar('Ä')" class="char-btn font-bold" title="A-Umlaut Kapital">Ä</button>
+                            <button type="button" @click="insertChar('Ö')" class="char-btn font-bold" title="O-Umlaut Kapital">Ö</button>
+                            <button type="button" @click="insertChar('Ü')" class="char-btn font-bold" title="U-Umlaut Kapital">Ü</button>
+                            <button type="button" @click="insertChar('ẞ')" class="char-btn font-bold" title="Großes Eszett">ẞ</button>
+                            <button type="button" @click="insertChar('„')" class="char-btn font-bold" title="Anführungszeichen unten">„</button>
+                            <button type="button" @click="insertChar('“')" class="char-btn font-bold" title="Anführungszeichen oben">“</button>
+                            <button type="button" @click="insertChar('»')" class="char-btn font-bold" title="Guillemet rechts">»</button>
+                            <button type="button" @click="insertChar('«')" class="char-btn font-bold" title="Guillemet links">«</button>
+                            <button type="button" @click="insertChar('€')" class="char-btn font-bold" title="Euro">&euro;</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Artikel & Partikel:</span>
+                            <button type="button" @click="insertChar('der ')" class="char-btn text-xs">der</button>
+                            <button type="button" @click="insertChar('die ')" class="char-btn text-xs">die</button>
+                            <button type="button" @click="insertChar('das ')" class="char-btn text-xs">das</button>
+                            <button type="button" @click="insertChar('ein ')" class="char-btn text-xs">ein</button>
+                            <button type="button" @click="insertChar('eine ')" class="char-btn text-xs">eine</button>
+                            <button type="button" @click="insertChar('nicht ')" class="char-btn text-xs">nicht</button>
+                            <button type="button" @click="insertChar('kein ')" class="char-btn text-xs">kein</button>
                         </div>
                     </div>
 

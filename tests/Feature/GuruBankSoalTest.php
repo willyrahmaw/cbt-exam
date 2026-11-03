@@ -383,7 +383,7 @@ class GuruBankSoalTest extends TestCase
 
         $pertanyaanArab = "Perhatikan kutipan ayat suci Al-Qur'an berikut:\n"
             ."« ذَٰلِكَ الْكِتَابُ لَا رَيْبَ ۛ فِيهِ ۛ هُدًى لِّلْمُتَّقِينَ »\n"
-            ."مَا هُوَ مَعْنَى كَلِمَةِ «لَا رَيْبَ فِيهِ» فِي الآيَةِ الكَرِيمَةِ؟";
+            .'مَا هُوَ مَعْنَى كَلِمَةِ «لَا رَيْبَ فِيهِ» فِي الآيَةِ الكَرِيمَةِ؟';
 
         $opsiA = 'لَا شَكَّ فِيهِ أَنَّهُ مِنْ عِنْدِ اللَّهِ (Tidak ada keraguan)';
         $opsiB = 'كِتَابٌ قَدِيمٌ لِلْعَرَبِ';
@@ -425,7 +425,7 @@ class GuruBankSoalTest extends TestCase
 
         $pertanyaanFr = "Complétez la phrase suivante avec le pronom et la forme verbale correcte :\n"
             ."« Demain matin, nous irons à l'école avec notre sœur et nous achèterons des gâteaux délicieux. »\n"
-            ."Quel est le participe passé du verbe « naître » ?";
+            .'Quel est le participe passé du verbe « naître » ?';
 
         $opsiA = 'Né (naître au passé composé)';
         $opsiB = 'Née';
@@ -467,7 +467,7 @@ class GuruBankSoalTest extends TestCase
 
         $pertanyaanJawa = "Wacanen ukara aksara Jawa ing ngisor iki kanthi patitis!\n"
             ."« ꦲꦤꦕꦫꦏ꧈ꦢꦠꦱꦮꦭ꧈ꦥꦝꦗꦪꦚ꧈ꦩꦒꦧꦛꦔ »\n"
-            ."Aksara Jawa « ꦱꦼꦏꦺꦴꦭꦃ » yen ditulis migunakake aksara Latin unine yaiku...";
+            .'Aksara Jawa « ꦱꦼꦏꦺꦴꦭꦃ » yen ditulis migunakake aksara Latin unine yaiku...';
 
         $opsiA = 'sekolah';
         $opsiB = 'surabaya';
@@ -547,5 +547,43 @@ class GuruBankSoalTest extends TestCase
         $soal->refresh();
         $opsiARefreshed = $soal->opsis->firstWhere('label', 'A');
         $this->assertNull($opsiARefreshed->media_path);
+    }
+
+    public function test_guru_can_create_german_language_question_with_umlaute_and_eszett(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $mapelDeu = MataPelajaran::create(['kode' => 'DEU', 'nama' => 'Bahasa & Sastra Jerman']);
+
+        $pertanyaanJerman = "Welche der folgenden Sätze verwenden die deutschen Umlaute (ä, ö, ü) und das Eszett (ß) korrekt?\n"
+            .'„Die fleißigen Schüler essen frische Äpfel während der Pause in München und trinken süßen Saft.“';
+
+        $opsiA = 'Die fleißigen Schüler essen frische Äpfel.';
+        $opsiB = 'Mein älterer Bruder wohnt in Österreich.';
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $mapelDeu->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', $pertanyaanJerman)
+            ->set('poin', 4.0)
+            ->set('opsis.0.teks', $opsiA)
+            ->set('opsis.1.teks', $opsiB)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'tipe' => 'pilihan_ganda',
+        ]);
+
+        $savedSoal = Soal::where('mata_pelajaran_id', $mapelDeu->id)->first();
+        $this->assertNotNull($savedSoal);
+        $this->assertStringContainsString('fleißigen', $savedSoal->pertanyaan);
+        $this->assertStringContainsString('Äpfel', $savedSoal->pertanyaan);
+        $this->assertStringContainsString('München', $savedSoal->pertanyaan);
+        $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
+        $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
     }
 }

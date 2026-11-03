@@ -470,7 +470,7 @@ class SiswaUjianTest extends TestCase
             'guru_id' => $this->guru->id,
             'mata_pelajaran_id' => $mapelFr->id,
             'tipe' => 'isian_singkat',
-            'pertanyaan' => "Traduisez en français le mot « sekolah » :",
+            'pertanyaan' => 'Traduisez en français le mot « sekolah » :',
             'poin' => 50,
             'kunci_jawaban_singkat' => 'école',
         ]);
@@ -480,7 +480,7 @@ class SiswaUjianTest extends TestCase
             'guru_id' => $this->guru->id,
             'mata_pelajaran_id' => $mapelFr->id,
             'tipe' => 'isian_singkat',
-            'pertanyaan' => "Tulisen tembung « sekolah » nganggo aksara Jawa :",
+            'pertanyaan' => 'Tulisen tembung « sekolah » nganggo aksara Jawa :',
             'poin' => 50,
             'kunci_jawaban_singkat' => 'ꦱꦼꦏꦺꦴꦭꦃ',
         ]);
@@ -524,7 +524,7 @@ class SiswaUjianTest extends TestCase
         // Siswa menjawab Soal 1 dengan huruf kapital beraksen (ÉCOLE)
         // Dan Soal 2 dengan aksara Jawa (ꦱꦼꦏꦺꦴꦭꦃ)
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
-            ->assertSee('Karakter Khusus (Prancis / Jawa)', false)
+            ->assertSee('Karakter Khusus (Jerman / Prancis / Jawa)', false)
             ->set('jawabanTeks', 'ÉCOLE')
             ->call('nextQuestion')
             ->set('jawabanTeks', 'ꦱꦼꦏꦺꦴꦭꦃ')
@@ -609,5 +609,77 @@ class SiswaUjianTest extends TestCase
 
         $ans->refresh();
         $this->assertEquals([$opsi1->id], $ans->selected_opsi_ids);
+    }
+
+    public function test_student_can_answer_german_questions_with_multibyte_and_eszett_scoring(): void
+    {
+        $mapelDeu = MataPelajaran::create(['kode' => 'DEU', 'nama' => 'Bahasa & Sastra Jerman']);
+
+        $soal1 = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Wie heißt das deutsche Wort für « sekolah »?',
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'die Schule | Schule',
+        ]);
+
+        $soal2 = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => 'Gegenteil von « klein » mit Eszett (ß):',
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'groß',
+        ]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelDeu->id,
+            'judul' => 'Ujian Bahasa Jerman',
+            'token' => 'DEUTSCH',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinute(),
+            'waktu_selesai' => Carbon::now()->addHour(),
+            'kkm' => 70,
+            'is_active' => true,
+        ]);
+        $ujian->soals()->attach([$soal1->id, $soal2->id]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $this->siswa1->id,
+            'token_used' => 'DEUTSCH',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now(),
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soal1->id,
+            'is_ragu' => false,
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soal2->id,
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->siswa1);
+
+        // Siswa menjawab Soal 1 dengan 'SCHULE' (kapital) dan Soal 2 dengan 'gross' (fleksibilitas ss untuk ß)
+        Livewire::test(Kerjakan::class, ['attempt' => $attempt])
+            ->assertSee('Karakter Khusus (Jerman / Prancis / Jawa)')
+            ->set('jawabanTeks', 'SCHULE')
+            ->call('nextQuestion')
+            ->set('jawabanTeks', 'gross')
+            ->call('submitExam');
+
+        $attempt->refresh();
+        $this->assertEquals('selesai', $attempt->status);
+        $this->assertEquals(100.0, (float) $attempt->score_auto);
+        $this->assertEquals(100.0, (float) $attempt->score_total);
     }
 }
