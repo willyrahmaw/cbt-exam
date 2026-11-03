@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\Kelas;
 
 use App\Models\Kelas;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -105,6 +107,8 @@ class Index extends Component
         ]);
     }
 
+    #[Layout('layouts.admin')]
+    #[Title('Data Kelas - CBT Admin')]
     public function render()
     {
         $kelasList = Kelas::withCount('siswas')
@@ -116,7 +120,6 @@ class Index extends Component
             ->orderBy('nama')
             ->paginate(10);
 
-        return view('livewire.admin.kelas.index', compact('kelasList'))
-            ->layout('layouts.admin', ['title' => 'Data Kelas - CBT Admin']);
+        return view('livewire.admin.kelas.index', compact('kelasList'));
     }
 }

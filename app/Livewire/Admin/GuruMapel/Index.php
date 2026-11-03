@@ -6,6 +6,8 @@ use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\User;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -112,6 +114,8 @@ class Index extends Component
         ]);
     }
 
+    #[Layout('layouts.admin')]
+    #[Title('Penugasan Guru - CBT Admin')]
     public function render()
     {
         $assignments = GuruMapel::with(['guru', 'mataPelajaran', 'kelas'])
@@ -128,7 +132,6 @@ class Index extends Component
         $mapels = MataPelajaran::orderBy('nama')->get();
         $kelasList = Kelas::orderBy('nama')->get();
 
-        return view('livewire.admin.guru-mapel.index', compact('assignments', 'gurus', 'mapels', 'kelasList'))
-            ->layout('layouts.admin', ['title' => 'Penugasan Guru - CBT Admin']);
+        return view('livewire.admin.guru-mapel.index', compact('assignments', 'gurus', 'mapels', 'kelasList'));
     }
 }

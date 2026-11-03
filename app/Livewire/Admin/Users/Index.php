@@ -8,7 +8,10 @@ use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
@@ -48,6 +51,7 @@ class Index extends Component
     // Modal Import State
     public bool $isImportModalOpen = false;
 
+    /** @var TemporaryUploadedFile|null */
     public $importFile = null;
 
     public array $importErrors = [];
@@ -269,6 +273,8 @@ class Index extends Component
         }
     }
 
+    #[Layout('layouts.admin')]
+    #[Title('Manajemen Pengguna - CBT Admin')]
     public function render()
     {
         $users = User::with('kelas')
@@ -287,7 +293,6 @@ class Index extends Component
         $kelasList = Kelas::orderBy('nama')->get();
         $defaultPassword = CbtSetting::get('default_password', 'password123');
 
-        return view('livewire.admin.users.index', compact('users', 'kelasList', 'defaultPassword'))
-            ->layout('layouts.admin', ['title' => 'Manajemen Pengguna - CBT Admin']);
+        return view('livewire.admin.users.index', compact('users', 'kelasList', 'defaultPassword'));
     }
 }

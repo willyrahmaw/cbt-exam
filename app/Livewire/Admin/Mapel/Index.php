@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\Mapel;
 
 use App\Models\MataPelajaran;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
@@ -106,6 +108,8 @@ class Index extends Component
         ]);
     }
 
+    #[Layout('layouts.admin')]
+    #[Title('Mata Pelajaran - CBT Admin')]
     public function render()
     {
         $mapelList = MataPelajaran::withCount(['gurus', 'soals'])
@@ -116,7 +120,6 @@ class Index extends Component
             ->orderBy('nama')
             ->paginate(10);
 
-        return view('livewire.admin.mapel.index', compact('mapelList'))
-            ->layout('layouts.admin', ['title' => 'Mata Pelajaran - CBT Admin']);
+        return view('livewire.admin.mapel.index', compact('mapelList'));
     }
 }
