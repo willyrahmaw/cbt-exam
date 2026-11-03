@@ -65,12 +65,12 @@ class ExamScoringService
                     break;
 
                 case 'isian_singkat':
-                    // Jawaban benar dicocokkan dengan opsi atau kunci_jawaban_singkat
-                    $correctAnswers = $soal->opsis->pluck('teks')->map(fn ($t) => strtolower(trim($t)))->toArray();
+                    // Jawaban benar dicocokkan dengan opsi atau kunci_jawaban_singkat (dukungan multibyte UTF-8 untuk Prancis & Jawa)
+                    $correctAnswers = $soal->opsis->pluck('teks')->map(fn ($t) => mb_strtolower(trim($t), 'UTF-8'))->toArray();
                     if (! empty($soal->kunci_jawaban_singkat)) {
-                        $correctAnswers[] = strtolower(trim($soal->kunci_jawaban_singkat));
+                        $correctAnswers[] = mb_strtolower(trim($soal->kunci_jawaban_singkat), 'UTF-8');
                     }
-                    $studentText = strtolower(trim($answer->jawaban_teks ?? ''));
+                    $studentText = mb_strtolower(trim($answer->jawaban_teks ?? ''), 'UTF-8');
 
                     $isCorrect = ! empty($studentText) && in_array($studentText, $correctAnswers);
                     $score = $isCorrect ? $maxPoin : 0.0;

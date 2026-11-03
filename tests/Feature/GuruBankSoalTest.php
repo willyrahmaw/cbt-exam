@@ -416,4 +416,89 @@ class GuruBankSoalTest extends TestCase
         $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
         $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
     }
+
+    public function test_guru_can_create_french_language_question_with_accents_and_ligatures(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $mapelFr = MataPelajaran::create(['kode' => 'FRA', 'nama' => 'Bahasa Prancis (Français)']);
+
+        $pertanyaanFr = "Complétez la phrase suivante avec le pronom et la forme verbale correcte :\n"
+            ."« Demain matin, nous irons à l'école avec notre sœur et nous achèterons des gâteaux délicieux. »\n"
+            ."Quel est le participe passé du verbe « naître » ?";
+
+        $opsiA = 'Né (naître au passé composé)';
+        $opsiB = 'Née';
+        $opsiC = 'Nés';
+        $opsiD = 'Naissant';
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $mapelFr->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', $pertanyaanFr)
+            ->set('poin', 5.0)
+            ->set('opsis.0.teks', $opsiA)
+            ->set('opsis.1.teks', $opsiB)
+            ->set('opsis.2.teks', $opsiC)
+            ->set('opsis.3.teks', $opsiD)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $mapelFr->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => $pertanyaanFr,
+        ]);
+
+        $savedSoal = Soal::where('mata_pelajaran_id', $mapelFr->id)->first();
+        $this->assertNotNull($savedSoal);
+        $this->assertStringContainsString('achèterons des gâteaux', $savedSoal->pertanyaan);
+        $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
+        $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
+    }
+
+    public function test_guru_can_create_javanese_language_question_with_hanacaraka_and_sandhangan(): void
+    {
+        $this->actingAs($this->guru1);
+
+        $mapelJawa = MataPelajaran::create(['kode' => 'JAW', 'nama' => 'Basa & Sastra Jawa']);
+
+        $pertanyaanJawa = "Wacanen ukara aksara Jawa ing ngisor iki kanthi patitis!\n"
+            ."« ꦲꦤꦕꦫꦏ꧈ꦢꦠꦱꦮꦭ꧈ꦥꦝꦗꦪꦚ꧈ꦩꦒꦧꦛꦔ »\n"
+            ."Aksara Jawa « ꦱꦼꦏꦺꦴꦭꦃ » yen ditulis migunakake aksara Latin unine yaiku...";
+
+        $opsiA = 'sekolah';
+        $opsiB = 'surabaya';
+        $opsiC = 'sinau';
+        $opsiD = 'sregep';
+
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $mapelJawa->id)
+            ->set('tipe', 'pilihan_ganda')
+            ->set('pertanyaan', $pertanyaanJawa)
+            ->set('poin', 4.0)
+            ->set('opsis.0.teks', $opsiA)
+            ->set('opsis.1.teks', $opsiB)
+            ->set('opsis.2.teks', $opsiC)
+            ->set('opsis.3.teks', $opsiD)
+            ->call('setSingleCorrect', 0)
+            ->call('save')
+            ->assertRedirect(route('guru.soal.index'));
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $mapelJawa->id,
+            'tipe' => 'pilihan_ganda',
+            'pertanyaan' => $pertanyaanJawa,
+        ]);
+
+        $savedSoal = Soal::where('mata_pelajaran_id', $mapelJawa->id)->first();
+        $this->assertNotNull($savedSoal);
+        $this->assertStringContainsString('ꦲꦤꦕꦫꦏ', $savedSoal->pertanyaan);
+        $this->assertStringContainsString('ꦱꦼꦏꦺꦴꦭꦃ', $savedSoal->pertanyaan);
+        $this->assertEquals($opsiA, $savedSoal->opsis->firstWhere('label', 'A')->teks);
+        $this->assertTrue((bool) $savedSoal->opsis->firstWhere('label', 'A')->is_benar);
+    }
 }

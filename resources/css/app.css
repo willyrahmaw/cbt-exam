@@ -886,3 +886,54 @@ button, a, input, select, textarea, [role="button"] {
     font-family: 'Amiri', 'Traditional Arabic', 'Scheherazade New', 'Segoe UI', 'Noto Sans Arabic', system-ui, sans-serif;
     line-height: 2 !important;
 }
+
+/* Dukungan Tipografi Aksara Jawa (Basa Jawa & Hanacaraka) */
+.javanese-text,
+[lang="jv"],
+.aksara-jawa {
+    font-family: 'Javanese Text', 'Noto Sans Javanese', 'Tuladha Jejeg', 'Yogya', 'Segoe UI Historic', 'Instrument Sans', system-ui, sans-serif;
+    font-size: 1.15em;
+    line-height: 2.3 !important;
+    letter-spacing: 0.02em;
+}
+
+/* Dukungan Tipografi Bahasa Prancis (Français) */
+.french-text,
+[lang="fr"] {
+    font-feature-settings: "liga" 1, "kern" 1;
+    font-variant-ligatures: common-ligatures;
+}
+
+/* Tombol bilah karakter cepat editor guru & siswa */
+.char-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+    font-weight: 600;
+    border-radius: 0.375rem;
+    border: 1px solid #d1d5db;
+    background-color: #ffffff;
+    color: #1f2937;
+    cursor: pointer;
+    user-select: none;
+    transition: all 0.15s ease;
+}
+.char-btn:hover {
+    background-color: #f3f4f6;
+    border-color: #9ca3af;
+    color: #111827;
+}
+.char-btn:active {
+    transform: scale(0.95);
+}
+.char-btn-javanese {
+    font-family: 'Javanese Text', 'Noto Sans Javanese', 'Tuladha Jejeg', 'Segoe UI Historic', sans-serif;
+    font-size: 1.1rem;
+    min-width: 2.25rem;
+    height: 2.25rem;
+}
+

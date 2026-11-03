@@ -1,15 +1,26 @@
 <div x-data="{
     activeTab: 'editor',
-    insertFormula(code) {
-        let el = document.getElementById('pertanyaan-input');
+    activeCharCategory: 'math',
+    lastFocusedEl: null,
+    trackFocus(el) {
+        this.lastFocusedEl = el;
+    },
+    insertChar(code) {
+        let el = this.lastFocusedEl || document.getElementById('pertanyaan-input');
         if (!el) return;
-        let start = el.selectionStart;
-        let end = el.selectionEnd;
-        let text = el.value;
+        let start = el.selectionStart ?? el.value.length;
+        let end = el.selectionEnd ?? el.value.length;
+        let text = el.value || '';
         el.value = text.substring(0, start) + code + text.substring(end);
         el.focus();
         el.selectionStart = el.selectionEnd = start + code.length;
-        $wire.set('pertanyaan', el.value);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+        if (el.id === 'pertanyaan-input') {
+            $wire.set('pertanyaan', el.value);
+        }
+    },
+    insertFormula(code) {
+        this.insertChar(code);
     }
 }">
     <!-- Header Halaman -->
@@ -154,18 +165,183 @@
                     <span class="text-xs text-neutral-500">Mendukung formula KaTeX & mhchem</span>
                 </div>
 
-                <!-- Tombol Pintas Formula Cepat -->
-                <div class="p-2.5 bg-neutral-50 border border-neutral-200 rounded-lg">
-                    <p class="text-[11px] font-semibold text-neutral-600 mb-1.5 uppercase">Sisipkan Rumus Cepat:</p>
-                    <div class="flex flex-wrap gap-1.5 text-xs">
-                        <button type="button" @click="insertFormula(' $x^2$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$x^2$</button>
-                        <button type="button" @click="insertFormula(' $\\frac{a}{b}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\frac{a}{b}$</button>
-                        <button type="button" @click="insertFormula(' $\\sqrt{x}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\sqrt{x}$</button>
-                        <button type="button" @click="insertFormula(' $\\int_{a}^{b} f(x) \\, dx$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\int$ Integral</button>
-                        <button type="button" @click="insertFormula(' $\\Delta t$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">$\Delta$ Delta</button>
-                        <button type="button" @click="insertFormula(' $\\vec{F} = m \\cdot \\vec{a}$ ')" class="px-2 py-1 bg-white border border-neutral-300 hover:bg-neutral-100 rounded text-neutral-700 cursor-pointer">Vektor $\vec{F}$</button>
-                        <button type="button" @click="insertFormula(' $\\ce{H2SO4}$ ')" class="px-2 py-1 bg-accent-50 border border-accent-300 hover:bg-accent-100 rounded text-accent-800 font-medium cursor-pointer">$\ce{H2SO4}$</button>
-                        <button type="button" @click="insertFormula(' $\\ce{2H2 + O2 -> 2H2O}$ ')" class="px-2 py-1 bg-accent-50 border border-accent-300 hover:bg-accent-100 rounded text-accent-800 font-medium cursor-pointer">$\ce{Reaksi Kimia}$</button>
+                <!-- Bilah Pintas Karakter Cepat Multi-Bahasa & Rumus Sains -->
+                <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-2">
+                    <div class="flex items-center justify-between flex-wrap gap-2 border-b border-neutral-200 dark:border-neutral-700 pb-2">
+                        <span class="text-[11px] font-bold text-neutral-600 dark:text-neutral-300 uppercase tracking-wider">Sisipkan Karakter & Simbol Cepat:</span>
+                        <!-- Tab Selector Kategori Karakter -->
+                        <div class="inline-flex rounded-md shadow-2xs p-0.5 bg-neutral-200 dark:bg-neutral-700 text-xs">
+                            <button
+                                type="button"
+                                @click="activeCharCategory = 'math'"
+                                :class="activeCharCategory === 'math' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer"
+                            >
+                                📐 Sains / KaTeX
+                            </button>
+                            <button
+                                type="button"
+                                @click="activeCharCategory = 'fr'"
+                                :class="activeCharCategory === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1"
+                            >
+                                <span>🇫🇷</span> Français
+                            </button>
+                            <button
+                                type="button"
+                                @click="activeCharCategory = 'jv'"
+                                :class="activeCharCategory === 'jv' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1 font-semibold"
+                            >
+                                <span>ꦗ</span> Basa Jawa
+                            </button>
+                            <button
+                                type="button"
+                                @click="activeCharCategory = 'ar'"
+                                :class="activeCharCategory === 'ar' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300 hover:text-neutral-900'"
+                                class="px-2.5 py-1 rounded transition cursor-pointer flex items-center gap-1"
+                            >
+                                <span>🕌</span> Arab / PAI
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Sains / KaTeX -->
+                    <div x-show="activeCharCategory === 'math'" class="flex flex-wrap gap-1.5 text-xs">
+                        <button type="button" @click="insertChar(' $x^2$ ')" class="char-btn">$x^2$</button>
+                        <button type="button" @click="insertChar(' $\\frac{a}{b}$ ')" class="char-btn">$\frac{a}{b}$</button>
+                        <button type="button" @click="insertChar(' $\\sqrt{x}$ ')" class="char-btn">$\sqrt{x}$</button>
+                        <button type="button" @click="insertChar(' $\\int_{a}^{b} f(x) \\, dx$ ')" class="char-btn">$\int$ Integral</button>
+                        <button type="button" @click="insertChar(' $\\Delta t$ ')" class="char-btn">$\Delta$</button>
+                        <button type="button" @click="insertChar(' $\\vec{F} = m \\cdot \\vec{a}$ ')" class="char-btn">Vektor $\vec{F}$</button>
+                        <button type="button" @click="insertChar(' $\\pm$ ')" class="char-btn">&plusmn;</button>
+                        <button type="button" @click="insertChar(' $\\le$ ')" class="char-btn">&le;</button>
+                        <button type="button" @click="insertChar(' $\\ge$ ')" class="char-btn">&ge;</button>
+                        <button type="button" @click="insertChar(' $\\alpha$ ')" class="char-btn">&alpha;</button>
+                        <button type="button" @click="insertChar(' $\\beta$ ')" class="char-btn">&beta;</button>
+                        <button type="button" @click="insertChar(' $\\pi$ ')" class="char-btn">&pi;</button>
+                        <button type="button" @click="insertChar(' $\\infty$ ')" class="char-btn">&infin;</button>
+                        <button type="button" @click="insertChar(' $\\ce{H2SO4}$ ')" class="char-btn text-accent font-medium bg-accent-50/50">$\ce{H2SO4}$</button>
+                        <button type="button" @click="insertChar(' $\\ce{2H2 + O2 -> 2H2O}$ ')" class="char-btn text-accent font-medium bg-accent-50/50">$\ce{Reaksi}$</button>
+                    </div>
+
+                    <!-- Panel Bahasa Prancis (Français) -->
+                    <div x-show="activeCharCategory === 'fr'" class="space-y-1.5 text-xs" style="display: none;">
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Vokal Aksen:</span>
+                            <button type="button" @click="insertChar('é')" class="char-btn" title="e aksen akut">é</button>
+                            <button type="button" @click="insertChar('è')" class="char-btn" title="e aksen grave">è</button>
+                            <button type="button" @click="insertChar('ê')" class="char-btn" title="e sirkumfleks">ê</button>
+                            <button type="button" @click="insertChar('ë')" class="char-btn" title="e trema">ë</button>
+                            <button type="button" @click="insertChar('à')" class="char-btn" title="a aksen grave">à</button>
+                            <button type="button" @click="insertChar('â')" class="char-btn" title="a sirkumfleks">â</button>
+                            <button type="button" @click="insertChar('î')" class="char-btn" title="i sirkumfleks">î</button>
+                            <button type="button" @click="insertChar('ï')" class="char-btn" title="i trema">ï</button>
+                            <button type="button" @click="insertChar('ô')" class="char-btn" title="o sirkumfleks">ô</button>
+                            <button type="button" @click="insertChar('ù')" class="char-btn" title="u aksen grave">ù</button>
+                            <button type="button" @click="insertChar('û')" class="char-btn" title="u sirkumfleks">û</button>
+                            <button type="button" @click="insertChar('ü')" class="char-btn" title="u trema">ü</button>
+                            <button type="button" @click="insertChar('ÿ')" class="char-btn" title="y trema">ÿ</button>
+                            <button type="button" @click="insertChar('ç')" class="char-btn" title="c cedille">ç</button>
+                            <button type="button" @click="insertChar('œ')" class="char-btn" title="o-e bersambung">œ</button>
+                            <button type="button" @click="insertChar('æ')" class="char-btn" title="a-e bersambung">æ</button>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-1">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Kapital & Tanda:</span>
+                            <button type="button" @click="insertChar('É')" class="char-btn font-bold">É</button>
+                            <button type="button" @click="insertChar('È')" class="char-btn font-bold">È</button>
+                            <button type="button" @click="insertChar('Ê')" class="char-btn font-bold">Ê</button>
+                            <button type="button" @click="insertChar('À')" class="char-btn font-bold">À</button>
+                            <button type="button" @click="insertChar('Â')" class="char-btn font-bold">Â</button>
+                            <button type="button" @click="insertChar('Ô')" class="char-btn font-bold">Ô</button>
+                            <button type="button" @click="insertChar('Ù')" class="char-btn font-bold">Ù</button>
+                            <button type="button" @click="insertChar('Ç')" class="char-btn font-bold">Ç</button>
+                            <button type="button" @click="insertChar('Œ')" class="char-btn font-bold">Œ</button>
+                            <button type="button" @click="insertChar('« ')" class="char-btn" title="Kutip buka Prancis">&laquo;</button>
+                            <button type="button" @click="insertChar(' »')" class="char-btn" title="Kutip tutup Prancis">&raquo;</button>
+                            <button type="button" @click="insertChar('€')" class="char-btn font-bold" title="Euro">&euro;</button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Basa Jawa & Aksara Jawa -->
+                    <div x-show="activeCharCategory === 'jv'" class="space-y-2 text-xs" style="display: none;">
+                        <!-- Aksara Carakan / Nglegena -->
+                        <div>
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase block mb-1">Aksara Nglegena (Carakan 20):</span>
+                            <div class="flex flex-wrap gap-1">
+                                <button type="button" @click="insertChar('ꦲ')" class="char-btn char-btn-javanese" title="Ha">ꦲ</button>
+                                <button type="button" @click="insertChar('ꦤ')" class="char-btn char-btn-javanese" title="Na">ꦤ</button>
+                                <button type="button" @click="insertChar('ꦕ')" class="char-btn char-btn-javanese" title="Ca">ꦕ</button>
+                                <button type="button" @click="insertChar('ꦫ')" class="char-btn char-btn-javanese" title="Ra">ꦫ</button>
+                                <button type="button" @click="insertChar('ꦏ')" class="char-btn char-btn-javanese" title="Ka">ꦏ</button>
+                                <button type="button" @click="insertChar('ꦢ')" class="char-btn char-btn-javanese" title="Da">ꦢ</button>
+                                <button type="button" @click="insertChar('ꦠ')" class="char-btn char-btn-javanese" title="Ta">ꦠ</button>
+                                <button type="button" @click="insertChar('ꦱ')" class="char-btn char-btn-javanese" title="Sa">ꦱ</button>
+                                <button type="button" @click="insertChar('ꦮ')" class="char-btn char-btn-javanese" title="Wa">ꦮ</button>
+                                <button type="button" @click="insertChar('ꦭ')" class="char-btn char-btn-javanese" title="La">ꦭ</button>
+                                <button type="button" @click="insertChar('ꦥ')" class="char-btn char-btn-javanese" title="Pa">ꦥ</button>
+                                <button type="button" @click="insertChar('ꦝ')" class="char-btn char-btn-javanese" title="Dha">ꦝ</button>
+                                <button type="button" @click="insertChar('ꦪ')" class="char-btn char-btn-javanese" title="Ya">ꦪ</button>
+                                <button type="button" @click="insertChar('ꦚ')" class="char-btn char-btn-javanese" title="Nya">ꦚ</button>
+                                <button type="button" @click="insertChar('ꦩ')" class="char-btn char-btn-javanese" title="Ma">ꦩ</button>
+                                <button type="button" @click="insertChar('ꦒ')" class="char-btn char-btn-javanese" title="Ga">ꦒ</button>
+                                <button type="button" @click="insertChar('ꦧ')" class="char-btn char-btn-javanese" title="Ba">ꦧ</button>
+                                <button type="button" @click="insertChar('ꦛ')" class="char-btn char-btn-javanese" title="Tha">ꦛ</button>
+                                <button type="button" @click="insertChar('ꦔ')" class="char-btn char-btn-javanese" title="Nga">ꦔ</button>
+                            </div>
+                        </div>
+
+                        <!-- Sandhangan Swara, Panyigeg & Wyanjana -->
+                        <div>
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase block mb-1">Sandhangan & Pasangan:</span>
+                            <div class="flex flex-wrap gap-1">
+                                <button type="button" @click="insertChar('ꦶ')" class="char-btn char-btn-javanese" title="Wulu (Swara i)">◌ꦶ (i)</button>
+                                <button type="button" @click="insertChar('ꦸ')" class="char-btn char-btn-javanese" title="Suku (Swara u)">◌ꦸ (u)</button>
+                                <button type="button" @click="insertChar('ꦺ')" class="char-btn char-btn-javanese" title="Taling (Swara é)">ꦺ◌ (é)</button>
+                                <button type="button" @click="insertChar('ꦼ')" class="char-btn char-btn-javanese" title="Pepet (Swara e)">◌ꦼ (e)</button>
+                                <button type="button" @click="insertChar('ꦺꦴ')" class="char-btn char-btn-javanese" title="Taling Tarung (Swara o)">ꦺ◌ꦴ (o)</button>
+                                <button type="button" @click="insertChar('ꦂ')" class="char-btn char-btn-javanese" title="Layar (Sigeg r)">◌ꦂ (r)</button>
+                                <button type="button" @click="insertChar('ꦃ')" class="char-btn char-btn-javanese" title="Wignyan (Sigeg h)">◌ꦃ (h)</button>
+                                <button type="button" @click="insertChar('ꦁ')" class="char-btn char-btn-javanese" title="Cecak (Sigeg ng)">◌ꦁ (ng)</button>
+                                <button type="button" @click="insertChar('꧀')" class="char-btn char-btn-javanese bg-amber-50" title="Pangkon / Paten">◌꧀ (paten)</button>
+                                <button type="button" @click="insertChar('ꦿ')" class="char-btn char-btn-javanese" title="Cakra (-ra)">◌ꦿ (kra)</button>
+                                <button type="button" @click="insertChar('ꦽ')" class="char-btn char-btn-javanese" title="Keret (-re)">◌ꦽ (kre)</button>
+                                <button type="button" @click="insertChar('ꦾ')" class="char-btn char-btn-javanese" title="Pengkal (-ya)">◌ꦾ (kya)</button>
+                            </div>
+                        </div>
+
+                        <!-- Tanda Baca, Angka & Diakritik Latin Jawa -->
+                        <div class="flex flex-wrap items-center gap-1 pt-1 border-t border-neutral-200 dark:border-neutral-700">
+                            <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Tanda & Latin Jawa:</span>
+                            <button type="button" @click="insertChar('꧈ ')" class="char-btn char-btn-javanese" title="Pada Lingsa (Koma)">꧈</button>
+                            <button type="button" @click="insertChar('꧉ ')" class="char-btn char-btn-javanese" title="Pada Lungsi (Titik)">꧉</button>
+                            <button type="button" @click="insertChar('꧋ ')" class="char-btn char-btn-javanese" title="Pada Adeg-adeg">꧋</button>
+                            <button type="button" @click="insertChar('é')" class="char-btn font-bold" title="e taling jejeg/miring">é</button>
+                            <button type="button" @click="insertChar('è')" class="char-btn font-bold" title="e taling bukaan">è</button>
+                            <button type="button" @click="insertChar('ê')" class="char-btn font-bold" title="e pepet">ê</button>
+                            <button type="button" @click="insertChar('å')" class="char-btn font-bold" title="a jejeg">å</button>
+                            <button type="button" @click="insertChar('th')" class="char-btn">th</button>
+                            <button type="button" @click="insertChar('dh')" class="char-btn">dh</button>
+                            <button type="button" @click="insertChar('ng')" class="char-btn">ng</button>
+                            <button type="button" @click="insertChar('ny')" class="char-btn">ny</button>
+                        </div>
+                    </div>
+
+                    <!-- Panel Arab & PAI -->
+                    <div x-show="activeCharCategory === 'ar'" class="flex flex-wrap items-center gap-1.5 text-sm" style="display: none;" dir="rtl">
+                        <button type="button" @click="insertChar('ـَ')" class="char-btn font-bold" title="Fathah">ـَ</button>
+                        <button type="button" @click="insertChar('ـِ')" class="char-btn font-bold" title="Kasrah">ـِ</button>
+                        <button type="button" @click="insertChar('ـُ')" class="char-btn font-bold" title="Dhommah">ـُ</button>
+                        <button type="button" @click="insertChar('ـً')" class="char-btn font-bold" title="Tanwin Fathah">ـً</button>
+                        <button type="button" @click="insertChar('ـٍ')" class="char-btn font-bold" title="Tanwin Kasrah">ـٍ</button>
+                        <button type="button" @click="insertChar('ـٌ')" class="char-btn font-bold" title="Tanwin Dhommah">ـٌ</button>
+                        <button type="button" @click="insertChar('ـّ')" class="char-btn font-bold" title="Tasydid">ـّ</button>
+                        <button type="button" @click="insertChar('ـْ')" class="char-btn font-bold" title="Sukun">ـْ</button>
+                        <button type="button" @click="insertChar('« ')" class="char-btn">«</button>
+                        <button type="button" @click="insertChar(' »')" class="char-btn">»</button>
+                        <button type="button" @click="insertChar('ﷺ')" class="char-btn" title="Shalallahu Alaihi Wasallam">ﷺ</button>
+                        <button type="button" @click="insertChar('ﷻ')" class="char-btn" title="Jalla Jalaluh">ﷻ</button>
+                        <button type="button" @click="insertChar('﷽')" class="char-btn text-xs font-bold" title="Basmalah">﷽</button>
                     </div>
                 </div>
 
@@ -173,10 +349,11 @@
                     <textarea
                         id="pertanyaan-input"
                         dir="auto"
+                        @focus="trackFocus($el)"
                         wire:model.live.debounce.300ms="pertanyaan"
                         rows="5"
-                        placeholder="Ketik teks pertanyaan soal di sini. Gunakan $...$ untuk rumus sebaris atau $$...$$ untuk rumus blok..."
-                        class="w-full px-3.5 py-2.5 rounded-md border text-sm font-mono leading-relaxed @error('pertanyaan') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
+                        placeholder="Ketik teks pertanyaan soal di sini. Mendukung Bahasa Indonesia, Français, Aksara Jawa (ꦲꦤꦕꦫꦏ), Arab, dan rumus KaTeX $...$..."
+                        class="w-full px-3.5 py-2.5 rounded-md border text-sm font-sans leading-relaxed @error('pertanyaan') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
                     ></textarea>
                     @error('pertanyaan') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
@@ -338,9 +515,11 @@
                                             x-init="resize()"
                                             x-effect="resize()"
                                             @input="resize()"
+                                            @focus="trackFocus($el)"
+                                            dir="auto"
                                             wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
                                             rows="1"
-                                            placeholder="Teks pilihan {{ $op['label'] }} (otomatis fleksibel jika panjang, mendukung KaTeX $...$)..."
+                                            placeholder="Teks pilihan {{ $op['label'] }} (mendukung Français, Aksara Jawa, KaTeX $...$)..."
                                             class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800 resize-none overflow-hidden leading-relaxed block break-words"
                                             style="min-height: 38px;"
                                         ></textarea>
@@ -376,8 +555,10 @@
                         <input
                             type="text"
                             id="kunci_jawaban_singkat"
+                            dir="auto"
+                            @focus="trackFocus($el)"
                             wire:model="kunci_jawaban_singkat"
-                            placeholder="Contoh: 18 g/mol atau Soekarno"
+                            placeholder="Contoh: école, ꦲꦤꦕꦫꦏ, 18 g/mol"
                             class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 focus:outline-none focus:border-primary"
                         />
                         <p class="mt-1 text-xs text-neutral-500">Sistem otomatis mencocokkan jawaban siswa dengan kunci ini.</p>

@@ -460,4 +460,80 @@ class SiswaUjianTest extends TestCase
             ->assertSee('Prev')
             ->assertSee('Kumpulkan');
     }
+
+    public function test_student_can_answer_french_and_javanese_questions_with_multibyte_case_insensitive_scoring(): void
+    {
+        $mapelFr = MataPelajaran::create(['kode' => 'FRA', 'nama' => 'Bahasa Prancis']);
+
+        // Soal 1: Isian singkat Prancis dengan aksen
+        $soalFr = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelFr->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => "Traduisez en français le mot « sekolah » :",
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'école',
+        ]);
+
+        // Soal 2: Isian singkat Jawa dengan Aksara Jawa
+        $soalJv = Soal::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelFr->id,
+            'tipe' => 'isian_singkat',
+            'pertanyaan' => "Tulisen tembung « sekolah » nganggo aksara Jawa :",
+            'poin' => 50,
+            'kunci_jawaban_singkat' => 'ꦱꦼꦏꦺꦴꦭꦃ',
+        ]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $mapelFr->id,
+            'judul' => 'Ujian Bahasa & Aksara',
+            'token' => 'LANG99',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinute(),
+            'waktu_selesai' => Carbon::now()->addHour(),
+            'kkm' => 75,
+            'is_active' => true,
+        ]);
+        $ujian->soals()->attach([$soalFr->id, $soalJv->id]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $this->siswa1->id,
+            'token_used' => 'LANG99',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now(),
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soalFr->id,
+            'is_ragu' => false,
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $soalJv->id,
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->siswa1);
+
+        // Siswa menjawab Soal 1 dengan huruf kapital beraksen (ÉCOLE)
+        // Dan Soal 2 dengan aksara Jawa (ꦱꦼꦏꦺꦴꦭꦃ)
+        Livewire::test(Kerjakan::class, ['attempt' => $attempt])
+            ->assertSee('Karakter Khusus (Prancis / Jawa)', false)
+            ->set('jawabanTeks', 'ÉCOLE')
+            ->call('nextQuestion')
+            ->set('jawabanTeks', 'ꦱꦼꦏꦺꦴꦭꦃ')
+            ->call('submitExam');
+
+        $attempt->refresh();
+        $this->assertEquals('selesai', $attempt->status);
+        // Nilai otomatis harus 100 karena kedua isian singkat benar (termasuk case-insensitive multibyte ÉCOLE -> école)
+        $this->assertEquals(100.0, (float) $attempt->score_auto);
+        $this->assertEquals(100.0, (float) $attempt->score_total);
+    }
 }
