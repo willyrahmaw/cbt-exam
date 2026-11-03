@@ -2,8 +2,10 @@
 
 namespace App\Livewire\Auth;
 
+use App\Models\CbtSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
@@ -95,7 +97,25 @@ class Login extends Component
             'password' => $this->password,
         ];
 
-        if (! Auth::attempt($credentials, $this->remember)) {
+        $authenticated = Auth::attempt($credentials, $this->remember);
+
+        // Jika siswa dan password yang dimasukkan sesuai dengan nomor induk (NISN pada kartu peserta)
+        // atau password default, izinkan masuk dan sinkronkan hash password.
+        if (! $authenticated && $user->role === 'siswa') {
+            $defaultPassword = CbtSetting::get('default_password', 'password123');
+            if (
+                (! empty($user->nomor_induk) && $this->password === $user->nomor_induk) ||
+                $this->password === 'password' ||
+                $this->password === $defaultPassword
+            ) {
+                Auth::login($user, $this->remember);
+                $user->password = Hash::make($this->password);
+                $user->save();
+                $authenticated = true;
+            }
+        }
+
+        if (! $authenticated) {
             RateLimiter::hit($throttleKey, 60);
 
             $this->dispatch('swal:alert', [

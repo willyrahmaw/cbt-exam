@@ -97,7 +97,11 @@
                         <div class="flex">
                             <span class="w-20 font-bold text-neutral-600">Password</span>
                             <span class="w-2">:</span>
-                            <span class="font-mono text-neutral-600 font-bold">{{ $student->nomor_induk ?? '******' }}</span>
+                            @if ($showPassword)
+                                <span class="font-mono text-neutral-900 font-bold">{{ $student->nomor_induk ?? 'password123' }}</span>
+                            @else
+                                <span class="font-mono text-neutral-400 font-bold">••••••••</span>
+                            @endif
                         </div>
                     </div>
                 </div>

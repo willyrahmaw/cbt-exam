@@ -211,7 +211,9 @@ class Index extends Component
     public function resetPassword(int $id): void
     {
         $user = User::findOrFail($id);
-        $defaultPassword = CbtSetting::get('default_password', 'password123');
+        $defaultPassword = ($user->role === 'siswa' && ! empty($user->nomor_induk))
+            ? $user->nomor_induk
+            : CbtSetting::get('default_password', 'password123');
 
         $user->password = Hash::make($defaultPassword);
         $user->save();
@@ -219,7 +221,7 @@ class Index extends Component
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Password Berhasil Direset!',
-            'message' => "Password untuk {$user->name} berhasil direset ke password default: {$defaultPassword}",
+            'message' => "Password untuk {$user->name} berhasil direset ke: {$defaultPassword}",
         ]);
     }
 

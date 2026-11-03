@@ -223,7 +223,7 @@ class DatabaseSeeder extends Seeder
                 ['email' => $s['email']],
                 [
                     'name' => $s['name'],
-                    'password' => $defaultPassword,
+                    'password' => Hash::make($s['nomor_induk']),
                     'role' => 'siswa',
                     'nomor_induk' => $s['nomor_induk'],
                     'kelas_id' => $s['kelas_id'],

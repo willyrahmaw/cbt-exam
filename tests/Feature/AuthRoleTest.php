@@ -80,6 +80,27 @@ class AuthRoleTest extends TestCase
         $this->assertAuthenticatedAs($siswa);
     }
 
+    public function test_siswa_can_login_using_nomor_induk_as_both_username_and_password_from_printed_card(): void
+    {
+        $siswa = User::create([
+            'name' => 'Sangkuriang',
+            'email' => 'siswa1@cbt.com',
+            'nomor_induk' => '0012345671',
+            'role' => 'siswa',
+            'password' => bcrypt('password'), // Awalnya di-seed 'password'
+            'is_active' => true,
+        ]);
+
+        // Siswa menggunakan username (NISN) dan password (NISN) sesuai yang tertera pada kartu peserta
+        Livewire::test(Login::class)
+            ->set('login', '0012345671')
+            ->set('password', '0012345671')
+            ->call('authenticate')
+            ->assertRedirect(route('siswa.dashboard'));
+
+        $this->assertAuthenticatedAs($siswa);
+    }
+
     public function test_inactive_user_cannot_login(): void
     {
         User::create([

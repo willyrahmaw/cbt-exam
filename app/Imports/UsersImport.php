@@ -21,6 +21,10 @@ class UsersImport implements ToCollection, WithHeadingRow
         $rowIndex = 2; // Baris 1 adalah header
 
         foreach ($rows as $row) {
+            $defaultPassword = (strtolower(trim($row['role'] ?? 'siswa')) === 'siswa' && ! empty(trim($row['nomor_induk'] ?? $row['nip'] ?? $row['nisn'] ?? '')))
+                ? trim($row['nomor_induk'] ?? $row['nip'] ?? $row['nisn'] ?? '')
+                : 'password123';
+
             $data = [
                 'nama' => trim($row['nama'] ?? $row['name'] ?? ''),
                 'email' => trim($row['email'] ?? ''),
@@ -28,7 +32,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_induk' => trim($row['nomor_induk'] ?? $row['nip'] ?? $row['nisn'] ?? ''),
                 'kelas' => trim($row['kelas'] ?? ''),
                 'telepon' => trim($row['telepon'] ?? $row['phone'] ?? ''),
-                'password' => trim($row['password'] ?? 'password123'),
+                'password' => ! empty(trim($row['password'] ?? '')) ? trim($row['password']) : $defaultPassword,
             ];
 
             // Abaikan baris kosong
