@@ -585,17 +585,27 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Memperbarui `DatabaseSeeder.php`: mata pelajaran `[DEU] Bahasa & Sastra Jerman`, guru `Herr Johann Bach, M.Pd.` (`guru.jerman@cbt.com`), kategori bank soal PAS Deutsch A1/A2, 5 butir soal autentik (termasuk soal landmark *Das Brandenburger Tor* bergambar), dan jadwal ujian aktif `Prüfung Deutsch - Grundstufe A1/A2` (Token: `DEU123`).
   - Menambahkan automated tests di `GuruBankSoalTest` dan `SiswaUjianTest`. Seluruh test suite (122 tests, 615 assertions) lulus 100%, kompilasi Vite aset sukses, dan database ter-migrate serta terseed rapi.
 
-- **Dukungan Penuh Bahasa Jepang (日本語 - Japanese N5/N4) Selesai**:
-  - Mengimplementasikan tipografi dan ortografi Bahasa Jepang komprehensif: Hiragana, Katakana, Kanji, Furigana (`<ruby>` dan `<rt>`), tanda baca Jepang (`「 」`, `『 』`, `、`, `。`, `ー`, `〜`, `¥`).
-  - Menambahkan tab `🇯🇵 日本語` pada bilah Quick Insert di Editor Soal Guru (`resources/views/livewire/guru/soal/editor.blade.php`) dengan tombol cepat generator Furigana (`<ruby>漢字<rt>かんじ</rt></ruby>`), karakter Hiragana/Katakana lengkap, dan partikel populer (`は, が, を, に, で, と, も, です, ではありません`).
-  - Menambahkan tab `🇯🇵 日本語` pada papan bantuan virtual siswa di layar pengerjaan ujian (`resources/views/livewire/siswa/ujian/kerjakan.blade.php`) untuk soal Isian Singkat dan Essay.
-  - Memperkaya mesin penilaian otomatis `App\Services\ExamScoringService`:
-    - Normalisasi Zenkaku/Hankaku via `mb_convert_kana` (mengonversi kana setengah lebar ke penuh, alfanumerik penuh ke setengah).
-    - Pembersihan otomatis tanda baca akhir Jepang (`。`) dan spasi ganda.
-    - Fleksibilitas alternatif penulisan (Hiragana, Kanji, Romaji) via delimiter `|` (contoh: `がっこう | 学校 | gakkou`).
-  - Opsi jawaban bergambar untuk landmark Jepang (*Gunung Fuji / 富士山*).
-  - Memperbarui `DatabaseSeeder.php`: mata pelajaran `[JPN] Bahasa & Sastra Jepang`, guru pengampu `Sensei Kenji Takahashi, M.Ed.` (`guru.jepang@cbt.com`), kategori bank soal PAS Nihongo N5/N4 & Bunpou, 5 butir soal autentik, dan jadwal ujian aktif `Penilaian Akhir Semester (PAS) Bahasa Jepang - Tingkat Dasar N5` (Token: `JPN123`).
-  - Menambahkan automated tests di `GuruBankSoalTest` dan `SiswaUjianTest`. Seluruh 41 tests (216 assertions) lulus 100%, Pint bersih, Vite build sukses, dan database terseed rapi.
+- **Modul Manajemen Muatan Lokal & Bahasa Asing Pilihan (On/Off Toggle) Selesai**:
+  - Membuat migrasi `add_is_active_to_mata_pelajaran_table` untuk menambahkan kolom `is_active` (boolean, default true) pada tabel `mata_pelajaran`.
+  - Mengembangkan model `MataPelajaran`:
+    - Menambahkan method `mulokDefinitions()` yang memetakan modul muatan lokal dan bahasa pilihan: Basa Jawa (`JAW`), Arab & PAI (`ARB`), Bahasa Prancis (`FRA`), Bahasa Jerman (`DEU`), dan Bahasa Jepang (`JPN`).
+    - Menambahkan static helper `isModuleEnabled(string $code): bool` untuk memeriksa status aktivasi modul secara instan dari `CbtSetting` dengan fallback ke kolom `is_active` database.
+  - Mengimplementasikan modul antarmuka khusus Administrator **Manajemen Modul Muatan Lokal** (`app/Livewire/Admin/Mulok/Index.php` & `resources/views/livewire/admin/mulok/index.blade.php`) di rute `/admin/muatan-lokal`:
+    - Statistik real-time: Total Modul, Modul Aktif, Modul Nonaktif, dan Total Butir Soal.
+    - Tombol aksi massal: *Aktifkan Semua* dan *Nonaktifkan Semua* dengan konfirmasi SweetAlert2.
+    - Kartu solid per modul: kode mapel, nama lengkap, kurikulum/tingkat, deskripsi, toggle switch interaktif, indikator status, serta metadata jumlah soal, guru, dan ujian.
+  - Mengintegrasikan toggle modul pada halaman **Pengaturan Sistem CBT** (`/admin/pengaturan`) di section baru *Modul Muatan Lokal & Bahasa Asing Pilihan* tersinkronisasi dua arah dengan tabel `cbt_settings` dan `mata_pelajaran`.
+  - Menambahkan menu navigasi *Modul Muatan Lokal* pada sidebar Admin di bawah grup *Master Data*.
+  - Menyesuaikan **Editor Soal Guru** (`resources/views/livewire/guru/soal/editor.blade.php` & `app/Livewire/Guru/Soal/Editor.php`):
+    - Tab karakter Quick Insert (Français, Deutsch, Basa Jawa, Arab, 日本語) dirender secara kondisional hanya jika modul bersangkutan dalam status aktif.
+    - Pilihan dropdown mata pelajaran otomatis memfilter hanya mata pelajaran yang aktif (`is_active = true`).
+  - Menyesuaikan **Editor Ujian Guru** (`app/Livewire/Guru/Ujian/Editor.php`):
+    - Pilihan dropdown mata pelajaran hanya memuat mata pelajaran yang berstatus aktif.
+  - Menyesuaikan **Layar Ujian Siswa** (`resources/views/livewire/siswa/ujian/kerjakan.blade.php` & `app/Livewire/Siswa/Ujian/Kerjakan.php`):
+    - Bilah tombol virtual keyboard `⌨️ Karakter Khusus` otomatis disembunyikan jika seluruh modul muatan lokal dinonaktifkan.
+    - Tab karakter siswa (🇯🇵 日本語, 🇩🇪 Deutsch, 🇫🇷 Français, ꦗ Basa Jawa) dirender secara dinamis sesuai status aktif modul masing-masing.
+  - Menambahkan test suite baru `tests/Feature/AdminMulokTest.php` (5 test scenarios) yang memverifikasi akses admin, penolakan role lain, toggle satuan on/off, bulk toggle, dan sinkronisasi pengaturan.
+  - Seluruh 141 tests pada test suite lulus 100% (728 assertions), pemformatan Pint bersih, dan Vite build sukses.
 
 
 

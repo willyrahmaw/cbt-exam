@@ -6,6 +6,7 @@ use App\Models\CbtSetting;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\UjianPengumuman;
@@ -492,6 +493,11 @@ class Kerjakan extends Component
             ->latest()
             ->first();
 
-        return view('livewire.siswa.ujian.kerjakan', compact('ujian', 'attempt', 'totalSoal', 'answeredCount', 'raguCount', 'activePengumuman'));
+        $hasAnyMulok = MataPelajaran::isModuleEnabled('JPN')
+            || MataPelajaran::isModuleEnabled('DEU')
+            || MataPelajaran::isModuleEnabled('FRA')
+            || MataPelajaran::isModuleEnabled('JAW');
+
+        return view('livewire.siswa.ujian.kerjakan', compact('ujian', 'attempt', 'totalSoal', 'answeredCount', 'raguCount', 'activePengumuman', 'hasAnyMulok'));
     }
 }

@@ -14,6 +14,7 @@ use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
 use App\Livewire\Admin\Mapel\Index as MapelIndex;
 use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
+use App\Livewire\Admin\Mulok\Index as MulokIndex;
 use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
 use App\Livewire\Admin\Rekap\Index as AdminRekapIndex;
 use App\Livewire\Admin\Settings\Index as AdminSettingsIndex;
@@ -95,6 +96,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/kelas', KelasIndex::class)->name('kelas');
     Route::get('/naik-kelas', NaikKelasIndex::class)->name('naik-kelas');
     Route::get('/mapel', MapelIndex::class)->name('mapel');
+    Route::get('/muatan-lokal', MulokIndex::class)->name('mulok');
     Route::get('/guru-mapel', GuruMapelIndex::class)->name('guru-mapel');
     Route::get('/monitoring', AdminMonitoringIndex::class)->name('monitoring');
     Route::get('/rekap', AdminRekapIndex::class)->name('rekap');

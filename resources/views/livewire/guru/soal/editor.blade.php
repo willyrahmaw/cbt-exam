@@ -179,6 +179,7 @@
                             >
                                 📐 Sains / KaTeX
                             </button>
+                            @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                             <button
                                 type="button"
                                 @click="activeCharCategory = 'de'"
@@ -187,6 +188,8 @@
                             >
                                 <span>🇩🇪</span> Deutsch
                             </button>
+                            @endif
+                            @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                             <button
                                 type="button"
                                 @click="activeCharCategory = 'fr'"
@@ -195,6 +198,8 @@
                             >
                                 <span>🇫🇷</span> Français
                             </button>
+                            @endif
+                            @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                             <button
                                 type="button"
                                 @click="activeCharCategory = 'jv'"
@@ -203,6 +208,8 @@
                             >
                                 <span>ꦗ</span> Basa Jawa
                             </button>
+                            @endif
+                            @if (\App\Models\MataPelajaran::isModuleEnabled('ARB'))
                             <button
                                 type="button"
                                 @click="activeCharCategory = 'ar'"
@@ -211,6 +218,8 @@
                             >
                                 <span>🕌</span> Arab / PAI
                             </button>
+                            @endif
+                            @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                             <button
                                 type="button"
                                 @click="activeCharCategory = 'ja'"
@@ -219,6 +228,7 @@
                             >
                                 <span>🇯🇵</span> 日本語
                             </button>
+                            @endif
                         </div>
                     </div>
 
@@ -242,6 +252,7 @@
                     </div>
 
                     <!-- Panel Bahasa Prancis (Français) -->
+                    @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                     <div x-show="activeCharCategory === 'fr'" class="space-y-1.5 text-xs" style="display: none;">
                         <div class="flex flex-wrap items-center gap-1">
                             <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Vokal Aksen:</span>
@@ -278,8 +289,10 @@
                             <button type="button" @click="insertChar('€')" class="char-btn font-bold" title="Euro">&euro;</button>
                         </div>
                     </div>
+                    @endif
 
                     <!-- Panel Bahasa Jerman (Deutsch) -->
+                    @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                     <div x-show="activeCharCategory === 'de'" class="space-y-2 text-xs" style="display: none;">
                         <div class="flex flex-wrap items-center gap-1">
                             <span class="text-[10px] font-bold text-neutral-400 uppercase mr-1">Umlaut & Eszett:</span>
@@ -311,8 +324,10 @@
                             <button type="button" @click="insertChar('kein ')" class="char-btn text-xs">kein</button>
                         </div>
                     </div>
+                    @endif
 
                     <!-- Panel Basa Jawa & Aksara Jawa -->
+                    @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                     <div x-show="activeCharCategory === 'jv'" class="space-y-2 text-xs" style="display: none;">
                         <!-- Aksara Carakan / Nglegena -->
                         <div>
@@ -375,8 +390,10 @@
                             <button type="button" @click="insertChar('ny')" class="char-btn">ny</button>
                         </div>
                     </div>
+                    @endif
 
                     <!-- Panel Arab & PAI -->
+                    @if (\App\Models\MataPelajaran::isModuleEnabled('ARB'))
                     <div x-show="activeCharCategory === 'ar'" class="flex flex-wrap items-center gap-1.5 text-sm" style="display: none;" dir="rtl">
                         <button type="button" @click="insertChar('ـَ')" class="char-btn font-bold" title="Fathah">ـَ</button>
                         <button type="button" @click="insertChar('ـِ')" class="char-btn font-bold" title="Kasrah">ـِ</button>
@@ -392,8 +409,10 @@
                         <button type="button" @click="insertChar('ﷻ')" class="char-btn" title="Jalla Jalaluh">ﷻ</button>
                         <button type="button" @click="insertChar('﷽')" class="char-btn text-xs font-bold" title="Basmalah">﷽</button>
                     </div>
+                    @endif
 
                     <!-- Panel Bahasa Jepang (日本語 - Hiragana, Katakana, Furigana & Tanda Baca) -->
+                    @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                     <div x-show="activeCharCategory === 'ja'" class="space-y-2 text-xs" style="display: none;">
                         <!-- Sub-baris Furigana & Tanda Baca Jepang -->
                         <div class="flex flex-wrap items-center gap-1.5 pb-1 border-b border-neutral-100 dark:border-neutral-800">
@@ -496,6 +515,7 @@
                             <button type="button" @click="insertChar('ではありません。')" class="char-btn text-xs font-semibold">ではありません。</button>
                         </div>
                     </div>
+                    @endif
                 </div>
 
                 <div>

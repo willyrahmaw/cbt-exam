@@ -17,7 +17,88 @@ class MataPelajaran extends Model
         'kode',
         'nama',
         'deskripsi',
+        'is_active',
     ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+    ];
+
+    /**
+     * Daftar kode muatan lokal & bahasa asing elektif
+     */
+    public static function mulokDefinitions(): array
+    {
+        return [
+            'JAW' => [
+                'nama' => 'Basa & Sastra Jawa',
+                'alias' => 'Aksara Jawa Hanacaraka',
+                'flag' => 'ꦗ',
+                'key' => 'mulok_jawa_enabled',
+                'deskripsi' => 'Muatan lokal bahasa daerah, aksara Jawa Hanacaraka, dan sastra Jawa.',
+            ],
+            'ARB' => [
+                'nama' => 'Bahasa Arab & PAI',
+                'alias' => 'Aksara & Harakat Arab',
+                'flag' => '🕌',
+                'key' => 'mulok_arab_enabled',
+                'deskripsi' => 'Muatan bahasa Arab, tajwid, harakat, dan pendidikan agama Islam.',
+            ],
+            'FRA' => [
+                'nama' => 'Bahasa & Sastra Prancis',
+                'alias' => 'Français Débutant',
+                'flag' => '🇫🇷',
+                'key' => 'mulok_prancis_enabled',
+                'deskripsi' => 'Bahasa asing pilihan Prancis, aksen ortografi, dan kebudayaan Francophonie.',
+            ],
+            'DEU' => [
+                'nama' => 'Bahasa & Sastra Jerman',
+                'alias' => 'Deutsch A1/A2',
+                'flag' => '🇩🇪',
+                'key' => 'mulok_jerman_enabled',
+                'deskripsi' => 'Bahasa asing pilihan Jerman, Umlaut, Eszett (ß), dan tata bahasa Jerman.',
+            ],
+            'JPN' => [
+                'nama' => 'Bahasa & Sastra Jepang',
+                'alias' => 'Nihongo N5/N4',
+                'flag' => '🇯🇵',
+                'key' => 'mulok_jepang_enabled',
+                'deskripsi' => 'Bahasa asing pilihan Jepang, Hiragana, Katakana, Kanji, dan Furigana.',
+            ],
+        ];
+    }
+
+    /**
+     * Cek apakah mata pelajaran merupakan bagian dari modul muatan lokal / bahasa asing
+     */
+    public function getIsMulokAttribute(): bool
+    {
+        return array_key_exists(strtoupper($this->kode), static::mulokDefinitions());
+    }
+
+    /**
+     * Cek apakah modul bahasa/mulok aktif secara global
+     */
+    public static function isModuleEnabled(string $code): bool
+    {
+        $defs = static::mulokDefinitions();
+        $code = strtoupper($code);
+        if (! isset($defs[$code])) {
+            return true; // Mapel wajib umum selalu aktif
+        }
+
+        // Cek setting sistem CBT terlebih dahulu
+        $settingKey = $defs[$code]['key'];
+        $settingVal = CbtSetting::get($settingKey, null);
+        if ($settingVal !== null) {
+            return (bool) $settingVal;
+        }
+
+        // Fallback cek status is_active pada tabel mata_pelajaran
+        $mapel = static::where('kode', $code)->first();
+
+        return $mapel ? (bool) $mapel->is_active : true;
+    }
 
     public function guruMapels(): HasMany
     {

@@ -44,7 +44,7 @@
             localStorage.setItem('cbt_exam_hide_timer', this.hideTimer);
         },
         showSpecialChars: false,
-        specialCharTab: 'fr',
+        specialCharTab: '{{ \App\Models\MataPelajaran::isModuleEnabled('JPN') ? 'ja' : (\App\Models\MataPelajaran::isModuleEnabled('DEU') ? 'de' : (\App\Models\MataPelajaran::isModuleEnabled('FRA') ? 'fr' : 'jv')) }}',
         insertStudentChar(char, targetSelector) {
             let el = document.querySelector(targetSelector);
             if (!el) return;
@@ -709,6 +709,7 @@
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Jawaban Singkat Anda:</label>
+                                    @if ($hasAnyMulok)
                                     <button
                                         type="button"
                                         @click="showSpecialChars = !showSpecialChars"
@@ -719,6 +720,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                         </svg>
                                     </button>
+                                    @endif
                                 </div>
                                 <input
                                     id="input-isian-siswa"
@@ -729,17 +731,27 @@
                                     class="exam-input-text w-full px-4 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base font-semibold"
                                 >
 
+                                @if ($hasAnyMulok)
                                 <!-- Panel Bantuan Karakter Khusus untuk Isian Singkat -->
                                 <div x-show="showSpecialChars" x-cloak class="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-850 space-y-2.5">
                                     <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 pb-2">
                                         <span class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Pilih Karakter untuk Disisipkan:</span>
                                         <div class="inline-flex rounded-lg p-0.5 bg-neutral-200 dark:bg-neutral-700 text-xs font-semibold">
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                                             <button type="button" @click="specialCharTab = 'ja'" :class="specialCharTab === 'ja' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇯🇵 日本語</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                                             <button type="button" @click="specialCharTab = 'de'" :class="specialCharTab === 'de' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇩🇪 Deutsch</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                                             <button type="button" @click="specialCharTab = 'fr'" :class="specialCharTab === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇫🇷 Français</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                                             <button type="button" @click="specialCharTab = 'jv'" :class="specialCharTab === 'jv' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">ꦗ Basa Jawa</button>
+                                            @endif
                                         </div>
                                     </div>
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                                     <!-- 日本語 (Japanese) -->
                                     <div x-show="specialCharTab === 'ja'" class="space-y-1.5 text-xs">
                                         <div class="flex flex-wrap gap-1">
@@ -753,18 +765,24 @@
                                             </template>
                                         </div>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                                     <!-- Deutsch -->
                                     <div x-show="specialCharTab === 'de'" class="flex flex-wrap gap-1 text-xs">
                                         <template x-for="ch in ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü', 'ẞ', '„', '“', '»', '«', '€']">
                                             <button type="button" @click="insertStudentChar(ch, '#input-isian-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
                                         </template>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                                     <!-- Français -->
                                     <div x-show="specialCharTab === 'fr'" class="flex flex-wrap gap-1 text-xs">
                                         <template x-for="ch in ['é', 'è', 'ê', 'ë', 'à', 'â', 'î', 'ï', 'ô', 'ù', 'û', 'ü', 'ç', 'œ', 'æ', 'É', 'È', 'Ê', 'À', 'Ç', '«', '»']">
                                             <button type="button" @click="insertStudentChar(ch, '#input-isian-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
                                         </template>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                                     <!-- Basa Jawa -->
                                     <div x-show="specialCharTab === 'jv'" class="space-y-1.5 text-xs">
                                         <div class="flex flex-wrap gap-1">
@@ -779,13 +797,16 @@
                                             </template>
                                         </div>
                                     </div>
+                                    @endif
                                 </div>
+                                @endif
                             </div>
 
                         @elseif ($currentTipe === 'essay')
                             <div class="space-y-2">
                                 <div class="flex items-center justify-between">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Uraian Lengkap Jawaban Anda:</label>
+                                    @if ($hasAnyMulok)
                                     <button
                                         type="button"
                                         @click="showSpecialChars = !showSpecialChars"
@@ -796,6 +817,7 @@
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
                                         </svg>
                                     </button>
+                                    @endif
                                 </div>
                                 <textarea
                                     id="textarea-essay-siswa"
@@ -806,17 +828,27 @@
                                     class="exam-input-text w-full p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base leading-relaxed"
                                 ></textarea>
 
+                                @if ($hasAnyMulok)
                                 <!-- Panel Bantuan Karakter Khusus untuk Essay -->
                                 <div x-show="showSpecialChars" x-cloak class="p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-850 space-y-2.5">
                                     <div class="flex items-center justify-between border-b border-neutral-200 dark:border-neutral-700 pb-2">
                                         <span class="text-[11px] font-bold text-neutral-500 uppercase tracking-wider">Pilih Karakter untuk Disisipkan:</span>
                                         <div class="inline-flex rounded-lg p-0.5 bg-neutral-200 dark:bg-neutral-700 text-xs font-semibold">
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                                             <button type="button" @click="specialCharTab = 'ja'" :class="specialCharTab === 'ja' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇯🇵 日本語</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                                             <button type="button" @click="specialCharTab = 'de'" :class="specialCharTab === 'de' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇩🇪 Deutsch</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                                             <button type="button" @click="specialCharTab = 'fr'" :class="specialCharTab === 'fr' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">🇫🇷 Français</button>
+                                            @endif
+                                            @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                                             <button type="button" @click="specialCharTab = 'jv'" :class="specialCharTab === 'jv' ? 'bg-white dark:bg-neutral-900 text-primary font-bold shadow-2xs' : 'text-neutral-600 dark:text-neutral-300'" class="px-2.5 py-1 rounded-md transition cursor-pointer">ꦗ Basa Jawa</button>
+                                            @endif
                                         </div>
                                     </div>
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('JPN'))
                                     <!-- 日本語 (Japanese) -->
                                     <div x-show="specialCharTab === 'ja'" class="space-y-1.5 text-xs">
                                         <div class="flex flex-wrap gap-1">
@@ -830,18 +862,24 @@
                                             </template>
                                         </div>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('DEU'))
                                     <!-- Deutsch -->
                                     <div x-show="specialCharTab === 'de'" class="flex flex-wrap gap-1 text-xs">
                                         <template x-for="ch in ['ä', 'ö', 'ü', 'ß', 'Ä', 'Ö', 'Ü', 'ẞ', '„', '“', '»', '«', '€']">
                                             <button type="button" @click="insertStudentChar(ch, '#textarea-essay-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
                                         </template>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('FRA'))
                                     <!-- Français -->
                                     <div x-show="specialCharTab === 'fr'" class="flex flex-wrap gap-1 text-xs">
                                         <template x-for="ch in ['é', 'è', 'ê', 'ë', 'à', 'â', 'î', 'ï', 'ô', 'ù', 'û', 'ü', 'ç', 'œ', 'æ', 'É', 'È', 'Ê', 'À', 'Ç', '«', '»']">
                                             <button type="button" @click="insertStudentChar(ch, '#textarea-essay-siswa')" class="px-2.5 py-1 bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-600 rounded-md hover:bg-neutral-100 font-bold text-sm shadow-2xs cursor-pointer" x-text="ch"></button>
                                         </template>
                                     </div>
+                                    @endif
+                                    @if (\App\Models\MataPelajaran::isModuleEnabled('JAW'))
                                     <!-- Basa Jawa -->
                                     <div x-show="specialCharTab === 'jv'" class="space-y-1.5 text-xs">
                                         <div class="flex flex-wrap gap-1">
@@ -856,7 +894,9 @@
                                             </template>
                                         </div>
                                     </div>
+                                    @endif
                                 </div>
+                                @endif
                             </div>
                         @endif
                     </div>

@@ -132,8 +132,9 @@ class Editor extends Component
             }
 
             if (! $this->mata_pelajaran_id) {
-                $firstMapel = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))->first()
-                    ?? MataPelajaran::first();
+                $firstMapel = MataPelajaran::where('is_active', true)
+                    ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))->first()
+                    ?? MataPelajaran::where('is_active', true)->first();
                 $this->mata_pelajaran_id = $firstMapel?->id;
             }
 
@@ -340,14 +341,15 @@ class Editor extends Component
     {
         $guruId = Auth::id();
 
-        // Ambil hanya mata pelajaran yang diampu oleh guru ini
-        $assignedMapels = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+        // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini
+        $assignedMapels = MataPelajaran::where('is_active', true)
+            ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
             ->orderBy('nama')
             ->get();
 
         $mapels = $assignedMapels->isNotEmpty()
             ? $assignedMapels
-            : MataPelajaran::orderBy('nama')->get();
+            : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
 
         if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
             $this->mata_pelajaran_id = $assignedMapels->first()->id;

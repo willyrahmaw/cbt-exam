@@ -974,9 +974,9 @@ class DatabaseSeeder extends Seeder
             'kategori_soal_id' => $katJpnBunpou->id,
             'tipe' => 'pilihan_ganda',
             'pertanyaan' => "Perhatikan ilustrasi di bawah ini dengan saksama!\n".
-                "Manakah nama gunung berapi tertinggi dan termasyhur di Jepang (3.776 mdpl) yang menjadi simbol sakral kebudayaan nasional Negeri Sakura?",
+                'Manakah nama gunung berapi tertinggi dan termasyhur di Jepang (3.776 mdpl) yang menjadi simbol sakral kebudayaan nasional Negeri Sakura?',
             'poin' => 20,
-            'pembahasan' => "Gunung Fuji (富士山 - Fujisan) adalah gunung tertinggi di Jepang dengan ketinggian 3.776 meter. Gunung ini menjadi salah satu dari « Tiga Gunung Suci » di Jepang bersama Gunung Tate dan Gunung Haku, serta ditetapkan sebagai Situs Warisan Dunia UNESCO.",
+            'pembahasan' => 'Gunung Fuji (富士山 - Fujisan) adalah gunung tertinggi di Jepang dengan ketinggian 3.776 meter. Gunung ini menjadi salah satu dari « Tiga Gunung Suci » di Jepang bersama Gunung Tate dan Gunung Haku, serta ditetapkan sebagai Situs Warisan Dunia UNESCO.',
         ]);
         SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'A', 'teks' => '富士山 (Fujisan - Gunung Fuji)', 'media_path' => 'soal/opsi-gunung-fuji.png', 'is_benar' => true, 'urutan' => 1]);
         SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'B', 'teks' => '阿蘇山 (Asosan - Gunung Aso)', 'is_benar' => false, 'urutan' => 2]);
@@ -990,7 +990,7 @@ class DatabaseSeeder extends Seeder
             'kategori_soal_id' => $katJpnBunpou->id,
             'tipe' => 'pilihan_ganda_kompleks',
             'pertanyaan' => "Perhatikan kalimat-kalimat berbahasa Jepang di bawah ini!\n".
-                "Manakah kalimat yang menggunakan partikel (助詞) dan tata bahasa (文法) secara TEPAT dan BENAR? (Pilih semua opsi yang benar)",
+                'Manakah kalimat yang menggunakan partikel (助詞) dan tata bahasa (文法) secara TEPAT dan BENAR? (Pilih semua opsi yang benar)',
             'poin' => 20,
             'pembahasan' => "Analisis tata bahasa dan partikel:\n".
                 "1) « 毎日<ruby>図書館<rt>としょかん</rt></ruby>で日本語を<ruby>勉強<rt>べんきょう</rt></ruby>します。» (Benar: で menyatakan tempat aktivitas, を menyatakan objek langsung).\n".
@@ -1009,9 +1009,9 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJpn->id,
             'kategori_soal_id' => $katJpnBunpou->id,
             'tipe' => 'benar_salah',
-            'pertanyaan' => "Dalam tata bahasa Jepang standar, partikel penanda topik「は」selalu dilafalkan sebagai \"wa\" (bukan \"ha\"), dan struktur kalimat dasar bahasa Jepang umumnya berpola Subjek - Objek - Predikat (SOV) di mana kata kerja (動詞) selalu diletakkan di akhir kalimat.",
+            'pertanyaan' => 'Dalam tata bahasa Jepang standar, partikel penanda topik「は」selalu dilafalkan sebagai "wa" (bukan "ha"), dan struktur kalimat dasar bahasa Jepang umumnya berpola Subjek - Objek - Predikat (SOV) di mana kata kerja (動詞) selalu diletakkan di akhir kalimat.',
             'poin' => 15,
-            'pembahasan' => "Aturan fonetik partikel Jepang menyatakan bahwa huruf Hiragana「は」ketika berfungsi sebagai partikel penanda topik wajib diucapkan \"wa\". Selain itu, sintaksis bahasa Jepang menganut tipologi SOV di mana verba/predikat selalu menutup kalimat. Pernyataan tersebut BENAR (正しい).",
+            'pembahasan' => 'Aturan fonetik partikel Jepang menyatakan bahwa huruf Hiragana「は」ketika berfungsi sebagai partikel penanda topik wajib diucapkan "wa". Selain itu, sintaksis bahasa Jepang menganut tipologi SOV di mana verba/predikat selalu menutup kalimat. Pernyataan tersebut BENAR (正しい).',
         ]);
         SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Benar', 'teks' => 'Benar (正しい - Tadashii)', 'is_benar' => true, 'urutan' => 1]);
         SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Salah', 'teks' => 'Salah (誤り - Ayamari)', 'is_benar' => false, 'urutan' => 2]);
@@ -1022,10 +1022,10 @@ class DatabaseSeeder extends Seeder
             'mata_pelajaran_id' => $mapelJpn->id,
             'kategori_soal_id' => $katJpnBunpou->id,
             'tipe' => 'isian_singkat',
-            'pertanyaan' => "Bagaimanakah penulisan kosakata bahasa Jepang untuk kata « sekolah » dalam huruf Hiragana atau Kanji? (Tuliskan kosakata dalam Hiragana seperti « がっこう » atau Kanji « 学校 » atau Romaji « gakkou »):",
+            'pertanyaan' => 'Bagaimanakah penulisan kosakata bahasa Jepang untuk kata « sekolah » dalam huruf Hiragana atau Kanji? (Tuliskan kosakata dalam Hiragana seperti « がっこう » atau Kanji « 学校 » atau Romaji « gakkou »):',
             'poin' => 15,
             'kunci_jawaban_singkat' => 'がっこう | 学校 | gakkou',
-            'pembahasan' => "Kosakata bahasa Jepang untuk sekolah adalah がっこう (Gakkou) dengan penulisan kanji 学校 (Gaku = belajar, Kou = bangunan).",
+            'pembahasan' => 'Kosakata bahasa Jepang untuk sekolah adalah がっこう (Gakkou) dengan penulisan kanji 学校 (Gaku = belajar, Kou = bangunan).',
         ]);
 
         // Soal Jpn 5: Essay (Perkenalan Diri - 自己紹介 Jikoshoukai)
@@ -1038,13 +1038,13 @@ class DatabaseSeeder extends Seeder
                 "1) Salam pembuka dan nama Anda (contoh: « 初めまして、私は...です。»).\n".
                 "2) Asal negara atau tempat tinggal (contoh: « インドネシアから来ました。...に住んでいます。»).\n".
                 "3) Hobi atau hal yang disukai (contoh: « 趣味は...です。» atau « ...が好きです。»).\n".
-                "4) Salam penutup (contoh: « どうぞよろしくお願いします。»).",
+                '4) Salam penutup (contoh: « どうぞよろしくお願いします。»).',
             'poin' => 30,
             'pembahasan' => "Pedoman penilaian teks perkenalan diri (Jikoshoukai):\n".
                 "- Kesesuaian struktur baku perkenalan (Hajimemashite di awal, Yoroshiku onegaishimasu di akhir).\n".
                 "- Ketepatan penggunaan partikel (wa, kara, ni, ga).\n".
                 "- Penggunaan bentuk sopan desu/masu secara konsisten.\n".
-                "- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.",
+                '- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.',
         ]);
 
         // 8. PAKET JADWAL UJIAN CBT LENGKAP
