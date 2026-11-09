@@ -303,8 +303,8 @@
         <!-- Banner Master Kunci Guru (Muncul Jika showKunci Aktif) -->
         <div id="bannerKunci"
              x-show="showKunci"
-             style="{{ $showKunci ? 'display: flex;' : 'display: none;' }}"
-             class="mb-4 p-2.5 bg-warning-50 border-2 border-warning-400 rounded-lg text-xs font-bold text-warning-900 items-center justify-between print:border-black print:text-black print:bg-neutral-100">
+             :style="showKunci ? 'display: flex;' : 'display: none;'"
+             class="mb-4 p-2.5 bg-warning-50 border-2 border-warning-400 rounded-lg text-xs font-bold text-warning-900 items-center justify-between print:border-black print:text-black print:bg-neutral-100 {{ $showKunci ? 'flex' : 'hidden' }}">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-warning-600 print:text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>NASKAH MASTER SOAL & KUNCI JAWABAN (DOKUMEN GURU / PENGUJI)</span>
@@ -343,7 +343,7 @@
                                 <span class="text-xs italic font-semibold text-neutral-700">(Uraian / Essay)</span>
                             @endif
                         </div>
-                        <div class="el-poin shrink-0" x-show="showPoin" style="{{ $showPoin ? 'display: block;' : 'display: none;' }}">
+                        <div class="el-poin shrink-0 {{ $showPoin ? '' : 'hidden' }}" x-show="showPoin" :style="showPoin ? 'display: block;' : 'display: none;'">
                             <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-300 print:border-neutral-800">
                                 [Skor: {{ $poinSoal }}]
                             </span>
@@ -383,9 +383,9 @@
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)
-                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100 {{ $showKunci ? 'inline-block' : 'hidden' }}"
                                                   x-show="showKunci"
-                                                  style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
+                                                  :style="showKunci ? 'display: inline-block;' : 'display: none;'">
                                                 [✓ KUNCI]
                                             </span>
                                         @endif
@@ -411,9 +411,9 @@
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)
-                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100 {{ $showKunci ? 'inline-block' : 'hidden' }}"
                                                   x-show="showKunci"
-                                                  style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
+                                                  :style="showKunci ? 'display: inline-block;' : 'display: none;'">
                                                 [✓ KUNCI]
                                             </span>
                                         @endif
@@ -429,9 +429,9 @@
                                 <div class="flex items-start gap-2">
                                     <span class="font-bold text-neutral-900 shrink-0">(&nbsp;&nbsp;&nbsp;&nbsp;) {{ $opsi->teks }}</span>
                                     @if($opsi->is_benar)
-                                        <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                        <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100 {{ $showKunci ? 'inline-block' : 'hidden' }}"
                                               x-show="showKunci"
-                                              style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
+                                              :style="showKunci ? 'display: inline-block;' : 'display: none;'">
                                             [✓ KUNCI]
                                         </span>
                                     @endif
@@ -442,14 +442,14 @@
                     {{-- 4. ISIAN SINGKAT --}}
                     @elseif($soal->isIsianSingkat())
                         <div class="mt-2 ml-4">
-                            <div class="el-non-kunci text-neutral-700 text-xs font-mono"
+                            <div class="el-non-kunci text-neutral-700 text-xs font-mono {{ $showKunci ? 'hidden' : 'block' }}"
                                  x-show="!showKunci"
-                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
+                                 :style="showKunci ? 'display: none;' : 'display: block;'">
                                 Jawaban: ........................................................................................................................................
                             </div>
-                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400"
+                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}"
                                  x-show="showKunci"
-                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
+                                 :style="showKunci ? 'display: block;' : 'display: none;'">
                                 <span class="text-success-800 font-bold print:text-black">[KUNCI JAWABAN]:</span>
                                 <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }}</span>
                             </div>
@@ -458,14 +458,14 @@
                     {{-- 5. ESSAY / URAIAN --}}
                     @elseif($soal->isEssay())
                         <div class="mt-2 ml-4">
-                            <div class="el-non-kunci border border-neutral-300 print:border-neutral-600 rounded p-3 h-28 text-neutral-400 text-xs italic"
+                            <div class="el-non-kunci border border-neutral-300 print:border-neutral-600 rounded p-3 h-28 text-neutral-400 text-xs italic {{ $showKunci ? 'hidden' : 'block' }}"
                                  x-show="!showKunci"
-                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
+                                 :style="showKunci ? 'display: none;' : 'display: block;'">
                                 Lembar jawaban uraian / langkah pengerjaan...
                             </div>
-                            <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400"
+                            <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}"
                                  x-show="showKunci"
-                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
+                                 :style="showKunci ? 'display: block;' : 'display: none;'">
                                 <span class="font-bold text-neutral-900">[RUBRIK / KUNCI JAWABAN]:</span>
                                 <div class="mt-1 math-content">
                                     {!! nl2br(e($soal->pembahasan ?? 'Tidak ada rubrik / pembahasan khusus.')) !!}
