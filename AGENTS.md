@@ -622,5 +622,18 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Memperbarui pengujian `tests/Feature/ErrorPagesTest.php`.
   - Seluruh 141 automated tests lulus 100% (732 assertions), kode terformat rapi (`pint`), dan aset ter-build sukses (`npm run build`).
 
+- **Fitur Upload Pas Foto Siswa & Sinkronisasi Cetak Kartu Peserta Ujian Selesai**:
+  - Mengimplementasikan fitur unggah dan kelola foto profil pengguna (`foto`) pada modul Profil Akun (`App\Livewire\Profile\Index.php` & `resources/views/livewire/profile/index.blade.php`), sehingga siswa dapat mengunggah pas foto resmi 3x4 mereka secara mandiri:
+    - Pratinjau langsung (live preview) sebelum disimpan.
+    - Validasi berkas gambar (JPG, JPEG, PNG, WebP) dengan batas ukuran maksimal 2 MB.
+    - Konversi dan optimasi otomatis ke format WebP terkompresi menggunakan `ImageOptimizerService` untuk efisiensi penyimpanan dan rendering cepat.
+    - Tombol hapus foto dengan konfirmasi dan pembersihan berkas lama dari storage disk.
+  - Mengintegrasikan fitur unggah dan hapus foto siswa/pengguna pada panel Administrator Manajemen Pengguna (`App\Livewire\Admin\Users\Index.php` & `resources/views/livewire/admin/users/index.blade.php`), lengkap dengan thumbnail avatar pada tabel pengguna dan formulir modal.
+  - Memperbarui Navbar Atas (`resources/views/components/navbar.blade.php`) agar menampilkan foto profil pengguna aktif pada dropdown header profil.
+  - Memperbarui Dashboard Siswa (`resources/views/livewire/siswa/dashboard.blade.php`) untuk menampilkan foto profil serta indikator status kelengkapan pas foto kartu ujian (dengan link pintas unggah jika belum ada).
+  - Memperbarui Layar Ujian Siswa (`resources/views/livewire/siswa/ujian/kerjakan.blade.php`) pada kartu identitas peserta.
+  - Memastikan foto siswa yang diunggah langsung tercetak secara presisi pada Kartu Peserta Ujian Fisik A4 (`resources/views/print/kartu-peserta.blade.php`).
+  - Menambahkan automated tests di `tests/Feature/ProfileModuleTest.php` dan `tests/Feature/AdminMasterDataTest.php`. Seluruh 145 tests lulus 100% (746 assertions), kode terformat rapi (`pint`), dan aset Vite sukses ter-build.
+
 
 

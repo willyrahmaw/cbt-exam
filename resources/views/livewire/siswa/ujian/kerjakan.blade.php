@@ -321,10 +321,14 @@
 
                 <!-- Card Profil Peserta Siswa Modern & Compact -->
                 <div class="flex items-center gap-2 sm:gap-3 bg-neutral-800/90 border border-neutral-700/80 rounded-xl sm:rounded-2xl py-1 px-2 sm:py-1.5 sm:px-3.5 shrink-0 shadow-xs">
-                    <!-- Avatar Inisial Bulat -->
-                    <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-primary/20 text-primary-300 border border-primary-500/30 flex items-center justify-center font-black text-xs shrink-0">
-                        {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
-                    </div>
+                    <!-- Avatar Foto atau Inisial Bulat -->
+                    @if (Auth::user()->foto)
+                        <img src="{{ asset('storage/' . Auth::user()->foto) }}" alt="{{ Auth::user()->name }}" class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl object-cover border border-primary-500/40 shrink-0">
+                    @else
+                        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-lg sm:rounded-xl bg-primary/20 text-primary-300 border border-primary-500/30 flex items-center justify-center font-black text-xs shrink-0">
+                            {{ strtoupper(substr(Auth::user()->name, 0, 2)) }}
+                        </div>
+                    @endif
 
                     <!-- Informasi Nama & Identitas (Sembunyikan teks di mobile agar hemat tempat) -->
                     <div class="hidden sm:block text-right leading-tight">

@@ -12,7 +12,9 @@ use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -182,6 +184,35 @@ class AdminMasterDataTest extends TestCase
             ->call('toggleActive', $this->admin->id);
 
         $this->assertDatabaseHas('users', ['id' => $this->admin->id, 'is_active' => true]);
+    }
+
+    public function test_admin_can_upload_and_delete_user_photo(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin);
+
+        $imageFile = UploadedFile::fake()->image('foto_siswa.jpg', 300, 400);
+
+        Livewire::test(UsersIndex::class)
+            ->set('name', 'Siswa Berfoto')
+            ->set('email', 'siswa.foto@cbt.com')
+            ->set('role', 'siswa')
+            ->set('password', 'secret123')
+            ->set('foto', $imageFile)
+            ->call('save');
+
+        $user = User::where('email', 'siswa.foto@cbt.com')->first();
+        $this->assertNotNull($user->foto);
+        $this->assertStringEndsWith('.webp', $user->foto);
+        Storage::disk('public')->assertExists($user->foto);
+
+        // Edit and delete photo
+        Livewire::test(UsersIndex::class)
+            ->call('edit', $user->id)
+            ->call('deleteFoto');
+
+        $user->refresh();
+        $this->assertNull($user->foto);
     }
 
     public function test_user_template_csv_download(): void

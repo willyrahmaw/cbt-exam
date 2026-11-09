@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Livewire\Profile\Index as ProfileIndex;
+use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -123,5 +126,92 @@ class ProfileModuleTest extends TestCase
 
         $user->refresh();
         $this->assertTrue(Hash::check('password_asli', $user->password));
+    }
+
+    public function test_student_can_upload_profile_photo_and_optimize_as_webp(): void
+    {
+        Storage::fake('public');
+
+        $siswa = User::create([
+            'name' => 'Budi Santoso',
+            'email' => 'budi.foto@cbt.com',
+            'role' => 'siswa',
+            'nomor_induk' => '0091122334',
+            'password' => bcrypt('password123'),
+        ]);
+
+        $imageFile = UploadedFile::fake()->image('pas_foto.jpg', 300, 400);
+
+        Livewire::actingAs($siswa)
+            ->test(ProfileIndex::class)
+            ->set('foto', $imageFile)
+            ->call('updateProfile')
+            ->assertDispatched('swal:alert');
+
+        $siswa->refresh();
+        $this->assertNotNull($siswa->foto);
+        $this->assertStringEndsWith('.webp', $siswa->foto);
+        Storage::disk('public')->assertExists($siswa->foto);
+    }
+
+    public function test_student_can_delete_profile_photo(): void
+    {
+        Storage::fake('public');
+
+        $fakePath = 'photos/test_avatar.webp';
+        Storage::disk('public')->put($fakePath, 'fake-image-content');
+
+        $siswa = User::create([
+            'name' => 'Dewi Lestari',
+            'email' => 'dewi.foto@cbt.com',
+            'role' => 'siswa',
+            'foto' => $fakePath,
+            'password' => bcrypt('password123'),
+        ]);
+
+        Livewire::actingAs($siswa)
+            ->test(ProfileIndex::class)
+            ->call('deleteFoto')
+            ->assertDispatched('swal:toast');
+
+        $siswa->refresh();
+        $this->assertNull($siswa->foto);
+        Storage::disk('public')->assertMissing($fakePath);
+    }
+
+    public function test_uploaded_student_photo_renders_on_kartu_peserta_print(): void
+    {
+        Storage::fake('public');
+
+        $fakePath = 'photos/siswa_cetak.webp';
+        Storage::disk('public')->put($fakePath, 'fake-image-content');
+
+        $kelas = Kelas::create(['nama' => 'XII MIPA 1', 'tingkat' => 12]);
+
+        $admin = User::create([
+            'name' => 'Admin Penguji',
+            'email' => 'admin.cetak@cbt.com',
+            'role' => 'admin',
+            'password' => bcrypt('password123'),
+        ]);
+
+        $siswa = User::create([
+            'name' => 'Rian Hidayat',
+            'email' => 'rian@cbt.com',
+            'role' => 'siswa',
+            'kelas_id' => $kelas->id,
+            'nomor_induk' => 'NISN9999',
+            'foto' => $fakePath,
+            'password' => bcrypt('password123'),
+        ]);
+
+        $response = $this->actingAs($admin)->get(route('admin.cetak.kartu-peserta.print', [
+            'kelas_id' => $kelas->id,
+            'student_ids' => $siswa->id,
+        ]));
+
+        $response->assertOk();
+        $response->assertSee('Rian Hidayat');
+        $response->assertSee(asset('storage/'.$fakePath));
     }
 }

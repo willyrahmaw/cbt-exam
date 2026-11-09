@@ -6,8 +6,10 @@ use App\Imports\UsersImport;
 use App\Models\CbtSetting;
 use App\Models\Kelas;
 use App\Models\User;
+use App\Services\ImageOptimizerService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -47,6 +49,11 @@ class Index extends Component
     public string $password = '';
 
     public bool $is_active = true;
+
+    /** @var TemporaryUploadedFile|null */
+    public $foto = null;
+
+    public ?string $current_foto = null;
 
     // Modal Import State
     public bool $isImportModalOpen = false;
@@ -103,7 +110,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -122,6 +129,8 @@ class Index extends Component
         $this->telepon = $user->telepon ?? '';
         $this->password = '';
         $this->is_active = (bool) $user->is_active;
+        $this->current_foto = $user->foto ?? null;
+        $this->foto = null;
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -129,13 +138,38 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->resetErrorBag();
+    }
+
+    public function deleteFoto(): void
+    {
+        if ($this->userId) {
+            $user = User::find($this->userId);
+            if ($user && $user->foto && Storage::disk('public')->exists($user->foto)) {
+                Storage::disk('public')->delete($user->foto);
+            }
+            if ($user) {
+                $user->update(['foto' => null]);
+            }
+        }
+        $this->current_foto = null;
+        $this->foto = null;
     }
 
     public function save()
     {
         $this->validate();
+
+        if ($this->foto) {
+            $this->validate([
+                'foto' => ['image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            ], [
+                'foto.image' => 'Berkas harus berupa gambar.',
+                'foto.mimes' => 'Format foto harus berupa JPG, JPEG, PNG, atau WebP.',
+                'foto.max' => 'Ukuran berkas foto maksimal 2 MB.',
+            ]);
+        }
 
         $data = [
             'name' => $this->name,
@@ -149,6 +183,15 @@ class Index extends Component
 
         if (! empty($this->password)) {
             $data['password'] = Hash::make($this->password);
+        }
+
+        if ($this->foto) {
+            $existingUser = $this->userId ? User::find($this->userId) : null;
+            if ($existingUser && $existingUser->foto && Storage::disk('public')->exists($existingUser->foto)) {
+                Storage::disk('public')->delete($existingUser->foto);
+            }
+            $optimizer = app(ImageOptimizerService::class);
+            $data['foto'] = $optimizer->convertToWebp($this->foto, 'photos', 600, 85, 'public');
         }
 
         User::updateOrCreate(['id' => $this->userId], $data);
@@ -203,6 +246,9 @@ class Index extends Component
         }
 
         $nama = $user->name;
+        if ($user->foto && Storage::disk('public')->exists($user->foto)) {
+            Storage::disk('public')->delete($user->foto);
+        }
         $user->delete();
 
         $this->dispatch('swal:alert', [

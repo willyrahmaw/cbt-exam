@@ -3,10 +3,14 @@
     <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-7 shadow-xs">
         <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
             <div class="flex items-start gap-4">
-                <!-- Avatar / Initials Circle -->
-                <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 text-primary flex items-center justify-center font-black text-xl sm:text-2xl shrink-0 shadow-xs">
-                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                </div>
+                <!-- Avatar / Foto Siswa -->
+                @if (auth()->user()->foto)
+                    <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-primary-200 dark:border-primary-800/80 shrink-0 shadow-xs">
+                @else
+                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 text-primary flex items-center justify-center font-black text-xl sm:text-2xl shrink-0 shadow-xs">
+                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
+                    </div>
+                @endif
 
                 <div class="space-y-1.5">
                     <div class="flex flex-wrap items-center gap-2">
@@ -23,6 +27,16 @@
                         <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
                             <span>NISN: <strong>{{ auth()->user()->nomor_induk ?? '-' }}</strong></span>
                         </span>
+                        @if (! auth()->user()->foto)
+                            <a href="{{ route('siswa.profile') }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition" title="Unggah pas foto untuk kartu ujian">
+                                <span>📷 Pas Foto: Belum Ada</span>
+                                <span class="underline font-bold text-[11px]">Unggah</span>
+                            </a>
+                        @else
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-50 dark:bg-success-950/60 text-success-700 dark:text-success-300 border border-success-200 dark:border-success-800">
+                                <span>✓ Pas Foto Kartu Ujian Terpasang</span>
+                            </span>
+                        @endif
                     </div>
 
                     <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">

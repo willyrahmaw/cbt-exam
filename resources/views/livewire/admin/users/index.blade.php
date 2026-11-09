@@ -95,9 +95,20 @@
                                 {{ $users->firstItem() + $index }}
                             </td>
                             <td class="px-5 py-3.5">
-                                <div class="font-semibold text-neutral-900">{{ $u->name }}</div>
-                                <div class="text-xs text-neutral-500 font-mono">
-                                    {{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}
+                                <div class="flex items-center gap-3">
+                                    @if ($u->foto)
+                                        <img src="{{ asset('storage/' . $u->foto) }}" alt="{{ $u->name }}" class="w-9 h-9 rounded-xl object-cover border border-neutral-300 dark:border-neutral-700 shrink-0">
+                                    @else
+                                        <div class="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 font-bold text-xs flex items-center justify-center shrink-0">
+                                            {{ strtoupper(substr($u->name, 0, 1)) }}
+                                        </div>
+                                    @endif
+                                    <div>
+                                        <div class="font-semibold text-neutral-900">{{ $u->name }}</div>
+                                        <div class="text-xs text-neutral-500 font-mono">
+                                            {{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}
+                                        </div>
+                                    </div>
                                 </div>
                             </td>
                             <td class="px-5 py-3.5 text-neutral-600">
@@ -209,6 +220,56 @@
                 </div>
 
                 <form wire:submit.prevent="save" class="p-6 space-y-4 overflow-y-auto flex-1">
+                    <!-- Upload Foto Pengguna / Siswa -->
+                    <div class="p-3.5 rounded-xl border border-neutral-200 bg-neutral-50 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700">
+                                Foto Pengguna / Pas Foto Siswa (Kartu Ujian)
+                            </label>
+                            @if ($current_foto)
+                                <button
+                                    type="button"
+                                    wire:click="deleteFoto"
+                                    wire:confirm="Hapus foto saat ini?"
+                                    class="text-xs text-danger-600 hover:underline font-semibold flex items-center gap-1 cursor-pointer"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                    <span>Hapus Foto</span>
+                                </button>
+                            @endif
+                        </div>
+
+                        <div class="flex items-center gap-3.5">
+                            <div class="relative shrink-0">
+                                @if ($foto)
+                                    <img src="{{ $foto->temporaryUrl() }}" alt="Preview" class="w-16 h-20 object-cover rounded-lg border-2 border-primary shadow-xs">
+                                @elseif ($current_foto)
+                                    <img src="{{ asset('storage/' . $current_foto) }}" alt="Foto" class="w-16 h-20 object-cover rounded-lg border border-neutral-300 shadow-xs">
+                                @else
+                                    <div class="w-16 h-20 rounded-lg bg-neutral-200 border border-dashed border-neutral-300 flex flex-col items-center justify-center text-neutral-400">
+                                        <svg class="w-6 h-6 mb-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
+                                        <span class="text-[8px] font-bold">3x4</span>
+                                    </div>
+                                @endif
+                            </div>
+
+                            <div class="flex-1 space-y-1.5">
+                                <input
+                                    type="file"
+                                    wire:model="foto"
+                                    accept="image/jpeg,image/png,image/webp"
+                                    class="w-full text-xs text-neutral-500 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-primary file:text-white hover:file:bg-primary-700 file:cursor-pointer cursor-pointer transition"
+                                />
+                                <div wire:loading wire:target="foto" class="text-xs text-primary font-semibold flex items-center gap-1">
+                                    <svg class="animate-spin w-3 h-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                    <span>Mengunggah...</span>
+                                </div>
+                                @error('foto') <p class="text-xs text-danger-600 font-medium">{{ $message }}</p> @enderror
+                                <p class="text-[10px] text-neutral-400">JPG, PNG, WebP maks 2 MB. Otomatis tampil pada Kartu Peserta Ujian.</p>
+                            </div>
+                        </div>
+                    </div>
+
                     <div>
                         <label for="name" class="block text-sm font-medium text-neutral-700 mb-1">
                             Nama Lengkap <span class="text-danger">*</span>

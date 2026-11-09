@@ -110,10 +110,14 @@
                 class="flex items-center space-x-3 p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 focus:outline-none cursor-pointer transition-colors"
                 aria-expanded="false"
             >
-                <!-- Avatar Inisial -->
-                <div class="w-9 h-9 rounded-full bg-neutral-800 dark:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
-                </div>
+                <!-- Avatar Foto atau Inisial -->
+                @if (auth()->user()?->foto)
+                    <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="w-9 h-9 rounded-full object-cover border border-neutral-300 dark:border-neutral-700 shrink-0">
+                @else
+                    <div class="w-9 h-9 rounded-full bg-neutral-800 dark:bg-neutral-700 text-white flex items-center justify-center font-bold text-sm shrink-0">
+                        {{ strtoupper(substr(auth()->user()->name ?? 'U', 0, 1)) }}
+                    </div>
+                @endif
                 
                 <div class="hidden md:flex flex-col text-left">
                     <span class="text-sm font-medium text-neutral-900 dark:text-neutral-100 leading-tight">
@@ -141,10 +145,15 @@
                 class="absolute right-0 mt-2 w-56 bg-white dark:bg-neutral-900 rounded-lg shadow-lg border border-neutral-200 dark:border-neutral-800 py-1.5 z-50 text-neutral-700 dark:text-neutral-200"
                 style="display: none;"
             >
-                <div class="px-4 py-2 border-b border-neutral-100 dark:border-neutral-800">
-                    <p class="text-xs text-neutral-500 dark:text-neutral-400">Masuk sebagai</p>
-                    <p class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">{{ auth()->user()->name }}</p>
-                    <p class="text-xs text-neutral-500 dark:text-neutral-400 truncate">{{ auth()->user()->email }}</p>
+                <div class="px-4 py-2 border-b border-neutral-100 dark:border-neutral-800 flex items-center gap-2.5">
+                    @if (auth()->user()?->foto)
+                        <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="w-10 h-10 rounded-full object-cover border border-neutral-200 dark:border-neutral-700 shrink-0">
+                    @endif
+                    <div class="overflow-hidden min-w-0">
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400">Masuk sebagai</p>
+                        <p class="text-sm font-semibold text-neutral-900 dark:text-neutral-100 truncate">{{ auth()->user()->name }}</p>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 truncate">{{ auth()->user()->email }}</p>
+                    </div>
                 </div>
 
                 <div class="py-1">
