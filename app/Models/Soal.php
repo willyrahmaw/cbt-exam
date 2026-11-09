@@ -78,6 +78,11 @@ class Soal extends Model
         return $this->hasMany(SoalOpsi::class, 'soal_id')->orderBy('urutan');
     }
 
+    public function opsi(): HasMany
+    {
+        return $this->opsis();
+    }
+
     public function ujians(): BelongsToMany
     {
         return $this->belongsToMany(Ujian::class, 'ujian_soal', 'soal_id', 'ujian_id')

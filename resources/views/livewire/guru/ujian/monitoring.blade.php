@@ -76,6 +76,31 @@
                         <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
                         <span>Cetak Daftar Hadir</span>
                     </a>
+                    <div class="border-t border-neutral-100 my-1"></div>
+                    <a
+                        href="{{ route('guru.ujian.cetak-soal', ['ujian' => $ujian, 'layout' => '1']) }}"
+                        target="_blank"
+                        class="px-4 py-2 hover:bg-neutral-50 flex items-center gap-2 text-neutral-700"
+                    >
+                        <svg class="w-4 h-4 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        <span>Cetak Soal (1 Kolom)</span>
+                    </a>
+                    <a
+                        href="{{ route('guru.ujian.cetak-soal', ['ujian' => $ujian, 'layout' => '2']) }}"
+                        target="_blank"
+                        class="px-4 py-2 hover:bg-neutral-50 flex items-center gap-2 text-neutral-700"
+                    >
+                        <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 4h16M4 20h16"/></svg>
+                        <span>Cetak Soal (2 Kolom)</span>
+                    </a>
+                    <a
+                        href="{{ route('guru.ujian.cetak-soal', ['ujian' => $ujian, 'show_kunci' => 1]) }}"
+                        target="_blank"
+                        class="px-4 py-2 hover:bg-neutral-50 flex items-center gap-2 text-neutral-700"
+                    >
+                        <svg class="w-4 h-4 text-rose-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/></svg>
+                        <span>Cetak Master & Kunci</span>
+                    </a>
                 </div>
             </div>
 

@@ -635,5 +635,26 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Memastikan foto siswa yang diunggah langsung tercetak secara presisi pada Kartu Peserta Ujian Fisik A4 (`resources/views/print/kartu-peserta.blade.php`).
   - Menambahkan automated tests di `tests/Feature/ProfileModuleTest.php` dan `tests/Feature/AdminMasterDataTest.php`. Seluruh 145 tests lulus 100% (746 assertions), kode terformat rapi (`pint`), dan aset Vite sukses ter-build.
 
+- **Fitur Cetak Naskah Soal Ujian (Pilihan 1 Kolom & 2 Kolom) Selesai**:
+  - Mengimplementasikan controller `DokumenUjianController::cetakSoal` dengan verifikasi otorisasi RBAC (Admin atau Guru pemilik ujian), eager loading relasi soal beserta opsinya, dan pengambilan metadata identitas sekolah dari `CbtSetting`.
+  - Merancang layout cetak A4 naskah soal resmi `resources/views/print/naskah-soal.blade.php` dengan 2 opsi kustomisasi tata letak:
+    - **1 Kolom (Kebawah)**: Format vertikal standar satu kolom penuh yang leluasa untuk soal-soal berformula panjang atau uraian luas.
+    - **2 Kolom (Buku Ujian / Koran)**: Format booklet 2 kolom hemat kertas berbasis CSS multi-column (`column-count: 2; column-gap: 2rem; column-rule: 1px solid #d4d4d8`) dengan proteksi `break-inside: avoid` agar setiap butir soal tetap utuh tanpa terpotong di tengah halaman.
+  - Menyediakan toolbar interaktif (non-print) berbasis Alpine.js dengan kontrol real-time tanpa perlu memuat ulang halaman:
+    - Ganti tata letak seketika (1 Kolom vs 2 Kolom).
+    - Tampilkan / Sembunyikan Kunci Jawaban (Mode Naskah Siswa vs Mode Naskah Master Guru & Rubrik Pembahasan).
+    - Tampilkan / Sembunyikan Bobot Poin per butir soal.
+    - Tampilkan / Sembunyikan Kop Resmi & Petunjuk Umum Pengerjaan.
+    - Pengatur ukuran teks naskah (Kecil/A-, Sedang/A, Besar/A+).
+    - Tombol Cetak / Simpan PDF (`window.print()`) dan tombol kembali ke monitoring ujian.
+  - Mendukung rendering visual sempurna untuk seluruh 5 tipe butir soal (Pilihan Ganda, PG Kompleks, Benar/Salah, Isian Singkat dengan garis titik-titik pengerjaan tangan, dan Essay/Uraian dengan kotak jawaban bergaris), media gambar soal/opsi, serta formula KaTeX LaTeX matematika, fisika, dan kimia.
+  - Menambahkan tautan cetak naskah soal pada:
+    - Panel Monitoring Ujian Guru (`guru.ujian.monitoring`) dalam dropdown "Cetak Dokumen" (pilihan 1 Kolom, 2 Kolom, dan Master Kunci).
+    - Tabel Daftar Ujian Guru (`guru.ujian.index`).
+    - Tabel Monitoring Ujian Admin (`admin.monitoring`).
+  - Menambahkan test suite baru `tests/Feature/CetakSoalUjianTest.php` (7 test scenarios) yang memverifikasi akses guru pemilik, isolasi otorisasi antar-guru (403), otorisasi admin, penolakan akses siswa/guest, toggle layout 1 & 2 kolom, dan visibilitas kunci jawaban.
+  - Seluruh 152 automated tests lulus 100% (768 assertions), kode diformat rapi dengan `pint`, dan aset Vite ter-build sukses.
+
+
 
 

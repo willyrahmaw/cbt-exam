@@ -105,6 +105,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/rekap/siswa/{siswa}/pdf', [RekapNilaiExportController::class, 'exportSiswaPdf'])->name('rekap.siswa-pdf')->middleware('throttle:exports');
     Route::get('/cetak/kartu-peserta', AdminCetakKartuPeserta::class)->name('cetak.kartu-peserta');
     Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('cetak.kartu-peserta.print');
+    Route::get('/ujian/{ujian}/cetak-soal', [DokumenUjianController::class, 'cetakSoal'])->name('ujian.cetak-soal');
     Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
     Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
@@ -126,6 +127,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/ujian/create', UjianEditor::class)->name('ujian.create');
     Route::get('/ujian/{ujian}/edit', UjianEditor::class)->name('ujian.edit');
     Route::get('/ujian/{ujian}/monitoring', UjianMonitoring::class)->name('ujian.monitoring');
+    Route::get('/ujian/{ujian}/cetak-soal', [DokumenUjianController::class, 'cetakSoal'])->name('ujian.cetak-soal');
     Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
     Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
     Route::get('/koreksi', KoreksiList::class)->name('penilaian.koreksi-list');
