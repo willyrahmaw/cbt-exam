@@ -679,6 +679,16 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Merapikan perataan teks soal (`text-justify`), nomor soal resmi, serta footer penutup resmi `*** SELAMAT MENGERJAKAN — UTAMAKAN KEJUJURAN ***`.
   - Seluruh automated tests lulus 100%, kode diformat rapi dengan `pint`, dan aset Vite ter-build sukses.
 
+- **Pencabutan Akses Cetak Naskah Soal bagi Siswa (Eksklusif Guru & Admin) Selesai**:
+  - Mencabut total rute dan hak akses siswa untuk mencetak naskah soal ujian (`siswa.ujian.cetak-soal` dihapus dari `routes/web.php`).
+  - Membatasi otorisasi `DokumenUjianController::cetakSoal` strictly hanya untuk role `admin` dan `guru` (guru hanya ujian miliknya); role `siswa` atau pengguna luar langsung ditolak dengan `abort(403)`.
+  - Menghapus tombol "Cetak Soal" dari seluruh tampilan antarmuka siswa:
+    - Tab Ujian Tersedia, Tab Akan Datang, dan Tab Riwayat Pengerjaan di `resources/views/livewire/siswa/ujian/index.blade.php`.
+    - Kolom Aksi dan tombol Cetak di `resources/views/livewire/siswa/nilai/index.blade.php`.
+  - Membersihkan logika `$isSiswa` di `resources/views/print/naskah-soal.blade.php`, mengembalikan ketersediaan penuh fitur kontrol master guru (toggle kunci, rubrik pembahasan, dll) untuk Guru dan Admin.
+  - Mempertahankan hak siswa untuk **Cetak Kartu Peserta Ujian Mandiri** (`siswa.cetak.kartu-peserta.print`) pada dashboard dan sidebar siswa.
+  - Memperbarui automated tests di `tests/Feature/CetakSoalUjianTest.php`. Seluruh 156 automated tests lulus 100% (779 assertions), kode lolos format `pint`, dan build Vite sukses.
+
 
 
 

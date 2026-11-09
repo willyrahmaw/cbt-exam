@@ -225,52 +225,21 @@ class CetakSoalUjianTest extends TestCase
         $response->assertStatus(403);
     }
 
-    public function test_siswa_can_access_cetak_soal_for_their_class_exam(): void
+    public function test_siswa_cannot_access_admin_cetak_soal_route(): void
     {
         $response = $this->actingAs($this->siswa)
-            ->get(route('siswa.ujian.cetak-soal', [
-                'ujian' => $this->ujian,
-                'show_kunci' => 1, // Mencoba memaksakan tampil kunci
-            ]));
-
-        $response->assertStatus(200);
-        $response->assertSee('Penilaian Harian Matematika');
-        $response->assertSee('Nilai dari $\\sin(30^\\circ)$ adalah...', false);
-        $response->assertSee('1 Kolom (Kebawah)');
-        $response->assertSee('2 Kolom (Buku)');
-
-        // Keamanan: Siswa tidak boleh melihat banner master atau kunci jawaban
-        $response->assertDontSee('NASKAH MASTER SOAL & KUNCI JAWABAN', false);
-        $response->assertDontSee('[✓ KUNCI]', false);
-        $response->assertDontSee('[KUNCI JAWABAN]:', false);
-        $response->assertDontSee('id="btnToggleKunci"', false);
-    }
-
-    public function test_siswa_cannot_access_cetak_soal_for_another_class_exam(): void
-    {
-        $kelasLain = Kelas::create([
-            'nama' => 'XI MIPA 2',
-            'tingkat' => 11,
-        ]);
-
-        $ujianKelasLain = Ujian::create([
-            'guru_id' => $this->guru->id,
-            'mata_pelajaran_id' => $this->mapel->id,
-            'judul' => 'Ujian Kelas Lain',
-            'deskripsi' => 'Ujian khusus kelas lain',
-            'durasi_menit' => 60,
-            'waktu_mulai' => now()->subDay(),
-            'waktu_selesai' => now()->addDay(),
-            'kkm' => 75,
-            'token' => 'XYZ789',
-            'is_active' => true,
-        ]);
-        $ujianKelasLain->kelas()->attach($kelasLain->id);
-
-        $response = $this->actingAs($this->siswa)
-            ->get(route('siswa.ujian.cetak-soal', $ujianKelasLain));
+            ->get(route('admin.ujian.cetak-soal', $this->ujian));
 
         $response->assertStatus(403);
+    }
+
+    public function test_siswa_cannot_access_cetak_soal_directly(): void
+    {
+        // Rute khusus siswa untuk cetak soal sudah dicabut demi integritas bank soal
+        $response = $this->actingAs($this->siswa)
+            ->get('/siswa/ujian/'.$this->ujian->id.'/cetak-soal');
+
+        $response->assertStatus(404);
     }
 
     public function test_siswa_can_print_own_kartu_peserta(): void

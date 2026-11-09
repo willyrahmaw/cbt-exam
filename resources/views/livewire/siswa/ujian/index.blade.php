@@ -143,57 +143,47 @@
                     <!-- Action Button Area -->
                     <div class="p-5 pt-0 space-y-2">
                         @if (! $attempt)
-                            <div class="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    x-data
-                                    @click="
-                                        Swal.fire({
-                                            title: 'Mulai Ujian',
-                                            html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan token 6-digit yang diberikan oleh pengawas ujian:</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
-                                            input: 'text',
-                                            inputPlaceholder: 'TOKEN UJIAN',
-                                            inputAttributes: {
-                                                maxlength: '10',
-                                                autocapitalize: 'characters',
-                                                style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
-                                            },
-                                            showCancelButton: true,
-                                            confirmButtonText: 'Mulai Pengerjaan',
-                                            cancelButtonText: 'Batal',
-                                            confirmButtonColor: '#0f766e',
-                                            preConfirm: (val) => {
-                                                if (!val || !val.trim()) {
-                                                    Swal.showValidationMessage('Token ujian wajib diisi!');
-                                                }
-                                                return val;
+                            <button
+                                type="button"
+                                x-data
+                                @click="
+                                    Swal.fire({
+                                        title: 'Mulai Ujian',
+                                        html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan token 6-digit yang diberikan oleh pengawas ujian:</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
+                                        input: 'text',
+                                        inputPlaceholder: 'TOKEN UJIAN',
+                                        inputAttributes: {
+                                            maxlength: '10',
+                                            autocapitalize: 'characters',
+                                            style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
+                                        },
+                                        showCancelButton: true,
+                                        confirmButtonText: 'Mulai Pengerjaan',
+                                        cancelButtonText: 'Batal',
+                                        confirmButtonColor: '#0f766e',
+                                        preConfirm: (val) => {
+                                            if (!val || !val.trim()) {
+                                                Swal.showValidationMessage('Token ujian wajib diisi!');
                                             }
-                                        }).then(res => {
-                                            if (res.isConfirmed && res.value) {
-                                                if (document.documentElement.requestFullscreen) {
-                                                    document.documentElement.requestFullscreen().catch(() => {});
-                                                }
-                                                $wire.startExam({{ $ujian->id }}, res.value);
+                                            return val;
+                                        }
+                                    }).then(res => {
+                                        if (res.isConfirmed && res.value) {
+                                            if (document.documentElement.requestFullscreen) {
+                                                document.documentElement.requestFullscreen().catch(() => {});
                                             }
-                                        })
-                                    "
-                                    class="flex-1 py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-700 active:bg-primary-800 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs flex items-center justify-center gap-2"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
-                                    <span>Mulai</span>
-                                </button>
-                                <a
-                                    href="{{ route('siswa.ujian.cetak-soal', $ujian) }}"
-                                    target="_blank"
-                                    title="Cetak Naskah Soal (A4 1/2 Kolom)"
-                                    class="p-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition cursor-pointer shadow-xs shrink-0 flex items-center justify-center"
-                                >
-                                    <svg class="w-4 h-4 text-neutral-600 dark:text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                </a>
-                            </div>
+                                            $wire.startExam({{ $ujian->id }}, res.value);
+                                        }
+                                    })
+                                "
+                                class="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-700 active:bg-primary-800 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs flex items-center justify-center gap-2"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                                <span>Mulai Pengerjaan Ujian</span>
+                            </button>
                         @elseif ($attempt->status === 'berlangsung')
                             <a
                                 href="{{ route('siswa.ujian.kerjakan', $attempt) }}"
@@ -202,53 +192,43 @@
                                 Lanjutkan Pengerjaan Ujian
                             </a>
                         @elseif ($attempt->status === 'dilanggar')
-                            <div class="flex items-center gap-2">
-                                <button
-                                    type="button"
-                                    x-data
-                                    @click="
-                                        Swal.fire({
-                                            title: 'Ujian Ulang (Token Baru)',
-                                            html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan <strong>token baru</strong> yang diberikan oleh pengawas (token lama tidak berlaku):</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
-                                            input: 'text',
-                                            inputPlaceholder: 'TOKEN BARU',
-                                            inputAttributes: {
-                                                maxlength: '10',
-                                                autocapitalize: 'characters',
-                                                style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
-                                            },
-                                            showCancelButton: true,
-                                            confirmButtonText: 'Mulai Ujian Kembali',
-                                            cancelButtonText: 'Batal',
-                                            confirmButtonColor: '#b91c1c',
-                                            preConfirm: (val) => {
-                                                if (!val || !val.trim()) {
-                                                    Swal.showValidationMessage('Token baru wajib diisi!');
-                                                }
-                                                return val;
+                            <button
+                                type="button"
+                                x-data
+                                @click="
+                                    Swal.fire({
+                                        title: 'Ujian Ulang (Token Baru)',
+                                        html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan <strong>token baru</strong> yang diberikan oleh pengawas (token lama tidak berlaku):</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
+                                        input: 'text',
+                                        inputPlaceholder: 'TOKEN BARU',
+                                        inputAttributes: {
+                                            maxlength: '10',
+                                            autocapitalize: 'characters',
+                                            style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
+                                        },
+                                        showCancelButton: true,
+                                        confirmButtonText: 'Mulai Ujian Kembali',
+                                        cancelButtonText: 'Batal',
+                                        confirmButtonColor: '#b91c1c',
+                                        preConfirm: (val) => {
+                                            if (!val || !val.trim()) {
+                                                Swal.showValidationMessage('Token baru wajib diisi!');
                                             }
-                                        }).then(res => {
-                                            if (res.isConfirmed && res.value) {
-                                                if (document.documentElement.requestFullscreen) {
-                                                    document.documentElement.requestFullscreen().catch(() => {});
-                                                }
-                                                $wire.startExam({{ $ujian->id }}, res.value);
+                                            return val;
+                                        }
+                                    }).then(res => {
+                                        if (res.isConfirmed && res.value) {
+                                            if (document.documentElement.requestFullscreen) {
+                                                document.documentElement.requestFullscreen().catch(() => {});
                                             }
-                                        })
-                                    "
-                                    class="flex-1 py-2.5 px-4 rounded-xl bg-danger-600 hover:bg-danger-700 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs"
-                                >
-                                    Masukkan Token Baru
-                                </button>
-                                <a
-                                    href="{{ route('siswa.ujian.cetak-soal', $ujian) }}"
-                                    target="_blank"
-                                    title="Cetak Naskah Soal (A4 1/2 Kolom)"
-                                    class="p-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 transition cursor-pointer shadow-xs shrink-0 flex items-center justify-center"
-                                >
-                                    <svg class="w-4 h-4 text-neutral-600 dark:text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                </a>
-                            </div>
+                                            $wire.startExam({{ $ujian->id }}, res.value);
+                                        }
+                                    })
+                                "
+                                class="w-full py-2.5 px-4 rounded-xl bg-danger-600 hover:bg-danger-700 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs block"
+                            >
+                                Masukkan Token Baru
+                            </button>
                         @endif
                     </div>
                 </div>
@@ -298,17 +278,6 @@
                             <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals->count() }} Butir</span>
                         </div>
                     </div>
-
-                    <div class="pt-1">
-                        <a
-                            href="{{ route('siswa.ujian.cetak-soal', $ujian) }}"
-                            target="_blank"
-                            class="w-full py-2 px-3 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-semibold transition flex items-center justify-center gap-1.5"
-                        >
-                            <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                            <span>Cetak Naskah Soal</span>
-                        </a>
-                    </div>
                 </div>
             @empty
                 <div class="col-span-full py-16 text-center bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
@@ -329,7 +298,6 @@
                             <th class="px-5 py-3.5">Waktu Pengerjaan</th>
                             <th class="px-5 py-3.5">Status Pengerjaan</th>
                             <th class="px-5 py-3.5 text-center">Nilai Akhir</th>
-                            <th class="px-5 py-3.5 text-right">Aksi</th>
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800 text-neutral-700 dark:text-neutral-300">
@@ -362,7 +330,7 @@
                                         </span>
                                     @elseif ($attempt->status === 'dilanggar')
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-danger-100 dark:bg-danger-950 text-danger-800 dark:text-danger-300 border border-danger-200 dark:border-danger-800">
-                                            DILANGGAR
+                                             DILANGGAR
                                         </span>
                                     @elseif ($attempt->status === 'waktu_habis')
                                         <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-warning-100 dark:bg-warning-950 text-warning-800 dark:text-warning-300 border border-warning-200 dark:border-warning-800">
@@ -390,21 +358,10 @@
                                         <span class="text-neutral-400 dark:text-neutral-500">-</span>
                                     @endif
                                 </td>
-                                <td class="px-5 py-4 whitespace-nowrap text-right">
-                                    <a
-                                        href="{{ route('siswa.ujian.cetak-soal', $ujian) }}"
-                                        target="_blank"
-                                        title="Cetak Naskah Soal Ujian Ini"
-                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-semibold transition cursor-pointer"
-                                    >
-                                        <svg class="w-3.5 h-3.5 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
-                                        <span>Cetak Soal</span>
-                                    </a>
-                                </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="px-5 py-10 text-center text-neutral-400 dark:text-neutral-500">
+                                <td colspan="4" class="px-5 py-10 text-center text-neutral-400 dark:text-neutral-500">
                                     Belum ada riwayat ujian yang telah diselesaikan.
                                 </td>
                             </tr>

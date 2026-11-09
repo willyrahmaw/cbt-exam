@@ -78,6 +78,10 @@ class DokumenUjianController extends Controller
     public function cetakSoal(Request $request, Ujian $ujian)
     {
         $user = $request->user();
+        if (! in_array($user->role, ['admin', 'guru'])) {
+            abort(403, 'Akses naskah soal hanya diperuntukkan bagi Guru dan Administrator.');
+        }
+
         if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
             abort(403, 'Anda tidak berhak mengakses naskah soal ujian ini.');
         }
@@ -89,21 +93,11 @@ class DokumenUjianController extends Controller
             'soals' => fn ($q) => $q->with('opsi')->orderBy('ujian_soal.urutan'),
         ]);
 
-        if ($user->role === 'siswa') {
-            $kelasIds = $ujian->kelas->pluck('id')->toArray();
-            if (! $user->kelas_id || ! in_array($user->kelas_id, $kelasIds)) {
-                abort(403, 'Ujian ini tidak dialokasikan untuk kelas Anda.');
-            }
-        }
-
-        $isSiswa = ($user->role === 'siswa');
-
         $layout = in_array((string) $request->query('layout', '1'), ['1', '2'])
             ? (string) $request->query('layout', '1')
             : '1';
 
-        // Siswa tidak boleh melihat kunci jawaban
-        $showKunci = $isSiswa ? false : $request->boolean('show_kunci', false);
+        $showKunci = $request->boolean('show_kunci', false);
         $showPoin = $request->boolean('show_poin', true);
         $showKop = $request->boolean('show_kop', true);
         $fontSize = in_array((string) $request->query('font_size', 'md'), ['sm', 'md', 'lg'])
@@ -115,12 +109,9 @@ class DokumenUjianController extends Controller
         $academicYear = CbtSetting::get('academic_year', date('Y').'/'.(date('Y') + 1));
         $semester = CbtSetting::get('semester', 'Ganjil');
 
-        $returnUrl = match ($user->role) {
-            'admin' => route('admin.monitoring'),
-            'guru' => route('guru.ujian.monitoring', $ujian),
-            'siswa' => route('siswa.ujian.index'),
-            default => url('/'),
-        };
+        $returnUrl = $user->role === 'admin'
+            ? route('admin.monitoring')
+            : route('guru.ujian.monitoring', $ujian);
 
         return view('print.naskah-soal', compact(
             'ujian',
@@ -133,7 +124,6 @@ class DokumenUjianController extends Controller
             'schoolAddress',
             'academicYear',
             'semester',
-            'isSiswa',
             'returnUrl'
         ));
     }
