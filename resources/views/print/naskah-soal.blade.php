@@ -7,15 +7,34 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
+        /* Tipografi Resmi Naskah Ujian: Times New Roman */
+        .font-tnr, .print-paper {
+            font-family: "Times New Roman", Times, "Nimbus Roman No9 L", serif !important;
+        }
+
+        /* Ukuran Font Dokumen Ujian Proporsional */
+        .text-size-sm {
+            font-size: 10pt !important;
+            line-height: 1.35 !important;
+        }
+        .text-size-md {
+            font-size: 11pt !important;
+            line-height: 1.42 !important;
+        }
+        .text-size-lg {
+            font-size: 12pt !important;
+            line-height: 1.5 !important;
+        }
+
         /* CSS Multi-Column untuk 2 Kolom (Layar & Cetak) */
         .print-two-columns {
             column-count: 2 !important;
             -webkit-column-count: 2 !important;
             -moz-column-count: 2 !important;
-            column-gap: 2.5rem !important;
-            -webkit-column-gap: 2.5rem !important;
-            column-rule: 1px solid #d4d4d8 !important;
-            -webkit-column-rule: 1px solid #d4d4d8 !important;
+            column-gap: 2.2rem !important;
+            -webkit-column-gap: 2.2rem !important;
+            column-rule: 1px solid #4b5563 !important;
+            -webkit-column-rule: 1px solid #4b5563 !important;
         }
 
         .print-one-column {
@@ -32,6 +51,7 @@
             width: 100% !important;
             box-sizing: border-box !important;
             vertical-align: top;
+            margin-bottom: 1.25rem;
         }
 
         .math-content {
@@ -46,14 +66,15 @@
             max-width: 100%;
         }
 
+        /* Standarisasi Cetak Kertas Resmi A4 */
         @media print {
             .no-print {
                 display: none !important;
             }
-            body {
+            body, .print-paper {
                 background: #ffffff !important;
                 color: #000000 !important;
-                font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important;
+                font-family: "Times New Roman", Times, "Nimbus Roman No9 L", serif !important;
                 padding: 0 !important;
                 margin: 0 !important;
             }
@@ -72,8 +93,8 @@
             .print-two-columns {
                 column-count: 2 !important;
                 -webkit-column-count: 2 !important;
-                column-gap: 2rem !important;
-                column-rule: 1px solid #d4d4d8 !important;
+                column-gap: 1.8rem !important;
+                column-rule: 1px solid #000000 !important;
             }
             .print-one-column {
                 column-count: 1 !important;
@@ -85,7 +106,7 @@
                 page-break-inside: avoid !important;
                 display: inline-block !important;
                 width: 100% !important;
-                margin-bottom: 1.25rem !important;
+                margin-bottom: 1rem !important;
             }
         }
     </style>
@@ -99,7 +120,7 @@
           fontSize: '{{ $fontSize }}'
       }">
 
-    <!-- Toolbar Non-Print Interaktif -->
+    <!-- Toolbar Non-Print Interaktif (Font Sans Modern untuk Kontrol UI) -->
     <div class="no-print sticky top-3 z-50 max-w-5xl mx-auto mb-6 bg-white/95 backdrop-blur-md p-4 rounded-2xl border border-neutral-300 shadow-lg">
         <div class="flex flex-col lg:flex-row items-center justify-between gap-4">
             
@@ -110,7 +131,7 @@
                 </a>
                 <div>
                     <h1 class="text-sm font-bold text-neutral-900 line-clamp-1">Naskah Soal: {{ $ujian->judul }}</h1>
-                    <p class="text-xs text-neutral-500">{{ $ujian->mataPelajaran->nama ?? 'Semua Mapel' }} • {{ $ujian->soals->count() }} Butir Soal</p>
+                    <p class="text-xs text-neutral-500">{{ $ujian->mataPelajaran->nama ?? 'Semua Mapel' }} • {{ $ujian->soals->count() }} Butir Soal • Format: Times New Roman</p>
                 </div>
             </div>
 
@@ -162,26 +183,26 @@
                     <span id="labelTogglePoin" x-text="showPoin ? 'Poin: On' : 'Poin: Off'">{{ $showPoin ? 'Poin: On' : 'Poin: Off' }}</span>
                 </button>
 
-                <!-- Ukuran Font -->
+                <!-- Ukuran Font Times New Roman -->
                 <div class="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-300 text-xs font-semibold">
                     <button type="button"
                             id="btnFontSm"
                             onclick="setFontSize('sm')"
                             @click="fontSize = 'sm'; setFontSize('sm')"
                             :class="fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
-                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A-</button>
+                            class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A- (10pt)</button>
                     <button type="button"
                             id="btnFontMd"
                             onclick="setFontSize('md')"
                             @click="fontSize = 'md'; setFontSize('md')"
                             :class="fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
-                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A</button>
+                            class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A (11pt)</button>
                     <button type="button"
                             id="btnFontLg"
                             onclick="setFontSize('lg')"
                             @click="fontSize = 'lg'; setFontSize('lg')"
                             :class="fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
-                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A+</button>
+                            class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A+ (12pt)</button>
                 </div>
 
                 <!-- Tombol Cetak Dokumen -->
@@ -195,66 +216,89 @@
         </div>
     </div>
 
-    <!-- Lembar Kertas A4 Naskah Soal -->
-    <div class="print-paper max-w-5xl mx-auto bg-white p-6 sm:p-10 border border-neutral-200 shadow-md print:shadow-none print:border-none print:p-0 transition-all">
+    <!-- Lembar Kertas A4 Naskah Soal Resmi (Font Times New Roman) -->
+    <div class="print-paper font-tnr max-w-5xl mx-auto bg-white p-8 sm:p-12 border border-neutral-300 shadow-md print:shadow-none print:border-none print:p-0 transition-all text-neutral-900">
         
-        <!-- KOP NASKAH SOAL -->
+        <!-- KOP NASKAH SOAL RESMI -->
         <div id="kopDokumen" x-show="showKop" class="border-b-4 border-double border-neutral-900 pb-3 mb-5 {{ $showKop ? '' : 'hidden' }}">
-            <div class="text-center">
-                <h2 class="text-base sm:text-lg font-black uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
-                <h3 class="text-sm sm:text-base font-bold uppercase tracking-wide text-neutral-800 mt-0.5">{{ $ujian->judul }}</h3>
-                <p class="text-xs text-neutral-600 mt-0.5">Tahun Ajaran {{ $academicYear }} — Semester {{ $semester }}</p>
+            <div class="text-center space-y-0.5">
+                <h2 class="text-lg sm:text-xl font-bold uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
+                <h3 class="text-base sm:text-lg font-bold uppercase tracking-wide text-neutral-900">{{ $ujian->judul }}</h3>
+                <p class="text-xs sm:text-sm text-neutral-800 font-medium">TAHUN AJARAN {{ $academicYear }} — SEMESTER {{ strtoupper($semester) }}</p>
                 @if($schoolAddress)
-                    <p class="text-[11px] text-neutral-500">{{ $schoolAddress }}</p>
+                    <p class="text-xs text-neutral-600 italic mt-0.5">{{ $schoolAddress }}</p>
                 @endif
             </div>
 
-            <!-- Tabel Identitas Ujian -->
-            <div class="mt-3 pt-2 border-t border-neutral-300 grid grid-cols-2 gap-x-6 gap-y-1 text-xs">
+            <!-- Tabel Identitas Ujian Resmi -->
+            <div class="mt-4 pt-2.5 border-t border-neutral-400 grid grid-cols-2 gap-x-8 gap-y-1.5 text-xs sm:text-sm">
                 <div class="space-y-1">
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Mata Pelajaran</span>
-                        <span class="w-3">:</span>
-                        <span class="font-semibold text-neutral-900">{{ $ujian->mataPelajaran->nama ?? '-' }}</span>
+                        <span class="w-32 font-bold text-neutral-800">Mata Pelajaran</span>
+                        <span class="w-3 font-bold">:</span>
+                        <span class="font-bold text-neutral-900">{{ $ujian->mataPelajaran->nama ?? '-' }}</span>
                     </div>
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Kelas / Target</span>
-                        <span class="w-3">:</span>
-                        <span class="font-semibold text-neutral-900">{{ $ujian->kelas->pluck('nama')->implode(', ') ?: 'Semua Kelas' }}</span>
+                        <span class="w-32 font-bold text-neutral-800">Kelas / Tingkat</span>
+                        <span class="w-3 font-bold">:</span>
+                        <span class="text-neutral-900">{{ $ujian->kelas->pluck('nama')->implode(', ') ?: 'Semua Kelas' }}</span>
                     </div>
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Guru Pengampu</span>
-                        <span class="w-3">:</span>
+                        <span class="w-32 font-bold text-neutral-800">Guru Pengampu</span>
+                        <span class="w-3 font-bold">:</span>
                         <span class="text-neutral-900">{{ $ujian->guru->name ?? '-' }}</span>
                     </div>
                 </div>
                 <div class="space-y-1">
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Hari / Tanggal</span>
-                        <span class="w-3">:</span>
+                        <span class="w-32 font-bold text-neutral-800">Hari / Tanggal</span>
+                        <span class="w-3 font-bold">:</span>
                         <span class="text-neutral-900">{{ $ujian->waktu_mulai ? $ujian->waktu_mulai->translatedFormat('l, d F Y') : '-' }}</span>
                     </div>
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Alokasi Waktu</span>
-                        <span class="w-3">:</span>
-                        <span class="text-neutral-900">{{ $ujian->durasi_menit }} Menit</span>
+                        <span class="w-32 font-bold text-neutral-800">Alokasi Waktu</span>
+                        <span class="w-3 font-bold">:</span>
+                        <span class="font-bold text-neutral-900">{{ $ujian->durasi_menit }} Menit</span>
                     </div>
                     <div class="flex">
-                        <span class="w-28 font-bold text-neutral-700">Jumlah Soal</span>
-                        <span class="w-3">:</span>
-                        <span class="font-semibold text-neutral-900">{{ $ujian->soals->count() }} Butir Soal</span>
+                        <span class="w-32 font-bold text-neutral-800">Jumlah Soal</span>
+                        <span class="w-3 font-bold">:</span>
+                        <span class="font-bold text-neutral-900">{{ $ujian->soals->count() }} Butir Soal</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Petunjuk Umum Singkat -->
-            <div class="mt-3 p-2 bg-neutral-50 border border-neutral-200 rounded text-[11px] text-neutral-700 print:bg-transparent">
-                <span class="font-bold">PETUNJUK UMUM:</span>
-                <ol class="list-decimal list-inside mt-0.5 space-y-0.5">
-                    <li>Periksa dan bacalah soal-soal dengan teliti sebelum menjawab.</li>
-                    <li>Laporkan kepada pengawas jika terdapat tulisan yang kurang jelas atau halaman yang rusak.</li>
-                    <li>Dahulukan menjawab soal-soal yang Anda anggap mudah.</li>
-                </ol>
+            <!-- PETUNJUK PENGERJAAN & ATURAN CARA MENJAWAB SOAL RESMI -->
+            <div class="mt-4 border border-neutral-900 text-xs leading-relaxed text-neutral-900">
+                <div class="bg-neutral-100 border-b border-neutral-900 px-3 py-1 font-bold text-center tracking-wider uppercase text-[11px] sm:text-xs">
+                    PETUNJUK PENGERJAAN & ATURAN CARA MENJAWAB
+                </div>
+                
+                <div class="p-3 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Kolom A: Petunjuk Umum -->
+                    <div>
+                        <div class="font-bold underline mb-1">A. PETUNJUK UMUM:</div>
+                        <ol class="list-decimal list-outside ml-4 space-y-1 text-neutral-800">
+                            <li>Periksa dan bacalah naskah soal dengan teliti sebelum Anda menjawabnya.</li>
+                            <li>Tuliskan nomor peserta dan identitas lengkap Anda pada lembar jawaban.</li>
+                            <li>Laporkan kepada pengawas apabila terdapat tulisan yang tidak jelas atau halaman yang rusak.</li>
+                            <li>Dahulukan menjawab butir-butir soal yang Anda anggap mudah.</li>
+                            <li>Periksalah kembali seluruh pekerjaan Anda sebelum diserahkan kepada pengawas ujian.</li>
+                        </ol>
+                    </div>
+
+                    <!-- Kolom B: Aturan Cara Menjawab Per Tipe Soal -->
+                    <div>
+                        <div class="font-bold underline mb-1">B. TATA CARA MENJAWAB SOAL:</div>
+                        <ul class="list-disc list-outside ml-4 space-y-1 text-neutral-800">
+                            <li><strong>Pilihan Ganda (PG):</strong> Berilah tanda silang $(X)$ pada salah satu huruf opsi (A, B, C, D, atau E) yang merupakan jawaban paling tepat.</li>
+                            <li><strong>Pilihan Ganda Kompleks:</strong> Berilah tanda centang $(\checkmark)$ pada kotak di depan setiap pernyataan yang benar (jawaban benar lebih dari satu).</li>
+                            <li><strong>Benar / Salah:</strong> Berilah tanda centang $(\checkmark)$ pada opsi Benar atau Salah sesuai kesesuaian pernyataan.</li>
+                            <li><strong>Isian Singkat:</strong> Tuliskan jawaban singkat, tepat, dan jelas pada baris titik-titik yang telah disediakan.</li>
+                            <li><strong>Uraian / Essay:</strong> Tuliskan langkah pengerjaan, rumus, perhitungan matematis, serta penjelasan secara runtut dan sistematis.</li>
+                        </ul>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -272,55 +316,55 @@
         </div>
         @endif
 
-        <!-- KONTEN DAFTAR BUTIR SOAL -->
+        <!-- KONTEN DAFTAR BUTIR SOAL RESMI -->
         <div id="soalWrapper"
-             class="content-soal-wrapper {{ $layout === '2' ? 'print-two-columns' : 'print-one-column' }} {{ $fontSize === 'sm' ? 'text-xs leading-normal' : ($fontSize === 'lg' ? 'text-base leading-loose' : 'text-sm leading-relaxed') }}"
+             class="content-soal-wrapper {{ $layout === '2' ? 'print-two-columns' : 'print-one-column' }} font-tnr {{ $fontSize === 'sm' ? 'text-size-sm' : ($fontSize === 'lg' ? 'text-size-lg' : 'text-size-md') }}"
              :class="{
                  'print-two-columns': layout === '2',
                  'print-one-column': layout === '1',
-                 'text-xs leading-normal': fontSize === 'sm',
-                 'text-sm leading-relaxed': fontSize === 'md',
-                 'text-base leading-loose': fontSize === 'lg'
+                 'text-size-sm': fontSize === 'sm',
+                 'text-size-md': fontSize === 'md',
+                 'text-size-lg': fontSize === 'lg'
              }">
 
             @forelse($ujian->soals as $index => $soal)
                 @php
                     $poinSoal = $soal->pivot->poin_override ?? $soal->poin;
                 @endphp
-                <div class="soal-item pb-4 mb-4 border-b border-neutral-200 print:border-neutral-300">
+                <div class="soal-item pb-3 mb-4 border-b border-neutral-300 print:border-neutral-400">
                     
                     <!-- Header Nomor & Bobot Soal -->
                     <div class="flex items-baseline justify-between gap-2 mb-1.5">
                         <div class="flex items-baseline gap-1.5">
-                            <span class="font-bold text-neutral-900">{{ $loop->iteration }}.</span>
+                            <span class="font-bold text-neutral-900 text-base">{{ $loop->iteration }}.</span>
                             @if($soal->isPilihanGandaKompleks())
-                                <span class="text-[11px] italic font-semibold text-neutral-600">(Pilihan Ganda Kompleks)</span>
+                                <span class="text-xs italic font-semibold text-neutral-700">(Pilihan Ganda Kompleks)</span>
                             @elseif($soal->isBenarSalah())
-                                <span class="text-[11px] italic font-semibold text-neutral-600">(Benar / Salah)</span>
+                                <span class="text-xs italic font-semibold text-neutral-700">(Benar / Salah)</span>
                             @elseif($soal->isIsianSingkat())
-                                <span class="text-[11px] italic font-semibold text-neutral-600">(Isian Singkat)</span>
+                                <span class="text-xs italic font-semibold text-neutral-700">(Isian Singkat)</span>
                             @elseif($soal->isEssay())
-                                <span class="text-[11px] italic font-semibold text-neutral-600">(Uraian / Essay)</span>
+                                <span class="text-xs italic font-semibold text-neutral-700">(Uraian / Essay)</span>
                             @endif
                         </div>
                         <div class="el-poin shrink-0" x-show="showPoin" style="{{ $showPoin ? 'display: block;' : 'display: none;' }}">
-                            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-300 print:border-neutral-400">
-                                {{ $poinSoal }} Poin
+                            <span class="text-xs font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-800 border border-neutral-300 print:border-neutral-800">
+                                [Skor: {{ $poinSoal }}]
                             </span>
                         </div>
                     </div>
 
-                    <!-- Gambar Soal Jika Ada -->
+                    <!-- Gambar Soal: Tanpa Border dan Di-Center Sesuai Permintaan -->
                     @if($soal->media_path)
-                        <div class="my-2">
+                        <div class="my-3 flex justify-center text-center">
                             <img src="{{ asset('storage/' . $soal->media_path) }}"
-                                 alt="Media Soal {{ $loop->iteration }}"
-                                 class="max-h-48 max-w-full rounded border border-neutral-200 object-contain print:border-none">
+                                 alt="Gambar Soal {{ $loop->iteration }}"
+                                 class="max-h-60 max-w-full object-contain mx-auto border-none">
                         </div>
                     @endif
 
-                    <!-- Teks Pertanyaan (Mendukung KaTeX LaTeX) -->
-                    <div class="font-normal text-neutral-900 math-content break-words mb-2.5">
+                    <!-- Teks Pertanyaan (Mendukung KaTeX LaTeX & Times New Roman) -->
+                    <div class="font-normal text-neutral-900 math-content break-words mb-2.5 text-justify">
                         {!! nl2br(e($soal->pertanyaan)) !!}
                     </div>
 
@@ -331,11 +375,14 @@
                         <div class="space-y-1.5 ml-4">
                             @foreach($soal->opsi as $opsi)
                                 <div class="flex items-start gap-2">
-                                    <span class="font-bold text-neutral-800 w-4 shrink-0">{{ $opsi->label }}.</span>
+                                    <span class="font-bold text-neutral-900 w-4 shrink-0">{{ $opsi->label }}.</span>
                                     <div class="flex-1 math-content">
                                         @if($opsi->media_path)
-                                            <div class="mb-1">
-                                                <img src="{{ asset('storage/' . $opsi->media_path) }}" alt="Opsi {{ $opsi->label }}" class="max-h-32 object-contain rounded border border-neutral-200">
+                                            <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
+                                            <div class="my-2 flex justify-center text-center">
+                                                <img src="{{ asset('storage/' . $opsi->media_path) }}"
+                                                     alt="Opsi {{ $opsi->label }}"
+                                                     class="max-h-36 max-w-full object-contain mx-auto border-none">
                                             </div>
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
@@ -356,11 +403,14 @@
                         <div class="space-y-1.5 ml-4">
                             @foreach($soal->opsi as $opsi)
                                 <div class="flex items-start gap-2">
-                                    <span class="font-mono text-neutral-600 font-bold shrink-0">[  ] {{ $opsi->label }}.</span>
+                                    <span class="font-bold text-neutral-900 shrink-0">[ &nbsp; ] {{ $opsi->label }}.</span>
                                     <div class="flex-1 math-content">
                                         @if($opsi->media_path)
-                                            <div class="mb-1">
-                                                <img src="{{ asset('storage/' . $opsi->media_path) }}" alt="Opsi {{ $opsi->label }}" class="max-h-32 object-contain rounded border border-neutral-200">
+                                            <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
+                                            <div class="my-2 flex justify-center text-center">
+                                                <img src="{{ asset('storage/' . $opsi->media_path) }}"
+                                                     alt="Opsi {{ $opsi->label }}"
+                                                     class="max-h-36 max-w-full object-contain mx-auto border-none">
                                             </div>
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
@@ -381,7 +431,7 @@
                         <div class="space-y-1.5 ml-4">
                             @foreach($soal->opsi as $opsi)
                                 <div class="flex items-start gap-2">
-                                    <span class="font-bold text-neutral-800 shrink-0">(&nbsp;&nbsp;) {{ $opsi->teks }}</span>
+                                    <span class="font-bold text-neutral-900 shrink-0">(&nbsp;&nbsp;&nbsp;&nbsp;) {{ $opsi->teks }}</span>
                                     @if(empty($isSiswa) && $opsi->is_benar)
                                         <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
                                               x-show="showKunci"
@@ -397,14 +447,14 @@
                     @elseif($soal->isIsianSingkat())
                         <div class="mt-2 ml-4">
                             @if(!empty($isSiswa))
-                                <div class="text-neutral-600 text-xs font-mono">
-                                    Jawaban: ..........................................................................................................
+                                <div class="text-neutral-700 text-xs font-mono">
+                                    Jawaban: ........................................................................................................................................
                                 </div>
                             @else
-                                <div class="el-non-kunci text-neutral-600 text-xs font-mono"
+                                <div class="el-non-kunci text-neutral-700 text-xs font-mono"
                                      x-show="!showKunci"
                                      style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
-                                    Jawaban: ..........................................................................................................
+                                    Jawaban: ........................................................................................................................................
                                 </div>
                                 <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400"
                                      x-show="showKunci"
@@ -419,14 +469,14 @@
                     @elseif($soal->isEssay())
                         <div class="mt-2 ml-4">
                             @if(!empty($isSiswa))
-                                <div class="border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400">
-                                    Lembar jawaban uraian...
+                                <div class="border border-neutral-300 print:border-neutral-600 rounded p-3 h-28 text-neutral-400 text-xs italic">
+                                    Lembar jawaban uraian / langkah pengerjaan...
                                 </div>
                             @else
-                                <div class="el-non-kunci border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400"
+                                <div class="el-non-kunci border border-neutral-300 print:border-neutral-600 rounded p-3 h-28 text-neutral-400 text-xs italic"
                                      x-show="!showKunci"
                                      style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
-                                    Lembar jawaban uraian...
+                                    Lembar jawaban uraian / langkah pengerjaan...
                                 </div>
                                 <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400"
                                      x-show="showKunci"
@@ -449,10 +499,11 @@
 
         </div>
 
-        <!-- Footer Dokumen Lembar Soal -->
-        <div class="mt-8 pt-3 border-t border-neutral-300 flex items-center justify-between text-[11px] text-neutral-500">
-            <span>Naskah Soal CBT • {{ $ujian->judul }}</span>
-            <span>Halaman Akhir Naskah Soal</span>
+        <!-- Footer Dokumen Lembar Soal Resmi -->
+        <div class="mt-8 pt-3 border-t-2 border-neutral-800 flex items-center justify-between text-xs text-neutral-600 font-medium">
+            <span>Naskah Soal Asesmen CBT • {{ $ujian->judul }}</span>
+            <span class="font-bold tracking-wider">*** SELAMAT MENGERJAKAN — UTAMAKAN KEJUJURAN ***</span>
+            <span>Halaman Terakhir</span>
         </div>
 
     </div>
@@ -564,7 +615,7 @@
 
             if (!wrapper) return;
 
-            wrapper.classList.remove('text-xs', 'leading-normal', 'text-sm', 'leading-relaxed', 'text-base', 'leading-loose');
+            wrapper.classList.remove('text-size-sm', 'text-size-md', 'text-size-lg');
             [btnSm, btnMd, btnLg].forEach(b => {
                 if (b) {
                     b.classList.remove('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
@@ -573,19 +624,19 @@
             });
 
             if (size === 'sm') {
-                wrapper.classList.add('text-xs', 'leading-normal');
+                wrapper.classList.add('text-size-sm');
                 if (btnSm) {
                     btnSm.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
                     btnSm.classList.remove('text-neutral-600');
                 }
             } else if (size === 'lg') {
-                wrapper.classList.add('text-base', 'leading-loose');
+                wrapper.classList.add('text-size-lg');
                 if (btnLg) {
                     btnLg.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
                     btnLg.classList.remove('text-neutral-600');
                 }
             } else {
-                wrapper.classList.add('text-sm', 'leading-relaxed');
+                wrapper.classList.add('text-size-md');
                 if (btnMd) {
                     btnMd.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
                     btnMd.classList.remove('text-neutral-600');

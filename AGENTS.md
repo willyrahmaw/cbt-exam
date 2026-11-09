@@ -670,6 +670,16 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
     - Menu "Cetak Kartu Peserta" pada Sidebar Siswa (`resources/views/layouts/siswa.blade.php`).
   - Menambahkan automated tests di `tests/Feature/CetakSoalUjianTest.php` (total 11 test scenarios). Seluruh 156 automated tests di CBT lulus 100% (783 assertions), Pint lolos, dan Vite build sukses.
 
+- **Penyempurnaan Tampilan Naskah Soal Resmi (Times New Roman, Centered Image Tanpa Border, & Aturan Cara Menjawab) Selesai**:
+  - Mengubah tipografi naskah soal (`.print-paper`, kop, petunjuk, butir soal, dan opsi) menggunakan font standar akademik resmi **Times New Roman** (`font-family: "Times New Roman", Times, "Nimbus Roman No9 L", serif !important;`) dengan penyesuaian ukuran font proporsional 10pt (sm), 11pt (md), dan 12pt (lg).
+  - Menghilangkan seluruh border pada gambar soal dan opsi (`border-none`) serta memposisikan seluruh gambar tepat di tengah secara horizontal (`flex justify-center text-center mx-auto`).
+  - Menambahkan kotak **PETUNJUK PENGERJAAN & ATURAN CARA MENJAWAB** berstandar naskah ujian resmi:
+    - **Bagian A (Petunjuk Umum)**: 5 butir instruksi pengerjaan (ketelitian, identitas, laporan soal rusak, prioritas soal mudah, pengecekan akhir).
+    - **Bagian B (Tata Cara Menjawab Soal)**: Rincian aturan cara menjawab untuk seluruh tipe butir soal (Pilihan Ganda dengan tanda silang $X$, PG Kompleks dengan tanda centang $\checkmark$ kotak lebih dari satu, Benar/Salah pada opsi terkait, Isian Singkat pada baris titik-titik, dan Uraian/Essay dengan langkah penurunan dan rumus terstruktur).
+  - Merapikan perataan teks soal (`text-justify`), nomor soal resmi, serta footer penutup resmi `*** SELAMAT MENGERJAKAN — UTAMAKAN KEJUJURAN ***`.
+  - Seluruh automated tests lulus 100%, kode diformat rapi dengan `pint`, dan aset Vite ter-build sukses.
+
+
 
 
 

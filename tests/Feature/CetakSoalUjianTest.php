@@ -165,6 +165,10 @@ class CetakSoalUjianTest extends TestCase
         $response->assertSee('Buktikan bahwa $\\sin^2(x) + \\cos^2(x) = 1$!', false);
         $response->assertSee('1 Kolom (Kebawah)');
         $response->assertSee('2 Kolom (Buku)');
+        $response->assertSee('Times New Roman', false);
+        $response->assertSee('PETUNJUK PENGERJAAN & ATURAN CARA MENJAWAB', false);
+        $response->assertSee('TATA CARA MENJAWAB SOAL', false);
+        $response->assertSee('Pilihan Ganda (PG)', false);
     }
 
     public function test_guru_can_access_cetak_soal_with_two_column_layout_param(): void
