@@ -177,6 +177,7 @@ class CetakSoalUjianTest extends TestCase
 
         $response->assertStatus(200);
         $response->assertSee("layout: '2'", false);
+        $response->assertSee('content-soal-wrapper print-two-columns', false);
     }
 
     public function test_guru_can_access_cetak_soal_with_show_kunci_param(): void

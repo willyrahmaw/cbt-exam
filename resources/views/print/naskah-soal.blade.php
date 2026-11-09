@@ -5,7 +5,47 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Naskah Soal - {{ $ujian->judul }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
     <style>
+        /* CSS Multi-Column untuk 2 Kolom (Layar & Cetak) */
+        .print-two-columns {
+            column-count: 2 !important;
+            -webkit-column-count: 2 !important;
+            -moz-column-count: 2 !important;
+            column-gap: 2.5rem !important;
+            -webkit-column-gap: 2.5rem !important;
+            column-rule: 1px solid #d4d4d8 !important;
+            -webkit-column-rule: 1px solid #d4d4d8 !important;
+        }
+
+        .print-one-column {
+            column-count: 1 !important;
+            -webkit-column-count: 1 !important;
+            -moz-column-count: 1 !important;
+        }
+
+        .soal-item {
+            break-inside: avoid !important;
+            -webkit-column-break-inside: avoid !important;
+            page-break-inside: avoid !important;
+            display: inline-block !important;
+            width: 100% !important;
+            box-sizing: border-box !important;
+            vertical-align: top;
+        }
+
+        .math-content {
+            overflow-wrap: break-word;
+            word-break: break-word;
+            max-width: 100%;
+        }
+
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            max-width: 100%;
+        }
+
         @media print {
             .no-print {
                 display: none !important;
@@ -23,6 +63,7 @@
             }
             .print-paper {
                 max-width: 100% !important;
+                width: 100% !important;
                 margin: 0 !important;
                 padding: 0 !important;
                 box-shadow: none !important;
@@ -30,31 +71,22 @@
             }
             .print-two-columns {
                 column-count: 2 !important;
+                -webkit-column-count: 2 !important;
                 column-gap: 2rem !important;
                 column-rule: 1px solid #d4d4d8 !important;
             }
             .print-one-column {
                 column-count: 1 !important;
+                -webkit-column-count: 1 !important;
             }
             .soal-item {
                 break-inside: avoid !important;
+                -webkit-column-break-inside: avoid !important;
                 page-break-inside: avoid !important;
+                display: inline-block !important;
+                width: 100% !important;
                 margin-bottom: 1.25rem !important;
             }
-        }
-
-        /* Screen custom multi-column styling */
-        .print-two-columns {
-            column-count: 2;
-            column-gap: 2rem;
-            column-rule: 1px solid #e5e7eb;
-        }
-        .print-one-column {
-            column-count: 1;
-        }
-        .soal-item {
-            break-inside: avoid;
-            page-break-inside: avoid;
         }
     </style>
 </head>
@@ -88,16 +120,20 @@
                 <!-- Pilihan Layout: 1 Kolom vs 2 Kolom -->
                 <div class="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-300 text-xs font-semibold">
                     <button type="button"
-                            @click="layout = '1'"
+                            id="btnLayout1"
+                            onclick="setPrintLayout('1')"
+                            @click="layout = '1'; setPrintLayout('1')"
                             :class="layout === '1' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                            class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer {{ $layout === '1' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
                         <span>1 Kolom (Kebawah)</span>
                     </button>
                     <button type="button"
-                            @click="layout = '2'"
+                            id="btnLayout2"
+                            onclick="setPrintLayout('2')"
+                            @click="layout = '2'; setPrintLayout('2')"
                             :class="layout === '2' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900'"
-                            class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer">
+                            class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer {{ $layout === '2' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900' }}">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 4v16M15 4v16M4 4h16M4 20h16"/></svg>
                         <span>2 Kolom (Buku)</span>
                     </button>
@@ -105,26 +141,45 @@
 
                 <!-- Toggle Kunci Jawaban -->
                 <button type="button"
-                        @click="showKunci = !showKunci"
+                        id="btnToggleKunci"
+                        onclick="toggleKunci()"
+                        @click="showKunci = !showKunci; toggleKunci(showKunci)"
                         :class="showKunci ? 'bg-success-50 text-success-800 border-success-300 ring-1 ring-success-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
-                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs">
+                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs {{ $showKunci ? 'bg-success-50 text-success-800 border-success-300 ring-1 ring-success-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                    <span x-text="showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi'"></span>
+                    <span id="labelToggleKunci" x-text="showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi'">{{ $showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi' }}</span>
                 </button>
 
                 <!-- Toggle Bobot Poin -->
                 <button type="button"
-                        @click="showPoin = !showPoin"
+                        id="btnTogglePoin"
+                        onclick="togglePoin()"
+                        @click="showPoin = !showPoin; togglePoin(showPoin)"
                         :class="showPoin ? 'bg-neutral-800 text-white border-neutral-800' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
-                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shadow-xs">
-                    <span x-text="showPoin ? 'Poin: On' : 'Poin: Off'"></span>
+                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shadow-xs {{ $showPoin ? 'bg-neutral-800 text-white border-neutral-800' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+                    <span id="labelTogglePoin" x-text="showPoin ? 'Poin: On' : 'Poin: Off'">{{ $showPoin ? 'Poin: On' : 'Poin: Off' }}</span>
                 </button>
 
                 <!-- Ukuran Font -->
                 <div class="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-300 text-xs font-semibold">
-                    <button type="button" @click="fontSize = 'sm'" :class="fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'" class="px-2 py-1 rounded-lg cursor-pointer">A-</button>
-                    <button type="button" @click="fontSize = 'md'" :class="fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'" class="px-2 py-1 rounded-lg cursor-pointer">A</button>
-                    <button type="button" @click="fontSize = 'lg'" :class="fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'" class="px-2 py-1 rounded-lg cursor-pointer">A+</button>
+                    <button type="button"
+                            id="btnFontSm"
+                            onclick="setFontSize('sm')"
+                            @click="fontSize = 'sm'; setFontSize('sm')"
+                            :class="fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
+                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A-</button>
+                    <button type="button"
+                            id="btnFontMd"
+                            onclick="setFontSize('md')"
+                            @click="fontSize = 'md'; setFontSize('md')"
+                            :class="fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
+                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A</button>
+                    <button type="button"
+                            id="btnFontLg"
+                            onclick="setFontSize('lg')"
+                            @click="fontSize = 'lg'; setFontSize('lg')"
+                            :class="fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
+                            class="px-2 py-1 rounded-lg cursor-pointer {{ $fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A+</button>
                 </div>
 
                 <!-- Tombol Cetak Dokumen -->
@@ -142,7 +197,7 @@
     <div class="print-paper max-w-5xl mx-auto bg-white p-6 sm:p-10 border border-neutral-200 shadow-md print:shadow-none print:border-none print:p-0 transition-all">
         
         <!-- KOP NASKAH SOAL -->
-        <div x-show="showKop" class="border-b-4 border-double border-neutral-900 pb-3 mb-5">
+        <div id="kopDokumen" x-show="showKop" class="border-b-4 border-double border-neutral-900 pb-3 mb-5 {{ $showKop ? '' : 'hidden' }}">
             <div class="text-center">
                 <h2 class="text-base sm:text-lg font-black uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
                 <h3 class="text-sm sm:text-base font-bold uppercase tracking-wide text-neutral-800 mt-0.5">{{ $ujian->judul }}</h3>
@@ -202,7 +257,10 @@
         </div>
 
         <!-- Banner Master Kunci Guru (Hanya Muncul Jika showKunci Aktif) -->
-        <div x-show="showKunci" class="mb-4 p-2.5 bg-warning-50 border-2 border-warning-400 rounded-lg text-xs font-bold text-warning-900 flex items-center justify-between print:border-black print:text-black print:bg-neutral-100">
+        <div id="bannerKunci"
+             x-show="showKunci"
+             style="{{ $showKunci ? 'display: flex;' : 'display: none;' }}"
+             class="mb-4 p-2.5 bg-warning-50 border-2 border-warning-400 rounded-lg text-xs font-bold text-warning-900 items-center justify-between print:border-black print:text-black print:bg-neutral-100">
             <div class="flex items-center gap-2">
                 <svg class="w-4 h-4 text-warning-600 print:text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                 <span>NASKAH MASTER SOAL & KUNCI JAWABAN (DOKUMEN GURU / PENGUJI)</span>
@@ -211,14 +269,15 @@
         </div>
 
         <!-- KONTEN DAFTAR BUTIR SOAL -->
-        <div :class="{
+        <div id="soalWrapper"
+             class="content-soal-wrapper {{ $layout === '2' ? 'print-two-columns' : 'print-one-column' }} {{ $fontSize === 'sm' ? 'text-xs leading-normal' : ($fontSize === 'lg' ? 'text-base leading-loose' : 'text-sm leading-relaxed') }}"
+             :class="{
                  'print-two-columns': layout === '2',
                  'print-one-column': layout === '1',
                  'text-xs leading-normal': fontSize === 'sm',
                  'text-sm leading-relaxed': fontSize === 'md',
                  'text-base leading-loose': fontSize === 'lg'
-             }"
-             class="content-soal-wrapper">
+             }">
 
             @forelse($ujian->soals as $index => $soal)
                 @php
@@ -240,7 +299,7 @@
                                 <span class="text-[11px] italic font-semibold text-neutral-600">(Uraian / Essay)</span>
                             @endif
                         </div>
-                        <div x-show="showPoin" class="shrink-0">
+                        <div class="el-poin shrink-0" x-show="showPoin" style="{{ $showPoin ? 'display: block;' : 'display: none;' }}">
                             <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-neutral-100 text-neutral-700 border border-neutral-300 print:border-neutral-400">
                                 {{ $poinSoal }} Poin
                             </span>
@@ -277,7 +336,9 @@
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)
-                                            <span x-show="showKunci" class="ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100">
+                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                                  x-show="showKunci"
+                                                  style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
                                                 [✓ KUNCI]
                                             </span>
                                         @endif
@@ -300,7 +361,9 @@
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)
-                                            <span x-show="showKunci" class="ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100">
+                                            <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                                  x-show="showKunci"
+                                                  style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
                                                 [✓ KUNCI]
                                             </span>
                                         @endif
@@ -316,7 +379,9 @@
                                 <div class="flex items-start gap-2">
                                     <span class="font-bold text-neutral-800 shrink-0">(&nbsp;&nbsp;) {{ $opsi->teks }}</span>
                                     @if($opsi->is_benar)
-                                        <span x-show="showKunci" class="ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100">
+                                        <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
+                                              x-show="showKunci"
+                                              style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
                                             [✓ KUNCI]
                                         </span>
                                     @endif
@@ -327,10 +392,14 @@
                     {{-- 4. ISIAN SINGKAT --}}
                     @elseif($soal->isIsianSingkat())
                         <div class="mt-2 ml-4">
-                            <div x-show="!showKunci" class="text-neutral-600 text-xs font-mono">
+                            <div class="el-non-kunci text-neutral-600 text-xs font-mono"
+                                 x-show="!showKunci"
+                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
                                 Jawaban: ..........................................................................................................
                             </div>
-                            <div x-show="showKunci" class="p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400">
+                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400"
+                                 x-show="showKunci"
+                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
                                 <span class="text-success-800 font-bold print:text-black">[KUNCI JAWABAN]:</span>
                                 <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }}</span>
                             </div>
@@ -339,10 +408,14 @@
                     {{-- 5. ESSAY / URAIAN --}}
                     @elseif($soal->isEssay())
                         <div class="mt-2 ml-4">
-                            <div x-show="!showKunci" class="border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400">
+                            <div class="el-non-kunci border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400"
+                                 x-show="!showKunci"
+                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
                                 Lembar jawaban uraian...
                             </div>
-                            <div x-show="showKunci" class="p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400">
+                            <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400"
+                                 x-show="showKunci"
+                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
                                 <span class="font-bold text-neutral-900">[RUBRIK / KUNCI JAWABAN]:</span>
                                 <div class="mt-1 math-content">
                                     {!! nl2br(e($soal->pembahasan ?? 'Tidak ada rubrik / pembahasan khusus.')) !!}
@@ -368,13 +441,148 @@
 
     </div>
 
-    <!-- Script Pembantu Render KaTeX saat ganti layout/font -->
+    <!-- Script Pembantu: Logika Vanilla JS & Render KaTeX -->
     <script>
+        function setPrintLayout(val) {
+            const wrapper = document.getElementById('soalWrapper');
+            const btn1 = document.getElementById('btnLayout1');
+            const btn2 = document.getElementById('btnLayout2');
+
+            if (!wrapper) return;
+
+            if (val === '2') {
+                wrapper.classList.remove('print-one-column');
+                wrapper.classList.add('print-two-columns');
+                if (btn2) {
+                    btn2.classList.add('bg-white', 'text-primary', 'shadow-xs');
+                    btn2.classList.remove('text-neutral-600');
+                }
+                if (btn1) {
+                    btn1.classList.remove('bg-white', 'text-primary', 'shadow-xs');
+                    btn1.classList.add('text-neutral-600');
+                }
+            } else {
+                wrapper.classList.remove('print-two-columns');
+                wrapper.classList.add('print-one-column');
+                if (btn1) {
+                    btn1.classList.add('bg-white', 'text-primary', 'shadow-xs');
+                    btn1.classList.remove('text-neutral-600');
+                }
+                if (btn2) {
+                    btn2.classList.remove('bg-white', 'text-primary', 'shadow-xs');
+                    btn2.classList.add('text-neutral-600');
+                }
+            }
+
+            if (window.renderKatex) {
+                window.renderKatex();
+            }
+        }
+
+        function toggleKunci(forceVal = null) {
+            const banner = document.getElementById('bannerKunci');
+            const kunciEls = document.querySelectorAll('.el-kunci');
+            const nonKunciEls = document.querySelectorAll('.el-non-kunci');
+            const btn = document.getElementById('btnToggleKunci');
+            const label = document.getElementById('labelToggleKunci');
+
+            const isCurrentlyShown = banner && (banner.style.display !== 'none');
+            const shouldShow = (forceVal !== null) ? Boolean(forceVal) : !isCurrentlyShown;
+
+            if (banner) banner.style.display = shouldShow ? 'flex' : 'none';
+
+            kunciEls.forEach(el => {
+                el.style.display = shouldShow ? (el.tagName === 'SPAN' ? 'inline-block' : 'block') : 'none';
+            });
+            nonKunciEls.forEach(el => {
+                el.style.display = shouldShow ? 'none' : 'block';
+            });
+
+            if (btn) {
+                if (shouldShow) {
+                    btn.classList.add('bg-success-50', 'text-success-800', 'border-success-300', 'ring-1', 'ring-success-400');
+                    btn.classList.remove('bg-white', 'text-neutral-700', 'border-neutral-300');
+                } else {
+                    btn.classList.remove('bg-success-50', 'text-success-800', 'border-success-300', 'ring-1', 'ring-success-400');
+                    btn.classList.add('bg-white', 'text-neutral-700', 'border-neutral-300');
+                }
+            }
+
+            if (label) {
+                label.textContent = shouldShow ? 'Kunci: Tampil' : 'Kunci: Sembunyi';
+            }
+        }
+
+        function togglePoin(forceVal = null) {
+            const poinEls = document.querySelectorAll('.el-poin');
+            const btn = document.getElementById('btnTogglePoin');
+            const label = document.getElementById('labelTogglePoin');
+
+            const isCurrentlyShown = poinEls[0] && (poinEls[0].style.display !== 'none');
+            const shouldShow = (forceVal !== null) ? Boolean(forceVal) : !isCurrentlyShown;
+
+            poinEls.forEach(el => {
+                el.style.display = shouldShow ? 'block' : 'none';
+            });
+
+            if (btn) {
+                if (shouldShow) {
+                    btn.classList.add('bg-neutral-800', 'text-white', 'border-neutral-800');
+                    btn.classList.remove('bg-white', 'text-neutral-700', 'border-neutral-300');
+                } else {
+                    btn.classList.remove('bg-neutral-800', 'text-white', 'border-neutral-800');
+                    btn.classList.add('bg-white', 'text-neutral-700', 'border-neutral-300');
+                }
+            }
+
+            if (label) {
+                label.textContent = shouldShow ? 'Poin: On' : 'Poin: Off';
+            }
+        }
+
+        function setFontSize(size) {
+            const wrapper = document.getElementById('soalWrapper');
+            const btnSm = document.getElementById('btnFontSm');
+            const btnMd = document.getElementById('btnFontMd');
+            const btnLg = document.getElementById('btnFontLg');
+
+            if (!wrapper) return;
+
+            wrapper.classList.remove('text-xs', 'leading-normal', 'text-sm', 'leading-relaxed', 'text-base', 'leading-loose');
+            [btnSm, btnMd, btnLg].forEach(b => {
+                if (b) {
+                    b.classList.remove('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
+                    b.classList.add('text-neutral-600');
+                }
+            });
+
+            if (size === 'sm') {
+                wrapper.classList.add('text-xs', 'leading-normal');
+                if (btnSm) {
+                    btnSm.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
+                    btnSm.classList.remove('text-neutral-600');
+                }
+            } else if (size === 'lg') {
+                wrapper.classList.add('text-base', 'leading-loose');
+                if (btnLg) {
+                    btnLg.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
+                    btnLg.classList.remove('text-neutral-600');
+                }
+            } else {
+                wrapper.classList.add('text-sm', 'leading-relaxed');
+                if (btnMd) {
+                    btnMd.classList.add('bg-white', 'text-primary', 'shadow-xs', 'font-bold');
+                    btnMd.classList.remove('text-neutral-600');
+                }
+            }
+        }
+
         document.addEventListener('DOMContentLoaded', () => {
             if (window.renderKatex) {
                 window.renderKatex();
             }
         });
     </script>
+    @livewireScripts
 </body>
 </html>
