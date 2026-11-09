@@ -49,4 +49,32 @@ class KartuPesertaController extends Controller
             'returnUrl'
         ));
     }
+
+    /**
+     * Tampilan Cetak Kartu Peserta Mandiri oleh Siswa
+     */
+    public function printSiswaSelf(Request $request)
+    {
+        $user = $request->user();
+        if ($user->role !== 'siswa') {
+            abort(403, 'Hanya siswa yang dapat mengakses fitur ini.');
+        }
+
+        $user->load('kelas');
+        $students = collect([$user]);
+        $selectedKelas = $user->kelas;
+        $selectedKelasId = $user->kelas_id;
+        $kelasList = $selectedKelas ? collect([$selectedKelas]) : collect();
+        $showPassword = false;
+        $returnUrl = route('siswa.dashboard');
+
+        return view('print.kartu-peserta', compact(
+            'kelasList',
+            'selectedKelasId',
+            'selectedKelas',
+            'students',
+            'showPassword',
+            'returnUrl'
+        ));
+    }
 }

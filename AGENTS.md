@@ -655,6 +655,22 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Menambahkan test suite baru `tests/Feature/CetakSoalUjianTest.php` (7 test scenarios) yang memverifikasi akses guru pemilik, isolasi otorisasi antar-guru (403), otorisasi admin, penolakan akses siswa/guest, toggle layout 1 & 2 kolom, dan visibilitas kunci jawaban.
   - Seluruh 152 automated tests lulus 100% (768 assertions), kode diformat rapi dengan `pint`, dan aset Vite ter-build sukses.
 
+- **Fitur Cetak untuk Tampilan Siswa (Naskah Soal & Kartu Peserta Mandiri) Selesai**:
+  - Mengaktifkan rute cetak naskah soal untuk siswa (`siswa.ujian.cetak-soal`) pada `routes/web.php` dan `DokumenUjianController::cetakSoal` dengan verifikasi alokasi kelas peserta (hanya ujian yang dialokasikan untuk kelas siswa yang dapat dicetak).
+  - Menerapkan proteksi keamanan ketat pada tampilan siswa:
+    - Kunci jawaban (`show_kunci`) dipaksa nonaktif (`false`) pada level controller dan server-side Blade.
+    - Kunci jawaban tidak pernah dikirimkan ke HTML browser siswa (banner master kunci, indikator `[✓ KUNCI]`, kunci isian singkat, dan rubrik essay disembunyikan total).
+    - Tombol toggle kunci jawaban pada toolbar non-print dihilangkan untuk siswa.
+  - Siswa tetap mendapatkan kontrol penuh untuk kustomisasi cetak: pilihan 1 Kolom vs 2 Kolom, pengaturan ukuran font (A-, A, A+), bobot poin, kop naskah, dan tombol cetak/PDF.
+  - Menyediakan tombol akses Cetak Soal pada antarmuka siswa:
+    - Halaman Daftar Ujian Siswa (`resources/views/livewire/siswa/ujian/index.blade.php`) pada tab Ujian Tersedia, tab Akan Datang, dan tab Riwayat Pengerjaan.
+    - Halaman Riwayat Nilai Siswa (`resources/views/livewire/siswa/nilai/index.blade.php`) pada kolom tabel Aksi.
+  - Mengimplementasikan fitur Cetak Kartu Peserta Mandiri (`siswa.cetak.kartu-peserta.print`) via `KartuPesertaController::printSiswaSelf`:
+    - Tombol "Cetak Kartu" pada Hero Greeting banner Dashboard Siswa (`resources/views/livewire/siswa/dashboard.blade.php`).
+    - Menu "Cetak Kartu Peserta" pada Sidebar Siswa (`resources/views/layouts/siswa.blade.php`).
+  - Menambahkan automated tests di `tests/Feature/CetakSoalUjianTest.php` (total 11 test scenarios). Seluruh 156 automated tests di CBT lulus 100% (783 assertions), Pint lolos, dan Vite build sukses.
+
+
 
 
 

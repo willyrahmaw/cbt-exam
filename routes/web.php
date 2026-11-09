@@ -141,7 +141,9 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
 Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->group(function () {
     Route::get('/dashboard', SiswaDashboard::class)->name('dashboard');
     Route::get('/profile', ProfileIndex::class)->name('profile');
+    Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printSiswaSelf'])->name('cetak.kartu-peserta.print');
     Route::get('/ujian', SiswaUjianIndex::class)->name('ujian.index');
+    Route::get('/ujian/{ujian}/cetak-soal', [DokumenUjianController::class, 'cetakSoal'])->name('ujian.cetak-soal');
     Route::get('/ujian/{attempt}/kerjakan', SiswaUjianKerjakan::class)->name('ujian.kerjakan');
     Route::get('/riwayat-nilai', SiswaNilaiIndex::class)->name('riwayat-nilai.index');
     Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');

@@ -213,10 +213,76 @@ class CetakSoalUjianTest extends TestCase
         $response->assertSee('1 Kolom (Kebawah)');
     }
 
-    public function test_siswa_cannot_access_cetak_soal(): void
+    public function test_siswa_cannot_access_guru_cetak_soal_route(): void
     {
         $response = $this->actingAs($this->siswa)
             ->get(route('guru.ujian.cetak-soal', $this->ujian));
+
+        $response->assertStatus(403);
+    }
+
+    public function test_siswa_can_access_cetak_soal_for_their_class_exam(): void
+    {
+        $response = $this->actingAs($this->siswa)
+            ->get(route('siswa.ujian.cetak-soal', [
+                'ujian' => $this->ujian,
+                'show_kunci' => 1, // Mencoba memaksakan tampil kunci
+            ]));
+
+        $response->assertStatus(200);
+        $response->assertSee('Penilaian Harian Matematika');
+        $response->assertSee('Nilai dari $\\sin(30^\\circ)$ adalah...', false);
+        $response->assertSee('1 Kolom (Kebawah)');
+        $response->assertSee('2 Kolom (Buku)');
+
+        // Keamanan: Siswa tidak boleh melihat banner master atau kunci jawaban
+        $response->assertDontSee('NASKAH MASTER SOAL & KUNCI JAWABAN', false);
+        $response->assertDontSee('[✓ KUNCI]', false);
+        $response->assertDontSee('[KUNCI JAWABAN]:', false);
+        $response->assertDontSee('id="btnToggleKunci"', false);
+    }
+
+    public function test_siswa_cannot_access_cetak_soal_for_another_class_exam(): void
+    {
+        $kelasLain = Kelas::create([
+            'nama' => 'XI MIPA 2',
+            'tingkat' => 11,
+        ]);
+
+        $ujianKelasLain = Ujian::create([
+            'guru_id' => $this->guru->id,
+            'mata_pelajaran_id' => $this->mapel->id,
+            'judul' => 'Ujian Kelas Lain',
+            'deskripsi' => 'Ujian khusus kelas lain',
+            'durasi_menit' => 60,
+            'waktu_mulai' => now()->subDay(),
+            'waktu_selesai' => now()->addDay(),
+            'kkm' => 75,
+            'token' => 'XYZ789',
+            'is_active' => true,
+        ]);
+        $ujianKelasLain->kelas()->attach($kelasLain->id);
+
+        $response = $this->actingAs($this->siswa)
+            ->get(route('siswa.ujian.cetak-soal', $ujianKelasLain));
+
+        $response->assertStatus(403);
+    }
+
+    public function test_siswa_can_print_own_kartu_peserta(): void
+    {
+        $response = $this->actingAs($this->siswa)
+            ->get(route('siswa.cetak.kartu-peserta.print'));
+
+        $response->assertStatus(200);
+        $response->assertSee($this->siswa->name);
+        $response->assertSee('X MIPA 1');
+    }
+
+    public function test_non_siswa_cannot_access_siswa_cetak_kartu_peserta(): void
+    {
+        $response = $this->actingAs($this->guru)
+            ->get(route('siswa.cetak.kartu-peserta.print'));
 
         $response->assertStatus(403);
     }

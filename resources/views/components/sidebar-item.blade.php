@@ -9,6 +9,7 @@ $classes = $active
 <a
     href="{{ $href }}"
     title="{{ $title }}"
+    {{ $attributes }}
     class="flex items-center px-3 py-2.5 rounded-lg text-sm group my-0.5 relative transition-all {{ $classes }}"
     :class="sidebarCollapsed ? 'justify-center' : 'justify-between'"
 >

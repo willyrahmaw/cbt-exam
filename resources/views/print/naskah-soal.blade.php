@@ -139,7 +139,8 @@
                     </button>
                 </div>
 
-                <!-- Toggle Kunci Jawaban -->
+                <!-- Toggle Kunci Jawaban (Hanya untuk Guru & Admin) -->
+                @if(empty($isSiswa))
                 <button type="button"
                         id="btnToggleKunci"
                         onclick="toggleKunci()"
@@ -149,6 +150,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span id="labelToggleKunci" x-text="showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi'">{{ $showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi' }}</span>
                 </button>
+                @endif
 
                 <!-- Toggle Bobot Poin -->
                 <button type="button"
@@ -256,7 +258,8 @@
             </div>
         </div>
 
-        <!-- Banner Master Kunci Guru (Hanya Muncul Jika showKunci Aktif) -->
+        <!-- Banner Master Kunci Guru (Hanya Muncul Jika showKunci Aktif & Bukan Siswa) -->
+        @if(empty($isSiswa))
         <div id="bannerKunci"
              x-show="showKunci"
              style="{{ $showKunci ? 'display: flex;' : 'display: none;' }}"
@@ -267,6 +270,7 @@
             </div>
             <span class="text-[11px] font-normal uppercase tracking-wider">Rahasia Dokumen</span>
         </div>
+        @endif
 
         <!-- KONTEN DAFTAR BUTIR SOAL -->
         <div id="soalWrapper"
@@ -335,7 +339,7 @@
                                             </div>
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
-                                        @if($opsi->is_benar)
+                                        @if(empty($isSiswa) && $opsi->is_benar)
                                             <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
                                                   x-show="showKunci"
                                                   style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
@@ -360,7 +364,7 @@
                                             </div>
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
-                                        @if($opsi->is_benar)
+                                        @if(empty($isSiswa) && $opsi->is_benar)
                                             <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
                                                   x-show="showKunci"
                                                   style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
@@ -378,7 +382,7 @@
                             @foreach($soal->opsi as $opsi)
                                 <div class="flex items-start gap-2">
                                     <span class="font-bold text-neutral-800 shrink-0">(&nbsp;&nbsp;) {{ $opsi->teks }}</span>
-                                    @if($opsi->is_benar)
+                                    @if(empty($isSiswa) && $opsi->is_benar)
                                         <span class="el-kunci ml-2 font-bold text-success-700 text-xs bg-success-50 border border-success-300 px-1.5 py-0.5 rounded print:text-black print:border-black print:bg-neutral-100"
                                               x-show="showKunci"
                                               style="{{ $showKunci ? 'display: inline-block;' : 'display: none;' }}">
@@ -392,35 +396,47 @@
                     {{-- 4. ISIAN SINGKAT --}}
                     @elseif($soal->isIsianSingkat())
                         <div class="mt-2 ml-4">
-                            <div class="el-non-kunci text-neutral-600 text-xs font-mono"
-                                 x-show="!showKunci"
-                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
-                                Jawaban: ..........................................................................................................
-                            </div>
-                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400"
-                                 x-show="showKunci"
-                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
-                                <span class="text-success-800 font-bold print:text-black">[KUNCI JAWABAN]:</span>
-                                <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }}</span>
-                            </div>
+                            @if(!empty($isSiswa))
+                                <div class="text-neutral-600 text-xs font-mono">
+                                    Jawaban: ..........................................................................................................
+                                </div>
+                            @else
+                                <div class="el-non-kunci text-neutral-600 text-xs font-mono"
+                                     x-show="!showKunci"
+                                     style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
+                                    Jawaban: ..........................................................................................................
+                                </div>
+                                <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400"
+                                     x-show="showKunci"
+                                     style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
+                                    <span class="text-success-800 font-bold print:text-black">[KUNCI JAWABAN]:</span>
+                                    <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }}</span>
+                                </div>
+                            @endif
                         </div>
 
                     {{-- 5. ESSAY / URAIAN --}}
                     @elseif($soal->isEssay())
                         <div class="mt-2 ml-4">
-                            <div class="el-non-kunci border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400"
-                                 x-show="!showKunci"
-                                 style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
-                                Lembar jawaban uraian...
-                            </div>
-                            <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400"
-                                 x-show="showKunci"
-                                 style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
-                                <span class="font-bold text-neutral-900">[RUBRIK / KUNCI JAWABAN]:</span>
-                                <div class="mt-1 math-content">
-                                    {!! nl2br(e($soal->pembahasan ?? 'Tidak ada rubrik / pembahasan khusus.')) !!}
+                            @if(!empty($isSiswa))
+                                <div class="border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400">
+                                    Lembar jawaban uraian...
                                 </div>
-                            </div>
+                            @else
+                                <div class="el-non-kunci border border-dashed border-neutral-300 rounded p-3 h-24 text-neutral-400 text-xs italic print:border-neutral-400"
+                                     x-show="!showKunci"
+                                     style="{{ $showKunci ? 'display: none;' : 'display: block;' }}">
+                                    Lembar jawaban uraian...
+                                </div>
+                                <div class="el-kunci p-2.5 bg-neutral-50 border border-neutral-300 rounded text-xs text-neutral-800 print:bg-neutral-100 print:border-neutral-400"
+                                     x-show="showKunci"
+                                     style="{{ $showKunci ? 'display: block;' : 'display: none;' }}">
+                                    <span class="font-bold text-neutral-900">[RUBRIK / KUNCI JAWABAN]:</span>
+                                    <div class="mt-1 math-content">
+                                        {!! nl2br(e($soal->pembahasan ?? 'Tidak ada rubrik / pembahasan khusus.')) !!}
+                                    </div>
+                                </div>
+                            @endif
                         </div>
                     @endif
 
