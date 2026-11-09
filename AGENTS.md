@@ -607,5 +607,20 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Menambahkan test suite baru `tests/Feature/AdminMulokTest.php` (5 test scenarios) yang memverifikasi akses admin, penolakan role lain, toggle satuan on/off, bulk toggle, dan sinkronisasi pengaturan.
   - Seluruh 141 tests pada test suite lulus 100% (728 assertions), pemformatan Pint bersih, dan Vite build sukses.
 
+- **Penyederhanaan & Perbaikan Halaman Error CBT (Error Pages Simple) Selesai**:
+  - Mengeliminasi template error yang terlalu kompleks/bloated (374 baris) dengan menghapus ketergantungan CDN eksternal (`cdn.tailwindcss.com`, Google Fonts, Material Symbols CDN) dan form pencarian tidak perlu, sesuai aturan arsitektur CBT (tanpa CDN, CSP ketat).
+  - Merancang ulang template induk error `resources/views/errors/illustrated.blade.php` menjadi layout yang simpel, bersih, elegan, dan modern menggunakan solid color tokens Tailwind CSS v4, dark mode otomatis (`localStorage.cbt_theme`), serta ikon SVG native tanpa CDN.
+  - Memperbarui seluruh halaman error:
+    - `401.blade.php`: Autentikasi Akun Diperlukan.
+    - `403.blade.php`: Akses Ditolak (RBAC).
+    - `404.blade.php`: Halaman Portal CBT Tidak Ditemukan.
+    - `419.blade.php`: Sesi Halaman CBT Kedaluwarsa (CSRF) dengan tombol segarkan sesi.
+    - `429.blade.php`: Terlalu Banyak Permintaan Akses (Rate Limiting).
+    - `500.blade.php`: Terjadi Kendala pada Mesin Server CBT dengan tombol muat ulang.
+    - `503.blade.php`: Sistem CBT Sedang Ditingkatkan (Maintenance).
+  - Menyediakan navigasi yang jelas: tombol dinamis kembali ke Dashboard/Login sesuai status autentikasi pengguna, tombol riwayat halaman sebelumnya, dan modal bantuan pengawas/proctor terintegrasi SweetAlert2.
+  - Memperbarui pengujian `tests/Feature/ErrorPagesTest.php`.
+  - Seluruh 141 automated tests lulus 100% (732 assertions), kode terformat rapi (`pint`), dan aset ter-build sukses (`npm run build`).
+
 
 

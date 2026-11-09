@@ -52,5 +52,13 @@ class ErrorPagesTest extends TestCase
         $view503 = view('errors.503')->render();
         $this->assertStringContainsString('503', $view503);
         $this->assertStringContainsString('Sistem CBT Sedang Ditingkatkan', $view503);
+
+        $view401 = view('errors.401')->render();
+        $this->assertStringContainsString('401', $view401);
+        $this->assertStringContainsString('Autentikasi Akun Diperlukan', $view401);
+
+        $view429 = view('errors.429')->render();
+        $this->assertStringContainsString('429', $view429);
+        $this->assertStringContainsString('Terlalu Banyak Permintaan Akses', $view429);
     }
 }

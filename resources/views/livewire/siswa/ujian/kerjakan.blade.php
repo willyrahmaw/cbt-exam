@@ -707,6 +707,12 @@
 
                         @elseif ($currentTipe === 'isian_singkat')
                             <div class="space-y-2">
+                                @php
+                                    $hasAnyMulok = \App\Models\MataPelajaran::isModuleEnabled('JPN')
+                                        || \App\Models\MataPelajaran::isModuleEnabled('DEU')
+                                        || \App\Models\MataPelajaran::isModuleEnabled('FRA')
+                                        || \App\Models\MataPelajaran::isModuleEnabled('JAW');
+                                @endphp
                                 <div class="flex items-center justify-between">
                                     <label class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">Tuliskan Jawaban Singkat Anda:</label>
                                     @if ($hasAnyMulok)
