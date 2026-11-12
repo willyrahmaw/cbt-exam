@@ -158,11 +158,3 @@ Route::prefix('api/load-test')->name('load-test.')->group(function () {
     Route::post('/save-answer', [LoadTestController::class, 'saveAnswer'])->name('save-answer');
     Route::post('/finish-exam', [LoadTestController::class, 'finishExam'])->name('finish-exam');
 });
-
-// Endpoint Uji Beban & Simulasi k6 (High-Concurrency Load Testing)
-Route::prefix('api/load-test')->name('load-test.')->group(function () {
-    Route::post('/login', [\App\Http\Controllers\Api\LoadTestController::class, 'login'])->name('login');
-    Route::post('/start-exam', [\App\Http\Controllers\Api\LoadTestController::class, 'startExam'])->name('start-exam');
-    Route::post('/save-answer', [\App\Http\Controllers\Api\LoadTestController::class, 'saveAnswer'])->name('save-answer');
-    Route::post('/finish-exam', [\App\Http\Controllers\Api\LoadTestController::class, 'finishExam'])->name('finish-exam');
-});
