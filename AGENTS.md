@@ -689,6 +689,16 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Mempertahankan hak siswa untuk **Cetak Kartu Peserta Ujian Mandiri** (`siswa.cetak.kartu-peserta.print`) pada dashboard dan sidebar siswa.
   - Memperbarui automated tests di `tests/Feature/CetakSoalUjianTest.php`. Seluruh 156 automated tests lulus 100% (779 assertions), kode lolos format `pint`, dan build Vite sukses.
 
+- **Infrastruktur & Skrip Uji Beban k6 (Skala 1.000 Siswa / 1k Concurrent Users) Selesai**:
+  - Menyiapkan perintah artisan cepat `php artisan cbt:prepare-load-test --count=1000` (`app/Console/Commands/PrepareLoadTest.php`) untuk generate 1.000 akun siswa simulasi terindeks, kelas khusus, ujian massal ber-token `SIM1K`, dan ekspor data ke `tests/k6/data/users.json` dengan opsi pembersihan instan `--cleanup`.
+  - Mengimplementasikan endpoint simulasi performa tinggi (`app/Http/Controllers/Api/LoadTestController.php`) di `api/load-test/*` (login, start-exam, save-answer, finish-exam) yang terbebas dari overhead CSRF browser dan Livewire signing untuk pengujian konkurensi database murni.
+  - Merancang 3 skrip pengujian k6 bertahap (`tests/k6/`):
+    - `01-smoke.js`: Uji kesehatan server (5 VUs) pada endpoint `/up` dan `/login`.
+    - `02-web-stress-1k.js`: Stress test konkurensi web server bertahap (200 -> 500 -> 1.000 VUs) untuk mengukur RPS dan latensi p95.
+    - `03-exam-simulation-1k.js`: Simulasi ujian realistis 1.000 siswa bersamaan dengan think time acak, autosave jawaban berkala, dan penilaian otomatis.
+  - Menyusun panduan arsitektur dan parameter tuning server di `tests/k6/README.md` (PHP-FPM worker pool, MySQL `max_connections`, dan Redis sessions).
+  - Menambahkan automated tests di `tests/Feature/LoadTestEndpointTest.php` (total 5 test scenarios). Seluruh 161 automated tests lulus 100% (795 assertions), Pint rapi, dan uji k6 port 8010 sukses 100%.
+
 
 
 

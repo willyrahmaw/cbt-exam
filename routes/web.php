@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\RekapNilaiExportController;
 use App\Http\Controllers\Admin\UserTemplateController;
+use App\Http\Controllers\Api\LoadTestController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
@@ -148,4 +149,20 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');
     Route::get('/riwayat-nilai/export/excel', [RiwayatNilaiExportController::class, 'exportExcel'])->name('riwayat-nilai.export-excel')->middleware('throttle:exports');
     Route::get('/tata-tertib', SiswaTataTertib::class)->name('tata-tertib');
+});
+
+// Endpoint Uji Beban & Simulasi k6 (High-Concurrency Load Testing)
+Route::prefix('api/load-test')->name('load-test.')->group(function () {
+    Route::post('/login', [LoadTestController::class, 'login'])->name('login');
+    Route::post('/start-exam', [LoadTestController::class, 'startExam'])->name('start-exam');
+    Route::post('/save-answer', [LoadTestController::class, 'saveAnswer'])->name('save-answer');
+    Route::post('/finish-exam', [LoadTestController::class, 'finishExam'])->name('finish-exam');
+});
+
+// Endpoint Uji Beban & Simulasi k6 (High-Concurrency Load Testing)
+Route::prefix('api/load-test')->name('load-test.')->group(function () {
+    Route::post('/login', [\App\Http\Controllers\Api\LoadTestController::class, 'login'])->name('login');
+    Route::post('/start-exam', [\App\Http\Controllers\Api\LoadTestController::class, 'startExam'])->name('start-exam');
+    Route::post('/save-answer', [\App\Http\Controllers\Api\LoadTestController::class, 'saveAnswer'])->name('save-answer');
+    Route::post('/finish-exam', [\App\Http\Controllers\Api\LoadTestController::class, 'finishExam'])->name('finish-exam');
 });
