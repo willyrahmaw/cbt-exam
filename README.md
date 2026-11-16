@@ -77,14 +77,17 @@ Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewir
 ## Prasyarat Sistem
 
 Sebelum memulai instalasi, pastikan sistem telah terpasang:
-- **PHP** >= 8.2 (dengan ekstensi: `pdo`, `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`, `gd`/`imagick`, `zip`)
+- **PHP** >= 8.2 (dengan ekstensi: `pdo`, `pdo_mysql`, `mbstring`, `openssl`, `tokenizer`, `xml`, `ctype`, `json`, `fileinfo`, `gd`/`imagick`, `zip`, `bcmath`, `intl`)
 - **Composer** >= 2.x
 - **Node.js** >= 18.x dan **NPM** >= 9.x
 - **MySQL Database Server** >= 8.0 / MariaDB >= 10.4
 
+> 📖 **Panduan Lengkap & Spesifikasi Server:**  
+> Untuk panduan instalasi mendalam step-by-step dari nol (termasuk Linux Nginx, Windows Laragon, tuning performa produksi 500+ siswa, dan troubleshooting), silakan baca: **[PANDUAN_INSTALASI.md](file:///c:/LiveEnv/www/cbtv2/docs/PANDUAN_INSTALASI.md)**.
+
 ---
 
-## Panduan Instalasi Cepat
+## Panduan Instalasi Cepat (Quickstart)
 
 ### 1. Clone Repository & Masuk ke Folder
 ```bash
@@ -266,7 +269,7 @@ Sistem dirancang untuk melayani ratusan hingga ribuan siswa secara simultan deng
 Proyek CBT ini dilengkapi dengan rangkaian pengujian fitur terpadu (*Automated Feature Tests*) yang mencakup pengujian otentikasi multi-role, CRUD master data, pembuatan bank soal berformula, pelaksanaan ujian, penilaian otomatis & manual, pencegahan kecurangan, hingga pencetakan dokumen:
 
 ```bash
-# Menjalankan seluruh 170 pengujian otomatis (862 assertions)
+# Menjalankan seluruh 175 pengujian otomatis (889 assertions)
 php artisan test
 
 # Menjalankan pengujian spesifik modul
@@ -281,6 +284,15 @@ php artisan test --filter=CetakSoalUjianTest
 # Memastikan kompilasi aset frontend bebas kesalahan
 npm run build
 ```
+
+---
+
+## Dokumentasi Pendukung & SOP
+Tersedia panduan resmi terpisah di direktori `docs/`:
+1. **[Panduan Instalasi & Persyaratan Sistem](file:///c:/LiveEnv/www/cbtv2/docs/PANDUAN_INSTALASI.md)**: Persyaratan hardware/software, ekstensi PHP, langkah instalasi dari nol, Nginx/Apache, tuning performa, dan FAQ.
+2. **[Panduan Infrastruktur Server & LAN Sekolah](file:///c:/LiveEnv/www/cbtv2/docs/PANDUAN_INSTALASI_SERVER.md)**: Topologi jaringan sekolah, kalkulasi resource 500 siswa, firewall, dan skrip backup harian.
+3. **[SOP Pelaksanaan Ujian CBT](file:///c:/LiveEnv/www/cbtv2/docs/SOP_PELAKSANAAN_UJIAN.md)**: Standar operasional prosedur pengawas, teknisi lab, dan proktor sebelum, saat, dan sesudah ujian.
+4. **[Buku Panduan Pengguna Lengkap](file:///c:/LiveEnv/www/cbtv2/docs/PANDUAN_PENGGUNA.md)**: Petunjuk pengoperasian detail untuk Admin, Guru, dan Siswa.
 
 ---
 
