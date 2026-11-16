@@ -16,9 +16,11 @@ $admin = User::where('role', 'admin')->first();
 $guru = User::where('role', 'guru')->first();
 $siswa = User::where('role', 'siswa')->first();
 
-$ujian = Ujian::first();
-$soal = Soal::first();
-$koreksiAttempt = ExamAttempt::where('needs_grading', true)->first() ?? ExamAttempt::where('status', 'selesai')->first();
+$ujian = Ujian::where('guru_id', $guru?->id)->first() ?? Ujian::first();
+$soal = Soal::where('guru_id', $guru?->id)->first() ?? Soal::first();
+$koreksiAttempt = ExamAttempt::whereHas('ujian', fn ($q) => $q->where('guru_id', $guru?->id))->where('needs_grading', true)->first()
+    ?? ExamAttempt::whereHas('ujian', fn ($q) => $q->where('guru_id', $guru?->id))->first()
+    ?? ExamAttempt::first();
 
 // Pastikan siswa memiliki attempt 'berlangsung' untuk screenshot halaman pengerjaan
 $siswaAttempt = ExamAttempt::where('user_id', $siswa?->id)->where('status', 'berlangsung')->first();

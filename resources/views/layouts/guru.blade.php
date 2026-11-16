@@ -18,7 +18,7 @@
     @livewireStyles
 </head>
 <body
-    class="h-full antialiased text-neutral-800 dark:text-neutral-100 bg-neutral-100 dark:bg-neutral-950 font-sans"
+    class="h-full overflow-hidden antialiased text-neutral-800 dark:text-neutral-100 bg-neutral-100 dark:bg-neutral-950 font-sans"
     x-data="{
         sidebarCollapsed: localStorage.getItem('cbt_sidebar_collapsed') === 'true',
         mobileSidebarOpen: false,
@@ -56,13 +56,17 @@
             <!-- Header Sidebar (Logo & Brand: Nama Sekolah & Tahun Ajaran) -->
             <div class="flex items-center justify-between h-16 px-4 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
                 <a href="{{ route('guru.dashboard') }}" class="flex items-center space-x-3 overflow-hidden min-w-0 group" title="{{ $cbtSchoolName ?? 'SMA Negeri 1 CBT Unggulan' }} - Tahun Ajaran {{ $cbtAcademicYear ?? '2026/2027' }}" aria-label="CBT GURU">
-                    <div class="w-9 h-9 rounded-xl bg-accent-600 flex items-center justify-center text-white shrink-0 shadow-xs">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v7"/>
-                        </svg>
-                    </div>
+                    @if (!empty($cbtSchoolLogo))
+                        <img src="{{ asset('storage/' . $cbtSchoolLogo) }}" alt="Logo Sekolah" class="w-9 h-9 rounded-xl object-contain bg-white border border-neutral-200 dark:border-neutral-700 p-0.5 shrink-0 shadow-xs">
+                    @else
+                        <div class="w-9 h-9 rounded-xl bg-accent-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14v7"/>
+                            </svg>
+                        </div>
+                    @endif
                     <div x-show="!sidebarCollapsed || mobileSidebarOpen" class="flex flex-col min-w-0 truncate">
                         <span class="font-bold text-sm text-neutral-900 dark:text-white tracking-tight truncate leading-tight group-hover:text-accent-600 transition-colors">
                             {{ $cbtSchoolName ?? 'SMA Negeri 1 CBT Unggulan' }}
@@ -86,7 +90,7 @@
             </div>
 
             <!-- Menu Navigasi Berkategori -->
-            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
+            <nav class="flex-1 px-3 py-4 space-y-1 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
                 <!-- Grup UTAMA -->
                 <x-sidebar-group title="Menu Utama" />
                 <x-sidebar-item href="{{ route('guru.dashboard') }}" :active="request()->routeIs('guru.dashboard')" title="Dashboard">
@@ -130,19 +134,11 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
                     </svg>
                 </x-sidebar-item>
-
-                <!-- Grup PENGATURAN -->
-                <x-sidebar-group title="Pengaturan" />
-                <x-sidebar-item href="{{ route('guru.profile') }}" :active="request()->routeIs('guru.profile*')" title="Profil Saya">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/>
-                    </svg>
-                </x-sidebar-item>
             </nav>
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto bg-neutral-100 dark:bg-neutral-950">
+        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar bg-neutral-100 dark:bg-neutral-950">
             <x-navbar roleTitle="Guru Pengampu" roleBadgeClass="bg-accent-700 text-white" />
 
             <main class="flex-1 p-4 sm:p-6 lg:p-8">

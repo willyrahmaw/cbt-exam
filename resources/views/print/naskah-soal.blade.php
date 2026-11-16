@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Naskah Soal - {{ $ujian->judul }}</title>
+    <title>Naskah Soal - {{ $ujian->judul }} - {{ $schoolName ?? 'CBT' }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
     <style>
@@ -61,9 +61,10 @@
         }
 
         .katex-display {
-            overflow-x: auto;
-            overflow-y: hidden;
+            overflow-x: hidden;
+            overflow-y: visible;
             max-width: 100%;
+            padding: 0.2rem 0;
         }
 
         /* Standarisasi Cetak Kertas Resmi A4 */
@@ -131,7 +132,7 @@
                 </a>
                 <div>
                     <h1 class="text-sm font-bold text-neutral-900 line-clamp-1">Naskah Soal: {{ $ujian->judul }}</h1>
-                    <p class="text-xs text-neutral-500">{{ $ujian->mataPelajaran->nama ?? 'Semua Mapel' }} • {{ $ujian->soals->count() }} Butir Soal • Format: Times New Roman</p>
+                    <p class="text-xs text-neutral-500">{{ $schoolName ?? 'CBT System' }} • {{ $ujian->mataPelajaran->nama ?? 'Semua Mapel' }} • {{ $ujian->soals->count() }} Butir Soal • Format: Times New Roman</p>
                 </div>
             </div>
 
@@ -219,17 +220,36 @@
         
         <!-- KOP NASKAH SOAL RESMI -->
         <div id="kopDokumen" x-show="showKop" class="border-b-4 border-double border-neutral-900 pb-3 mb-5 {{ $showKop ? '' : 'hidden' }}">
-            <div class="text-center space-y-0.5">
-                <h2 class="text-lg sm:text-xl font-bold uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
-                <h3 class="text-base sm:text-lg font-bold uppercase tracking-wide text-neutral-900">{{ $ujian->judul }}</h3>
-                <p class="text-xs sm:text-sm text-neutral-800 font-medium">TAHUN AJARAN {{ $academicYear }} — SEMESTER {{ strtoupper($semester) }}</p>
-                @if($schoolAddress)
-                    <p class="text-xs text-neutral-600 italic mt-0.5">{{ $schoolAddress }}</p>
-                @endif
+            <!-- Baris Atribut Dokumen Resmi -->
+            <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest border-b border-neutral-400 pb-1 mb-2.5">
+                <span>KODE: {{ $ujian->mataPelajaran->kode ?? 'CBT' }}-{{ $ujian->id }}</span>
+                <span class="px-2 py-0.5 border border-neutral-900">DOKUMEN SEKOLAH — SANGAT RAHASIA</span>
             </div>
 
-            <!-- Tabel Identitas Ujian Resmi -->
-            <div class="mt-4 pt-2.5 border-t border-neutral-400 grid grid-cols-2 gap-x-8 gap-y-1.5 text-xs sm:text-sm">
+            <!-- Kop Instansi Sekolah -->
+            <div class="border-b-4 border-double border-neutral-900 pb-2.5 flex items-center justify-center gap-4">
+                @if (!empty($schoolLogo))
+                    <img src="{{ asset('storage/' . $schoolLogo) }}" alt="Logo Sekolah" class="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0">
+                @endif
+                <div class="text-center flex-1 space-y-0.5">
+                    <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-neutral-800">
+                        PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)
+                    </p>
+                    <h2 class="text-xl sm:text-2xl font-bold uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
+                    @if($schoolAddress)
+                        <p class="text-xs text-neutral-700 italic">Alamat: {{ $schoolAddress }}</p>
+                    @endif
+                </div>
+            </div>
+
+            <!-- Judul Naskah Ujian -->
+            <div class="text-center my-3">
+                <h3 class="text-base sm:text-lg font-bold uppercase underline tracking-wide text-neutral-900">{{ $ujian->judul }}</h3>
+                <p class="text-xs sm:text-sm text-neutral-800 font-bold uppercase mt-0.5">TAHUN AJARAN {{ $academicYear }} — SEMESTER {{ strtoupper($semester) }}</p>
+            </div>
+
+            <!-- Tabel Identitas Ujian Resmi & Kolom Identitas Peserta -->
+            <div class="mt-3 border border-neutral-900 p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-1.5 text-xs sm:text-sm">
                 <div class="space-y-1">
                     <div class="flex">
                         <span class="w-32 font-bold text-neutral-800">Mata Pelajaran</span>
@@ -246,22 +266,32 @@
                         <span class="w-3 font-bold">:</span>
                         <span class="text-neutral-900">{{ $ujian->guru->name ?? '-' }}</span>
                     </div>
-                </div>
-                <div class="space-y-1">
                     <div class="flex">
                         <span class="w-32 font-bold text-neutral-800">Hari / Tanggal</span>
                         <span class="w-3 font-bold">:</span>
                         <span class="text-neutral-900">{{ $ujian->waktu_mulai ? $ujian->waktu_mulai->translatedFormat('l, d F Y') : '-' }}</span>
                     </div>
+                </div>
+                <div class="space-y-1">
                     <div class="flex">
                         <span class="w-32 font-bold text-neutral-800">Alokasi Waktu</span>
                         <span class="w-3 font-bold">:</span>
-                        <span class="font-bold text-neutral-900">{{ $ujian->durasi_menit }} Menit</span>
+                        <span class="font-bold text-neutral-900">{{ $ujian->durasi_menit }} Menit ({{ $ujian->soals->count() }} Butir Soal)</span>
                     </div>
-                    <div class="flex">
-                        <span class="w-32 font-bold text-neutral-800">Jumlah Soal</span>
-                        <span class="w-3 font-bold">:</span>
-                        <span class="font-bold text-neutral-900">{{ $ujian->soals->count() }} Butir Soal</span>
+                    <div class="flex items-end">
+                        <span class="w-32 font-bold text-neutral-800 shrink-0">Nama Peserta</span>
+                        <span class="w-3 font-bold shrink-0">:</span>
+                        <span class="flex-1 border-b border-dotted border-neutral-800 h-4"></span>
+                    </div>
+                    <div class="flex items-end">
+                        <span class="w-32 font-bold text-neutral-800 shrink-0">Nomor Peserta</span>
+                        <span class="w-3 font-bold shrink-0">:</span>
+                        <span class="flex-1 border-b border-dotted border-neutral-800 h-4"></span>
+                    </div>
+                    <div class="flex items-end">
+                        <span class="w-32 font-bold text-neutral-800 shrink-0">Kelas / Ruang</span>
+                        <span class="w-3 font-bold shrink-0">:</span>
+                        <span class="flex-1 border-b border-dotted border-neutral-800 h-4"></span>
                     </div>
                 </div>
             </div>
@@ -289,9 +319,9 @@
                     <div>
                         <div class="font-bold underline mb-1">B. TATA CARA MENJAWAB SOAL:</div>
                         <ul class="list-disc list-outside ml-4 space-y-1 text-neutral-800">
-                            <li><strong>Pilihan Ganda (PG):</strong> Berilah tanda silang $(X)$ pada salah satu huruf opsi (A, B, C, D, atau E) yang merupakan jawaban paling tepat.</li>
-                            <li><strong>Pilihan Ganda Kompleks:</strong> Berilah tanda centang $(\checkmark)$ pada kotak di depan setiap pernyataan yang benar (jawaban benar lebih dari satu).</li>
-                            <li><strong>Benar / Salah:</strong> Berilah tanda centang $(\checkmark)$ pada opsi Benar atau Salah sesuai kesesuaian pernyataan.</li>
+                            <li><strong>Pilihan Ganda (PG):</strong> Berilah tanda silang <strong>(X)</strong> pada salah satu huruf opsi (A, B, C, D, atau E) yang merupakan jawaban paling tepat.</li>
+                            <li><strong>Pilihan Ganda Kompleks:</strong> Berilah tanda centang <strong>(&#10003;)</strong> pada kotak di depan setiap pernyataan yang benar (jawaban benar lebih dari satu).</li>
+                            <li><strong>Benar / Salah:</strong> Berilah tanda centang <strong>(&#10003;)</strong> pada opsi Benar atau Salah sesuai kesesuaian pernyataan.</li>
                             <li><strong>Isian Singkat:</strong> Tuliskan jawaban singkat, tepat, dan jelas pada baris titik-titik yang telah disediakan.</li>
                             <li><strong>Uraian / Essay:</strong> Tuliskan langkah pengerjaan, rumus, perhitungan matematis, serta penjelasan secara runtut dan sistematis.</li>
                         </ul>
@@ -442,10 +472,11 @@
                     {{-- 4. ISIAN SINGKAT --}}
                     @elseif($soal->isIsianSingkat())
                         <div class="mt-2 ml-4">
-                            <div class="el-non-kunci text-neutral-700 text-xs font-mono {{ $showKunci ? 'hidden' : 'block' }}"
+                            <div class="el-non-kunci text-neutral-700 text-xs {{ $showKunci ? 'hidden' : 'flex' }} items-end gap-2"
                                  x-show="!showKunci"
-                                 :style="showKunci ? 'display: none;' : 'display: block;'">
-                                Jawaban: ........................................................................................................................................
+                                 :style="showKunci ? 'display: none;' : 'display: flex;'">
+                                <span class="font-bold shrink-0">Jawaban:</span>
+                                <span class="flex-1 border-b border-dotted border-neutral-800 h-4"></span>
                             </div>
                             <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}"
                                  x-show="showKunci"
@@ -546,7 +577,7 @@
                 el.style.display = shouldShow ? (el.tagName === 'SPAN' ? 'inline-block' : 'block') : 'none';
             });
             nonKunciEls.forEach(el => {
-                el.style.display = shouldShow ? 'none' : 'block';
+                el.style.display = shouldShow ? 'none' : (el.classList.contains('items-end') ? 'flex' : 'block');
             });
 
             if (btn) {

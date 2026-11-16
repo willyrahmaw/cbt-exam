@@ -35,7 +35,7 @@ class ImageOptimizerTest extends TestCase
         $this->assertStringEndsWith('.webp', $savedPath);
 
         // 2. Berkas harus tersimpan di Storage disk public
-        Storage::disk('public')->assertExists($savedPath);
+        $this->assertTrue(Storage::disk('public')->exists($savedPath));
 
         // 3. Header binary berkas harus berupa format WebP (RIFF....WEBP)
         $content = Storage::disk('public')->get($savedPath);
@@ -77,6 +77,6 @@ class ImageOptimizerTest extends TestCase
 
         // Path harus berformat .webp
         $this->assertStringEndsWith('.webp', $soal->media_path);
-        Storage::disk('public')->assertExists($soal->media_path);
+        $this->assertTrue(Storage::disk('public')->exists($soal->media_path));
     }
 }

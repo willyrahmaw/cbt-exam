@@ -2,9 +2,11 @@
 
 namespace App\Livewire\Siswa\Ujian;
 
+use App\Models\ExamActivityLog;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -127,7 +129,49 @@ class Index extends Component
             return;
         }
 
-        // Inisialisasi attempt baru
+        // Cek apakah ada attempt sebelumnya yang berstatus 'dilanggar' untuk dilanjutkan (bukan mulai dari awal)
+        $violatedAttempt = ExamAttempt::where('ujian_id', $ujianId)
+            ->where('user_id', $user->id)
+            ->where('status', 'dilanggar')
+            ->latest('id')
+            ->first();
+
+        if ($violatedAttempt) {
+            // Hitung durasi waktu yang sudah dipakai sebelum terkunci
+            $elapsedSeconds = $violatedAttempt->started_at
+                ? $violatedAttempt->started_at->diffInSeconds($violatedAttempt->finished_at ?? Carbon::now())
+                : 0;
+
+            // Lanjutkan attempt yang sudah ada: perbarui status, token, dan sesuaikan waktu mulai
+            $violatedAttempt->update([
+                'status' => 'berlangsung',
+                'token_used' => $formattedToken,
+                'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+                'finished_at' => null,
+                'device_id' => session()->getId(),
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+
+            ExamActivityLog::create([
+                'exam_attempt_id' => $violatedAttempt->id,
+                'event_type' => 'token_verified',
+                'description' => "Siswa melanjutkan ujian setelah memasukkan token baru: {$formattedToken}.",
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'payload' => [
+                    'token' => $formattedToken,
+                    'resumed_at' => Carbon::now()->toIso8601String(),
+                ],
+                'created_at' => Carbon::now(),
+            ]);
+
+            $this->redirect(route('siswa.ujian.kerjakan', $violatedAttempt));
+
+            return;
+        }
+
+        // Inisialisasi attempt baru (hanya jika siswa memang baru pertama kali mulai)
         $attempt = ExamAttempt::create([
             'ujian_id' => $ujian->id,
             'user_id' => $user->id,
@@ -159,11 +203,14 @@ class Index extends Component
     #[Title('Ujian Tersedia - CBT Siswa')]
     public function render()
     {
+        /** @var User $user */
         $user = Auth::user();
+        $user->loadMissing('kelas');
         $now = Carbon::now();
 
-        // Ambil semua ujian yang ditugaskan ke kelas siswa ini
+        // Ambil semua ujian yang ditugaskan ke kelas siswa ini (beserta jumlah soal via withCount untuk mencegah N+1)
         $allUjians = Ujian::with(['mataPelajaran', 'guru'])
+            ->withCount('soals')
             ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
             ->where('is_active', true)
             ->orderBy('waktu_mulai', 'asc')

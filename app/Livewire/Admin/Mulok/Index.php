@@ -22,8 +22,13 @@ class Index extends Component
         $definitions = MataPelajaran::mulokDefinitions();
         $this->modules = [];
 
+        $mapelsByKode = MataPelajaran::withCount(['soals', 'gurus', 'ujians'])
+            ->whereIn('kode', array_keys($definitions))
+            ->get()
+            ->keyBy('kode');
+
         foreach ($definitions as $code => $def) {
-            $mapel = MataPelajaran::withCount(['soals', 'gurus', 'ujians'])->where('kode', $code)->first();
+            $mapel = $mapelsByKode->get($code);
             $isEnabled = MataPelajaran::isModuleEnabled($code);
 
             $this->modules[$code] = [

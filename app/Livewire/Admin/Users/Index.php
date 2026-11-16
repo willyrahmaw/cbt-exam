@@ -42,6 +42,8 @@ class Index extends Component
 
     public string $nomor_induk = '';
 
+    public string $nomor_peserta = '';
+
     public ?int $kelas_id = null;
 
     public string $telepon = '';
@@ -72,6 +74,7 @@ class Index extends Component
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$this->userId],
             'role' => ['required', 'in:admin,guru,siswa'],
             'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk,'.$this->userId],
+            'nomor_peserta' => ['nullable', 'string', 'max:50', 'unique:users,nomor_peserta,'.$this->userId],
             'kelas_id' => ['nullable', 'exists:kelas,id'],
             'telepon' => ['nullable', 'string', 'max:25'],
             'password' => [$this->userId ? 'nullable' : 'required', 'string', 'min:6'],
@@ -88,6 +91,7 @@ class Index extends Component
             'email.unique' => 'Email sudah terdaftar.',
             'role.required' => 'Role pengguna wajib dipilih.',
             'nomor_induk.unique' => 'Nomor Induk sudah terdaftar.',
+            'nomor_peserta.unique' => 'Nomor Peserta sudah terdaftar.',
             'password.required' => 'Kata sandi wajib diisi untuk pengguna baru.',
             'password.min' => 'Kata sandi minimal 6 karakter.',
         ];
@@ -110,7 +114,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -125,6 +129,7 @@ class Index extends Component
         $this->email = $user->email;
         $this->role = $user->role;
         $this->nomor_induk = $user->nomor_induk ?? '';
+        $this->nomor_peserta = $user->nomor_peserta ?? '';
         $this->kelas_id = $user->kelas_id;
         $this->telepon = $user->telepon ?? '';
         $this->password = '';
@@ -138,7 +143,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->resetErrorBag();
     }
 
@@ -176,6 +181,7 @@ class Index extends Component
             'email' => $this->email,
             'role' => $this->role,
             'nomor_induk' => $this->nomor_induk ?: null,
+            'nomor_peserta' => $this->nomor_peserta ?: null,
             'kelas_id' => $this->role === 'siswa' ? ($this->kelas_id ?: null) : null,
             'telepon' => $this->telepon ?: null,
             'is_active' => $this->is_active,
@@ -330,7 +336,8 @@ class Index extends Component
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%'.$this->search.'%')
                         ->orWhere('email', 'like', '%'.$this->search.'%')
-                        ->orWhere('nomor_induk', 'like', '%'.$this->search.'%');
+                        ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
                 });
             })
             ->latest()

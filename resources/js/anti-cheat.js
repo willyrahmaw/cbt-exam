@@ -159,42 +159,54 @@ export function initAntiCheat(wire) {
         }
     });
 
-    // 3. Deteksi Layar Terbelah (Split Screen / Multi-Window di Mobile)
+    // 3. Deteksi Layar Terbelah & Jendela Bebas (Split Screen / Pop-up View / Multi-Window di Mobile)
     const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.matchMedia('(max-width: 1024px)').matches;
     const initialScreenHeight = window.screen.availHeight || window.innerHeight;
     const initialScreenWidth = window.screen.availWidth || window.innerWidth;
     let resizeTimer = null;
 
-    window.addEventListener('resize', () => {
-        if (isTerminated || isInitializing) return;
+    function checkViewportDimensions() {
+        if (isTerminated || isInitializing || isInputFocused()) return;
 
-        // Abaikan resize jika keyboard virtual HP sedang terbuka (fokus di input/textarea)
-        if (isInputFocused()) return;
+        const currentHeight = window.innerHeight;
+        const currentWidth = window.innerWidth;
+        const baseHeight = window.screen.availHeight || initialScreenHeight;
+        const baseWidth = window.screen.availWidth || initialScreenWidth;
+
+        const heightRatio = currentHeight / baseHeight;
+        const widthRatio = currentWidth / baseWidth;
+
+        // Jika tinggi viewport menyusut lebih dari 35% atau lebar menyusut drastis tanpa ada input aktif
+        // menandakan mode split screen (layar terbelah) atau pop-up floating window aktif
+        if (heightRatio < 0.65 || widthRatio < 0.70) {
+            triggerViolation('split_screen', 'Siswa mengaktifkan mode layar terbelah (Split Screen) atau jendela pop-up bebas.', {
+                currentHeight,
+                currentWidth,
+                baseHeight,
+                baseWidth,
+                timestamp: new Date().toISOString()
+            });
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        if (isTerminated || isInitializing || isInputFocused()) return;
 
         if (isMobileDevice) {
             clearTimeout(resizeTimer);
-            resizeTimer = setTimeout(() => {
-                if (isTerminated || isInputFocused()) return;
-
-                const currentHeight = window.innerHeight;
-                const currentWidth = window.innerWidth;
-                const heightRatio = currentHeight / (window.screen.availHeight || initialScreenHeight);
-                const widthRatio = currentWidth / (window.screen.availWidth || initialScreenWidth);
-
-                // Jika tinggi viewport menyusut lebih dari 35% atau lebar menyusut drastis tanpa ada input aktif
-                // menandakan mode split screen (layar terbelah) atau floating window aktif
-                if (heightRatio < 0.65 || widthRatio < 0.70) {
-                    triggerViolation('split_screen', 'Siswa mengaktifkan mode layar terbelah (Split Screen / Multi-Window).', {
-                        currentHeight,
-                        currentWidth,
-                        screenHeight: window.screen.availHeight,
-                        screenWidth: window.screen.availWidth,
-                        timestamp: new Date().toISOString()
-                    });
-                }
-            }, 800);
+            resizeTimer = setTimeout(checkViewportDimensions, 700);
         }
     });
+
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => {
+            if (isTerminated || isInitializing || isInputFocused()) return;
+            if (isMobileDevice) {
+                clearTimeout(resizeTimer);
+                resizeTimer = setTimeout(checkViewportDimensions, 700);
+            }
+        });
+    }
 
     // 4. Deteksi Visibility Change (Pindah Tab / Minimize Browser / Switch App)
     document.addEventListener('visibilitychange', () => {
@@ -207,7 +219,7 @@ export function initAntiCheat(wire) {
         }
     });
 
-    // 4. Deteksi Window Blur (Fokus Hilang / Berpindah Aplikasi)
+    // 4a. Deteksi Window Blur & Jendela Mengambang (Floating Window / Pop-up Overlay di HP)
     let blurTimeout = null;
     window.addEventListener('blur', () => {
         if (isTerminated || isInitializing) return;
@@ -215,14 +227,20 @@ export function initAntiCheat(wire) {
         // Jangan picu pelanggaran jika dialog SweetAlert2 sedang aktif
         if (Swal.isVisible && Swal.isVisible()) return;
 
-        // Beri toleransi 1500ms untuk mencegah false-positive pada interaksi input/focus sistem operasi
+        // Toleransi 1000ms untuk memvalidasi hilangnya fokus ke aplikasi lain atau jendela mengambang
         blurTimeout = setTimeout(() => {
             if (!document.hasFocus() && !isTerminated && !(Swal.isVisible && Swal.isVisible())) {
-                triggerViolation('window_blur', 'Jendela browser kehilangan fokus / membuka aplikasi lain.', {
+                const eventType = isMobileDevice ? 'floating_overlay' : 'window_blur';
+                const desc = isMobileDevice
+                    ? 'Terdeteksi interaksi pada aplikasi mengambang (Floating Window / Pop-up View) atau beralih aplikasi di HP.'
+                    : 'Jendela browser kehilangan fokus / membuka aplikasi lain.';
+
+                triggerViolation(eventType, desc, {
+                    isMobile: isMobileDevice,
                     timestamp: new Date().toISOString()
                 });
             }
-        }, 1500);
+        }, 1000);
     });
 
     window.addEventListener('focus', () => {
@@ -230,6 +248,59 @@ export function initAntiCheat(wire) {
             clearTimeout(blurTimeout);
         }
     });
+
+    // 4b. Active Focus Heartbeat (Mendeteksi sentuhan pada jendela overlay/mengambang yang tidak memicu blur seketika)
+    let unfocusedTicks = 0;
+    const focusHeartbeatInterval = setInterval(() => {
+        if (isTerminated) {
+            clearInterval(focusHeartbeatInterval);
+            return;
+        }
+
+        if (isInitializing) return;
+        if (Swal.isVisible && Swal.isVisible()) return;
+        if (document.hidden) return; // ditangani oleh visibilitychange
+
+        if (!document.hasFocus() && !isInputFocused()) {
+            unfocusedTicks++;
+            if (unfocusedTicks >= 2) { // 2 detik berturut-turut tanpa fokus layar ujian
+                unfocusedTicks = 0;
+                const eventType = isMobileDevice ? 'floating_overlay' : 'window_blur';
+                const desc = isMobileDevice
+                    ? 'Terdeteksi interaksi pada aplikasi mengambang (Floating Window / Overlay) di atas layar ujian.'
+                    : 'Hilangnya fokus aktif jendela ujian secara terus-menerus.';
+
+                triggerViolation(eventType, desc, {
+                    isMobile: isMobileDevice,
+                    unfocusedDuration: '2s+',
+                    timestamp: new Date().toISOString()
+                });
+            }
+        } else {
+            unfocusedTicks = 0;
+        }
+    }, 1000);
+
+    // 4c. Deteksi Intersepsi Sentuhan Berulang oleh Overlay Sistem Operasi
+    let touchCancelCount = 0;
+    let touchCancelResetTimer = null;
+    document.addEventListener('touchcancel', () => {
+        if (isTerminated || isInitializing || (Swal.isVisible && Swal.isVisible())) return;
+        touchCancelCount++;
+        clearTimeout(touchCancelResetTimer);
+        touchCancelResetTimer = setTimeout(() => {
+            touchCancelCount = 0;
+        }, 3000);
+
+        // Jika sentuhan dibatalkan 3x berturut-turut oleh gesture sidebar / overlay dock HP
+        if (touchCancelCount >= 3) {
+            touchCancelCount = 0;
+            triggerViolation('floating_overlay', 'Terdeteksi interaksi gesture sidebar / overlay aplikasi sistem operasi.', {
+                touchCancelCount: 3,
+                timestamp: new Date().toISOString()
+            });
+        }
+    }, { passive: true });
 
     // 5. Blokir Klik Kanan (Context Menu)
     document.addEventListener('contextmenu', (e) => {

@@ -14,10 +14,23 @@
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            <!-- Tombol Generate Nomor Peserta Massal -->
+            <button
+                type="button"
+                wire:click="openGenerateModal"
+                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white dark:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 font-bold text-sm shadow-xs transition cursor-pointer"
+                title="Generate Nomor Peserta Ujian Otomatis / Massal"
+            >
+                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 20l4-16m2 16l4-16M6 9h14M4 15h14"/>
+                </svg>
+                <span>Generate No. Peserta</span>
+            </button>
+
             <!-- Tombol Cetak Semua Siswa Kelas Ini -->
             @if ($selectedKelasId)
                 <a
-                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'show_password' => $showPassword ? 1 : 0]) }}"
+                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                     target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white font-bold text-sm shadow-xs transition cursor-pointer"
                 >
@@ -29,7 +42,7 @@
             <!-- Tombol Cetak Terpilih -->
             @if (count($selectedStudentIds) > 0)
                 <a
-                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => implode(',', $selectedStudentIds), 'show_password' => $showPassword ? 1 : 0]) }}"
+                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => implode(',', $selectedStudentIds), 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                     target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent-700 hover:bg-accent-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
                 >
@@ -48,18 +61,20 @@
                 <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 mb-1.5 uppercase tracking-wider">
                     Pilih Kelas Peserta
                 </label>
-                <select
+                <x-searchable-select
                     wire:model.live="selectedKelasId"
-                    class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition"
+                    placeholder="Pilih Kelas Peserta"
+                    searchPlaceholder="Cari nama kelas..."
+                    buttonClass="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm font-semibold focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary flex items-center justify-between text-left transition cursor-pointer"
                 >
                     @foreach ($kelasList as $k)
                         <option value="{{ $k->id }}">Kelas {{ $k->nama }} ({{ $k->users_count }} Siswa)</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
 
             <!-- Pencarian Siswa -->
-            <div class="md:col-span-5">
+            <div class="md:col-span-4">
                 <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 mb-1.5 uppercase tracking-wider">
                     Cari Peserta
                 </label>
@@ -67,7 +82,7 @@
                     <input
                         type="text"
                         wire:model.live.debounce.300ms="search"
-                        placeholder="Ketik Nama atau NISN siswa..."
+                        placeholder="Nama, No Peserta, NISN..."
                         class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary transition placeholder-neutral-400"
                     />
                     <svg class="w-4 h-4 text-neutral-400 absolute left-3.5 top-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -76,8 +91,19 @@
                 </div>
             </div>
 
-            <!-- Switch Tampilkan Password -->
-            <div class="md:col-span-3 flex items-center justify-start md:justify-end pt-2 md:pt-5">
+            <!-- Switch Tampilkan No Induk & Password -->
+            <div class="md:col-span-4 flex flex-wrap items-center justify-start md:justify-end gap-4 pt-2 md:pt-5">
+                <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+                    <input
+                        type="checkbox"
+                        wire:model.live="showNomorInduk"
+                        class="w-4 h-4 rounded text-primary focus:ring-primary border-neutral-300 dark:border-neutral-700"
+                    />
+                    <span class="text-xs font-bold text-neutral-700 dark:text-neutral-300">
+                        Tampilkan No. Induk
+                    </span>
+                </label>
+
                 <label class="inline-flex items-center gap-2 cursor-pointer select-none">
                     <input
                         type="checkbox"
@@ -85,7 +111,7 @@
                         class="w-4 h-4 rounded text-primary focus:ring-primary border-neutral-300 dark:border-neutral-700"
                     />
                     <span class="text-xs font-bold text-neutral-700 dark:text-neutral-300">
-                        Cetak Password di Kartu
+                        Cetak Password
                     </span>
                 </label>
             </div>
@@ -151,7 +177,12 @@
                                     </div>
                                     <div>
                                         <div class="font-bold text-neutral-900 dark:text-white">{{ $student->name }}</div>
-                                        <div class="text-xs text-neutral-500 font-mono">NISN: {{ $student->nomor_induk ?? '-' }}</div>
+                                        <div class="flex items-center gap-2 text-xs text-neutral-500 font-mono">
+                                            @if ($student->nomor_peserta)
+                                                <span class="px-1.5 py-0.5 rounded bg-primary-50 dark:bg-primary-950/60 text-primary font-bold">No. Peserta: {{ $student->nomor_peserta }}</span>
+                                            @endif
+                                            <span>NISN: {{ $student->nomor_induk ?? '-' }}</span>
+                                        </div>
                                     </div>
                                 </div>
                             </td>
@@ -161,7 +192,7 @@
                                 </span>
                             </td>
                             <td class="py-3 px-4 font-mono font-bold text-xs text-primary">
-                                {{ $student->nomor_induk ?? $student->email }}
+                                {{ $student->nomor_induk ?: $student->email }}
                             </td>
                             <td class="py-3 px-4 font-mono text-xs text-neutral-600 dark:text-neutral-400">
                                 @if ($showPassword)
@@ -174,7 +205,7 @@
                             </td>
                             <td class="py-3 px-4 text-center">
                                 <a
-                                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => $student->id, 'show_password' => $showPassword ? 1 : 0]) }}"
+                                    href="{{ route('admin.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => $student->id, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                                     target="_blank"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition cursor-pointer"
                                     title="Cetak kartu untuk {{ $student->name }}"
@@ -201,4 +232,168 @@
             </div>
         @endif
     </div>
+
+    <!-- Modal Generate Nomor Peserta Massal -->
+    @if ($isGenerateModalOpen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-900/60 overflow-y-auto">
+            <div class="bg-white dark:bg-neutral-900 rounded-2xl shadow-xl max-w-lg w-full overflow-hidden border border-neutral-200 dark:border-neutral-800 my-8">
+                <div class="px-6 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-neutral-900 dark:text-white">Generate Nomor Peserta Massal</h3>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">Buat nomor peserta ujian otomatis dengan format kustom & fleksibel.</p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="closeGenerateModal"
+                        class="text-neutral-400 hover:text-neutral-600 dark:hover:text-neutral-300 cursor-pointer"
+                    >
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+                </div>
+
+                <form wire:submit="processGenerateNomorPeserta" class="p-6 space-y-4">
+                    <!-- Opsi Target Generate -->
+                    <div>
+                        <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-2">
+                            Sasaran Peserta
+                        </label>
+                        <div class="space-y-2">
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                                <input
+                                    type="radio"
+                                    wire:model.live="generateTarget"
+                                    value="kelas"
+                                    class="text-primary focus:ring-primary"
+                                />
+                                <div class="text-xs">
+                                    <span class="font-bold text-neutral-800 dark:text-neutral-200">Seluruh Siswa di Kelas Ini (Kelas {{ $selectedKelas->nama ?? '-' }})</span>
+                                    <p class="text-neutral-500 text-[11px]">Generate untuk siswa pada kelas yang sedang aktif dipilih.</p>
+                                </div>
+                            </label>
+
+                            @if (count($selectedStudentIds) > 0)
+                                <label class="flex items-center gap-2.5 p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                                    <input
+                                        type="radio"
+                                        wire:model.live="generateTarget"
+                                        value="selected"
+                                        class="text-primary focus:ring-primary"
+                                    />
+                                    <div class="text-xs">
+                                        <span class="font-bold text-neutral-800 dark:text-neutral-200">Hanya Siswa Terpilih ({{ count($selectedStudentIds) }} Siswa)</span>
+                                        <p class="text-neutral-500 text-[11px]">Generate hanya untuk siswa yang Anda centang pada tabel.</p>
+                                    </div>
+                                </label>
+                            @endif
+
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl border border-neutral-200 dark:border-neutral-700 cursor-pointer hover:bg-neutral-50 dark:hover:bg-neutral-800/50">
+                                <input
+                                    type="radio"
+                                    wire:model.live="generateTarget"
+                                    value="semua"
+                                    class="text-primary focus:ring-primary"
+                                />
+                                <div class="text-xs">
+                                    <span class="font-bold text-neutral-800 dark:text-neutral-200">Seluruh Siswa Sekolah (Semua Kelas)</span>
+                                    <p class="text-neutral-500 text-[11px]">Generate berurutan untuk semua siswa yang terdaftar di sistem.</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Pengaturan Format Kode & Digit -->
+                    <div class="grid grid-cols-3 gap-3">
+                        <div class="col-span-1">
+                            <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
+                                Prefix Kode <span class="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                wire:model.live="generatePrefix"
+                                placeholder="Contoh: SAT967-"
+                                class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm font-mono focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                            />
+                            @error('generatePrefix') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="col-span-1">
+                            <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
+                                Mulai Nomor
+                            </label>
+                            <input
+                                type="number"
+                                wire:model.live="generateStartNumber"
+                                min="1"
+                                class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm font-mono focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                            />
+                            @error('generateStartNumber') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+
+                        <div class="col-span-1">
+                            <label class="block text-xs font-bold text-neutral-700 dark:text-neutral-300 uppercase tracking-wider mb-1">
+                                Jumlah Digit
+                            </label>
+                            <input
+                                type="number"
+                                wire:model.live="generateDigits"
+                                min="1"
+                                max="8"
+                                class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm font-mono focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary"
+                            />
+                            @error('generateDigits') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+
+                    <!-- Contoh Format Hasil -->
+                    @php
+                        $safeDigits = max(1, min(8, (int) ($generateDigits ?: 3)));
+                        $safeStart = max(1, (int) ($generateStartNumber ?: 1));
+                    @endphp
+                    <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 rounded-xl border border-neutral-200 dark:border-neutral-700 text-xs">
+                        <span class="font-bold text-neutral-700 dark:text-neutral-300">Contoh Hasil:</span>
+                        @if (trim($generatePrefix) !== '')
+                            <span class="font-mono font-bold text-primary ml-2">{{ sprintf('%s%0'.$safeDigits.'d', $generatePrefix, $safeStart) }}</span>,
+                            <span class="font-mono text-neutral-600 dark:text-neutral-400 ml-1">{{ sprintf('%s%0'.$safeDigits.'d', $generatePrefix, $safeStart + 1) }}</span>,
+                            <span class="font-mono text-neutral-600 dark:text-neutral-400 ml-1">{{ sprintf('%s%0'.$safeDigits.'d', $generatePrefix, $safeStart + 2) }}</span>, ...
+                        @else
+                            <span class="italic text-neutral-400 ml-2">Ketik prefix kode terlebih dahulu untuk melihat contoh hasil...</span>
+                        @endif
+                    </div>
+
+                    <!-- Checkbox Timpa Nomor Lama -->
+                    <div class="flex items-center gap-2 pt-1">
+                        <input
+                            type="checkbox"
+                            id="generateOverwrite"
+                            wire:model="generateOverwrite"
+                            class="rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4"
+                        />
+                        <label for="generateOverwrite" class="text-xs text-neutral-700 dark:text-neutral-300 cursor-pointer select-none">
+                            Timpa (overwrite) nomor peserta siswa yang sudah memiliki nomor peserta sebelumnya
+                        </label>
+                    </div>
+
+                    <div class="pt-4 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-end gap-3">
+                        <button
+                            type="button"
+                            wire:click="closeGenerateModal"
+                            class="px-4 py-2 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-sm font-medium rounded-xl transition cursor-pointer"
+                        >
+                            Batal
+                        </button>
+                        <button
+                            type="submit"
+                            wire:loading.attr="disabled"
+                            class="px-4 py-2 bg-primary hover:bg-primary-700 text-white text-sm font-bold rounded-xl transition cursor-pointer flex items-center gap-2"
+                        >
+                            <span wire:loading.remove wire:target="processGenerateNomorPeserta">Generate Sekarang</span>
+                            <span wire:loading wire:target="processGenerateNomorPeserta">Memproses...</span>
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 </div>

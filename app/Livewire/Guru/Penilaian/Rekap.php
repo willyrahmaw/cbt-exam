@@ -6,9 +6,13 @@ use App\Models\ExamAttempt;
 use App\Models\Kelas;
 use App\Models\Ujian;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+#[Layout('layouts.guru')]
+#[Title('Rekap Nilai Siswa - CBT Guru')]
 class Rekap extends Component
 {
     use WithPagination;
@@ -73,14 +77,13 @@ class Rekap extends Component
         if ($this->filterUjianId && $selectedUjian) {
             $baseQuery = ExamAttempt::query()
                 ->where('ujian_id', $this->filterUjianId)
-                ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
-                ->with(['user.kelas', 'ujian']);
+                ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar']);
 
             if ($this->filterKelasId) {
                 $baseQuery->whereHas('user', fn ($u) => $u->where('kelas_id', $this->filterKelasId));
             }
 
-            $allCompleted = (clone $baseQuery)->get();
+            $allCompleted = (clone $baseQuery)->get(['score_total', 'needs_grading']);
             $kkm = (float) $selectedUjian->kkm;
 
             if ($allCompleted->isNotEmpty()) {
@@ -95,7 +98,7 @@ class Rekap extends Component
             }
 
             // Terapkan filter pencarian dan kelulusan untuk pagination
-            $paginatedQuery = clone $baseQuery;
+            $paginatedQuery = (clone $baseQuery)->with(['user.kelas', 'ujian']);
 
             if ($this->search) {
                 $paginatedQuery->whereHas('user', function ($u) {
@@ -113,7 +116,6 @@ class Rekap extends Component
             $attempts = $paginatedQuery->latest('id')->paginate(15);
         }
 
-        return view('livewire.guru.penilaian.rekap', compact('ujians', 'selectedUjian', 'kelasList', 'stats', 'attempts'))
-            ->layout('layouts.guru', ['title' => 'Rekap Nilai Siswa - CBT Guru']);
+        return view('livewire.guru.penilaian.rekap', compact('ujians', 'selectedUjian', 'kelasList', 'stats', 'attempts'));
     }
 }

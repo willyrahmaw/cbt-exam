@@ -4,12 +4,16 @@ namespace App\Livewire\Admin\Settings;
 
 use App\Models\CbtSetting;
 use App\Models\MataPelajaran;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class Index extends Component
 {
+    use WithFileUploads;
+
     // Pengaturan Identitas Sekolah
     public string $school_name = 'SMA / SMK CBT Unggulan';
 
@@ -20,6 +24,10 @@ class Index extends Component
     public string $semester = 'Ganjil';
 
     public string $headmaster_name = 'Dr. H. Ahmad Dahlan, M.Pd.';
+
+    public $school_logo = null;
+
+    public ?string $current_school_logo = null;
 
     // Zona Waktu Indonesia (WIB, WITA, WIT)
     public string $timezone = 'Asia/Jakarta';
@@ -60,6 +68,7 @@ class Index extends Component
         $this->academic_year = CbtSetting::get('academic_year', '2026/2027');
         $this->semester = CbtSetting::get('semester', 'Ganjil');
         $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $this->current_school_logo = CbtSetting::get('school_logo') ?: null;
         $this->timezone = CbtSetting::get('timezone', 'Asia/Jakarta');
         $this->default_password = CbtSetting::get('default_password', 'password123');
 
@@ -86,6 +95,7 @@ class Index extends Component
             'academic_year' => ['required', 'string', 'max:20'],
             'semester' => ['required', 'string', 'in:Ganjil,Genap'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
+            'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'timezone' => ['required', 'string', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
             'default_password' => ['required', 'string', 'min:6', 'max:50'],
             'max_violation_count' => ['required', 'integer', 'min:1', 'max:10'],
@@ -93,12 +103,26 @@ class Index extends Component
         ], [
             'school_name.required' => 'Nama sekolah / institusi wajib diisi.',
             'academic_year.required' => 'Tahun ajaran wajib diisi.',
+            'school_logo.image' => 'Berkas logo sekolah harus berupa gambar.',
+            'school_logo.mimes' => 'Format logo harus JPG, PNG, atau WebP.',
+            'school_logo.max' => 'Ukuran berkas logo maksimal 2 MB.',
             'timezone.required' => 'Zona waktu wajib dipilih.',
             'default_password.required' => 'Password default wajib diisi.',
             'default_password.min' => 'Password default minimal 6 karakter.',
             'max_violation_count.min' => 'Batas pelanggaran minimal 1 kali.',
             'token_lifetime_minutes.min' => 'Masa aktif token minimal 15 menit.',
         ]);
+
+        if ($this->school_logo) {
+            if ($this->current_school_logo && Storage::disk('public')->exists($this->current_school_logo)) {
+                Storage::disk('public')->delete($this->current_school_logo);
+            }
+
+            $logoPath = $this->school_logo->store('settings/logos', 'public');
+            CbtSetting::set('school_logo', $logoPath, 'school', 'string');
+            $this->current_school_logo = $logoPath;
+            $this->school_logo = null;
+        }
 
         CbtSetting::set('school_name', $this->school_name, 'school', 'string');
         CbtSetting::set('school_address', $this->school_address, 'school', 'text');
@@ -140,6 +164,23 @@ class Index extends Component
             'type' => 'success',
             'title' => 'Pengaturan CBT Disimpan',
             'message' => 'Konfigurasi sistem ujian dan data sekolah berhasil diperbarui.',
+        ]);
+    }
+
+    public function deleteSchoolLogo(): void
+    {
+        if ($this->current_school_logo && Storage::disk('public')->exists($this->current_school_logo)) {
+            Storage::disk('public')->delete($this->current_school_logo);
+        }
+
+        CbtSetting::set('school_logo', '', 'school', 'string');
+        $this->current_school_logo = null;
+        $this->school_logo = null;
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Logo Sekolah Dihapus',
+            'message' => 'Logo sekolah berhasil dihapus dan dikembalikan ke ikon standar.',
         ]);
     }
 

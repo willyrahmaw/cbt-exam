@@ -60,13 +60,13 @@
                     <!-- Input Email / Nomor Induk -->
                     <div>
                         <label for="login" class="block text-sm font-medium text-neutral-700 mb-1.5">
-                            Email atau Nomor Induk (NIP / NISN)
+                            Email atau Nomor Induk (NISN/NIP) / No. Peserta
                         </label>
                         <input
                             type="text"
                             id="login"
                             wire:model="login"
-                            placeholder="nama@sekolah.sch.id atau NIP/NISN"
+                            placeholder="Email, NISN, atau No. Peserta (cth: SAT967-001)"
                             autocomplete="username"
                             class="w-full px-3.5 py-2.5 rounded-md border text-sm transition focus:outline-none focus:ring-1 @error('login') border-danger-500 focus:ring-danger-500 @else border-neutral-300 focus:border-primary focus:ring-primary @enderror bg-white text-neutral-900 placeholder-neutral-400"
                         />

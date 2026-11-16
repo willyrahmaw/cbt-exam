@@ -4,14 +4,18 @@ namespace App\Livewire\Admin\NaikKelas;
 
 use App\Models\Kelas;
 use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use WithPagination;
+
     // Filter Kelas Asal & Tujuan
     public ?int $kelasAsalId = null;
 
@@ -29,6 +33,9 @@ class Index extends Component
     // Search filter di daftar siswa kelas asal
     public string $search = '';
 
+    // Jumlah baris per halaman pagination
+    public int $perPage = 15;
+
     public function mount(): void
     {
         abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
@@ -44,7 +51,18 @@ class Index extends Component
     public function updatedKelasAsalId(): void
     {
         $this->kelasTujuanId = null;
+        $this->resetPage();
         $this->loadSiswaKelasAsal();
+    }
+
+    public function updatedSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->resetPage();
     }
 
     public function updatedAksi(): void
@@ -98,6 +116,7 @@ class Index extends Component
                 $q->where(function ($sub) {
                     $sub->where('name', 'like', '%'.$this->search.'%')
                         ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%')
                         ->orWhere('email', 'like', '%'.$this->search.'%');
                 });
             })
@@ -193,6 +212,7 @@ class Index extends Component
         ]);
 
         // Muat ulang data siswa di kelas asal
+        $this->resetPage();
         $this->loadSiswaKelasAsal();
     }
 
@@ -200,15 +220,22 @@ class Index extends Component
     #[Title('Modul Kenaikan Kelas & Tahun Ajaran Baru - CBT Admin')]
     public function render()
     {
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+        $kelasList = Kelas::withCount('siswas')->orderBy('tingkat')->orderBy('nama')->get();
 
         $siswaList = $this->kelasAsalId
-            ? $this->getSiswaKelasAsalQuery()->get()
-            : collect();
+            ? $this->getSiswaKelasAsalQuery()->paginate($this->perPage)
+            : new LengthAwarePaginator([], 0, $this->perPage);
 
-        $kelasAsal = $this->kelasAsalId ? Kelas::find($this->kelasAsalId) : null;
-        $kelasTujuan = $this->kelasTujuanId ? Kelas::find($this->kelasTujuanId) : null;
+        $kelasAsal = $this->kelasAsalId ? $kelasList->firstWhere('id', $this->kelasAsalId) : null;
+        $kelasTujuan = $this->kelasTujuanId ? $kelasList->firstWhere('id', $this->kelasTujuanId) : null;
+        $totalSiswaKelasAsal = $kelasAsal ? (int) $kelasAsal->siswas_count : 0;
 
-        return view('livewire.admin.naik-kelas.index', compact('kelasList', 'siswaList', 'kelasAsal', 'kelasTujuan'));
+        return view('livewire.admin.naik-kelas.index', compact(
+            'kelasList',
+            'siswaList',
+            'totalSiswaKelasAsal',
+            'kelasAsal',
+            'kelasTujuan'
+        ));
     }
 }

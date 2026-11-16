@@ -115,7 +115,7 @@
                             </div>
                             <div>
                                 <span class="text-neutral-400 block text-[10px] uppercase font-semibold">Total Soal</span>
-                                <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals->count() }} Butir</span>
+                                <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals_count ?? $ujian->soals->count() }} Butir</span>
                             </div>
                             <div>
                                 <span class="text-neutral-400 block text-[10px] uppercase font-semibold">Waktu Mulai</span>
@@ -275,7 +275,7 @@
                         </div>
                         <div class="flex justify-between">
                             <span class="text-neutral-500 dark:text-neutral-400">Jumlah Soal:</span>
-                            <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals->count() }} Butir</span>
+                            <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals_count ?? $ujian->soals->count() }} Butir</span>
                         </div>
                     </div>
                 </div>

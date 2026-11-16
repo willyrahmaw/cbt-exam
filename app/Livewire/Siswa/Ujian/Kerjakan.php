@@ -56,10 +56,28 @@ class Kerjakan extends Component
     // Timer server (detik)
     public int $remainingSeconds = 0;
 
+    protected ?Ujian $cachedUjian = null;
+
+    protected ?ExamAttempt $cachedAttempt = null;
+
+    protected function getAttemptModel(): ?ExamAttempt
+    {
+        if (! isset($this->attemptId)) {
+            return null;
+        }
+
+        return $this->cachedAttempt ??= ExamAttempt::with('user')->find($this->attemptId);
+    }
+
+    protected function getUjianModel(): Ujian
+    {
+        return $this->cachedUjian ??= Ujian::with('mataPelajaran')->findOrFail($this->ujianId);
+    }
+
     public function boot(): void
     {
         if (isset($this->attemptId)) {
-            $attempt = ExamAttempt::find($this->attemptId);
+            $attempt = $this->getAttemptModel();
             if ($attempt && $attempt->status !== 'berlangsung') {
                 $msg = $attempt->status === 'dilanggar'
                     ? 'Sesi ujian Anda telah ditutup oleh sistem anti-cheat karena pelanggaran. Silakan minta token baru kepada pengawas ujian.'
@@ -99,6 +117,10 @@ class Kerjakan extends Component
 
             return;
         }
+
+        $attempt->loadMissing(['ujian.mataPelajaran', 'user']);
+        $this->cachedAttempt = $attempt;
+        $this->cachedUjian = $attempt->ujian;
 
         $this->attemptId = $attempt->id;
         $this->ujianId = $attempt->ujian_id;
@@ -177,7 +199,7 @@ class Kerjakan extends Component
         $soalId = $this->navigationList[$index]['soal_id'];
         $this->currentSoalId = $soalId;
 
-        $ujian = Ujian::findOrFail($this->ujianId);
+        $ujian = $this->getUjianModel();
         $soal = Soal::with('opsis')->findOrFail($soalId);
 
         $this->currentTipe = $soal->tipe;
@@ -364,28 +386,44 @@ class Kerjakan extends Component
 
         $newViolationCount = $attempt->violation_count + 1;
 
-        // Catat ke log aktivitas audit
+        // Ambil waktu terakhir kali sesi diizinkan/dibuka kembali oleh pengawas atau token baru diverifikasi
+        $lastUnlockedAt = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->whereIn('event_type', ['proctor_unlocked', 'token_verified'])
+            ->latest('id')
+            ->value('created_at');
+
+        // Hitung pelanggaran pada sesi berjalan saat ini (sejak terakhir diizinkan) agar toleransi baru berlaku
+        $sessionViolationCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->whereIn('event_type', [
+                'fullscreen_exit', 'tab_hidden', 'split_screen', 'window_blur', 'floating_overlay', 'sesi_ganda',
+            ])
+            ->when($lastUnlockedAt, fn ($q) => $q->where('created_at', '>=', $lastUnlockedAt))
+            ->count() + 1;
+
+        // Catat ke log aktivitas audit (seluruh catatan pelanggaran permanen dan tidak hilang)
         ExamActivityLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => $eventType,
             'description' => $description,
             'payload' => array_merge($payload, [
-                'violation_count' => $newViolationCount,
+                'session_violation_count' => $sessionViolationCount,
+                'total_violation_count' => $newViolationCount,
                 'max_violations' => $maxViolations,
             ]),
             'created_at' => Carbon::now(),
         ]);
 
-        // Cek apakah masih dalam batas toleransi peringatan (kecuali sesi ganda)
-        if ($newViolationCount < $maxViolations && $eventType !== 'sesi_ganda') {
+        // Cek apakah masih dalam batas toleransi peringatan sesi saat ini (kecuali sesi ganda)
+        if ($sessionViolationCount < $maxViolations && $eventType !== 'sesi_ganda') {
             $attempt->update([
                 'violation_count' => $newViolationCount,
             ]);
 
-            $sisa = $maxViolations - $newViolationCount;
+            $sisa = $maxViolations - $sessionViolationCount;
 
             $this->dispatch('anti-cheat:warning', [
-                'count' => $newViolationCount,
+                'count' => $sessionViolationCount,
+                'total' => $newViolationCount,
                 'max' => $maxViolations,
                 'sisa' => $sisa,
                 'description' => $description,
@@ -481,8 +519,8 @@ class Kerjakan extends Component
     #[Title('Ruang Pengerjaan Ujian - CBT System')]
     public function render()
     {
-        $ujian = Ujian::with('mataPelajaran')->findOrFail($this->ujianId);
-        $attempt = ExamAttempt::with('user')->findOrFail($this->attemptId);
+        $ujian = $this->getUjianModel();
+        $attempt = $this->getAttemptModel() ?? ExamAttempt::with('user')->findOrFail($this->attemptId);
 
         $totalSoal = count($this->navigationList);
         $answeredCount = collect($this->navigationList)->where('is_answered', true)->count();

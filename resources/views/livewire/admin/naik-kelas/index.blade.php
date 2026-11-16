@@ -40,7 +40,7 @@
                     <option value="">-- Pilih Kelas Asal --</option>
                     @foreach ($kelasList as $k)
                         <option value="{{ $k->id }}">
-                            {{ $k->nama }} (Tingkat {{ $k->tingkat }}) - {{ $k->siswas()->count() }} Siswa
+                            {{ $k->nama }} (Tingkat {{ $k->tingkat }}) - {{ $k->siswas_count ?? $k->siswas()->count() }} Siswa
                         </option>
                     @endforeach
                 </x-searchable-select>
@@ -128,11 +128,11 @@
                         wire:click="toggleSelectAll"
                         class="font-semibold text-primary hover:underline cursor-pointer"
                     >
-                        {{ count($selectedSiswaIds) === $siswaList->count() ? 'Batalkan Pilih Semua' : 'Pilih Semua Siswa' }}
+                        {{ count($selectedSiswaIds) === $totalSiswaKelasAsal && $totalSiswaKelasAsal > 0 ? 'Batalkan Pilih Semua' : 'Pilih Semua Siswa' }}
                     </button>
                     <span class="text-neutral-400">|</span>
                     <span class="text-neutral-600">
-                        Terpilih: <strong class="text-neutral-900 font-bold">{{ count($selectedSiswaIds) }}</strong> dari {{ $siswaList->count() }} siswa
+                        Terpilih: <strong class="text-neutral-900 font-bold">{{ count($selectedSiswaIds) }}</strong> dari {{ $totalSiswaKelasAsal }} siswa
                     </span>
                 </div>
 
@@ -141,7 +141,7 @@
                         {{ $aksi === 'naik_kelas' ? 'Naik Kelas: ' . count($selectedSiswaIds) : 'Lulus: ' . count($selectedSiswaIds) }}
                     </span>
                     @php
-                        $tinggalCount = $siswaList->count() - count($selectedSiswaIds);
+                        $tinggalCount = max(0, $totalSiswaKelasAsal - count($selectedSiswaIds));
                     @endphp
                     @if ($tinggalCount > 0)
                         <span class="inline-flex items-center px-2 py-0.5 rounded font-semibold bg-danger-100 text-danger-700">
@@ -157,6 +157,7 @@
                     <thead class="bg-neutral-50 text-neutral-600 font-semibold border-b border-neutral-200 text-xs uppercase tracking-wider">
                         <tr>
                             <th class="py-3 px-4 w-12 text-center">Pilih</th>
+                            <th class="py-3 px-4 w-12 text-center">No</th>
                             <th class="py-3 px-4">Nama Siswa</th>
                             <th class="py-3 px-4">NISN / Nomor Induk</th>
                             <th class="py-3 px-4">Email</th>
@@ -164,7 +165,7 @@
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-neutral-200">
-                        @forelse ($siswaList as $s)
+                        @forelse ($siswaList as $index => $s)
                             @php
                                 $isTerpilih = in_array($s->id, $selectedSiswaIds);
                             @endphp
@@ -179,6 +180,9 @@
                                         wire:click="toggleSiswa({{ $s->id }})"
                                         class="rounded border-neutral-300 text-primary focus:ring-primary cursor-pointer w-4 h-4"
                                     />
+                                </td>
+                                <td class="py-3 px-4 text-center font-mono text-neutral-400">
+                                    {{ $siswaList->firstItem() + $index }}
                                 </td>
                                 <td class="py-3 px-4">
                                     <div class="font-bold text-neutral-900 text-sm">{{ $s->name }}</div>
@@ -221,7 +225,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="5" class="py-10 text-center text-neutral-400">
+                                <td colspan="6" class="py-10 text-center text-neutral-400">
                                     <p class="font-medium text-sm">Tidak ada siswa di kelas {{ $kelasAsal->nama ?? '' }}.</p>
                                 </td>
                             </tr>
@@ -229,6 +233,13 @@
                     </tbody>
                 </table>
             </div>
+
+            <!-- Navigasi Pagination -->
+            @if ($siswaList->hasPages())
+                <div class="px-5 py-3.5 border-t border-neutral-200 bg-neutral-50/70">
+                    {{ $siswaList->links() }}
+                </div>
+            @endif
 
             <!-- Footer Eksekusi Aksi -->
             <div class="p-4 sm:p-5 bg-neutral-50 border-t border-neutral-200 flex flex-col sm:flex-row items-center justify-between gap-4">

@@ -3,8 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Cetak Kartu Peserta Ujian CBT</title>
-    @vite(['resources/css/app.css'])
+    <title>Cetak Kartu Peserta Ujian - {{ $schoolName ?? 'CBT' }}</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @livewireStyles
     <style>
         @media print {
             .no-print { display: none !important; }
@@ -17,14 +18,47 @@
 <body class="bg-neutral-100 text-neutral-900 font-sans p-4 sm:p-6">
     <!-- Toolbar Non-Print -->
     <div class="no-print max-w-5xl mx-auto mb-6 flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-neutral-300 shadow-sm">
-        <div class="flex items-center gap-3">
-            <span class="text-sm font-bold text-neutral-800">Cetak Kartu Peserta Ujian CBT</span>
+        <div class="flex flex-wrap items-center gap-3">
+            <div>
+                <span class="text-sm font-bold text-neutral-800">Cetak Kartu Peserta Ujian</span>
+                <span class="text-xs text-neutral-500 font-semibold block">{{ $schoolName ?? 'CBT System' }}</span>
+            </div>
             <!-- Filter Kelas -->
-            <select onchange="window.location.href = '?kelas_id=' + this.value" class="px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-semibold">
+            <x-searchable-select
+                onchange="updateQueryParams({ kelas_id: this.value })"
+                placeholder="Pilih Kelas"
+                searchPlaceholder="Cari kelas..."
+                containerClass="relative w-56"
+                buttonClass="w-full px-3 py-1.5 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 flex items-center justify-between text-left shadow-xs transition cursor-pointer"
+            >
                 @foreach ($kelasList as $k)
                     <option value="{{ $k->id }}" {{ $selectedKelasId == $k->id ? 'selected' : '' }}>Kelas {{ $k->nama }} ({{ $k->users_count ?? $k->users()->where('role', 'siswa')->count() }} Siswa)</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
+
+            <!-- Opsi Tampilkan No Induk -->
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 cursor-pointer select-none ml-2">
+                <input
+                    type="checkbox"
+                    id="toggleNoInduk"
+                    {{ $showNomorInduk ? 'checked' : '' }}
+                    onchange="toggleNoIndukRow(this.checked)"
+                    class="w-4 h-4 rounded text-primary focus:ring-primary border-neutral-300"
+                />
+                <span>Tampilkan No. Induk</span>
+            </label>
+
+            <!-- Opsi Tampilkan Password -->
+            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-neutral-700 cursor-pointer select-none">
+                <input
+                    type="checkbox"
+                    id="togglePassword"
+                    {{ $showPassword ? 'checked' : '' }}
+                    onchange="togglePasswordDisplay(this.checked)"
+                    class="w-4 h-4 rounded text-primary focus:ring-primary border-neutral-300"
+                />
+                <span>Tampilkan Password</span>
+            </label>
         </div>
         <div class="flex items-center gap-2">
             <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary-700 cursor-pointer shadow-xs flex items-center gap-1.5">
@@ -49,16 +83,22 @@
             <div class="kartu-item bg-white border-2 border-neutral-800 rounded-xl p-4 shadow-sm print:shadow-none flex flex-col justify-between h-[6.8cm] relative overflow-hidden">
                 <!-- Header Kartu -->
                 <div class="border-b-2 border-neutral-800 pb-2 flex items-center justify-between gap-2">
-                    <div class="flex items-center gap-2">
-                        <div class="w-7 h-7 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-black text-xs">
-                            CBT
-                        </div>
-                        <div>
-                            <h4 class="text-xs font-black uppercase tracking-wider leading-none">KARTU PESERTA UJIAN</h4>
-                            <span class="text-[9px] text-neutral-500 font-semibold uppercase">Computer Based Test Online</span>
+                    <div class="flex items-center gap-2 min-w-0">
+                        @if (!empty($schoolLogo))
+                            <img src="{{ asset('storage/' . $schoolLogo) }}" alt="Logo Sekolah" class="w-8 h-8 object-contain shrink-0">
+                        @else
+                            <div class="w-8 h-8 rounded-lg bg-neutral-900 text-white flex items-center justify-center font-black text-xs shrink-0">
+                                CBT
+                            </div>
+                        @endif
+                        <div class="min-w-0">
+                            <h4 class="text-xs font-black uppercase tracking-wider leading-none truncate">KARTU PESERTA UJIAN</h4>
+                            <span class="text-[9.5px] font-bold text-neutral-800 uppercase tracking-tight block truncate max-w-[210px] mt-0.5" title="{{ $schoolName ?? 'CBT System' }}">
+                                {{ $schoolName ?? 'Computer Based Test' }}
+                            </span>
                         </div>
                     </div>
-                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300">
+                    <span class="text-[10px] font-mono font-bold px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300 shrink-0">
                         {{ $student->kelas->nama ?? '-' }}
                     </span>
                 </div>
@@ -80,6 +120,11 @@
                     <!-- Detail Teks -->
                     <div class="col-span-3 text-[11px] space-y-1">
                         <div class="flex">
+                            <span class="w-20 font-bold text-neutral-600">No. Peserta</span>
+                            <span class="w-2">:</span>
+                            <span class="font-mono font-black text-neutral-900">{{ $student->nomor_peserta ?? '-' }}</span>
+                        </div>
+                        <div class="flex no-induk-row {{ $showNomorInduk ? '' : 'hidden' }}">
                             <span class="w-20 font-bold text-neutral-600">No. Induk</span>
                             <span class="w-2">:</span>
                             <span class="font-mono font-bold text-neutral-900">{{ $student->nomor_induk ?? '-' }}</span>
@@ -92,16 +137,17 @@
                         <div class="flex">
                             <span class="w-20 font-bold text-neutral-600">Username</span>
                             <span class="w-2">:</span>
-                            <span class="font-mono font-bold text-primary">{{ $student->nomor_induk ?? $student->email }}</span>
+                            <span class="font-mono font-bold text-primary">{{ $student->nomor_induk ?: $student->email }}</span>
                         </div>
                         <div class="flex">
                             <span class="w-20 font-bold text-neutral-600">Password</span>
                             <span class="w-2">:</span>
-                            @if ($showPassword)
-                                <span class="font-mono text-neutral-900 font-bold">{{ $student->nomor_induk ?? 'password123' }}</span>
-                            @else
-                                <span class="font-mono text-neutral-400 font-bold">••••••••</span>
-                            @endif
+                            <span class="password-plain font-mono text-neutral-900 font-bold {{ $showPassword ? '' : 'hidden' }}">
+                                {{ $student->nomor_induk ?? 'password123' }}
+                            </span>
+                            <span class="password-masked font-mono text-neutral-400 font-bold {{ $showPassword ? 'hidden' : '' }}">
+                                ••••••••
+                            </span>
                         </div>
                     </div>
                 </div>
@@ -112,10 +158,10 @@
                         <p>* Simpan kartu ini selama ujian.</p>
                         <p>* Dilarang membuka tab lain saat CBT.</p>
                     </div>
-                    <div class="text-center font-semibold">
-                        <span>Panitia CBT</span>
-                        <div class="h-6"></div>
-                        <span class="font-bold underline text-[10px]">Tanda Tangan Panitia</span>
+                    <div class="text-center font-semibold max-w-[170px]">
+                        <span class="text-[8.5px] text-neutral-600 uppercase font-bold block truncate leading-tight">{{ $schoolName ?? 'Panitia CBT' }}</span>
+                        <div class="h-4"></div>
+                        <span class="font-bold underline text-[9.5px]">Tanda Tangan Panitia</span>
                     </div>
                 </div>
             </div>
@@ -127,6 +173,50 @@
     </div>
 
     <script>
+    function updateQueryParams(params) {
+        var url = new URL(window.location.href);
+        for (var key in params) {
+            url.searchParams.set(key, params[key]);
+        }
+        window.location.href = url.toString();
+    }
+
+    function toggleNoIndukRow(show) {
+        document.querySelectorAll('.no-induk-row').forEach(function(el) {
+            if (show) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+
+        // Sinkronkan ke URL query param tanpa reload jika didukung browser
+        var url = new URL(window.location.href);
+        url.searchParams.set('show_nomor_induk', show ? '1' : '0');
+        window.history.replaceState({}, '', url.toString());
+    }
+
+    function togglePasswordDisplay(show) {
+        document.querySelectorAll('.password-plain').forEach(function(el) {
+            if (show) {
+                el.classList.remove('hidden');
+            } else {
+                el.classList.add('hidden');
+            }
+        });
+        document.querySelectorAll('.password-masked').forEach(function(el) {
+            if (show) {
+                el.classList.add('hidden');
+            } else {
+                el.classList.remove('hidden');
+            }
+        });
+
+        var url = new URL(window.location.href);
+        url.searchParams.set('show_password', show ? '1' : '0');
+        window.history.replaceState({}, '', url.toString());
+    }
+
     function smartClose() {
         window.close();
         setTimeout(function() {
@@ -139,5 +229,6 @@
         }, 150);
     }
     </script>
+    @livewireScripts
 </body>
 </html>

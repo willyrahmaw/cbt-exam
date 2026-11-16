@@ -2,8 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Livewire\Admin\Settings\Index as AdminSettings;
 use App\Livewire\Guru\Ujian\Monitoring;
 use App\Livewire\Siswa\Ujian\Kerjakan;
+use App\Models\CbtSetting;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\GuruMapel;
@@ -16,6 +18,8 @@ use App\Models\UjianPengumuman;
 use App\Models\User;
 use App\Services\ExamTokenService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -96,6 +100,7 @@ class FiturTambahanPublishTest extends TestCase
         $printResponse = $this->get(route('admin.cetak.kartu-peserta.print', ['kelas_id' => $this->kelas->id]));
         $printResponse->assertOk();
         $printResponse->assertSee('KARTU PESERTA UJIAN');
+        $printResponse->assertSee('SMA Negeri 1 CBT Unggulan');
 
         $this->actingAs($this->guru);
         $responseGuru = $this->get(route('guru.cetak.kartu-peserta'));
@@ -105,6 +110,7 @@ class FiturTambahanPublishTest extends TestCase
         $printResponseGuru = $this->get(route('guru.cetak.kartu-peserta.print', ['kelas_id' => $this->kelas->id]));
         $printResponseGuru->assertOk();
         $printResponseGuru->assertSee('KARTU PESERTA UJIAN');
+        $printResponseGuru->assertSee('SMA Negeri 1 CBT Unggulan');
     }
 
     public function test_admin_and_guru_can_access_cetak_berita_acara_and_daftar_hadir(): void
@@ -112,13 +118,19 @@ class FiturTambahanPublishTest extends TestCase
         $this->actingAs($this->guru);
         $beritaAcara = $this->get(route('guru.ujian.cetak-berita-acara', $this->ujian));
         $beritaAcara->assertOk();
+        $beritaAcara->assertSee('PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)');
         $beritaAcara->assertSee('BERITA ACARA PELAKSANAAN UJIAN');
         $beritaAcara->assertSee($this->ujian->judul);
+        $beritaAcara->assertSee('SMA Negeri 1 CBT Unggulan');
+        $beritaAcara->assertSee('Dr. H. Ahmad Dahlan, M.Pd.');
 
         $daftarHadir = $this->get(route('guru.ujian.cetak-daftar-hadir', $this->ujian));
         $daftarHadir->assertOk();
+        $daftarHadir->assertSee('PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)');
         $daftarHadir->assertSee('DAFTAR HADIR PESERTA UJIAN');
         $daftarHadir->assertSee($this->siswa->name);
+        $daftarHadir->assertSee('SMA Negeri 1 CBT Unggulan');
+        $daftarHadir->assertSee('Dr. H. Ahmad Dahlan, M.Pd.');
     }
 
     public function test_guru_can_broadcast_announcement_and_disable_it(): void
@@ -200,5 +212,38 @@ class FiturTambahanPublishTest extends TestCase
             'soal_id' => $soal->id,
             'is_ragu' => false,
         ]);
+    }
+
+    public function test_admin_can_upload_and_delete_school_logo_in_settings(): void
+    {
+        Storage::fake('public');
+
+        $logo = UploadedFile::fake()->image('logo-sekolah.png', 200, 200);
+
+        Livewire::actingAs($this->admin)
+            ->test(AdminSettings::class)
+            ->set('school_logo', $logo)
+            ->call('saveSettings')
+            ->assertHasNoErrors()
+            ->assertDispatched('swal:alert');
+
+        $savedPath = CbtSetting::get('school_logo');
+        $this->assertNotEmpty($savedPath);
+        $this->assertTrue(Storage::disk('public')->exists($savedPath));
+
+        // Pastikan logo tampil di dokumen cetak
+        $this->actingAs($this->guru);
+        $beritaAcara = $this->get(route('guru.ujian.cetak-berita-acara', $this->ujian));
+        $beritaAcara->assertOk();
+        $beritaAcara->assertSee($savedPath);
+
+        // Hapus logo sekolah
+        Livewire::actingAs($this->admin)
+            ->test(AdminSettings::class)
+            ->call('deleteSchoolLogo')
+            ->assertDispatched('swal:alert');
+
+        $this->assertEmpty(CbtSetting::get('school_logo'));
+        Storage::disk('public')->assertMissing($savedPath);
     }
 }

@@ -37,21 +37,38 @@ class Dashboard extends Component
         $currentZoneLabel = $timezoneLabels[$schoolSettings['timezone']] ?? 'WIB';
         $currentTime = now()->timezone($schoolSettings['timezone']);
 
+        $userCounts = User::query()
+            ->selectRaw("SUM(CASE WHEN role = 'siswa' THEN 1 ELSE 0 END) as total_siswa")
+            ->selectRaw("SUM(CASE WHEN role = 'guru' THEN 1 ELSE 0 END) as total_guru")
+            ->first();
+
+        $ujianCounts = Ujian::query()
+            ->selectRaw('COUNT(*) as total_ujian')
+            ->selectRaw('SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) as ujian_aktif')
+            ->first();
+
+        $attemptCounts = ExamAttempt::query()
+            ->selectRaw("SUM(CASE WHEN status = 'berlangsung' THEN 1 ELSE 0 END) as peserta_berlangsung")
+            ->selectRaw("SUM(CASE WHEN status IN ('selesai', 'waktu_habis') THEN 1 ELSE 0 END) as peserta_selesai")
+            ->selectRaw("SUM(CASE WHEN status = 'dilanggar' THEN 1 ELSE 0 END) as peserta_dilanggar")
+            ->selectRaw('SUM(CASE WHEN needs_grading = 1 THEN 1 ELSE 0 END) as menunggu_koreksi')
+            ->first();
+
         $stats = [
-            'total_siswa' => User::where('role', 'siswa')->count(),
-            'total_guru' => User::where('role', 'guru')->count(),
+            'total_siswa' => (int) ($userCounts->total_siswa ?? 0),
+            'total_guru' => (int) ($userCounts->total_guru ?? 0),
             'total_kelas' => Kelas::count(),
             'total_mapel' => MataPelajaran::count(),
             'total_soal' => Soal::count(),
-            'total_ujian' => Ujian::count(),
+            'total_ujian' => (int) ($ujianCounts->total_ujian ?? 0),
         ];
 
         $examLiveStats = [
-            'ujian_aktif' => Ujian::where('is_active', true)->count(),
-            'peserta_berlangsung' => ExamAttempt::where('status', 'berlangsung')->count(),
-            'peserta_selesai' => ExamAttempt::whereIn('status', ['selesai', 'waktu_habis'])->count(),
-            'peserta_dilanggar' => ExamAttempt::where('status', 'dilanggar')->count(),
-            'menunggu_koreksi' => ExamAttempt::where('needs_grading', true)->count(),
+            'ujian_aktif' => (int) ($ujianCounts->ujian_aktif ?? 0),
+            'peserta_berlangsung' => (int) ($attemptCounts->peserta_berlangsung ?? 0),
+            'peserta_selesai' => (int) ($attemptCounts->peserta_selesai ?? 0),
+            'peserta_dilanggar' => (int) ($attemptCounts->peserta_dilanggar ?? 0),
+            'menunggu_koreksi' => (int) ($attemptCounts->menunggu_koreksi ?? 0),
         ];
 
         $recentExams = Ujian::with(['mataPelajaran', 'guru', 'kelas'])

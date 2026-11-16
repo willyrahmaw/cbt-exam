@@ -8,9 +8,13 @@ use App\Services\ExamTokenService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+#[Layout('layouts.guru')]
+#[Title('Jadwal & Token Ujian - CBT Guru')]
 class Index extends Component
 {
     use AuthorizesRequests, WithPagination;
@@ -87,7 +91,7 @@ class Index extends Component
         $guruId = Auth::id();
         $now = Carbon::now();
 
-        $ujians = Ujian::with(['mataPelajaran', 'kelas', 'soals', 'attempts'])
+        $ujians = Ujian::with(['mataPelajaran', 'kelas', 'soals'])
             ->where('guru_id', $guruId)
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
@@ -106,7 +110,6 @@ class Index extends Component
 
         $mapels = MataPelajaran::orderBy('nama')->get();
 
-        return view('livewire.guru.ujian.index', compact('ujians', 'mapels'))
-            ->layout('layouts.guru', ['title' => 'Jadwal & Token Ujian - CBT Guru']);
+        return view('livewire.guru.ujian.index', compact('ujians', 'mapels'));
     }
 }

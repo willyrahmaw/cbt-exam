@@ -4,13 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>CBT System - Galeri Tangkapan Layar Lengkap</title>
-    <script>
-        if (window.location.protocol.startsWith('http')) {
-            const base = document.createElement('base');
-            base.href = '/screenshots/';
-            document.head.appendChild(base);
-        }
-    </script>
     <style>
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: #0f172a; color: #f8fafc; min-height: 100vh; }
@@ -26,7 +19,7 @@
         .select-filter { background: #1e293b; border: 1px solid #475569; color: #ffffff; font-size: 12px; border-radius: 10px; padding: 7px 10px; outline: none; cursor: pointer; }
         
         main { max-width: 1400px; margin: 0 auto; padding: 24px; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 20px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; }
         
         .card { background: #1e293b; border: 1px solid #334155; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s; }
         .card:hover { transform: translateY(-3px); border-color: #0f766e; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.5); }
@@ -40,16 +33,11 @@
         .card-body { padding: 14px 16px; flex: 1; display: flex; flex-direction: column; justify-content: space-between; }
         .badges { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
         .badge { font-size: 10px; font-family: monospace; font-weight: 700; text-transform: uppercase; padding: 3px 7px; border-radius: 5px; }
-        .badge-admin { background: #450a0a; color: #fca5a5; border: 1px solid #7f1d1d; }
-        .badge-guru { background: #172554; color: #93c5fd; border: 1px solid #1e40af; }
-        .badge-siswa { background: #064e3b; color: #6ee7b7; border: 1px solid #047857; }
-        .badge-guest { background: #3b0764; color: #d8b4fe; border: 1px solid #6b21a8; }
-        .badge-vp { background: #334155; color: #cbd5e1; }
+        .file-name { font-size: 11px; font-family: monospace; color: #38bdf8; word-break: break-all; margin-bottom: 4px; font-weight: 600; }
         
         .card-title { font-size: 13px; font-weight: 700; color: #ffffff; line-height: 1.4; margin-bottom: 8px; }
         .card-path { font-size: 10px; font-family: monospace; color: #94a3b8; background: #0f172a; padding: 5px 8px; border-radius: 6px; border: 1px solid #334155; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-        /* Modal Lightbox Interaktif di Galeri */
         .lightbox-modal { display: none; position: fixed; inset: 0; z-index: 100; background: rgba(0, 0, 0, 0.92); backdrop-filter: blur(4px); align-items: center; justify-content: center; padding: 20px; }
         .lightbox-modal.active { display: flex; }
         .lightbox-close { position: fixed; top: 16px; right: 16px; width: 42px; height: 42px; border-radius: 50%; background: rgba(255, 255, 255, 0.15); color: #ffffff; border: none; font-size: 20px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: background 0.2s; z-index: 101; }
@@ -69,22 +57,16 @@
             <div class="brand">
                 <div class="logo">CBT</div>
                 <div class="title">
-                    <h1>CBT System - Galeri Tangkapan Layar</h1>
-                    <p>Total <span id="countDisplay">66</span> Halaman Modul Terekam (Desktop: 33 | Mobile: 33)</p>
+                    <h1>CBT System - Tangkapan Layar Terpadu</h1>
+                    <p>Total <span id="countDisplay">35</span> Berkas Screenshot di Satu Folder</p>
                 </div>
             </div>
 
             <div class="controls">
-                <input type="text" id="searchInput" placeholder="Cari modul / rute..." oninput="filterGallery()" class="search-input">
+                <input type="text" id="searchInput" placeholder="Cari nama menu / berkas..." oninput="filterGallery()" class="search-input">
                 
-                <select id="viewportFilter" onchange="filterGallery()" class="select-filter">
-                    <option value="all">Semua Viewport (66)</option>
-                    <option value="desktop">Desktop (33)</option>
-                    <option value="mobile">Mobile (33)</option>
-                </select>
-
                 <select id="roleFilter" onchange="filterGallery()" class="select-filter">
-                    <option value="all">Semua Role</option>
+                    <option value="all">Semua Role (35)</option>
                     <option value="guest">Guest</option>
                     <option value="admin">Administrator</option>
                     <option value="guru">Guru</option>
@@ -97,9 +79,9 @@
     <main>
         <div id="galleryGrid" class="grid">
             
-                <div class="card gallery-item" data-role="guest" data-viewport="desktop" data-search="halaman login cbt (2 sisi) /login guest desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guest/01_login_page.png', 'Halaman Login CBT (2 Sisi)', '/login')">
-                        <img src="desktop/guest/01_login_page.png" alt="Halaman Login CBT (2 Sisi)" loading="lazy">
+                <div class="card gallery-item" data-role="guest" data-search="login cbt (2 sisi) /login guest_login.png guest">
+                    <div class="thumb-box" onclick="openLightbox('guest_login.png', 'Login CBT (2 Sisi)', '/login')">
+                        <img src="guest_login.png" alt="Login CBT (2 Sisi)" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -107,18 +89,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guest">guest</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #581c87; color: #e9d5ff; border: 1px solid #7e22ce;">guest</span>
                             </div>
-                            <h3 class="card-title">Halaman Login CBT (2 Sisi)</h3>
+                            <div class="file-name">guest_login.png</div>
+                            <h3 class="card-title">Login CBT (2 Sisi)</h3>
                         </div>
                         <p class="card-path">/login</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="dashboard administrator /admin/dashboard admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/01_admin_dashboard.png', 'Dashboard Administrator', '/admin/dashboard')">
-                        <img src="desktop/admin/01_admin_dashboard.png" alt="Dashboard Administrator" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="dashboard admin /admin/dashboard admin_dashboard.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_dashboard.png', 'Dashboard Admin', '/admin/dashboard')">
+                        <img src="admin_dashboard.png" alt="Dashboard Admin" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -126,18 +108,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Dashboard Administrator</h3>
+                            <div class="file-name">admin_dashboard.png</div>
+                            <h3 class="card-title">Dashboard Admin</h3>
                         </div>
                         <p class="card-path">/admin/dashboard</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="kelola pengguna (admin, guru, siswa) /admin/users admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/02_admin_kelola_pengguna.png', 'Kelola Pengguna (Admin, Guru, Siswa)', '/admin/users')">
-                        <img src="desktop/admin/02_admin_kelola_pengguna.png" alt="Kelola Pengguna (Admin, Guru, Siswa)" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="data pengguna /admin/users admin_data_pengguna.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_data_pengguna.png', 'Data Pengguna', '/admin/users')">
+                        <img src="admin_data_pengguna.png" alt="Data Pengguna" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -145,18 +127,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Kelola Pengguna (Admin, Guru, Siswa)</h3>
+                            <div class="file-name">admin_data_pengguna.png</div>
+                            <h3 class="card-title">Data Pengguna</h3>
                         </div>
                         <p class="card-path">/admin/users</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="manajemen data kelas /admin/kelas admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/03_admin_data_kelas.png', 'Manajemen Data Kelas', '/admin/kelas')">
-                        <img src="desktop/admin/03_admin_data_kelas.png" alt="Manajemen Data Kelas" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="data kelas /admin/kelas admin_data_kelas.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_data_kelas.png', 'Data Kelas', '/admin/kelas')">
+                        <img src="admin_data_kelas.png" alt="Data Kelas" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -164,18 +146,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Manajemen Data Kelas</h3>
+                            <div class="file-name">admin_data_kelas.png</div>
+                            <h3 class="card-title">Data Kelas</h3>
                         </div>
                         <p class="card-path">/admin/kelas</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="manajemen mata pelajaran /admin/mapel admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/04_admin_mata_pelajaran.png', 'Manajemen Mata Pelajaran', '/admin/mapel')">
-                        <img src="desktop/admin/04_admin_mata_pelajaran.png" alt="Manajemen Mata Pelajaran" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="kenaikan kelas /admin/naik-kelas admin_kenaikan_kelas.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_kenaikan_kelas.png', 'Kenaikan Kelas', '/admin/naik-kelas')">
+                        <img src="admin_kenaikan_kelas.png" alt="Kenaikan Kelas" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -183,18 +165,37 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Manajemen Mata Pelajaran</h3>
+                            <div class="file-name">admin_kenaikan_kelas.png</div>
+                            <h3 class="card-title">Kenaikan Kelas</h3>
+                        </div>
+                        <p class="card-path">/admin/naik-kelas</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="admin" data-search="mata pelajaran /admin/mapel admin_mata_pelajaran.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_mata_pelajaran.png', 'Mata Pelajaran', '/admin/mapel')">
+                        <img src="admin_mata_pelajaran.png" alt="Mata Pelajaran" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
+                            </div>
+                            <div class="file-name">admin_mata_pelajaran.png</div>
+                            <h3 class="card-title">Mata Pelajaran</h3>
                         </div>
                         <p class="card-path">/admin/mapel</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="penugasan guru mapel /admin/guru-mapel admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/05_admin_penugasan_guru.png', 'Penugasan Guru Mapel', '/admin/guru-mapel')">
-                        <img src="desktop/admin/05_admin_penugasan_guru.png" alt="Penugasan Guru Mapel" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="modul muatan lokal /admin/muatan-lokal admin_modul_muatan_lokal.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_modul_muatan_lokal.png', 'Modul Muatan Lokal', '/admin/muatan-lokal')">
+                        <img src="admin_modul_muatan_lokal.png" alt="Modul Muatan Lokal" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -202,18 +203,37 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
+                            <div class="file-name">admin_modul_muatan_lokal.png</div>
+                            <h3 class="card-title">Modul Muatan Lokal</h3>
+                        </div>
+                        <p class="card-path">/admin/muatan-lokal</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="admin" data-search="penugasan guru mapel /admin/guru-mapel admin_penugasan_guru.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_penugasan_guru.png', 'Penugasan Guru Mapel', '/admin/guru-mapel')">
+                        <img src="admin_penugasan_guru.png" alt="Penugasan Guru Mapel" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
+                            </div>
+                            <div class="file-name">admin_penugasan_guru.png</div>
                             <h3 class="card-title">Penugasan Guru Mapel</h3>
                         </div>
                         <p class="card-path">/admin/guru-mapel</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="monitoring ujian pusat /admin/monitoring admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/06_admin_monitoring_ujian.png', 'Monitoring Ujian Pusat', '/admin/monitoring')">
-                        <img src="desktop/admin/06_admin_monitoring_ujian.png" alt="Monitoring Ujian Pusat" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="monitoring ujian pusat /admin/monitoring admin_monitoring_ujian.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_monitoring_ujian.png', 'Monitoring Ujian Pusat', '/admin/monitoring')">
+                        <img src="admin_monitoring_ujian.png" alt="Monitoring Ujian Pusat" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -221,18 +241,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
+                            <div class="file-name">admin_monitoring_ujian.png</div>
                             <h3 class="card-title">Monitoring Ujian Pusat</h3>
                         </div>
                         <p class="card-path">/admin/monitoring</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="rekapitulasi nilai & ranking /admin/rekap admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/07_admin_rekapitulasi_nilai.png', 'Rekapitulasi Nilai & Ranking', '/admin/rekap')">
-                        <img src="desktop/admin/07_admin_rekapitulasi_nilai.png" alt="Rekapitulasi Nilai & Ranking" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="statistik & rekapitulasi /admin/rekap admin_statistik_rekap.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_statistik_rekap.png', 'Statistik & Rekapitulasi', '/admin/rekap')">
+                        <img src="admin_statistik_rekap.png" alt="Statistik & Rekapitulasi" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -240,18 +260,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Rekapitulasi Nilai & Ranking</h3>
+                            <div class="file-name">admin_statistik_rekap.png</div>
+                            <h3 class="card-title">Statistik & Rekapitulasi</h3>
                         </div>
                         <p class="card-path">/admin/rekap</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="alat kenaikan kelas siswa /admin/naik-kelas admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/08_admin_kenaikan_kelas.png', 'Alat Kenaikan Kelas Siswa', '/admin/naik-kelas')">
-                        <img src="desktop/admin/08_admin_kenaikan_kelas.png" alt="Alat Kenaikan Kelas Siswa" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="cetak kartu ujian /admin/cetak/kartu-peserta admin_cetak_kartu_ujian.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_cetak_kartu_ujian.png', 'Cetak Kartu Ujian', '/admin/cetak/kartu-peserta')">
+                        <img src="admin_cetak_kartu_ujian.png" alt="Cetak Kartu Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -259,37 +279,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Alat Kenaikan Kelas Siswa</h3>
-                        </div>
-                        <p class="card-path">/admin/naik-kelas</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="cetak kartu peserta ujian /admin/cetak/kartu-peserta admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/09_admin_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Ujian', '/admin/cetak/kartu-peserta')">
-                        <img src="desktop/admin/09_admin_cetak_kartu_peserta.png" alt="Cetak Kartu Peserta Ujian" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
-                            </div>
-                            <h3 class="card-title">Cetak Kartu Peserta Ujian</h3>
+                            <div class="file-name">admin_cetak_kartu_ujian.png</div>
+                            <h3 class="card-title">Cetak Kartu Ujian</h3>
                         </div>
                         <p class="card-path">/admin/cetak/kartu-peserta</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="pengaturan sistem cbt /admin/settings admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/10_admin_pengaturan_sistem.png', 'Pengaturan Sistem CBT', '/admin/settings')">
-                        <img src="desktop/admin/10_admin_pengaturan_sistem.png" alt="Pengaturan Sistem CBT" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="pengaturan cbt /admin/settings admin_pengaturan_cbt.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_pengaturan_cbt.png', 'Pengaturan CBT', '/admin/settings')">
+                        <img src="admin_pengaturan_cbt.png" alt="Pengaturan CBT" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -297,18 +298,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Pengaturan Sistem CBT</h3>
+                            <div class="file-name">admin_pengaturan_cbt.png</div>
+                            <h3 class="card-title">Pengaturan CBT</h3>
                         </div>
                         <p class="card-path">/admin/settings</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="admin" data-viewport="desktop" data-search="profil akun administrator /admin/profile admin desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/admin/11_admin_profil.png', 'Profil Akun Administrator', '/admin/profile')">
-                        <img src="desktop/admin/11_admin_profil.png" alt="Profil Akun Administrator" loading="lazy">
+                <div class="card gallery-item" data-role="admin" data-search="profil akun admin /admin/profile admin_profil.png admin">
+                    <div class="thumb-box" onclick="openLightbox('admin_profil.png', 'Profil Akun Admin', '/admin/profile')">
+                        <img src="admin_profil.png" alt="Profil Akun Admin" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -316,18 +317,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #7f1d1d; color: #fecaca; border: 1px solid #b91c1c;">admin</span>
                             </div>
-                            <h3 class="card-title">Profil Akun Administrator</h3>
+                            <div class="file-name">admin_profil.png</div>
+                            <h3 class="card-title">Profil Akun Admin</h3>
                         </div>
                         <p class="card-path">/admin/profile</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="dashboard guru /guru/dashboard guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/01_guru_dashboard.png', 'Dashboard Guru', '/guru/dashboard')">
-                        <img src="desktop/guru/01_guru_dashboard.png" alt="Dashboard Guru" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="dashboard guru /guru/dashboard guru_dashboard.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_dashboard.png', 'Dashboard Guru', '/guru/dashboard')">
+                        <img src="guru_dashboard.png" alt="Dashboard Guru" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -335,18 +336,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
+                            <div class="file-name">guru_dashboard.png</div>
                             <h3 class="card-title">Dashboard Guru</h3>
                         </div>
                         <p class="card-path">/guru/dashboard</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="bank soal matematika/fisika/kimia /guru/soal guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/02_guru_bank_soal.png', 'Bank Soal Matematika/Fisika/Kimia', '/guru/soal')">
-                        <img src="desktop/guru/02_guru_bank_soal.png" alt="Bank Soal Matematika/Fisika/Kimia" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="bank soal /guru/soal guru_bank_soal.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_bank_soal.png', 'Bank Soal', '/guru/soal')">
+                        <img src="guru_bank_soal.png" alt="Bank Soal" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -354,18 +355,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Bank Soal Matematika/Fisika/Kimia</h3>
+                            <div class="file-name">guru_bank_soal.png</div>
+                            <h3 class="card-title">Bank Soal</h3>
                         </div>
                         <p class="card-path">/guru/soal</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="editor soal baru dengan katex latex /guru/soal/create guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/03_guru_buat_soal_baru.png', 'Editor Soal Baru dengan KaTeX LaTeX', '/guru/soal/create')">
-                        <img src="desktop/guru/03_guru_buat_soal_baru.png" alt="Editor Soal Baru dengan KaTeX LaTeX" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="buat soal katex /guru/soal/create guru_buat_soal.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_buat_soal.png', 'Buat Soal KaTeX', '/guru/soal/create')">
+                        <img src="guru_buat_soal.png" alt="Buat Soal KaTeX" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -373,18 +374,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Editor Soal Baru dengan KaTeX LaTeX</h3>
+                            <div class="file-name">guru_buat_soal.png</div>
+                            <h3 class="card-title">Buat Soal KaTeX</h3>
                         </div>
                         <p class="card-path">/guru/soal/create</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="preview & edit soal berumus /guru/soal/{id}/edit guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/04_guru_edit_soal.png', 'Preview & Edit Soal Berumus', '/guru/soal/{id}/edit')">
-                        <img src="desktop/guru/04_guru_edit_soal.png" alt="Preview & Edit Soal Berumus" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="edit soal & preview /guru/soal/1/edit guru_edit_soal.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_edit_soal.png', 'Edit Soal & Preview', '/guru/soal/1/edit')">
+                        <img src="guru_edit_soal.png" alt="Edit Soal & Preview" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -392,18 +393,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Preview & Edit Soal Berumus</h3>
+                            <div class="file-name">guru_edit_soal.png</div>
+                            <h3 class="card-title">Edit Soal & Preview</h3>
                         </div>
-                        <p class="card-path">/guru/soal/{id}/edit</p>
+                        <p class="card-path">/guru/soal/1/edit</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="manajemen jadwal ujian & token /guru/ujian guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/05_guru_daftar_ujian.png', 'Manajemen Jadwal Ujian & Token', '/guru/ujian')">
-                        <img src="desktop/guru/05_guru_daftar_ujian.png" alt="Manajemen Jadwal Ujian & Token" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="jadwal & token ujian /guru/ujian guru_jadwal_ujian.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_jadwal_ujian.png', 'Jadwal & Token Ujian', '/guru/ujian')">
+                        <img src="guru_jadwal_ujian.png" alt="Jadwal & Token Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -411,18 +412,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Manajemen Jadwal Ujian & Token</h3>
+                            <div class="file-name">guru_jadwal_ujian.png</div>
+                            <h3 class="card-title">Jadwal & Token Ujian</h3>
                         </div>
                         <p class="card-path">/guru/ujian</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="formulir pembuatan ujian baru /guru/ujian/create guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/06_guru_buat_ujian.png', 'Formulir Pembuatan Ujian Baru', '/guru/ujian/create')">
-                        <img src="desktop/guru/06_guru_buat_ujian.png" alt="Formulir Pembuatan Ujian Baru" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="buat ujian baru /guru/ujian/create guru_buat_ujian.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_buat_ujian.png', 'Buat Ujian Baru', '/guru/ujian/create')">
+                        <img src="guru_buat_ujian.png" alt="Buat Ujian Baru" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -430,18 +431,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Formulir Pembuatan Ujian Baru</h3>
+                            <div class="file-name">guru_buat_ujian.png</div>
+                            <h3 class="card-title">Buat Ujian Baru</h3>
                         </div>
                         <p class="card-path">/guru/ujian/create</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="monitoring ujian real-time & token generator /guru/ujian/{id}/monitoring guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/07_guru_monitoring_ujian.png', 'Monitoring Ujian Real-Time & Token Generator', '/guru/ujian/{id}/monitoring')">
-                        <img src="desktop/guru/07_guru_monitoring_ujian.png" alt="Monitoring Ujian Real-Time & Token Generator" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="monitoring pelaksanaan ujian /guru/ujian/19/monitoring guru_monitoring_ujian.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_monitoring_ujian.png', 'Monitoring Pelaksanaan Ujian', '/guru/ujian/19/monitoring')">
+                        <img src="guru_monitoring_ujian.png" alt="Monitoring Pelaksanaan Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -449,18 +450,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Monitoring Ujian Real-Time & Token Generator</h3>
+                            <div class="file-name">guru_monitoring_ujian.png</div>
+                            <h3 class="card-title">Monitoring Pelaksanaan Ujian</h3>
                         </div>
-                        <p class="card-path">/guru/ujian/{id}/monitoring</p>
+                        <p class="card-path">/guru/ujian/19/monitoring</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="daftar antrean koreksi essay siswa /guru/koreksi guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/08_guru_daftar_koreksi_essay.png', 'Daftar Antrean Koreksi Essay Siswa', '/guru/koreksi')">
-                        <img src="desktop/guru/08_guru_daftar_koreksi_essay.png" alt="Daftar Antrean Koreksi Essay Siswa" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="koreksi essay /guru/koreksi guru_koreksi_essay.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_koreksi_essay.png', 'Koreksi Essay', '/guru/koreksi')">
+                        <img src="guru_koreksi_essay.png" alt="Koreksi Essay" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -468,18 +469,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Daftar Antrean Koreksi Essay Siswa</h3>
+                            <div class="file-name">guru_koreksi_essay.png</div>
+                            <h3 class="card-title">Koreksi Essay</h3>
                         </div>
                         <p class="card-path">/guru/koreksi</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="lembar penilaian essay & log anti-cheat /guru/koreksi/{id} guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/09_guru_lembar_koreksi_siswa.png', 'Lembar Penilaian Essay & Log Anti-Cheat', '/guru/koreksi/{id}')">
-                        <img src="desktop/guru/09_guru_lembar_koreksi_siswa.png" alt="Lembar Penilaian Essay & Log Anti-Cheat" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="lembar koreksi siswa /guru/koreksi/1 guru_lembar_koreksi.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_lembar_koreksi.png', 'Lembar Koreksi Siswa', '/guru/koreksi/1')">
+                        <img src="guru_lembar_koreksi.png" alt="Lembar Koreksi Siswa" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -487,18 +488,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Lembar Penilaian Essay & Log Anti-Cheat</h3>
+                            <div class="file-name">guru_lembar_koreksi.png</div>
+                            <h3 class="card-title">Lembar Koreksi Siswa</h3>
                         </div>
-                        <p class="card-path">/guru/koreksi/{id}</p>
+                        <p class="card-path">/guru/koreksi/1</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="rekapitulasi nilai ujian guru /guru/nilai guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/10_guru_rekap_nilai.png', 'Rekapitulasi Nilai Ujian Guru', '/guru/nilai')">
-                        <img src="desktop/guru/10_guru_rekap_nilai.png" alt="Rekapitulasi Nilai Ujian Guru" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="rekap nilai siswa /guru/nilai guru_rekap_nilai_siswa.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_rekap_nilai_siswa.png', 'Rekap Nilai Siswa', '/guru/nilai')">
+                        <img src="guru_rekap_nilai_siswa.png" alt="Rekap Nilai Siswa" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -506,18 +507,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Rekapitulasi Nilai Ujian Guru</h3>
+                            <div class="file-name">guru_rekap_nilai_siswa.png</div>
+                            <h3 class="card-title">Rekap Nilai Siswa</h3>
                         </div>
                         <p class="card-path">/guru/nilai</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="cetak kartu peserta ujian /guru/cetak/kartu-peserta guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/11_guru_cetak_kartu.png', 'Cetak Kartu Peserta Ujian', '/guru/cetak/kartu-peserta')">
-                        <img src="desktop/guru/11_guru_cetak_kartu.png" alt="Cetak Kartu Peserta Ujian" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="cetak kartu siswa /guru/cetak/kartu-peserta guru_cetak_kartu_siswa.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_cetak_kartu_siswa.png', 'Cetak Kartu Siswa', '/guru/cetak/kartu-peserta')">
+                        <img src="guru_cetak_kartu_siswa.png" alt="Cetak Kartu Siswa" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -525,18 +526,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
-                            <h3 class="card-title">Cetak Kartu Peserta Ujian</h3>
+                            <div class="file-name">guru_cetak_kartu_siswa.png</div>
+                            <h3 class="card-title">Cetak Kartu Siswa</h3>
                         </div>
                         <p class="card-path">/guru/cetak/kartu-peserta</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="profil guru /guru/profile guru desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/guru/12_guru_profil.png', 'Profil Guru', '/guru/profile')">
-                        <img src="desktop/guru/12_guru_profil.png" alt="Profil Guru" loading="lazy">
+                <div class="card gallery-item" data-role="guru" data-search="dokumen berita acara ujian /guru/ujian/19/cetak-berita-acara guru_cetak_berita_acara.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_cetak_berita_acara.png', 'Dokumen Berita Acara Ujian', '/guru/ujian/19/cetak-berita-acara')">
+                        <img src="guru_cetak_berita_acara.png" alt="Dokumen Berita Acara Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -544,18 +545,75 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
                             </div>
+                            <div class="file-name">guru_cetak_berita_acara.png</div>
+                            <h3 class="card-title">Dokumen Berita Acara Ujian</h3>
+                        </div>
+                        <p class="card-path">/guru/ujian/19/cetak-berita-acara</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="guru" data-search="dokumen daftar hadir peserta /guru/ujian/19/cetak-daftar-hadir guru_cetak_daftar_hadir.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_cetak_daftar_hadir.png', 'Dokumen Daftar Hadir Peserta', '/guru/ujian/19/cetak-daftar-hadir')">
+                        <img src="guru_cetak_daftar_hadir.png" alt="Dokumen Daftar Hadir Peserta" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
+                            </div>
+                            <div class="file-name">guru_cetak_daftar_hadir.png</div>
+                            <h3 class="card-title">Dokumen Daftar Hadir Peserta</h3>
+                        </div>
+                        <p class="card-path">/guru/ujian/19/cetak-daftar-hadir</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="guru" data-search="dokumen naskah soal ujian (times new roman) /guru/ujian/19/cetak-soal guru_cetak_naskah_soal.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_cetak_naskah_soal.png', 'Dokumen Naskah Soal Ujian (Times New Roman)', '/guru/ujian/19/cetak-soal')">
+                        <img src="guru_cetak_naskah_soal.png" alt="Dokumen Naskah Soal Ujian (Times New Roman)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
+                            </div>
+                            <div class="file-name">guru_cetak_naskah_soal.png</div>
+                            <h3 class="card-title">Dokumen Naskah Soal Ujian (Times New Roman)</h3>
+                        </div>
+                        <p class="card-path">/guru/ujian/19/cetak-soal</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="guru" data-search="profil guru /guru/profile guru_profil.png guru">
+                    <div class="thumb-box" onclick="openLightbox('guru_profil.png', 'Profil Guru', '/guru/profile')">
+                        <img src="guru_profil.png" alt="Profil Guru" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #1e3a8a; color: #bfdbfe; border: 1px solid #2563eb;">guru</span>
+                            </div>
+                            <div class="file-name">guru_profil.png</div>
                             <h3 class="card-title">Profil Guru</h3>
                         </div>
                         <p class="card-path">/guru/profile</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="dashboard siswa cbt /siswa/dashboard siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/01_siswa_dashboard.png', 'Dashboard Siswa CBT', '/siswa/dashboard')">
-                        <img src="desktop/siswa/01_siswa_dashboard.png" alt="Dashboard Siswa CBT" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="dashboard siswa /siswa/dashboard siswa_dashboard.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_dashboard.png', 'Dashboard Siswa', '/siswa/dashboard')">
+                        <img src="siswa_dashboard.png" alt="Dashboard Siswa" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -563,18 +621,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Dashboard Siswa CBT</h3>
+                            <div class="file-name">siswa_dashboard.png</div>
+                            <h3 class="card-title">Dashboard Siswa</h3>
                         </div>
                         <p class="card-path">/siswa/dashboard</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="daftar ujian tersedia & input token /siswa/ujian siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/02_siswa_daftar_ujian.png', 'Daftar Ujian Tersedia & Input Token', '/siswa/ujian')">
-                        <img src="desktop/siswa/02_siswa_daftar_ujian.png" alt="Daftar Ujian Tersedia & Input Token" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="ujian tersedia & input token /siswa/ujian siswa_ujian_tersedia.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_ujian_tersedia.png', 'Ujian Tersedia & Input Token', '/siswa/ujian')">
+                        <img src="siswa_ujian_tersedia.png" alt="Ujian Tersedia & Input Token" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -582,18 +640,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Daftar Ujian Tersedia & Input Token</h3>
+                            <div class="file-name">siswa_ujian_tersedia.png</div>
+                            <h3 class="card-title">Ujian Tersedia & Input Token</h3>
                         </div>
                         <p class="card-path">/siswa/ujian</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - lightbox gambar bersih layar penuh /siswa/ujian/{id}/kerjakan siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_lightbox_bersih.png', 'Ruang Ujian - Lightbox Gambar Bersih Layar Penuh', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="desktop/siswa/03_siswa_ruang_ujian_lightbox_bersih.png" alt="Ruang Ujian - Lightbox Gambar Bersih Layar Penuh" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="ruang pengerjaan ujian /siswa/ujian/1/kerjakan siswa_ruang_ujian.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_ruang_ujian.png', 'Ruang Pengerjaan Ujian', '/siswa/ujian/1/kerjakan')">
+                        <img src="siswa_ruang_ujian.png" alt="Ruang Pengerjaan Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -601,18 +659,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Ruang Ujian - Lightbox Gambar Bersih Layar Penuh</h3>
+                            <div class="file-name">siswa_ruang_ujian.png</div>
+                            <h3 class="card-title">Ruang Pengerjaan Ujian</h3>
                         </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                        <p class="card-path">/siswa/ujian/1/kerjakan</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 1 (pilihan ganda) /siswa/ujian/{id}/kerjakan siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal1.png', 'Ruang Ujian - Soal 1 (Pilihan Ganda)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal1.png" alt="Ruang Ujian - Soal 1 (Pilihan Ganda)" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="riwayat nilai & hasil ujian /siswa/riwayat-nilai siswa_riwayat_nilai.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_riwayat_nilai.png', 'Riwayat Nilai & Hasil Ujian', '/siswa/riwayat-nilai')">
+                        <img src="siswa_riwayat_nilai.png" alt="Riwayat Nilai & Hasil Ujian" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -620,75 +678,18 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 1 (Pilihan Ganda)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 2 (diagram kurva fungsi kuadrat) /siswa/ujian/{id}/kerjakan siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal2_gambar.png', 'Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal2_gambar.png" alt="Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 3 (tombol benar / salah hijau & merah) /siswa/ujian/{id}/kerjakan siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png', 'Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png" alt="Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="riwayat & hasil nilai ujian siswa /siswa/riwayat-nilai siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/04_siswa_riwayat_nilai.png', 'Riwayat & Hasil Nilai Ujian Siswa', '/siswa/riwayat-nilai')">
-                        <img src="desktop/siswa/04_siswa_riwayat_nilai.png" alt="Riwayat & Hasil Nilai Ujian Siswa" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
-                            </div>
-                            <h3 class="card-title">Riwayat & Hasil Nilai Ujian Siswa</h3>
+                            <div class="file-name">siswa_riwayat_nilai.png</div>
+                            <h3 class="card-title">Riwayat Nilai & Hasil Ujian</h3>
                         </div>
                         <p class="card-path">/siswa/riwayat-nilai</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="tata tertib pelaksanaan ujian cbt /siswa/tata-tertib siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/05_siswa_tata_tertib.png', 'Tata Tertib Pelaksanaan Ujian CBT', '/siswa/tata-tertib')">
-                        <img src="desktop/siswa/05_siswa_tata_tertib.png" alt="Tata Tertib Pelaksanaan Ujian CBT" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="cetak kartu peserta mandiri /siswa/cetak/kartu-peserta/print siswa_cetak_kartu_peserta.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Mandiri', '/siswa/cetak/kartu-peserta/print')">
+                        <img src="siswa_cetak_kartu_peserta.png" alt="Cetak Kartu Peserta Mandiri" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -696,18 +697,37 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Tata Tertib Pelaksanaan Ujian CBT</h3>
+                            <div class="file-name">siswa_cetak_kartu_peserta.png</div>
+                            <h3 class="card-title">Cetak Kartu Peserta Mandiri</h3>
+                        </div>
+                        <p class="card-path">/siswa/cetak/kartu-peserta/print</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-search="tata tertib ujian /siswa/tata-tertib siswa_tata_tertib.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_tata_tertib.png', 'Tata Tertib Ujian', '/siswa/tata-tertib')">
+                        <img src="siswa_tata_tertib.png" alt="Tata Tertib Ujian" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
+                            </div>
+                            <div class="file-name">siswa_tata_tertib.png</div>
+                            <h3 class="card-title">Tata Tertib Ujian</h3>
                         </div>
                         <p class="card-path">/siswa/tata-tertib</p>
                     </div>
                 </div>
             
-                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="profil peserta didik /siswa/profile siswa desktop">
-                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/06_siswa_profil.png', 'Profil Peserta Didik', '/siswa/profile')">
-                        <img src="desktop/siswa/06_siswa_profil.png" alt="Profil Peserta Didik" loading="lazy">
+                <div class="card gallery-item" data-role="siswa" data-search="profil siswa /siswa/profile siswa_profil.png siswa">
+                    <div class="thumb-box" onclick="openLightbox('siswa_profil.png', 'Profil Siswa', '/siswa/profile')">
+                        <img src="siswa_profil.png" alt="Profil Siswa" loading="lazy">
                         <div class="thumb-overlay">
                             <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
                         </div>
@@ -715,637 +735,10 @@
                     <div class="card-body">
                         <div>
                             <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">desktop</span>
+                                <span class="badge" style="background: #064e3b; color: #a7f3d0; border: 1px solid #059669;">siswa</span>
                             </div>
-                            <h3 class="card-title">Profil Peserta Didik</h3>
-                        </div>
-                        <p class="card-path">/siswa/profile</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guest" data-viewport="mobile" data-search="halaman login cbt (2 sisi) /login guest mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guest/01_login_page.png', 'Halaman Login CBT (2 Sisi)', '/login')">
-                        <img src="mobile/guest/01_login_page.png" alt="Halaman Login CBT (2 Sisi)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guest">guest</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Halaman Login CBT (2 Sisi)</h3>
-                        </div>
-                        <p class="card-path">/login</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="dashboard administrator /admin/dashboard admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/01_admin_dashboard.png', 'Dashboard Administrator', '/admin/dashboard')">
-                        <img src="mobile/admin/01_admin_dashboard.png" alt="Dashboard Administrator" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Dashboard Administrator</h3>
-                        </div>
-                        <p class="card-path">/admin/dashboard</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="kelola pengguna (admin, guru, siswa) /admin/users admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/02_admin_kelola_pengguna.png', 'Kelola Pengguna (Admin, Guru, Siswa)', '/admin/users')">
-                        <img src="mobile/admin/02_admin_kelola_pengguna.png" alt="Kelola Pengguna (Admin, Guru, Siswa)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Kelola Pengguna (Admin, Guru, Siswa)</h3>
-                        </div>
-                        <p class="card-path">/admin/users</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="manajemen data kelas /admin/kelas admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/03_admin_data_kelas.png', 'Manajemen Data Kelas', '/admin/kelas')">
-                        <img src="mobile/admin/03_admin_data_kelas.png" alt="Manajemen Data Kelas" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Manajemen Data Kelas</h3>
-                        </div>
-                        <p class="card-path">/admin/kelas</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="manajemen mata pelajaran /admin/mapel admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/04_admin_mata_pelajaran.png', 'Manajemen Mata Pelajaran', '/admin/mapel')">
-                        <img src="mobile/admin/04_admin_mata_pelajaran.png" alt="Manajemen Mata Pelajaran" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Manajemen Mata Pelajaran</h3>
-                        </div>
-                        <p class="card-path">/admin/mapel</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="penugasan guru mapel /admin/guru-mapel admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/05_admin_penugasan_guru.png', 'Penugasan Guru Mapel', '/admin/guru-mapel')">
-                        <img src="mobile/admin/05_admin_penugasan_guru.png" alt="Penugasan Guru Mapel" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Penugasan Guru Mapel</h3>
-                        </div>
-                        <p class="card-path">/admin/guru-mapel</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="monitoring ujian pusat /admin/monitoring admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/06_admin_monitoring_ujian.png', 'Monitoring Ujian Pusat', '/admin/monitoring')">
-                        <img src="mobile/admin/06_admin_monitoring_ujian.png" alt="Monitoring Ujian Pusat" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Monitoring Ujian Pusat</h3>
-                        </div>
-                        <p class="card-path">/admin/monitoring</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="rekapitulasi nilai & ranking /admin/rekap admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/07_admin_rekapitulasi_nilai.png', 'Rekapitulasi Nilai & Ranking', '/admin/rekap')">
-                        <img src="mobile/admin/07_admin_rekapitulasi_nilai.png" alt="Rekapitulasi Nilai & Ranking" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Rekapitulasi Nilai & Ranking</h3>
-                        </div>
-                        <p class="card-path">/admin/rekap</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="alat kenaikan kelas siswa /admin/naik-kelas admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/08_admin_kenaikan_kelas.png', 'Alat Kenaikan Kelas Siswa', '/admin/naik-kelas')">
-                        <img src="mobile/admin/08_admin_kenaikan_kelas.png" alt="Alat Kenaikan Kelas Siswa" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Alat Kenaikan Kelas Siswa</h3>
-                        </div>
-                        <p class="card-path">/admin/naik-kelas</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="cetak kartu peserta ujian /admin/cetak/kartu-peserta admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/09_admin_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Ujian', '/admin/cetak/kartu-peserta')">
-                        <img src="mobile/admin/09_admin_cetak_kartu_peserta.png" alt="Cetak Kartu Peserta Ujian" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Cetak Kartu Peserta Ujian</h3>
-                        </div>
-                        <p class="card-path">/admin/cetak/kartu-peserta</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="pengaturan sistem cbt /admin/settings admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/10_admin_pengaturan_sistem.png', 'Pengaturan Sistem CBT', '/admin/settings')">
-                        <img src="mobile/admin/10_admin_pengaturan_sistem.png" alt="Pengaturan Sistem CBT" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Pengaturan Sistem CBT</h3>
-                        </div>
-                        <p class="card-path">/admin/settings</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="admin" data-viewport="mobile" data-search="profil akun administrator /admin/profile admin mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/admin/11_admin_profil.png', 'Profil Akun Administrator', '/admin/profile')">
-                        <img src="mobile/admin/11_admin_profil.png" alt="Profil Akun Administrator" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-admin">admin</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Profil Akun Administrator</h3>
-                        </div>
-                        <p class="card-path">/admin/profile</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="dashboard guru /guru/dashboard guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/01_guru_dashboard.png', 'Dashboard Guru', '/guru/dashboard')">
-                        <img src="mobile/guru/01_guru_dashboard.png" alt="Dashboard Guru" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Dashboard Guru</h3>
-                        </div>
-                        <p class="card-path">/guru/dashboard</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="bank soal matematika/fisika/kimia /guru/soal guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/02_guru_bank_soal.png', 'Bank Soal Matematika/Fisika/Kimia', '/guru/soal')">
-                        <img src="mobile/guru/02_guru_bank_soal.png" alt="Bank Soal Matematika/Fisika/Kimia" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Bank Soal Matematika/Fisika/Kimia</h3>
-                        </div>
-                        <p class="card-path">/guru/soal</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="editor soal baru dengan katex latex /guru/soal/create guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/03_guru_buat_soal_baru.png', 'Editor Soal Baru dengan KaTeX LaTeX', '/guru/soal/create')">
-                        <img src="mobile/guru/03_guru_buat_soal_baru.png" alt="Editor Soal Baru dengan KaTeX LaTeX" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Editor Soal Baru dengan KaTeX LaTeX</h3>
-                        </div>
-                        <p class="card-path">/guru/soal/create</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="preview & edit soal berumus /guru/soal/{id}/edit guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/04_guru_edit_soal.png', 'Preview & Edit Soal Berumus', '/guru/soal/{id}/edit')">
-                        <img src="mobile/guru/04_guru_edit_soal.png" alt="Preview & Edit Soal Berumus" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Preview & Edit Soal Berumus</h3>
-                        </div>
-                        <p class="card-path">/guru/soal/{id}/edit</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="manajemen jadwal ujian & token /guru/ujian guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/05_guru_daftar_ujian.png', 'Manajemen Jadwal Ujian & Token', '/guru/ujian')">
-                        <img src="mobile/guru/05_guru_daftar_ujian.png" alt="Manajemen Jadwal Ujian & Token" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Manajemen Jadwal Ujian & Token</h3>
-                        </div>
-                        <p class="card-path">/guru/ujian</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="formulir pembuatan ujian baru /guru/ujian/create guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/06_guru_buat_ujian.png', 'Formulir Pembuatan Ujian Baru', '/guru/ujian/create')">
-                        <img src="mobile/guru/06_guru_buat_ujian.png" alt="Formulir Pembuatan Ujian Baru" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Formulir Pembuatan Ujian Baru</h3>
-                        </div>
-                        <p class="card-path">/guru/ujian/create</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="monitoring ujian real-time & token generator /guru/ujian/{id}/monitoring guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/07_guru_monitoring_ujian.png', 'Monitoring Ujian Real-Time & Token Generator', '/guru/ujian/{id}/monitoring')">
-                        <img src="mobile/guru/07_guru_monitoring_ujian.png" alt="Monitoring Ujian Real-Time & Token Generator" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Monitoring Ujian Real-Time & Token Generator</h3>
-                        </div>
-                        <p class="card-path">/guru/ujian/{id}/monitoring</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="daftar antrean koreksi essay siswa /guru/koreksi guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/08_guru_daftar_koreksi_essay.png', 'Daftar Antrean Koreksi Essay Siswa', '/guru/koreksi')">
-                        <img src="mobile/guru/08_guru_daftar_koreksi_essay.png" alt="Daftar Antrean Koreksi Essay Siswa" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Daftar Antrean Koreksi Essay Siswa</h3>
-                        </div>
-                        <p class="card-path">/guru/koreksi</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="lembar penilaian essay & log anti-cheat /guru/koreksi/{id} guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/09_guru_lembar_koreksi_siswa.png', 'Lembar Penilaian Essay & Log Anti-Cheat', '/guru/koreksi/{id}')">
-                        <img src="mobile/guru/09_guru_lembar_koreksi_siswa.png" alt="Lembar Penilaian Essay & Log Anti-Cheat" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Lembar Penilaian Essay & Log Anti-Cheat</h3>
-                        </div>
-                        <p class="card-path">/guru/koreksi/{id}</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="rekapitulasi nilai ujian guru /guru/nilai guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/10_guru_rekap_nilai.png', 'Rekapitulasi Nilai Ujian Guru', '/guru/nilai')">
-                        <img src="mobile/guru/10_guru_rekap_nilai.png" alt="Rekapitulasi Nilai Ujian Guru" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Rekapitulasi Nilai Ujian Guru</h3>
-                        </div>
-                        <p class="card-path">/guru/nilai</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="cetak kartu peserta ujian /guru/cetak/kartu-peserta guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/11_guru_cetak_kartu.png', 'Cetak Kartu Peserta Ujian', '/guru/cetak/kartu-peserta')">
-                        <img src="mobile/guru/11_guru_cetak_kartu.png" alt="Cetak Kartu Peserta Ujian" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Cetak Kartu Peserta Ujian</h3>
-                        </div>
-                        <p class="card-path">/guru/cetak/kartu-peserta</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="profil guru /guru/profile guru mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/guru/12_guru_profil.png', 'Profil Guru', '/guru/profile')">
-                        <img src="mobile/guru/12_guru_profil.png" alt="Profil Guru" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-guru">guru</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Profil Guru</h3>
-                        </div>
-                        <p class="card-path">/guru/profile</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="dashboard siswa cbt /siswa/dashboard siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/01_siswa_dashboard.png', 'Dashboard Siswa CBT', '/siswa/dashboard')">
-                        <img src="mobile/siswa/01_siswa_dashboard.png" alt="Dashboard Siswa CBT" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Dashboard Siswa CBT</h3>
-                        </div>
-                        <p class="card-path">/siswa/dashboard</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="daftar ujian tersedia & input token /siswa/ujian siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/02_siswa_daftar_ujian.png', 'Daftar Ujian Tersedia & Input Token', '/siswa/ujian')">
-                        <img src="mobile/siswa/02_siswa_daftar_ujian.png" alt="Daftar Ujian Tersedia & Input Token" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Daftar Ujian Tersedia & Input Token</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - lightbox gambar bersih layar penuh /siswa/ujian/{id}/kerjakan siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_lightbox_bersih.png', 'Ruang Ujian - Lightbox Gambar Bersih Layar Penuh', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="mobile/siswa/03_siswa_ruang_ujian_lightbox_bersih.png" alt="Ruang Ujian - Lightbox Gambar Bersih Layar Penuh" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Lightbox Gambar Bersih Layar Penuh</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 1 (pilihan ganda) /siswa/ujian/{id}/kerjakan siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal1.png', 'Ruang Ujian - Soal 1 (Pilihan Ganda)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal1.png" alt="Ruang Ujian - Soal 1 (Pilihan Ganda)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 1 (Pilihan Ganda)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 2 (diagram kurva fungsi kuadrat) /siswa/ujian/{id}/kerjakan siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal2_gambar.png', 'Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal2_gambar.png" alt="Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 3 (tombol benar / salah hijau & merah) /siswa/ujian/{id}/kerjakan siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png', 'Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)', '/siswa/ujian/{id}/kerjakan')">
-                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal3_benar_salah.png" alt="Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)</h3>
-                        </div>
-                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="riwayat & hasil nilai ujian siswa /siswa/riwayat-nilai siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/04_siswa_riwayat_nilai.png', 'Riwayat & Hasil Nilai Ujian Siswa', '/siswa/riwayat-nilai')">
-                        <img src="mobile/siswa/04_siswa_riwayat_nilai.png" alt="Riwayat & Hasil Nilai Ujian Siswa" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Riwayat & Hasil Nilai Ujian Siswa</h3>
-                        </div>
-                        <p class="card-path">/siswa/riwayat-nilai</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="tata tertib pelaksanaan ujian cbt /siswa/tata-tertib siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/05_siswa_tata_tertib.png', 'Tata Tertib Pelaksanaan Ujian CBT', '/siswa/tata-tertib')">
-                        <img src="mobile/siswa/05_siswa_tata_tertib.png" alt="Tata Tertib Pelaksanaan Ujian CBT" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Tata Tertib Pelaksanaan Ujian CBT</h3>
-                        </div>
-                        <p class="card-path">/siswa/tata-tertib</p>
-                    </div>
-                </div>
-            
-                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="profil peserta didik /siswa/profile siswa mobile">
-                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/06_siswa_profil.png', 'Profil Peserta Didik', '/siswa/profile')">
-                        <img src="mobile/siswa/06_siswa_profil.png" alt="Profil Peserta Didik" loading="lazy">
-                        <div class="thumb-overlay">
-                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
-                        </div>
-                    </div>
-                    <div class="card-body">
-                        <div>
-                            <div class="badges">
-                                <span class="badge badge-siswa">siswa</span>
-                                <span class="badge badge-vp">mobile</span>
-                            </div>
-                            <h3 class="card-title">Profil Peserta Didik</h3>
+                            <div class="file-name">siswa_profil.png</div>
+                            <h3 class="card-title">Profil Siswa</h3>
                         </div>
                         <p class="card-path">/siswa/profile</p>
                     </div>
@@ -1357,36 +750,32 @@
         </div>
     </main>
 
-    <!-- Modal Lightbox Terintegrasi -->
     <div id="lightboxModal" class="lightbox-modal" onclick="closeLightbox(event)">
         <button type="button" class="lightbox-close" onclick="closeLightbox(event)" title="Tutup (Esc)">✕</button>
         <div class="lightbox-content" onclick="event.stopPropagation()">
             <img id="lightboxImg" class="lightbox-img" src="" alt="Pratinjau Layar Penuh">
             <div class="lightbox-info">
                 <span id="lightboxTitle"></span>
-                <a id="lightboxNewTab" href="" target="_blank">Buka di Tab Baru ↗</a>
+                <a id="lightboxNewTab" href="" target="_blank">Buka Berkas ↗</a>
             </div>
         </div>
     </div>
 
     <script>
         function filterGallery() {
-            const vp = document.getElementById('viewportFilter').value;
             const role = document.getElementById('roleFilter').value;
             const search = document.getElementById('searchInput').value.toLowerCase().trim();
             const cards = document.querySelectorAll('.gallery-item');
             let visibleCount = 0;
 
             cards.forEach(card => {
-                const cardVp = card.getAttribute('data-viewport');
                 const cardRole = card.getAttribute('data-role');
                 const cardSearch = card.getAttribute('data-search');
 
-                const vpMatch = (vp === 'all' || cardVp === vp);
                 const roleMatch = (role === 'all' || cardRole === role);
                 const searchMatch = !search || cardSearch.includes(search);
 
-                if (vpMatch && roleMatch && searchMatch) {
+                if (roleMatch && searchMatch) {
                     card.style.display = 'flex';
                     visibleCount++;
                 } else {
@@ -1394,27 +783,34 @@
                 }
             });
 
-            document.getElementById('emptyNotice').style.display = visibleCount === 0 ? 'block' : 'none';
             document.getElementById('countDisplay').textContent = visibleCount;
+            document.getElementById('emptyNotice').style.display = visibleCount === 0 ? 'block' : 'none';
         }
 
-        function openLightbox(src, title, routePath) {
-            document.getElementById('lightboxImg').src = src;
-            document.getElementById('lightboxTitle').textContent = title + ' (' + routePath + ')';
-            document.getElementById('lightboxNewTab').href = src;
-            document.getElementById('lightboxModal').classList.add('active');
+        function openLightbox(imgSrc, title, path) {
+            const modal = document.getElementById('lightboxModal');
+            const img = document.getElementById('lightboxImg');
+            const titleEl = document.getElementById('lightboxTitle');
+            const newTabEl = document.getElementById('lightboxNewTab');
+
+            img.src = imgSrc;
+            titleEl.textContent = title + ' (' + path + ')';
+            newTabEl.href = imgSrc;
+
+            modal.classList.add('active');
             document.body.style.overflow = 'hidden';
         }
 
         function closeLightbox(e) {
-            if (e) e.stopPropagation();
-            document.getElementById('lightboxModal').classList.remove('active');
-            document.getElementById('lightboxImg').src = '';
+            const modal = document.getElementById('lightboxModal');
+            modal.classList.remove('active');
             document.body.style.overflow = '';
         }
 
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'Escape') closeLightbox();
+            if (e.key === 'Escape') {
+                closeLightbox();
+            }
         });
     </script>
 </body>

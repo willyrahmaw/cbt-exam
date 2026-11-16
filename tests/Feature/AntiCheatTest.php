@@ -212,6 +212,59 @@ class AntiCheatTest extends TestCase
         ]);
     }
 
+    public function test_student_resumes_saved_answers_and_does_not_start_from_scratch_after_entering_new_token(): void
+    {
+        // 1. Siswa mulai ujian dan sudah menjawab soal 1
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $this->ujian->id,
+            'user_id' => $this->siswa->id,
+            'token_used' => 'UNSUR1',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now()->subMinutes(15),
+        ]);
+
+        $opsiBenar = $this->soal->opsis->firstWhere('label', 'A');
+
+        $answer = ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $this->soal->id,
+            'selected_opsi_ids' => [$opsiBenar->id],
+            'is_ragu' => true,
+        ]);
+
+        // 2. Terjadi pelanggaran dan attempt dikunci sebagai 'dilanggar'
+        $attempt->update([
+            'status' => 'dilanggar',
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 1,
+        ]);
+
+        // 3. Guru meregenerasi token baru
+        $tokenService = app(ExamTokenService::class);
+        $newToken = $tokenService->regenerateForUjian($this->ujian);
+
+        $this->actingAs($this->siswa);
+
+        // 4. Siswa memasukkan token baru untuk melanjutkan ujian
+        Livewire::test(Index::class)
+            ->call('startExam', $this->ujian->id, $newToken)
+            ->assertRedirect(route('siswa.ujian.kerjakan', $attempt));
+
+        // 5. Verifikasi bahwa attempt yang sama diaktifkan kembali
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        $this->assertEquals($newToken, $attempt->token_used);
+        $this->assertNull($attempt->finished_at);
+
+        // 6. Verifikasi bahwa jawaban yang sudah tersimpan tetap utuh (tidak di-reset atau mulai dari nol)
+        $answer->refresh();
+        $this->assertEquals([$opsiBenar->id], $answer->selected_opsi_ids);
+        $this->assertTrue((bool) $answer->is_ragu);
+
+        // Tidak boleh ada duplikasi attempt di database
+        $this->assertEquals(1, ExamAttempt::where('ujian_id', $this->ujian->id)->where('user_id', $this->siswa->id)->count());
+    }
+
     public function test_non_critical_activity_is_logged_without_immediate_termination(): void
     {
         $attempt = ExamAttempt::create([
@@ -359,6 +412,41 @@ class AntiCheatTest extends TestCase
         $this->assertEquals(0, $attempt->violation_count);
         $this->assertDatabaseMissing('exam_activity_logs', [
             'exam_attempt_id' => $attempt->id,
+        ]);
+    }
+
+    public function test_floating_overlay_violation_is_recorded_and_handled(): void
+    {
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $this->ujian->id,
+            'user_id' => $this->siswa->id,
+            'token_used' => 'UNSUR1',
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now(),
+            'violation_count' => 0,
+        ]);
+
+        ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $this->soal->id,
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->siswa);
+
+        // Siswa memicu event pelanggaran floating_overlay
+        Livewire::test(Kerjakan::class, ['attempt' => $attempt])
+            ->call('recordViolation', 'floating_overlay', 'Terdeteksi interaksi pada aplikasi mengambang (Floating Window / Pop-up View).')
+            ->assertRedirect(route('siswa.ujian.index'));
+
+        $attempt->refresh();
+        $this->assertEquals('dilanggar', $attempt->status);
+        $this->assertEquals(1, $attempt->violation_count);
+
+        $this->assertDatabaseHas('exam_activity_logs', [
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'floating_overlay',
+            'description' => 'Terdeteksi interaksi pada aplikasi mengambang (Floating Window / Pop-up View).',
         ]);
     }
 }

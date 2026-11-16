@@ -6,11 +6,15 @@ use App\Imports\UsersImport;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
 use App\Livewire\Admin\Mapel\Index as MapelIndex;
+use App\Livewire\Admin\Monitoring\Index;
 use App\Livewire\Admin\Users\Index as UsersIndex;
+use App\Models\ExamAttempt;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\Ujian;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -204,7 +208,7 @@ class AdminMasterDataTest extends TestCase
         $user = User::where('email', 'siswa.foto@cbt.com')->first();
         $this->assertNotNull($user->foto);
         $this->assertStringEndsWith('.webp', $user->foto);
-        Storage::disk('public')->assertExists($user->foto);
+        $this->assertTrue(Storage::disk('public')->exists($user->foto));
 
         // Edit and delete photo
         Livewire::test(UsersIndex::class)
@@ -215,12 +219,17 @@ class AdminMasterDataTest extends TestCase
         $this->assertNull($user->foto);
     }
 
-    public function test_user_template_csv_download(): void
+    public function test_user_template_excel_and_csv_download(): void
     {
-        $response = $this->actingAs($this->admin)->get(route('admin.users.template'));
+        $responseXlsx = $this->actingAs($this->admin)->get(route('admin.users.template'));
 
-        $response->assertStatus(200);
-        $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
+        $responseXlsx->assertStatus(200);
+        $this->assertStringContainsString('spreadsheetml.sheet', $responseXlsx->headers->get('content-type'));
+
+        $responseCsv = $this->actingAs($this->admin)->get(route('admin.users.template', ['format' => 'csv']));
+
+        $responseCsv->assertStatus(200);
+        $this->assertStringContainsString('text/csv', $responseCsv->headers->get('content-type'));
     }
 
     public function test_users_import_parses_valid_and_reports_failed_rows(): void
@@ -258,5 +267,101 @@ class AdminMasterDataTest extends TestCase
         $this->assertEquals(1, $importer->importedCount);
         $this->assertCount(1, $importer->errors);
         $this->assertDatabaseHas('users', ['email' => 'valid1@test.com', 'kelas_id' => $kelas->id]);
+    }
+
+    public function test_users_import_excel_student_defaults(): void
+    {
+        $importer = new UsersImport;
+
+        // Simulasi baris Excel siswa tanpa role (otomatis siswa) dan tanpa email (otomatis dari NISN)
+        $rows = new Collection([
+            [
+                'nama' => 'Budi Siswa Excel',
+                'email' => '',
+                'role' => '',
+                'nomor_induk' => '0054321981',
+                'kelas' => 'XII MIPA 3',
+                'telepon' => '081234567890',
+                'password' => '',
+            ],
+        ]);
+
+        $importer->collection($rows);
+
+        $this->assertEquals(1, $importer->importedCount);
+        $this->assertCount(0, $importer->errors);
+
+        $this->assertDatabaseHas('kelas', ['nama' => 'XII MIPA 3']);
+        $this->assertDatabaseHas('users', [
+            'name' => 'Budi Siswa Excel',
+            'role' => 'siswa',
+            'nomor_induk' => '0054321981',
+            'email' => '0054321981@siswa.cbt',
+        ]);
+    }
+
+    public function test_admin_can_allow_resume_and_reset_attempt_from_monitoring_modal(): void
+    {
+        $guru = User::create([
+            'name' => 'Guru Kimia',
+            'email' => 'guru.kimia@cbt.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+        ]);
+
+        $mapel = MataPelajaran::create(['kode' => 'KIM', 'nama' => 'Kimia']);
+        $kelas = Kelas::create(['nama' => 'XII MIPA 1', 'tingkat' => 12]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $guru->id,
+            'mata_pelajaran_id' => $mapel->id,
+            'judul' => 'Ujian Kimia Admin Test',
+            'token' => 'ADMIN1',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinutes(10),
+            'waktu_selesai' => Carbon::now()->addHours(2),
+            'kkm' => 75.0,
+            'is_active' => true,
+        ]);
+        $ujian->kelas()->attach($kelas->id);
+
+        $siswa = User::create([
+            'name' => 'Siswa Kimia',
+            'email' => 'siswa.kimia@cbt.com',
+            'role' => 'siswa',
+            'kelas_id' => $kelas->id,
+            'nomor_induk' => '0099887766',
+            'password' => bcrypt('password'),
+        ]);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'ADMIN1',
+            'status' => 'dilanggar',
+            'started_at' => Carbon::now()->subMinutes(20),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 3,
+        ]);
+
+        $this->actingAs($this->admin);
+
+        // 1. Admin izinkan lanjut
+        Livewire::test(Index::class)
+            ->call('viewPeserta', $ujian->id)
+            ->call('allowResume', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        $this->assertEquals(3, $attempt->violation_count);
+
+        // 2. Admin reset attempt
+        Livewire::test(Index::class)
+            ->call('viewPeserta', $ujian->id)
+            ->call('resetAttempt', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $this->assertDatabaseMissing('exam_attempts', ['id' => $attempt->id]);
     }
 }

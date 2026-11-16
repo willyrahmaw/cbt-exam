@@ -7,7 +7,6 @@ use Carbon\Carbon;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
 
@@ -30,33 +29,42 @@ class AppServiceProvider extends ServiceProvider
         Carbon::setLocale('id');
 
         try {
-            if (Schema::hasTable('cbt_settings')) {
-                $timezone = CbtSetting::get('timezone', config('app.timezone', 'Asia/Jakarta'));
-                if ($timezone) {
-                    date_default_timezone_set($timezone);
-                    config(['app.timezone' => $timezone]);
-                }
+            $timezone = CbtSetting::get('timezone', config('app.timezone', 'Asia/Jakarta'));
+            if ($timezone) {
+                date_default_timezone_set($timezone);
+                config(['app.timezone' => $timezone]);
             }
         } catch (\Throwable $e) {
             // Abaikan jika database belum siap / saat proses migrasi awal
         }
 
-        view()->composer(['layouts.admin', 'layouts.guru', 'layouts.siswa'], function ($view) {
+        view()->composer(['layouts.admin', 'layouts.guru', 'layouts.siswa', 'print.*'], function ($view) {
             try {
-                $schoolName = Schema::hasTable('cbt_settings')
-                    ? CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan')
-                    : 'SMA Negeri 1 CBT Unggulan';
-                $academicYear = Schema::hasTable('cbt_settings')
-                    ? CbtSetting::get('academic_year', '2026/2027')
-                    : '2026/2027';
+                $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+                $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+                $academicYear = CbtSetting::get('academic_year', '2026/2027');
+                $semester = CbtSetting::get('semester', 'Ganjil');
+                $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+                $schoolLogo = CbtSetting::get('school_logo') ?: null;
             } catch (\Throwable $e) {
                 $schoolName = 'SMA Negeri 1 CBT Unggulan';
+                $schoolAddress = 'Jl. Pendidikan No. 123, Kota Pelajar';
                 $academicYear = '2026/2027';
+                $semester = 'Ganjil';
+                $headmasterName = 'Dr. H. Ahmad Dahlan, M.Pd.';
+                $schoolLogo = null;
             }
 
             $view->with([
                 'cbtSchoolName' => $schoolName,
                 'cbtAcademicYear' => $academicYear,
+                'cbtSchoolLogo' => $schoolLogo,
+                'schoolName' => $schoolName,
+                'schoolAddress' => $schoolAddress,
+                'academicYear' => $academicYear,
+                'semester' => $semester,
+                'headmasterName' => $headmasterName,
+                'schoolLogo' => $schoolLogo,
             ]);
         });
 

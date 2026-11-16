@@ -29,6 +29,66 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <!-- Upload Logo Sekolah / Instansi -->
+                <div class="sm:col-span-2 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <label class="block text-xs font-bold uppercase tracking-wider text-neutral-800 dark:text-neutral-200">
+                                Logo Sekolah / Instansi Resmi
+                            </label>
+                            <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                Ditampilkan otomatis pada Kop Surat Dokumen Ujian (Berita Acara, Daftar Hadir, Naskah Soal), Kartu Peserta Ujian, dan Sidebar Portal.
+                            </p>
+                        </div>
+                        @if ($current_school_logo)
+                            <button
+                                type="button"
+                                wire:click="deleteSchoolLogo"
+                                class="px-3 py-1.5 rounded-lg border border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-950/40 text-xs text-danger-700 dark:text-danger-400 hover:bg-danger-100 font-semibold flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                <span>Hapus Logo</span>
+                            </button>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div class="relative shrink-0">
+                            @if ($school_logo)
+                                <img src="{{ $school_logo->temporaryUrl() }}" alt="Preview Logo Sekolah" class="w-20 h-20 object-contain rounded-xl border-2 border-primary bg-white p-1.5 shadow-xs">
+                            @elseif ($current_school_logo)
+                                <img src="{{ asset('storage/' . $current_school_logo) }}" alt="Logo Sekolah" class="w-20 h-20 object-contain rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white p-1.5 shadow-xs">
+                            @else
+                                <div class="w-20 h-20 rounded-xl bg-white dark:bg-neutral-900 border border-dashed border-neutral-300 dark:border-neutral-700 flex flex-col items-center justify-center text-neutral-400">
+                                    <svg class="w-7 h-7 mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 14l9-5-9-5-9 5 9 5z"/>
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
+                                    </svg>
+                                    <span class="text-[9px] font-bold uppercase">Logo</span>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex-1 space-y-1.5">
+                            <input
+                                type="file"
+                                id="school_logo"
+                                wire:model="school_logo"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="w-full text-xs text-neutral-500 dark:text-neutral-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-primary file:text-white hover:file:bg-primary-700 file:cursor-pointer cursor-pointer transition"
+                            />
+                            <div wire:loading wire:target="school_logo" class="text-xs text-primary font-semibold flex items-center gap-1.5">
+                                <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg>
+                                <span>Mengunggah pratinjau logo...</span>
+                            </div>
+                            @error('school_logo') <p class="text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                            <p class="text-[11px] text-neutral-400 dark:text-neutral-500">
+                                Format yang didukung: <strong>PNG (transparan disarankan), JPG, atau WebP</strong>. Ukuran maksimal 2 MB. Klik tombol <strong>Simpan Pengaturan</strong> di bawah setelah memilih logo.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="sm:col-span-2">
                     <label for="school_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                         Nama Sekolah / Lembaga <span class="text-danger">*</span>

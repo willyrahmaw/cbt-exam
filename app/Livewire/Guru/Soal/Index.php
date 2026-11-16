@@ -8,11 +8,15 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 use Maatwebsite\Excel\Facades\Excel;
 
+#[Layout('layouts.guru')]
+#[Title('Bank Soal Guru - CBT Guru')]
 class Index extends Component
 {
     use AuthorizesRequests, WithFileUploads, WithPagination;
@@ -266,7 +270,6 @@ class Index extends Component
         $mapels = MataPelajaran::orderBy('nama')->get();
         $kategoris = KategoriSoal::where('guru_id', $guruId)->orderBy('nama')->get();
 
-        return view('livewire.guru.soal.index', compact('pakets', 'soals', 'mapels', 'kategoris'))
-            ->layout('layouts.guru', ['title' => 'Bank Soal Guru - CBT Guru']);
+        return view('livewire.guru.soal.index', compact('pakets', 'soals', 'mapels', 'kategoris'));
     }
 }

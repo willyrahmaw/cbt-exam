@@ -6,10 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\Cache;
 
 class MataPelajaran extends Model
 {
     use HasFactory;
+
+    public const ACTIVE_MAP_CACHE_KEY = 'mata_pelajaran.active_map';
 
     protected $table = 'mata_pelajaran';
 
@@ -23,6 +26,17 @@ class MataPelajaran extends Model
     protected $casts = [
         'is_active' => 'boolean',
     ];
+
+    protected static function booted(): void
+    {
+        static::saved(fn () => static::flushActiveMapCache());
+        static::deleted(fn () => static::flushActiveMapCache());
+    }
+
+    public static function flushActiveMapCache(): void
+    {
+        Cache::store('array')->forget(self::ACTIVE_MAP_CACHE_KEY);
+    }
 
     /**
      * Daftar kode muatan lokal & bahasa asing elektif
@@ -94,10 +108,12 @@ class MataPelajaran extends Model
             return (bool) $settingVal;
         }
 
-        // Fallback cek status is_active pada tabel mata_pelajaran
-        $mapel = static::where('kode', $code)->first();
+        // Fallback cek status is_active pada tabel mata_pelajaran (1 query per request via array cache)
+        $activeMap = Cache::store('array')->rememberForever(self::ACTIVE_MAP_CACHE_KEY, function () {
+            return static::query()->pluck('is_active', 'kode')->all();
+        });
 
-        return $mapel ? (bool) $mapel->is_active : true;
+        return array_key_exists($code, $activeMap) ? (bool) $activeMap[$code] : true;
     }
 
     public function guruMapels(): HasMany

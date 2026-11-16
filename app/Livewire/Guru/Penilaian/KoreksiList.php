@@ -6,9 +6,13 @@ use App\Models\ExamAttempt;
 use App\Models\Kelas;
 use App\Models\Ujian;
 use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+#[Layout('layouts.guru')]
+#[Title('Koreksi Essay - CBT Guru')]
 class KoreksiList extends Component
 {
     use WithPagination;
@@ -66,7 +70,6 @@ class KoreksiList extends Component
         $ujians = Ujian::where('guru_id', $guruId)->orderBy('judul')->get();
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
-        return view('livewire.guru.penilaian.koreksi-list', compact('attempts', 'ujians', 'kelasList'))
-            ->layout('layouts.guru', ['title' => 'Koreksi Essay - CBT Guru']);
+        return view('livewire.guru.penilaian.koreksi-list', compact('attempts', 'ujians', 'kelasList'));
     }
 }

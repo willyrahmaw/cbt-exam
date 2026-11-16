@@ -8,16 +8,20 @@ use App\Models\Ujian;
 use App\Models\UjianPengumuman;
 use App\Models\User;
 use App\Services\ExamTokenService;
+use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 #[Layout('layouts.guru')]
+#[Title('Monitoring Pelaksanaan Ujian - CBT Guru')]
 class Monitoring extends Component
 {
-    use AuthorizesRequests;
+    use AuthorizesRequests, WithPagination;
 
     public Ujian $ujian;
 
@@ -45,6 +49,21 @@ class Monitoring extends Component
     {
         $this->authorize('manage', $ujian);
         $this->ujian = $ujian;
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKelasId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
     }
 
     public function openBroadcastModal(): void
@@ -160,18 +179,144 @@ class Monitoring extends Component
         $this->activeLogs = [];
     }
 
-    public function resetAttempt(int $attemptId): void
+    public function allowResume(int $attemptId): void
     {
-        $attempt = ExamAttempt::findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
-        // Hapus attempt sehingga siswa dapat memulai ulang
+        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
+        $elapsedSeconds = $attempt->started_at
+            ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
+            : 0;
+
+        // Jika durasi terpakai sudah melebihi batas atau menyisakan kurang dari 5 menit,
+        // sisakan minimal 10 menit pengerjaan agar siswa yang selesai/waktu habis sempat memeriksa kembali jawabannya.
+        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
+            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
+        }
+
+        $prevStatus = $attempt->status;
+
+        // Buka kunci attempt: status kembali 'berlangsung', reset device_id agar siswa bisa masuk dari browsernya
+        // Catatan: violation_count TIDAK DI-RESET ke 0 agar riwayat total pelanggaran siswa tetap utuh dan tercatat di monitoring & berita acara
+        $attempt->update([
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+            'finished_at' => null,
+            'device_id' => null,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'needs_grading' => false,
+        ]);
+
+        $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->where('event_type', 'proctor_unlocked')
+            ->count() + 1;
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'proctor_unlocked',
+            'description' => "Pengawas/guru mengizinkan siswa melanjutkan ujian kembali (Izin ke-{$unlockedCount}, status sebelumnya: {$prevStatus}).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'unlocked_by' => Auth::user()?->name,
+                'unlocked_at' => Carbon::now()->toIso8601String(),
+                'unlocked_times' => $unlockedCount,
+                'prev_status' => $prevStatus,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Siswa Diizinkan Lanjut',
+            'message' => "Siswa {$attempt->user->name} berhasil diizinkan kembali (Izin ke-{$unlockedCount}). Seluruh lembar jawaban tersimpan aman dan siswa dapat langsung melanjutkan ujian menggunakan token di papan tulis.",
+        ]);
+    }
+
+    public function resetAttempt(int $attemptId): void
+    {
+        $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
+        $this->authorize('manage', $attempt->ujian);
+
+        $studentName = $attempt->user->name ?? 'Siswa';
+
+        // Hapus attempt sehingga siswa dapat memulai ulang dari awal
         $attempt->delete();
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
-            'title' => 'Attempt Direset',
-            'message' => 'Data pengerjaan siswa telah direset. Siswa kini dapat memulai ujian kembali.',
+            'title' => 'Ujian Siswa Direset',
+            'message' => "Seluruh data pengerjaan {$studentName} telah direset. Siswa kini dapat memulai ujian kembali dari awal dengan memasukkan token aktif.",
+        ]);
+    }
+
+    public function allowResumeAllViolated(): void
+    {
+        $this->authorize('manage', $this->ujian);
+
+        $violatedAttempts = ExamAttempt::with('user')
+            ->where('ujian_id', $this->ujian->id)
+            ->where('status', 'dilanggar')
+            ->get();
+
+        if ($violatedAttempts->isEmpty()) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Siswa Terkunci',
+                'message' => 'Saat ini tidak ada siswa yang berstatus terkena pelanggaran.',
+            ]);
+
+            return;
+        }
+
+        $count = 0;
+        $totalDurationSeconds = $this->ujian->durasi_menit * 60;
+
+        foreach ($violatedAttempts as $attempt) {
+            $elapsedSeconds = $attempt->started_at
+                ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
+                : 0;
+
+            if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
+                $elapsedSeconds = max(0, $totalDurationSeconds - 600);
+            }
+
+            $attempt->update([
+                'status' => 'berlangsung',
+                'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+                'finished_at' => null,
+                'device_id' => null,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+
+            $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', 'proctor_unlocked')
+                ->count() + 1;
+
+            ExamActivityLog::create([
+                'exam_attempt_id' => $attempt->id,
+                'event_type' => 'proctor_unlocked',
+                'description' => "Pengawas/guru mengizinkan siswa melanjutkan ujian kembali secara massal (Izin ke-{$unlockedCount}).",
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'payload' => [
+                    'unlocked_by' => Auth::user()?->name,
+                    'unlocked_at' => Carbon::now()->toIso8601String(),
+                    'bulk' => true,
+                ],
+                'created_at' => Carbon::now(),
+            ]);
+
+            $count++;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Izin Massal Berhasil!',
+            'message' => "Sebanyak {$count} siswa yang terkunci telah berhasil diizinkan melanjutkan ujian kembali dengan token yang sama.",
         ]);
     }
 
@@ -179,80 +324,75 @@ class Monitoring extends Component
     {
         $this->authorize('manage', $this->ujian);
 
-        // Ambil semua siswa terdaftar dari kelas target
-        $targetKelasIds = $this->ujian->kelas()->pluck('kelas.id')->toArray();
+        $this->ujian->loadMissing(['mataPelajaran', 'kelas']);
+        $kelasList = $this->ujian->kelas;
 
-        $studentsQuery = User::query()
+        // Ambil semua siswa terdaftar dari kelas target
+        $targetKelasIds = $kelasList->pluck('id')->toArray();
+
+        $baseQuery = User::query()
             ->where('role', 'siswa')
             ->where('is_active', true)
-            ->whereIn('kelas_id', $targetKelasIds)
-            ->with(['kelas', 'attempts' => function ($q) {
-                $q->where('ujian_id', $this->ujian->id)->latest('id');
-            }]);
+            ->whereIn('kelas_id', $targetKelasIds);
 
         if ($this->filterKelasId) {
-            $studentsQuery->where('kelas_id', $this->filterKelasId);
+            $baseQuery->where('kelas_id', $this->filterKelasId);
         }
 
         if ($this->search) {
-            $studentsQuery->where(function ($q) {
+            $baseQuery->where(function ($q) {
                 $q->where('name', 'like', '%'.$this->search.'%')
-                    ->orWhere('nomor_induk', 'like', '%'.$this->search.'%');
+                    ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
+                    ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
             });
         }
 
-        $allTargetStudents = (clone $studentsQuery)->get();
+        // Ambil status attempt terbaru tiap peserta secara ringan (tanpa hydrate ratusan model User)
+        $totalStudents = (clone $baseQuery)->count();
+        $latestAttempts = ExamAttempt::query()
+            ->select('user_id', 'status')
+            ->where('ujian_id', $this->ujian->id)
+            ->whereIn('user_id', (clone $baseQuery)->select('users.id'))
+            ->orderBy('id', 'desc')
+            ->get()
+            ->unique('user_id');
 
         // Hitung statistik peserta
         $stats = [
-            'total' => $allTargetStudents->count(),
-            'belum_mulai' => 0,
-            'berlangsung' => 0,
-            'selesai' => 0,
-            'dilanggar' => 0,
+            'total' => $totalStudents,
+            'belum_mulai' => max(0, $totalStudents - $latestAttempts->count()),
+            'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
+            'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
+            'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
         ];
 
-        foreach ($allTargetStudents as $student) {
-            $latestAttempt = $student->attempts->first();
-            if (! $latestAttempt) {
-                $stats['belum_mulai']++;
-            } elseif ($latestAttempt->status === 'berlangsung') {
-                $stats['berlangsung']++;
-            } elseif ($latestAttempt->status === 'dilanggar') {
-                $stats['dilanggar']++;
-            } else {
-                $stats['selesai']++;
+        // Terapkan filter status di level SQL sebelum pagination
+        $studentsQuery = clone $baseQuery;
+
+        if ($this->filterStatus === 'belum_mulai') {
+            $attemptedUserIds = $latestAttempts->pluck('user_id')->all();
+            if (! empty($attemptedUserIds)) {
+                $studentsQuery->whereNotIn('id', $attemptedUserIds);
             }
+        } elseif ($this->filterStatus === 'berlangsung') {
+            $matchingIds = $latestAttempts->where('status', 'berlangsung')->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+        } elseif ($this->filterStatus === 'dilanggar') {
+            $matchingIds = $latestAttempts->where('status', 'dilanggar')->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+        } elseif ($this->filterStatus === 'selesai') {
+            $matchingIds = $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
         }
 
-        // Terapkan filter status pada collection siswa
-        $students = $allTargetStudents->filter(function ($student) {
-            if (! $this->filterStatus) {
-                return true;
-            }
+        $students = $studentsQuery
+            ->with(['kelas', 'attempts' => function ($q) {
+                $q->where('ujian_id', $this->ujian->id)->latest('id');
+            }])
+            ->orderBy('kelas_id')
+            ->orderBy('name')
+            ->paginate(15);
 
-            $latestAttempt = $student->attempts->first();
-
-            if ($this->filterStatus === 'belum_mulai') {
-                return $latestAttempt === null;
-            }
-
-            if ($this->filterStatus === 'berlangsung') {
-                return $latestAttempt && $latestAttempt->status === 'berlangsung';
-            }
-
-            if ($this->filterStatus === 'dilanggar') {
-                return $latestAttempt && $latestAttempt->status === 'dilanggar';
-            }
-
-            if ($this->filterStatus === 'selesai') {
-                return $latestAttempt && in_array($latestAttempt->status, ['selesai', 'waktu_habis']);
-            }
-
-            return true;
-        });
-
-        $kelasList = $this->ujian->kelas()->get();
         $announcements = UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get();
 
         return view('livewire.guru.ujian.monitoring', [

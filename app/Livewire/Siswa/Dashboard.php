@@ -21,18 +21,23 @@ class Dashboard extends Component
     {
         /** @var User $siswa */
         $siswa = Auth::user();
+        $siswa->loadMissing('kelas');
         $kelasId = $siswa->kelas_id;
         $now = Carbon::now();
 
-        // 1. Cek apakah ada ujian yang sedang berlangsung (Ongoing Attempt)
-        $activeAttempt = ExamAttempt::with(['ujian.mataPelajaran'])
+        // 1. Ambil seluruh attempt siswa sekaligus (1 query untuk semua kebutuhan di dashboard)
+        $allStudentAttempts = ExamAttempt::with(['ujian.mataPelajaran'])
             ->where('user_id', $siswa->id)
+            ->latest('id')
+            ->get();
+
+        $activeAttempt = $allStudentAttempts
             ->where('status', 'berlangsung')
-            ->latest('started_at')
+            ->sortByDesc('started_at')
             ->first();
 
         // 2. Ambil seluruh ujian kelas aktif
-        /** @var Collection $allUjians */
+        /** @var Collection<int, Ujian> $allUjians */
         $allUjians = $kelasId
             ? Ujian::with(['mataPelajaran', 'guru'])
                 ->withCount('soals')
@@ -42,25 +47,23 @@ class Dashboard extends Component
                 ->get()
             : collect();
 
-        // 3. Ambil seluruh attempt siswa untuk ujian-ujian tersebut
-        $attempts = ExamAttempt::where('user_id', $siswa->id)
-            ->latest('id')
-            ->get()
-            ->groupBy('ujian_id');
+        // 3. Kelompokkan attempt per ujian
+        /** @var Collection<int, Collection<int, ExamAttempt>> $attempts */
+        $attempts = $allStudentAttempts->groupBy('ujian_id');
 
         // 4. Hitung dan filter daftar ujian
         [$tersediaList, $mendatangList] = $this->categorizeUjians($allUjians, $attempts, $now);
 
         // 5. Riwayat hasil pengerjaan terbaru (3 terakhir)
-        $recentResults = ExamAttempt::with(['ujian.mataPelajaran'])
-            ->where('user_id', $siswa->id)
-            ->whereIn('status', ['selesai', 'waktu_habis'])
-            ->latest('finished_at')
+        /** @var Collection<int, ExamAttempt> $completedAttempts */
+        $completedAttempts = $allStudentAttempts->whereIn('status', ['selesai', 'waktu_habis']);
+        $recentResults = $completedAttempts
+            ->sortByDesc('finished_at')
             ->take(3)
-            ->get();
+            ->values();
 
-        // 6. Hitung statistik
-        $stats = $this->calculateStats($siswa, count($tersediaList), count($mendatangList), $now);
+        // 6. Hitung statistik dari koleksi yang sudah dimuat
+        $stats = $this->calculateStats($siswa, $completedAttempts, count($tersediaList), count($mendatangList), $now);
 
         return view('livewire.siswa.dashboard', [
             'stats' => $stats,
@@ -74,6 +77,8 @@ class Dashboard extends Component
     /**
      * Kategorisasi ujian menjadi tersedia atau mendatang.
      *
+     * @param  Collection<int, Ujian>  $allUjians
+     * @param  Collection<int, Collection<int, ExamAttempt>>  $attempts
      * @return array{0: array, 1: array}
      */
     private function categorizeUjians(Collection $allUjians, Collection $attempts, Carbon $now): array
@@ -106,19 +111,17 @@ class Dashboard extends Component
 
     /**
      * Hitung statistik agregat pengerjaan siswa.
+     *
+     * @param  Collection<int, ExamAttempt>  $completedAttempts
      */
-    private function calculateStats(User $siswa, int $tersediaCount, int $mendatangCount, Carbon $now): array
+    private function calculateStats(User $siswa, Collection $completedAttempts, int $tersediaCount, int $mendatangCount, Carbon $now): array
     {
-        $gradedAttempts = ExamAttempt::where('user_id', $siswa->id)
-            ->whereIn('status', ['selesai', 'waktu_habis'])
-            ->whereNotNull('score_total');
+        $gradedAttempts = $completedAttempts->whereNotNull('score_total');
 
-        $totalSelesaiSemua = ExamAttempt::where('user_id', $siswa->id)
-            ->whereIn('status', ['selesai', 'waktu_habis'])
-            ->count();
+        $totalSelesaiSemua = $completedAttempts->count();
 
-        $rataRataNilai = $gradedAttempts->count() > 0
-            ? round($gradedAttempts->avg('score_total'), 1)
+        $rataRataNilai = $gradedAttempts->isNotEmpty()
+            ? round((float) $gradedAttempts->avg('score_total'), 1)
             : null;
 
         $tz = (string) config('app.timezone');

@@ -28,28 +28,28 @@ class Index extends Component
     {
         $siswa = Auth::user();
 
-        // Query attempt milik siswa yang sudah selesai / waktu habis / dilanggar
-        $query = ExamAttempt::with(['ujian.mataPelajaran', 'ujian.guru'])
+        // Ambil seluruh riwayat attempt siswa dalam 1 query (digunakan baik untuk statistik maupun daftar)
+        $allAttempts = ExamAttempt::with(['ujian.mataPelajaran', 'ujian.guru'])
             ->where('user_id', $siswa->id)
             ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
-            ->when($this->search, function ($q) {
-                $q->whereHas('ujian', function ($u) {
-                    $u->where('judul', 'like', '%'.$this->search.'%')
-                        ->orWhereHas('mataPelajaran', fn ($m) => $m->where('nama', 'like', '%'.$this->search.'%'));
-                });
-            })
-            ->when($this->filterMapelId, function ($q) {
-                $q->whereHas('ujian', fn ($u) => $u->where('mata_pelajaran_id', $this->filterMapelId));
-            })
-            ->orderBy('finished_at', 'desc');
-
-        $attempts = $query->get();
-
-        // Hitung statistik seluruh riwayat (tanpa filter pencarian agar ringkasan tetap komprehensif)
-        $allAttempts = ExamAttempt::with('ujian')
-            ->where('user_id', $siswa->id)
-            ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
+            ->orderBy('finished_at', 'desc')
             ->get();
+
+        $attempts = $allAttempts;
+
+        if ($this->search !== '') {
+            $keyword = mb_strtolower($this->search);
+            $attempts = $attempts->filter(function ($att) use ($keyword) {
+                $judul = mb_strtolower((string) ($att->ujian->judul ?? ''));
+                $mapel = mb_strtolower((string) ($att->ujian->mataPelajaran->nama ?? ''));
+
+                return str_contains($judul, $keyword) || str_contains($mapel, $keyword);
+            });
+        }
+
+        if ($this->filterMapelId) {
+            $attempts = $attempts->filter(fn ($att) => (int) ($att->ujian->mata_pelajaran_id ?? 0) === (int) $this->filterMapelId);
+        }
 
         $totalSelesai = $allAttempts->count();
         $avgScore = $totalSelesai > 0 ? round((float) $allAttempts->avg('score_total'), 1) : 0;

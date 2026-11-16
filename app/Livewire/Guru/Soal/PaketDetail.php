@@ -132,15 +132,25 @@ class PaketDetail extends Component
             ->latest('id')
             ->paginate(15);
 
-        // Statistik butir soal di paket ini
+        // Statistik butir soal di paket ini (1 query agregat)
+        $statRow = Soal::where('kategori_soal_id', $this->paket->id)
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN tipe = 'pilihan_ganda' THEN 1 ELSE 0 END) as pg")
+            ->selectRaw("SUM(CASE WHEN tipe = 'pilihan_ganda_kompleks' THEN 1 ELSE 0 END) as pg_kompleks")
+            ->selectRaw("SUM(CASE WHEN tipe = 'benar_salah' THEN 1 ELSE 0 END) as benar_salah")
+            ->selectRaw("SUM(CASE WHEN tipe = 'isian_singkat' THEN 1 ELSE 0 END) as isian")
+            ->selectRaw("SUM(CASE WHEN tipe = 'essay' THEN 1 ELSE 0 END) as essay")
+            ->selectRaw('COALESCE(SUM(poin), 0) as total_poin')
+            ->first();
+
         $stats = [
-            'total' => Soal::where('kategori_soal_id', $this->paket->id)->count(),
-            'pg' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'pilihan_ganda')->count(),
-            'pg_kompleks' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'pilihan_ganda_kompleks')->count(),
-            'benar_salah' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'benar_salah')->count(),
-            'isian' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'isian_singkat')->count(),
-            'essay' => Soal::where('kategori_soal_id', $this->paket->id)->where('tipe', 'essay')->count(),
-            'total_poin' => (float) Soal::where('kategori_soal_id', $this->paket->id)->sum('poin'),
+            'total' => (int) ($statRow->total ?? 0),
+            'pg' => (int) ($statRow->pg ?? 0),
+            'pg_kompleks' => (int) ($statRow->pg_kompleks ?? 0),
+            'benar_salah' => (int) ($statRow->benar_salah ?? 0),
+            'isian' => (int) ($statRow->isian ?? 0),
+            'essay' => (int) ($statRow->essay ?? 0),
+            'total_poin' => (float) ($statRow->total_poin ?? 0.0),
         ];
 
         return view('livewire.guru.soal.paket-detail', compact('soals', 'stats'));

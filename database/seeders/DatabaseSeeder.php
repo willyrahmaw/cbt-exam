@@ -237,7 +237,7 @@ class DatabaseSeeder extends Seeder
         ];
 
         $createdSiswa = [];
-        foreach ($siswaList as $s) {
+        foreach ($siswaList as $idx => $s) {
             $createdSiswa[] = User::firstOrCreate(
                 ['email' => $s['email']],
                 [
@@ -245,6 +245,7 @@ class DatabaseSeeder extends Seeder
                     'password' => Hash::make($s['nomor_induk']),
                     'role' => 'siswa',
                     'nomor_induk' => $s['nomor_induk'],
+                    'nomor_peserta' => sprintf('CBT26-%04d', $idx + 1),
                     'kelas_id' => $s['kelas_id'],
                     'telepon' => '0857'.rand(10000000, 99999999),
                     'is_active' => true,
@@ -963,90 +964,6 @@ class DatabaseSeeder extends Seeder
                 '- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.',
         ]);
 
-        // ==========================================
-        // SOAL BAHASA JEPANG (日本語 NIHONGO N5/N4)
-        // ==========================================
-
-        // Soal Jpn 1: Pilihan Ganda (Landmark Budaya Jepang dengan Opsi Gambar)
-        $soalJpn1 = Soal::create([
-            'guru_id' => $guruJpn->id,
-            'mata_pelajaran_id' => $mapelJpn->id,
-            'kategori_soal_id' => $katJpnBunpou->id,
-            'tipe' => 'pilihan_ganda',
-            'pertanyaan' => "Perhatikan ilustrasi di bawah ini dengan saksama!\n".
-                'Manakah nama gunung berapi tertinggi dan termasyhur di Jepang (3.776 mdpl) yang menjadi simbol sakral kebudayaan nasional Negeri Sakura?',
-            'poin' => 20,
-            'pembahasan' => 'Gunung Fuji (富士山 - Fujisan) adalah gunung tertinggi di Jepang dengan ketinggian 3.776 meter. Gunung ini menjadi salah satu dari « Tiga Gunung Suci » di Jepang bersama Gunung Tate dan Gunung Haku, serta ditetapkan sebagai Situs Warisan Dunia UNESCO.',
-        ]);
-        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'A', 'teks' => '富士山 (Fujisan - Gunung Fuji)', 'media_path' => 'soal/opsi-gunung-fuji.png', 'is_benar' => true, 'urutan' => 1]);
-        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'B', 'teks' => '阿蘇山 (Asosan - Gunung Aso)', 'is_benar' => false, 'urutan' => 2]);
-        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'C', 'teks' => '金閣寺 (Kinkaku-ji - Kuil Emas)', 'is_benar' => false, 'urutan' => 3]);
-        SoalOpsi::create(['soal_id' => $soalJpn1->id, 'label' => 'D', 'teks' => '東京タワー (Tokyo Tower)', 'is_benar' => false, 'urutan' => 4]);
-
-        // Soal Jpn 2: Pilihan Ganda Kompleks (Partikel / 助詞 Joshi & Furigana)
-        $soalJpn2 = Soal::create([
-            'guru_id' => $guruJpn->id,
-            'mata_pelajaran_id' => $mapelJpn->id,
-            'kategori_soal_id' => $katJpnBunpou->id,
-            'tipe' => 'pilihan_ganda_kompleks',
-            'pertanyaan' => "Perhatikan kalimat-kalimat berbahasa Jepang di bawah ini!\n".
-                'Manakah kalimat yang menggunakan partikel (助詞) dan tata bahasa (文法) secara TEPAT dan BENAR? (Pilih semua opsi yang benar)',
-            'poin' => 20,
-            'pembahasan' => "Analisis tata bahasa dan partikel:\n".
-                "1) « 毎日<ruby>図書館<rt>としょかん</rt></ruby>で日本語を<ruby>勉強<rt>べんきょう</rt></ruby>します。» (Benar: で menyatakan tempat aktivitas, を menyatakan objek langsung).\n".
-                "2) « 私は明日<ruby>友達<rt>ともだち</rt></ruby>と<ruby>新幹線<rt>しんかんせん</rt></ruby>で東京へ行きます。» (Benar: と menyatakan kawan penyerta, で menyatakan sarana transportasi, へ menyatakan arah tujuan).\n".
-                "3) « 朝ごはんを食べてから、学校に行きます。» (Benar: pola ~te kara menyatakan urutan kegiatan, に menyatakan tujuan perpindahan).\n".
-                "4) « 私は日本語がを話します。» (Salah: partikel 'ga' dan 'o' bertumpukan dan tidak baku).",
-        ]);
-        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'A', 'teks' => '毎日図書館で日本語を勉強します。 (Setiap hari belajar bahasa Jepang di perpustakaan)', 'is_benar' => true, 'urutan' => 1]);
-        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'B', 'teks' => '私は明日友達と新幹線で東京へ行きます。 (Besok saya pergi ke Tokyo naik shinkansen bersama kawan)', 'is_benar' => true, 'urutan' => 2]);
-        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'C', 'teks' => '朝ごはんを食べてから、学校に行きます。 (Setelah sarapan, pergi ke sekolah)', 'is_benar' => true, 'urutan' => 3]);
-        SoalOpsi::create(['soal_id' => $soalJpn2->id, 'label' => 'D', 'teks' => '私は日本語がを話します。', 'is_benar' => false, 'urutan' => 4]);
-
-        // Soal Jpn 3: Benar / Salah (Fonetik Partikel は dan Pola Kalimat SOV)
-        $soalJpn3 = Soal::create([
-            'guru_id' => $guruJpn->id,
-            'mata_pelajaran_id' => $mapelJpn->id,
-            'kategori_soal_id' => $katJpnBunpou->id,
-            'tipe' => 'benar_salah',
-            'pertanyaan' => 'Dalam tata bahasa Jepang standar, partikel penanda topik「は」selalu dilafalkan sebagai "wa" (bukan "ha"), dan struktur kalimat dasar bahasa Jepang umumnya berpola Subjek - Objek - Predikat (SOV) di mana kata kerja (動詞) selalu diletakkan di akhir kalimat.',
-            'poin' => 15,
-            'pembahasan' => 'Aturan fonetik partikel Jepang menyatakan bahwa huruf Hiragana「は」ketika berfungsi sebagai partikel penanda topik wajib diucapkan "wa". Selain itu, sintaksis bahasa Jepang menganut tipologi SOV di mana verba/predikat selalu menutup kalimat. Pernyataan tersebut BENAR (正しい).',
-        ]);
-        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Benar', 'teks' => 'Benar (正しい - Tadashii)', 'is_benar' => true, 'urutan' => 1]);
-        SoalOpsi::create(['soal_id' => $soalJpn3->id, 'label' => 'Salah', 'teks' => 'Salah (誤り - Ayamari)', 'is_benar' => false, 'urutan' => 2]);
-
-        // Soal Jpn 4: Isian Singkat (Kosakata Sekolah / がっこう)
-        $soalJpn4 = Soal::create([
-            'guru_id' => $guruJpn->id,
-            'mata_pelajaran_id' => $mapelJpn->id,
-            'kategori_soal_id' => $katJpnBunpou->id,
-            'tipe' => 'isian_singkat',
-            'pertanyaan' => 'Bagaimanakah penulisan kosakata bahasa Jepang untuk kata « sekolah » dalam huruf Hiragana atau Kanji? (Tuliskan kosakata dalam Hiragana seperti « がっこう » atau Kanji « 学校 » atau Romaji « gakkou »):',
-            'poin' => 15,
-            'kunci_jawaban_singkat' => 'がっこう | 学校 | gakkou',
-            'pembahasan' => 'Kosakata bahasa Jepang untuk sekolah adalah がっこう (Gakkou) dengan penulisan kanji 学校 (Gaku = belajar, Kou = bangunan).',
-        ]);
-
-        // Soal Jpn 5: Essay (Perkenalan Diri - 自己紹介 Jikoshoukai)
-        $soalJpn5 = Soal::create([
-            'guru_id' => $guruJpn->id,
-            'mata_pelajaran_id' => $mapelJpn->id,
-            'kategori_soal_id' => $katJpnBunpou->id,
-            'tipe' => 'essay',
-            'pertanyaan' => "Tuliskan sebuah teks perkenalan diri sederhana (自己紹介 - Jikoshoukai) dalam bahasa Jepang (3 sampai 5 kalimat) dengan memuat unsur-unsur berikut:\n".
-                "1) Salam pembuka dan nama Anda (contoh: « 初めまして、私は...です。»).\n".
-                "2) Asal negara atau tempat tinggal (contoh: « インドネシアから来ました。...に住んでいます。»).\n".
-                "3) Hobi atau hal yang disukai (contoh: « 趣味は...です。» atau « ...が好きです。»).\n".
-                '4) Salam penutup (contoh: « どうぞよろしくお願いします。»).',
-            'poin' => 30,
-            'pembahasan' => "Pedoman penilaian teks perkenalan diri (Jikoshoukai):\n".
-                "- Kesesuaian struktur baku perkenalan (Hajimemashite di awal, Yoroshiku onegaishimasu di akhir).\n".
-                "- Ketepatan penggunaan partikel (wa, kara, ni, ga).\n".
-                "- Penggunaan bentuk sopan desu/masu secara konsisten.\n".
-                '- Penulisan huruf Kana (Hiragana/Katakana) atau Kanji dasar yang rapi.',
-        ]);
-
         // 8. PAKET JADWAL UJIAN CBT LENGKAP
 
         // Ujian 1: PTS Matematika Terpadu (Ketat / Lockdown Anti-Cheat)
@@ -1464,5 +1381,8 @@ class DatabaseSeeder extends Seeder
             'graded_at' => now()->subMinutes(10),
             'graded_by' => $guruMtk->id,
         ]);
+
+        // 10. EKSPANSI DATA SKALA BESAR (BANYAK KELAS, BANYAK GURU, BANYAK SISWA, BANYAK UJIAN)
+        $this->call(BulkDataSeeder::class);
     }
 }

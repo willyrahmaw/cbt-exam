@@ -689,15 +689,130 @@ Agent mengisi bagian ini di akhir setiap sesi: fase yang dikerjakan, keputusan p
   - Mempertahankan hak siswa untuk **Cetak Kartu Peserta Ujian Mandiri** (`siswa.cetak.kartu-peserta.print`) pada dashboard dan sidebar siswa.
   - Memperbarui automated tests di `tests/Feature/CetakSoalUjianTest.php`. Seluruh 156 automated tests lulus 100% (779 assertions), kode lolos format `pint`, dan build Vite sukses.
 
-- **Infrastruktur & Skrip Uji Beban k6 (Skala 1.000 Siswa / 1k Concurrent Users) Selesai**:
-  - Menyiapkan perintah artisan cepat `php artisan cbt:prepare-load-test --count=1000` (`app/Console/Commands/PrepareLoadTest.php`) untuk generate 1.000 akun siswa simulasi terindeks, kelas khusus, ujian massal ber-token `SIM1K`, dan ekspor data ke `tests/k6/data/users.json` dengan opsi pembersihan instan `--cleanup`.
-  - Mengimplementasikan endpoint simulasi performa tinggi (`app/Http/Controllers/Api/LoadTestController.php`) di `api/load-test/*` (login, start-exam, save-answer, finish-exam) yang terbebas dari overhead CSRF browser dan Livewire signing untuk pengujian konkurensi database murni.
-  - Merancang 3 skrip pengujian k6 bertahap (`tests/k6/`):
-    - `01-smoke.js`: Uji kesehatan server (5 VUs) pada endpoint `/up` dan `/login`.
-    - `02-web-stress-1k.js`: Stress test konkurensi web server bertahap (200 -> 500 -> 1.000 VUs) untuk mengukur RPS dan latensi p95.
-    - `03-exam-simulation-1k.js`: Simulasi ujian realistis 1.000 siswa bersamaan dengan think time acak, autosave jawaban berkala, dan penilaian otomatis.
-  - Menyusun panduan arsitektur dan parameter tuning server di `tests/k6/README.md` (PHP-FPM worker pool, MySQL `max_connections`, dan Redis sessions).
-  - Menambahkan automated tests di `tests/Feature/LoadTestEndpointTest.php` (total 5 test scenarios). Seluruh 161 automated tests lulus 100% (795 assertions), Pint rapi, dan uji k6 port 8010 sukses 100%.
+- **Penyempurnaan Alur Anti-Cheat: Siswa Melanjutkan Soal (Resume) Pasca Pelanggaran Selesai**:
+  - Mengubah alur pengerjaan kembali siswa pasca pelanggaran anti-cheat di `app/Livewire/Siswa/Ujian/Index.php`.
+  - Ketika siswa yang terkena status `dilanggar` memasukkan token baru yang valid dari pengawas/guru:
+    - Sistem **melanjutkan sesi ujian yang sama (`$violatedAttempt`)** dan tidak lagi membuat attempt baru dari nol.
+    - Seluruh butir soal, urutan acak soal, serta jawaban yang telah tersimpan sebelumnya (`ExamAnswer`) tetap utuh 100%.
+    - Sisa waktu timer pengerjaan disesuaikan secara presisi berdasarkan durasi yang telah digunakan sebelum sesi terkunci, sehingga siswa tidak kehilangan waktu pengerjaannya.
+    - `device_id` dibinding ulang ke sesi browser siswa yang baru untuk mencegah false positive deteksi sesi ganda.
+    - Ditambahkan pencatatan audit log `token_verified` di `exam_activity_logs`.
+  - Menambahkan aksi **"Izinkan Lanjut" (`allowResume`)** pada tabel **Monitoring Ujian Guru** (`app/Livewire/Guru/Ujian/Monitoring.php`):
+    - Guru cukup mengklik tombol **"Izinkan Lanjut"** pada siswa yang berstatus `dilanggar`.
+    - Guru **tidak perlu mengganti token** untuk seluruh kelas.
+    - Siswa langsung dapat masuk kembali menggunakan **TOKEN LAMA yang sama (token aktif di papan tulis)** dan melanjutkan soal tanpa kehilangan jawaban.
+    - Tombol "Reset Total" tetap disediakan terpisah jika guru memang ingin menghapus lembar pengerjaan siswa untuk mengulang dari awal.
+  - Menambahkan automated test di `tests/Feature/AntiCheatTest.php` dan `tests/Feature/GuruUjianTest.php`.
+  - Seluruh 164 automated tests lulus 100% (816 assertions), kode diformat rapi dengan `pint`, dan build Vite sukses.
+
+- **Implementasi Nomor Peserta Fleksibel & Opsi Tampilkan No. Induk pada Kartu Ujian Selesai**:
+  - Menambahkan kolom `nomor_peserta` (`VARCHAR(50) NULL UNIQUE`) pada tabel `users` via database migration `2026_11_13_000001_add_nomor_peserta_to_users_table.php`.
+  - Memperbarui `User` model, form login (`app/Livewire/Auth/Login.php` dan view `login.blade.php`) sehingga siswa dapat login secara fleksibel menggunakan **Nomor Peserta** (misal: `SAT967-001`), NISN/Nomor Induk, maupun Email.
+  - Memperbarui Import & Export Excel Pengguna (`UsersImport.php` dan `UserTemplateExport.php`) agar mengenali kolom `nomor_peserta` berformat teks string.
+  - Memperbarui CRUD Pengguna Admin (`app/Livewire/Admin/Users/Index.php` & blade):
+    - Input Nomor Peserta Ujian pada form tambah/edit siswa.
+    - Menampilkan badge Nomor Peserta pada daftar siswa dan mendukung pencarian via nomor peserta.
+  - Mengimplementasikan fitur **Generate Nomor Peserta Massal** di **Cetak Kartu Peserta Ujian** (`app/Livewire/Admin/Cetak/KartuPeserta.php` & `app/Livewire/Guru/Cetak/KartuPeserta.php` beserta view masing-masing):
+    - Tombol "Generate No. Peserta" di samping tombol cetak kartu.
+    - Modal interaktif dengan opsi target sasaran: Seluruh siswa di kelas yang sedang dipilih, Hanya siswa terpilih (checkbox), atau Seluruh siswa sekolah.
+    - Pengaturan format prefix fleksibel tanpa nilai default (`$generatePrefix = ''` sehingga pengguna mengisi sendiri prefix yang diinginkan, lengkap dengan pratinjau hasil *real-time*), nomor awal, jumlah digit (`001`, `002`), serta opsi timpa (overwrite).
+  - Memperbarui Dokumen Cetak Kartu Peserta Ujian (`KartuPesertaController.php` & `resources/views/print/kartu-peserta.blade.php`):
+    - Menampilkan baris identitas **No. Peserta** di atas nama siswa pada kartu, sedangkan baris **Username** pada kartu peserta dan tabel daftar cetak kartu tetap menampilkan **NISN / Nomor Induk** (`$student->nomor_induk ?: $student->email`).
+    - Menambahkan opsi toggle **"Tampilkan No. Induk"** (`show_nomor_induk`, default `true`) pada toolbar print preview dan panel filter admin & guru.
+    - Toggle No. Induk bekerja secara real-time via checkbox di toolbar print (menghilangkan/menampilkan baris No. Induk seketika sebelum dicetak atau Ctrl+P).
+  - Menambahkan automated tests lengkap di `tests/Feature/NomorPesertaTest.php`.
+  - Seluruh **169 automated tests** lulus 100% (844 assertions), kode diformat rapi dengan `pint`, dan build Vite sukses.
+
+- **Penyertaan Identitas Nama Sekolah di Seluruh Dokumen Cetak Ujian Selesai**:
+  - Menghubungkan seluruh template cetak (`print.*`) dengan view composer di `app/Providers/AppServiceProvider.php` dan controller (`KartuPesertaController.php` & `DokumenUjianController.php`) agar otomatis membaca `school_name`, `school_address`, dan `academic_year` dari pengaturan `CbtSetting` (dengan fallback dinamis `'SMA Negeri 1 CBT Unggulan'`).
+  - **Kartu Peserta Ujian** (`resources/views/print/kartu-peserta.blade.php`):
+    - Menyertakan nama sekolah pada judul header kartu di samping logo CBT.
+    - Menyertakan nama sekolah pada kolom tanda tangan panitia ujian di footer kartu.
+    - Menyertakan nama sekolah pada toolbar kontrol pratinjau cetak.
+  - **Berita Acara Pelaksanaan Ujian** (`resources/views/print/berita-acara.blade.php`):
+    - Menampilkan Kop Resmi dengan Nama Sekolah, Alamat Sekolah, dan Tahun Ajaran.
+    - Menyertakan nama sekolah pada kolom pengesahan dan tanda tangan.
+  - **Daftar Hadir Peserta Ujian** (`resources/views/print/daftar-hadir.blade.php`):
+    - Menampilkan Kop Resmi dengan Nama Sekolah, Alamat Sekolah, dan Tahun Ajaran.
+    - Menampilkan kolom No. Peserta / NISN pada tabel presensi dan nama sekolah pada kolom tanda tangan proktor/pengawas.
+  - **Naskah Soal Ujian** (`resources/views/print/naskah-soal.blade.php`):
+    - Memastikan konsistensi penamaan kop naskah soal resmi dan toolbar dengan nama sekolah.
+  - Memperbarui automated tests di `tests/Feature/FiturTambahanPublishTest.php`.
+  - Seluruh **169 automated tests** lulus 100% (848 assertions), kode diformat rapi dengan `pint`, dan build Vite sukses.
+
+- **Redesain Profesional Dokumen Administrasi Ujian (Berita Acara, Daftar Hadir, & Naskah Soal) Selesai**:
+  - Menyeragamkan tipografi lembar kertas A4 (`.print-paper`) menggunakan standar akademik **Times New Roman (Serif)** dengan garis tabel tegas (`border-neutral-900` / hitam saat cetak), sedangkan *Toolbar Non-Print* tetap menggunakan font *Sans-Serif* modern.
+  - Menyeragamkan **Kop Surat Instansi Resmi** (`PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)`, Nama Sekolah, Alamat Sekolah, dan garis ganda `border-double`) serta judul dokumen terpisah di bawah kop lengkap dengan Tahun Pelajaran & Semester.
+  - **Berita Acara Pelaksanaan Ujian** ([berita-acara.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/berita-acara.blade.php)):
+    - Paragraf pembuka legal/formal lengkap (hari, tanggal, bulan, tahun, dan lokasi satuan pendidikan).
+    - Tabel I (Spesifikasi & Identitas Ujian), Tabel II (Rekapitulasi Kehadiran Peserta), Tabel III (Catatan Kejadian & Tabel Rincian Pelanggaran Anti-Cheat beserta baris catatan lapangan manual), dan Bagian IV (Pengesahan 3 Pihak: Proktor/Guru Pengampu, Pengawas Ruang, dan Kepala Sekolah dari `CbtSetting::get('headmaster_name')`).
+  - **Daftar Hadir Peserta Ujian** ([daftar-hadir.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/daftar-hadir.blade.php)):
+    - Blok Identitas Ujian 2 kolom, Tabel Presensi 7 kolom terpisah (*No, No. Peserta, NISN/No. Induk, Nama Lengkap Peserta, Kelas, Waktu & Status, Tanda Tangan Zig-Zag*), kotak rekapitulasi kehadiran di bawah tabel, serta Pengesahan 3 Pihak termasuk Kepala Sekolah.
+  - **Naskah Soal Ujian** ([naskah-soal.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/naskah-soal.blade.php)):
+    - Menambahkan atribut kode soal & penanda `DOKUMEN SEKOLAH — SANGAT RAHASIA`, kop instansi seragam, serta kolom isian identitas peserta cetak (*Nama Peserta, Nomor Peserta, Kelas/Ruang*).
+  - **Perbaikan Scrollbar & Overflow (Global, Sidebar, & Dokumen Cetak)**:
+    - Menambahkan styling scrollbar ramping (`scrollbar-width: thin`, `::-webkit-scrollbar` 6px/5px dengan track transparan, dukungan mode terang & gelap, serta penyembunyian scrollbar saat `@media print`) di [app.css](file:///c:/LiveEnv/www/cbtv2/resources/css/app.css).
+    - Menambahkan `overflow-hidden` pada `<body>` serta `overflow-x-hidden cbt-custom-scrollbar` pada `<nav>` sidebar dan area konten utama di [admin.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/admin.blade.php), [guru.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/guru.blade.php), dan [siswa.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/siswa.blade.php) untuk mencegah *double scrollbar* maupun scrollbar horizontal saat sidebar dilipat/dibuka.
+    - Mengganti garis titik-titik statis panjang pada [naskah-soal.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/naskah-soal.blade.php) menjadi `flex-1 border-b border-dotted` yang responsif terhadap lebar kolom (1 kolom maupun 2 kolom) dan memperbaiki overflow `.katex-display` agar tidak memunculkan scrollbar di dalam lembar soal.
+  - **Fitur Upload Logo Sekolah di Pengaturan Sistem CBT**:
+    - Menambahkan upload & hapus **Logo Sekolah (`school_logo`)** di [Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Settings/Index.php) dan [index.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/admin/settings/index.blade.php) dengan pratinjau langsung (JPG, PNG, WebP maks 2 MB).
+    - Mengintegrasikan Logo Sekolah ke seluruh Kop Surat Dokumen Ujian ([berita-acara.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/berita-acara.blade.php), [daftar-hadir.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/daftar-hadir.blade.php), [naskah-soal.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/naskah-soal.blade.php)), Kartu Peserta Ujian ([kartu-peserta.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/kartu-peserta.blade.php)), serta Header Sidebar Portal ([admin.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/admin.blade.php), [guru.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/guru.blade.php), [siswa.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/siswa.blade.php)).
+  - **Standarisasi 100% Searchable Dropdown (`<x-searchable-select>`)**:
+    - Mengubah seluruh 5 dropdown `<select>` tersisa menjadi `<x-searchable-select>` dengan fitur pencarian real-time di [admin/cetak/kartu-peserta.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/admin/cetak/kartu-peserta.blade.php), [guru/cetak/kartu-peserta.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/guru/cetak/kartu-peserta.blade.php), [guru/ujian/monitoring.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/guru/ujian/monitoring.blade.php), [print/daftar-hadir.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/daftar-hadir.blade.php), dan [print/kartu-peserta.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/print/kartu-peserta.blade.php).
+  - **Pagination pada Modul Kenaikan Kelas (`/admin/naik-kelas`)**:
+    - Mengimplementasikan `WithPagination` (15 baris per halaman) pada [Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/NaikKelas/Index.php) dan [index.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/admin/naik-kelas/index.blade.php) lengkap dengan kolom nomor urut lintas halaman, penyimpanan status centang (`selectedSiswaIds`) lintas halaman, serta optimasi eager count `Kelas::withCount('siswas')`.
+  - **Input Prefix Kosong pada Modal Generate Nomor Peserta Ujian**:
+    - Mengosongkan nilai default `$generatePrefix = ''` pada [Admin/Cetak/KartuPeserta.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Cetak/KartuPeserta.php) dan [Guru/Cetak/KartuPeserta.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Cetak/KartuPeserta.php) beserta tampilan modalnya agar pengguna dapat mengisi sendiri prefix nomor peserta dengan pratinjau format real-time.
+  - **Ekspansi Seeder Skala Besar (`BulkDataSeeder`)**:
+    - Menambahkan [BulkDataSeeder.php](file:///c:/LiveEnv/www/cbtv2/database/seeders/BulkDataSeeder.php) yang dipanggil dari [DatabaseSeeder.php](file:///c:/LiveEnv/www/cbtv2/database/seeders/DatabaseSeeder.php) untuk mengisi database dengan **15 Kelas** (`X MIPA 1..3`, `X IPS 1..2`, `XI MIPA 1..3`, `XI IPS 1..2`, `XII MIPA 1..3`, `XII IPS 1..2`), **15 Mata Pelajaran**, **18 Guru**, **300 Siswa** (20 siswa per kelas lengkap dengan NISN dan Nomor Peserta `CBT26-0001`..`CBT26-0300`), **75 Butir Soal**, **20 Jadwal Ujian** (aktif, akan datang, dan selesai), serta **144 Attempt Ujian & 690 Jawaban Siswa**.
+  - **Instalasi & Konfigurasi Laravel Debugbar (`barryvdh/laravel-debugbar`)**:
+    - Memasang `barryvdh/laravel-debugbar` (`--dev`) beserta file konfigurasi [debugbar.php](file:///c:/LiveEnv/www/cbtv2/config/debugbar.php) dengan collector `db`, `models`, `livewire`, `views`, `route`, `auth`, `gate`, `session`, dan `capture_dumps` aktif, serta menyembunyikan toolbar Debugbar saat cetak (`@media print` di [app.css](file:///c:/LiveEnv/www/cbtv2/resources/css/app.css)).
+  - **Optimasi Query Database Menyeluruh (Anti-Duplikat & Anti-N+1 di Seluruh Halaman)**:
+    - **Global `CbtSetting` & `AppServiceProvider`** ([CbtSetting.php](file:///c:/LiveEnv/www/cbtv2/app/Models/CbtSetting.php) & [AppServiceProvider.php](file:///c:/LiveEnv/www/cbtv2/app/Providers/AppServiceProvider.php)): Menghapus 7 pemanggilan `Schema::hasTable('cbt_settings')` berulang dan menerapkan in-memory request cache (`Cache::store('array')->rememberForever('cbt_settings.all', ...)`) beserta auto-invalidation saat `saved`/`deleted`, memangkas **14 query (7 duplikat)** menjadi **1 query tunggal (0 duplikat)** di setiap halaman.
+    - **Global `MataPelajaran::isModuleEnabled`** ([MataPelajaran.php](file:///c:/LiveEnv/www/cbtv2/app/Models/MataPelajaran.php)): Menambahkan in-memory cache `mata_pelajaran.active_map` sehingga pengecekan status modul Mulok (`JPN`, `DEU`, `FRA`, `JAW`) di halaman Bank Soal dan Ruang Ujian hanya mengeksekusi **1 query** (sebelumnya 4 query terpisah).
+    - **Modul Admin**:
+      - [Admin/Dashboard.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Dashboard.php): Menggabungkan 8 query `COUNT(*)` terpisah menjadi 3 query agregat `selectRaw` (`User`, `Ujian`, `ExamAttempt`).
+      - [Admin/Monitoring/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Monitoring/Index.php): Menggabungkan 3 query statistik `ExamAttempt` menjadi 1 query agregat `selectRaw`.
+      - [Admin/NaikKelas/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/NaikKelas/Index.php): Menggunakan koleksi `$kelasList->firstWhere(...)` dan atribut `siswas_count` dari `withCount('siswas')`, mengeliminasi 3 query duplikat (`2x Kelas::find` + `1x User::count`).
+      - [Admin/Mulok/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Mulok/Index.php): Mengganti query di dalam `foreach` menjadi 1 query `whereIn('kode', ...)->get()->keyBy('kode')`.
+      - [Admin/Cetak/KartuPeserta.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Cetak/KartuPeserta.php), [Guru/Cetak/KartuPeserta.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Cetak/KartuPeserta.php), & [KartuPesertaController.php](file:///c:/LiveEnv/www/cbtv2/app/Http/Controllers/Print/KartuPesertaController.php): Menambahkan eager loading `User::with('kelas')` (mencegah 15 query N+1 saat filter Semua Kelas) dan mengambil `$selectedKelas` dari koleksi `$kelasList`.
+    - **Modul Guru**:
+      - [Guru/Dashboard.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Dashboard.php) & [Guru/Ujian/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Ujian/Index.php): Menggabungkan query count ujian menjadi 1 query `selectRaw` dan menghapus eager load `'attempts'` penuh yang tidak terpakai karena sudah menggunakan `withCount('attempts')`.
+      - [Guru/Ujian/Monitoring.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Ujian/Monitoring.php) & [monitoring.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/guru/ujian/monitoring.blade.php): Menambahkan `WithPagination` (15 peserta per halaman) dengan kolom nomor urut lintas halaman, filter status & pencarian di level SQL, kalkulasi statistik peserta ringan tanpa hydrate seluruh model User, serta `loadMissing(['mataPelajaran', 'kelas'])`.
+      - [Guru/Soal/PaketDetail.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Soal/PaketDetail.php): Menggabungkan 7 query `Soal::where(...)->count()` / `sum('poin')` menjadi 1 query agregat `selectRaw`.
+      - [Guru/Penilaian/Rekap.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Penilaian/Rekap.php): Menghapus eager loading ganda `with(['user.kelas', 'ujian'])` pada query kalkulasi statistik.
+    - **Modul Siswa**:
+      - [Siswa/Dashboard.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Siswa/Dashboard.php): Mengonsolidasikan **6 query `ExamAttempt` terpisah** menjadi **1 query tunggal** dan menambahkan `loadMissing('kelas')`.
+      - [Siswa/Ujian/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Siswa/Ujian/Index.php) & [index.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/livewire/siswa/ujian/index.blade.php): Menambahkan `withCount('soals')` dan `loadMissing('kelas')`, mengeliminasi **16+ query N+1 `soal`** saat merender daftar ujian.
+      - [Siswa/Nilai/Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Siswa/Nilai/Index.php): Menggabungkan 2 query `ExamAttempt` identik menjadi 1 query yang difilter di memori.
+      - [Siswa/Ujian/Kerjakan.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Siswa/Ujian/Kerjakan.php): Menyimpan instance model `$cachedUjian` dan `$cachedAttempt` dalam properti siklus request agar tidak mengeksekusi `Ujian::find` dan `ExamAttempt::find` berulang kali di `boot()`, `mount()`, `loadQuestion()`, dan `render()`.
+  - **Penghapusan Menu Akun/Profil dari Sidebar (Konsolidasi ke Navbar Header)**:
+    - Menghapus item menu redundant "Profil Saya" dari sidebar di [admin.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/admin.blade.php), [guru.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/guru.blade.php), dan [siswa.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/layouts/siswa.blade.php).
+    - Akses pengaturan profil, informasi akun, buku panduan, dan tombol logout sepenuhnya terpusat secara konsisten pada avatar dropdown navbar di pojok kanan atas ([navbar.blade.php](file:///c:/LiveEnv/www/cbtv2/resources/views/components/navbar.blade.php)) sesuai aturan desain UI di Bagian 7.
+  - **Pengambilan Tangkapan Layar Terpadu (Format Tunggal `{role}_{nama_menu}.png`)**:
+    - Menjalankan penangkapan layar otomatis untuk seluruh 35 modul halaman antarmuka aplikasi ke dalam satu direktori tunggal [screenshots/](file:///c:/LiveEnv/www/cbtv2/screenshots) menggunakan script [take-single-folder-screenshots.js](file:///c:/LiveEnv/www/cbtv2/scripts/take-single-folder-screenshots.js).
+    - Seluruh berkas diberi nama terstruktur `{role}_{nama_menu}.png` (Guest, Admin, Guru, Siswa, dan Dokumen Cetak).
+    - Menyediakan katalog galeri web interaktif pada [screenshots/index.html](file:///c:/LiveEnv/www/cbtv2/screenshots/index.html) lengkap dengan filter role, pencarian instan, dan pratinjau lightbox.
+  - **Peningkatan Anti-Cheat: Deteksi Layar Mengambang / Floating Window & Pop-Up View di HP**:
+    - Memperbarui [anti-cheat.js](file:///c:/LiveEnv/www/cbtv2/resources/js/anti-cheat.js) dengan mekanisme 4 lapis pertahanan untuk mendeteksi aplikasi mengambang (floating apps, pop-up windows, sidebar dock, game turbo overlay, smart pop-up view):
+      1. **Active Focus Heartbeat Polling (1000ms)**: Secara periodik memverifikasi `document.hasFocus()`. Jika fokus berpindah ke floating window selama 2 detik berturut-turut tanpa elemen input aktif, sistem memicu event pelanggaran `floating_overlay`.
+      2. **Tightened Window Blur Handler**: Memperketat ambang batas blur menjadi 1000ms dan membedakan pesan deteksi spesifik di perangkat mobile/tablet ("Terdeteksi interaksi pada aplikasi mengambang / Floating Window").
+      3. **VisualViewport & Resize Monitor**: Mengawasi `window.visualViewport` dan `window.resize` untuk mendeteksi pergeseran atau penyusutan kanvas pengerjaan akibat docking split-screen maupun floating window.
+      4. **Touch Interception Guard (`touchcancel`)**: Mendeteksi pembatalan gesture sentuh berulang yang diintersepsi oleh gesture bar samping OS (Samsung Edge Panel, Xiaomi Game Turbo, dll).
+    - Menambahkan automated test `test_floating_overlay_violation_is_recorded_and_handled` di [AntiCheatTest.php](file:///c:/LiveEnv/www/cbtv2/tests/Feature/AntiCheatTest.php).
+  - **Fitur Izin Ulang Ujian Berkali-kali (Multi-Resume, Remedial & Bulk Unlock)**:
+    - Memperbarui [Monitoring.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Guru/Ujian/Monitoring.php) dan [Admin Monitoring](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Admin/Monitoring/Index.php):
+      1. **Izinkan Lanjut Berkali-kali & Preservasi Pelanggaran**: Riwayat dan total pelanggaran siswa (`violation_count`) **tetap utuh dan tidak hilang** (tercatat di tabel monitoring, audit log, dan berita acara cetak). Sistem menghitung toleransi aktif pengerjaan berdasarkan `session_violation_count` sejak pengawas membuka kunci (`proctor_unlocked`), sehingga siswa mendapatkan toleransi baru di sesi pengerjaan barunya tanpa menghapus rekam jejak pelanggaran sebelumnya. Frekuensi izin dicatat rapi di `exam_activity_logs` (`unlocked_times`).
+      2. **Dukungan Buka Kembali Sesi & Remedial Ujian Ulang**: Tombol aksi kini tersedia untuk siswa berstatus `dilanggar`, `berlangsung`, maupun `selesai` & `waktu_habis`. Pengawas dapat memilih membuka kembali sesi (`allowResume` dengan jaminan minimal sisa 10 menit pengerjaan) atau mereset total pengerjaan untuk ujian ulang dari nol (`resetAttempt`).
+      3. **Tombol Izinkan Lanjut Semua Terkunci (Massal / Bulk)**: Menambahkan tombol aksi cepat di panel atas untuk membuka seluruh siswa yang terkena pelanggaran secara serentak hanya dalam 1 kali klik.
+      4. **Pembaruan Alur Siswa**: Pada [Index.php](file:///c:/LiveEnv/www/cbtv2/app/Livewire/Siswa/Ujian/Index.php), saat siswa melanjutkan attempt berstatus dilanggar, `violation_count` otomatis di-reset ke 0.
+    - Menambahkan 4 automated test baru di [GuruUjianTest.php](file:///c:/LiveEnv/www/cbtv2/tests/Feature/GuruUjianTest.php) dan [AdminMasterDataTest.php](file:///c:/LiveEnv/www/cbtv2/tests/Feature/AdminMasterDataTest.php).
+  - Seluruh **175 automated tests** lulus 100% (889 assertions), kode diformat rapi dengan `pint`, dan build Vite sukses.
+
+
+
+
+
 
 
 

@@ -215,6 +215,37 @@
         </div>
     </div>
 
+    <!-- Alert / Tombol Aksi Cepat Izin Massal untuk Siswa Terkunci -->
+    @if ($stats['dilanggar'] > 0)
+        <div class="p-3.5 rounded-xl bg-danger-50 border border-danger-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+            <div class="flex items-center gap-2.5 text-danger-900 text-xs">
+                <span class="flex h-2.5 w-2.5 relative shrink-0">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-danger-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-danger-600"></span>
+                </span>
+                <span>Terdapat <strong>{{ $stats['dilanggar'] }} siswa</strong> yang terkunci oleh sistem anti-cheat. Pengawas dapat mengizinkan seluruhnya secara serentak.</span>
+            </div>
+            <button
+                type="button"
+                x-data
+                @click="
+                    window.swalConfirm({
+                        title: 'Izinkan Semua Siswa Terkunci?',
+                        message: 'Sebanyak {{ $stats['dilanggar'] }} siswa yang terkena pelanggaran akan diizinkan kembali melanjutkan ujian dengan token aktif di papan tulis. Lembar jawaban mereka tetap tersimpan aman.',
+                        confirmText: 'Ya, Izinkan Semua Siswa'
+                    }).then(confirmed => {
+                        if (confirmed) {
+                            $wire.allowResumeAllViolated();
+                        }
+                    })
+                "
+                class="px-3.5 py-1.5 rounded-lg bg-danger-600 hover:bg-danger-700 text-white text-xs font-bold whitespace-nowrap transition cursor-pointer shadow-xs text-center"
+            >
+                Izinkan Lanjut Semua Terkunci ({{ $stats['dilanggar'] }})
+            </button>
+        </div>
+    @endif
+
     <!-- Filter & Pencarian Peserta -->
     <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
@@ -261,6 +292,7 @@
             <table class="min-w-full divide-y divide-neutral-200 text-left text-sm">
                 <thead class="bg-neutral-50 text-neutral-600 font-semibold text-xs uppercase tracking-wider">
                     <tr>
+                        <th class="px-5 py-3.5 w-14">No</th>
                         <th class="px-5 py-3.5">Identitas Siswa</th>
                         <th class="px-5 py-3.5">Status Pengerjaan</th>
                         <th class="px-5 py-3.5">Token Dipakai</th>
@@ -275,12 +307,21 @@
                         @php
                             $attempt = $student->attempts->first();
                         @endphp
-                        <tr class="hover:bg-neutral-50/80 transition-colors">
+                        <tr wire:key="monitoring-student-{{ $student->id }}" class="hover:bg-neutral-50/80 transition-colors">
+                            <!-- Nomor Urut Lintas Halaman -->
+                            <td class="px-5 py-4 text-xs font-semibold text-neutral-500 whitespace-nowrap">
+                                {{ ($students->currentPage() - 1) * $students->perPage() + $loop->iteration }}
+                            </td>
+
                             <!-- Identitas Siswa -->
                             <td class="px-5 py-4">
                                 <div class="font-bold text-neutral-900">{{ $student->name }}</div>
                                 <div class="text-xs text-neutral-500 mt-0.5">
-                                    NISN: {{ $student->nomor_induk ?? '-' }} • {{ $student->kelas->nama ?? 'Tanpa Kelas' }}
+                                    NISN: {{ $student->nomor_induk ?? '-' }}
+                                    @if ($student->nomor_peserta)
+                                        • No. Peserta: <span class="font-mono font-semibold text-neutral-700">{{ $student->nomor_peserta }}</span>
+                                    @endif
+                                    • {{ $student->kelas->nama ?? 'Tanpa Kelas' }}
                                 </div>
                             </td>
 
@@ -371,15 +412,37 @@
                                             </svg>
                                         </button>
 
-                                        @if ($attempt->status === 'dilanggar' || $attempt->status === 'berlangsung')
+                                        @if ($attempt->status === 'dilanggar')
+                                            <!-- Tombol Izinkan Lanjut (Token Lama / Jawaban Utuh) -->
                                             <button
                                                 type="button"
                                                 x-data
                                                 @click="
                                                     window.swalConfirm({
-                                                        title: 'Reset Pengerjaan Siswa?',
-                                                        message: 'Attempt siswa {{ addslashes($student->name) }} akan direset sehingga siswa dapat masuk kembali dengan token ujian aktif.',
-                                                        confirmText: 'Ya, Reset Attempt',
+                                                        title: 'Izinkan Siswa Melanjutkan Ujian?',
+                                                        message: 'Siswa {{ addslashes($student->name) }} akan diizinkan kembali melanjutkan soal dengan token aktif saat ini di papan tulis. Seluruh jawaban sebelumnya tetap aman tersimpan.',
+                                                        confirmText: 'Ya, Izinkan Lanjut'
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.allowResume({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Izinkan Siswa Melanjutkan Soal dengan Token yang Sama"
+                                                class="px-2 py-1 rounded bg-success-600 hover:bg-success-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+                                            >
+                                                Izinkan Lanjut
+                                            </button>
+
+                                            <!-- Tombol Reset Total (Mulai dari Nol) -->
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Reset Total / Ujian Ulang dari Awal?',
+                                                        message: 'Seluruh lembar pengerjaan siswa {{ addslashes($student->name) }} akan dihapus dan siswa dapat mengulang ujian dari awal.',
+                                                        confirmText: 'Ya, Reset dari Awal',
                                                         danger: true
                                                     }).then(confirmed => {
                                                         if (confirmed) {
@@ -387,10 +450,75 @@
                                                         }
                                                     })
                                                 "
-                                                title="Izinkan Ujian Ulang / Reset Attempt"
-                                                class="px-2 py-1 rounded bg-warning-600 hover:bg-warning-700 text-white text-xs font-medium transition cursor-pointer"
+                                                title="Reset Total / Ujian Ulang dari Awal"
+                                                class="px-2 py-1 rounded bg-danger-50 hover:bg-danger-100 text-danger-700 text-xs font-medium transition cursor-pointer border border-danger-200"
                                             >
-                                                Izinkan Ulang
+                                                Reset
+                                            </button>
+                                        @elseif ($attempt->status === 'berlangsung')
+                                            <!-- Tombol Reset Attempt untuk Siswa yang Macet / Sedang Berlangsung -->
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Reset Sesi Ujian Siswa?',
+                                                        message: 'Sesi siswa {{ addslashes($student->name) }} akan direset sehingga siswa dapat memulai ulang.',
+                                                        confirmText: 'Ya, Reset Sesi',
+                                                        danger: true
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.resetAttempt({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Reset Sesi Pengerjaan"
+                                                class="px-2 py-1 rounded bg-warning-600 hover:bg-warning-700 text-white text-xs font-medium transition cursor-pointer shadow-xs"
+                                            >
+                                                Reset Sesi
+                                            </button>
+                                        @elseif (in_array($attempt->status, ['selesai', 'waktu_habis']))
+                                            <!-- Tombol Buka Sesi Kembali (Izinkan Lanjut / Koreksi Tambahan) -->
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Buka Kembali Sesi Siswa?',
+                                                        message: 'Siswa {{ addslashes($student->name) }} akan diizinkan kembali masuk ke ruang ujian. Seluruh jawaban sebelumnya tetap aman tersimpan.',
+                                                        confirmText: 'Ya, Buka Sesi'
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.allowResume({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Buka Kembali Lembar Jawaban Siswa (Izinkan Lanjut)"
+                                                class="px-2 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+                                            >
+                                                Buka Sesi
+                                            </button>
+
+                                            <!-- Tombol Reset Total / Ujian Ulang dari Awal (Remedial) -->
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Izinkan Ujian Ulang dari Awal?',
+                                                        message: 'Seluruh lembar pengerjaan siswa {{ addslashes($student->name) }} akan dihapus sehingga siswa dapat mengerjakan ujian ulang dari awal (Remedial).',
+                                                        confirmText: 'Ya, Ujian Ulang',
+                                                        danger: true
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.resetAttempt({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Izinkan Ujian Ulang dari Awal (Remedial)"
+                                                class="px-2 py-1 rounded bg-neutral-100 hover:bg-danger-50 text-neutral-700 hover:text-danger-700 text-xs font-medium transition cursor-pointer border border-neutral-300"
+                                            >
+                                                Ujian Ulang
                                             </button>
                                         @endif
 
@@ -442,7 +570,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-neutral-400">
+                            <td colspan="8" class="px-5 py-10 text-center text-neutral-400">
                                 Tidak ada data siswa yang cocok dengan filter.
                             </td>
                         </tr>
@@ -450,6 +578,12 @@
                 </tbody>
             </table>
         </div>
+
+        @if ($students->hasPages())
+            <div class="px-5 py-3.5 border-t border-neutral-200 bg-neutral-50/60">
+                {{ $students->links() }}
+            </div>
+        @endif
     </div>
 
     <!-- Modal Log Aktivitas & Pelanggaran -->
@@ -538,11 +672,16 @@
                 <form wire:submit="sendBroadcast" class="p-6 space-y-4">
                     <div>
                         <label class="block text-xs font-bold text-neutral-700 mb-1">Tipe Pesan</label>
-                        <select wire:model="broadcastTipe" class="w-full px-3 py-2 rounded-xl border border-neutral-300 text-xs font-semibold focus:outline-none focus:border-sky-500">
+                        <x-searchable-select
+                            wire:model="broadcastTipe"
+                            placeholder="Pilih Tipe Pesan"
+                            searchPlaceholder="Cari tipe pesan..."
+                            buttonClass="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-xs font-semibold focus:outline-none focus:border-sky-500 flex items-center justify-between text-left transition cursor-pointer"
+                        >
                             <option value="info">Informasi (Biru - Info umum / ralat soal)</option>
                             <option value="warning">Peringatan (Kuning - Pengingat waktu / tata tertib)</option>
                             <option value="danger">Penting / Darurat (Merah - Instruksi segera)</option>
-                        </select>
+                        </x-searchable-select>
                     </div>
 
                     <div>

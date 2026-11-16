@@ -45,7 +45,7 @@
             <input
                 type="text"
                 wire:model.live.debounce.300ms="search"
-                placeholder="Cari nama, email, atau nomor induk..."
+                placeholder="Cari nama, email, nomor induk, atau no peserta..."
                 class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-neutral-900 placeholder-neutral-400"
             />
         </div>
@@ -105,8 +105,11 @@
                                     @endif
                                     <div>
                                         <div class="font-semibold text-neutral-900">{{ $u->name }}</div>
-                                        <div class="text-xs text-neutral-500 font-mono">
-                                            {{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}
+                                        <div class="flex items-center gap-2 text-xs text-neutral-500 font-mono mt-0.5">
+                                            @if ($u->nomor_peserta)
+                                                <span class="px-1.5 py-0.2 rounded bg-primary-50 text-primary font-bold">No. Peserta: {{ $u->nomor_peserta }}</span>
+                                            @endif
+                                            <span>{{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}</span>
                                         </div>
                                     </div>
                                 </div>
@@ -150,7 +153,10 @@
                             <td class="px-5 py-3.5 text-right space-x-1.5 whitespace-nowrap">
                                 <button
                                     type="button"
-                                    onclick="confirmResetPassword({{ $u->id }}, '{{ addslashes($u->name) }}', '{{ addslashes($defaultPassword) }}')"
+                                    data-id="{{ $u->id }}"
+                                    data-name="{{ $u->name }}"
+                                    data-default-pass="{{ $defaultPassword }}"
+                                    onclick="handleResetPassword(this)"
                                     class="p-1.5 text-warning hover:text-warning-800 hover:bg-warning-50 rounded transition cursor-pointer"
                                     title="Reset Password 1-Klik (ke default: {{ $defaultPassword }})"
                                 >
@@ -171,7 +177,9 @@
                                 @if ($u->id !== auth()->id())
                                     <button
                                         type="button"
-                                        onclick="confirmDeleteUser({{ $u->id }}, '{{ addslashes($u->name) }}')"
+                                        data-id="{{ $u->id }}"
+                                        data-name="{{ $u->name }}"
+                                        onclick="handleDeleteUser(this)"
                                         class="p-1.5 text-danger hover:text-danger-800 hover:bg-danger-50 rounded transition cursor-pointer"
                                         title="Hapus Pengguna"
                                     >
@@ -329,20 +337,36 @@
                     </div>
 
                     @if ($role === 'siswa')
-                        <div>
-                            <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
-                                Kelas
-                            </label>
-                            <x-searchable-select
-                                id="kelas_id"
-                                wire:model="kelas_id"
-                                placeholder="-- Pilih Kelas Siswa --"
-                            >
-                                <option value="">-- Pilih Kelas Siswa --</option>
-                                @foreach ($kelasList as $k)
-                                    <option value="{{ $k->id }}">{{ $k->nama }}</option>
-                                @endforeach
-                            </x-searchable-select>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label for="nomor_peserta" class="block text-sm font-medium text-neutral-700 mb-1">
+                                    Nomor Peserta Ujian <span class="text-xs text-neutral-400 font-normal">(Opsional)</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="nomor_peserta"
+                                    wire:model="nomor_peserta"
+                                    placeholder="Contoh: SAT967-001"
+                                    class="w-full px-3 py-2 rounded-md border text-sm @error('nomor_peserta') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                                />
+                                @error('nomor_peserta') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                                <p class="text-[11px] text-neutral-400 mt-0.5">Dapat diset fleksibel dan dicetak di kartu.</p>
+                            </div>
+                            <div>
+                                <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
+                                    Kelas
+                                </label>
+                                <x-searchable-select
+                                    id="kelas_id"
+                                    wire:model="kelas_id"
+                                    placeholder="-- Pilih Kelas Siswa --"
+                                >
+                                    <option value="">-- Pilih Kelas Siswa --</option>
+                                    @foreach ($kelasList as $k)
+                                        <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                                    @endforeach
+                                </x-searchable-select>
+                            </div>
                         </div>
                     @endif
 
@@ -429,29 +453,31 @@
                 <div class="p-6 overflow-y-auto flex-1 space-y-5">
                     <!-- Petunjuk & Unduh Template -->
                     <div class="p-4 bg-primary-50 rounded-lg border border-primary-200">
-                        <div class="flex items-start justify-between">
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                             <div>
-                                <h4 class="text-sm font-bold text-primary-900">Format Berkas Import</h4>
+                                <h4 class="text-sm font-bold text-primary-900">Format Berkas Import Excel</h4>
                                 <p class="text-xs text-primary-700 mt-1">
-                                    Gunakan template CSV/Excel yang telah disesuaikan agar data nama, email, nomor induk, role, dan kelas dapat terbaca dengan sempurna.
+                                    Gunakan template Excel (.xlsx) resmi. Kolom tersusun rapi otomatis (nama, email, nomor induk/NISN, kelas, telepon, password) tanpa pemisah koma manual.
                                 </p>
                             </div>
-                            <a
-                                href="{{ route('admin.users.template') }}"
-                                class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-primary text-white text-xs font-medium rounded hover:bg-primary-700 transition shrink-0 ml-3"
-                            >
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                                </svg>
-                                <span>Unduh Template</span>
-                            </a>
+                            <div class="flex items-center gap-2 shrink-0">
+                                <a
+                                    href="{{ route('admin.users.template', ['role' => 'siswa', 'format' => 'xlsx']) }}"
+                                    class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-primary text-white text-xs font-semibold rounded hover:bg-primary-700 transition shadow-xs"
+                                >
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                                    </svg>
+                                    <span>Unduh Template Excel (.xlsx)</span>
+                                </a>
+                            </div>
                         </div>
                     </div>
 
                     <!-- Input Upload File -->
                     <div>
                         <label class="block text-sm font-medium text-neutral-700 mb-1">
-                            Pilih Berkas (.xlsx, .xls, .csv)
+                            Pilih Berkas Excel (.xlsx, .xls) atau .csv
                         </label>
                         <input
                             type="file"
@@ -514,44 +540,69 @@
 </div>
 
 <script>
-function confirmResetPassword(id, name, defaultPass) {
+function getLivewireComponent(el) {
+    var root = el ? el.closest('[wire\\:id]') : document.querySelector('[wire\\:id]');
+    var id = root ? root.getAttribute('wire:id') : null;
+    return id && window.Livewire ? window.Livewire.find(id) : null;
+}
+
+function handleResetPassword(button) {
+    var id = button.getAttribute('data-id');
+    var name = button.getAttribute('data-name');
+    var defaultPass = button.getAttribute('data-default-pass');
+
     if (window.notify && window.notify.confirm) {
         window.notify.confirm({
             title: 'Reset Password 1-Klik?',
-            text: `Password untuk akun "${name}" akan langsung direset ke password default: "${defaultPass}". Lanjutkan?`,
+            text: 'Password untuk akun "' + name + '" akan langsung direset ke password default: "' + defaultPass + '". Lanjutkan?',
             icon: 'question',
             confirmText: 'Ya, Reset Password',
             cancelText: 'Batal',
             confirmColor: '#d97706',
-        }).then((result) => {
+        }).then(function(result) {
             if (result.isConfirmed) {
-                @this.call('resetPassword', id);
+                var component = getLivewireComponent(button);
+                if (component) {
+                    component.call('resetPassword', id);
+                }
             }
         });
     } else {
-        if (confirm(`Reset password untuk "${name}" ke password default: "${defaultPass}"?`)) {
-            @this.call('resetPassword', id);
+        if (confirm('Reset password untuk "' + name + '" ke password default: "' + defaultPass + '"?')) {
+            var component = getLivewireComponent(button);
+            if (component) {
+                component.call('resetPassword', id);
+            }
         }
     }
 }
 
-function confirmDeleteUser(id, name) {
+function handleDeleteUser(button) {
+    var id = button.getAttribute('data-id');
+    var name = button.getAttribute('data-name');
+
     if (window.notify && window.notify.confirm) {
         window.notify.confirm({
             title: 'Hapus Pengguna?',
-            text: `Apakah Anda yakin ingin menghapus akun "${name}"? Tindakan ini tidak dapat dibatalkan.`,
+            text: 'Apakah Anda yakin ingin menghapus akun "' + name + '"? Tindakan ini tidak dapat dibatalkan.',
             icon: 'warning',
             confirmText: 'Ya, Hapus',
             cancelText: 'Batal',
             confirmColor: '#dc2626',
-        }).then((result) => {
+        }).then(function(result) {
             if (result.isConfirmed) {
-                @this.call('delete', id);
+                var component = getLivewireComponent(button);
+                if (component) {
+                    component.call('delete', id);
+                }
             }
         });
     } else {
-        if (confirm(`Hapus pengguna "${name}"?`)) {
-            @this.call('delete', id);
+        if (confirm('Hapus pengguna "' + name + '"?')) {
+            var component = getLivewireComponent(button);
+            if (component) {
+                component.call('delete', id);
+            }
         }
     }
 }

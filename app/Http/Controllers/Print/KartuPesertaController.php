@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Print;
 
 use App\Http\Controllers\Controller;
+use App\Models\CbtSetting;
 use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -23,6 +24,7 @@ class KartuPesertaController extends Controller
         $selectedKelasId = $request->query('kelas_id') ?: $kelasList->first()?->id;
         $studentIds = $request->query('student_ids');
         $showPassword = $request->boolean('show_password', true);
+        $showNomorInduk = $request->boolean('show_nomor_induk', true);
 
         $query = User::with('kelas')
             ->where('role', 'siswa')
@@ -34,7 +36,11 @@ class KartuPesertaController extends Controller
         }
 
         $students = $query->orderBy('name')->get();
-        $selectedKelas = Kelas::find($selectedKelasId);
+        $selectedKelas = $kelasList->firstWhere('id', $selectedKelasId);
+
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
         $returnUrl = $user->role === 'admin'
             ? route('admin.cetak.kartu-peserta')
@@ -46,6 +52,10 @@ class KartuPesertaController extends Controller
             'selectedKelas',
             'students',
             'showPassword',
+            'showNomorInduk',
+            'schoolName',
+            'schoolAddress',
+            'schoolLogo',
             'returnUrl'
         ));
     }
@@ -66,6 +76,10 @@ class KartuPesertaController extends Controller
         $selectedKelasId = $user->kelas_id;
         $kelasList = $selectedKelas ? collect([$selectedKelas]) : collect();
         $showPassword = false;
+        $showNomorInduk = true;
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
         $returnUrl = route('siswa.dashboard');
 
         return view('print.kartu-peserta', compact(
@@ -74,6 +88,10 @@ class KartuPesertaController extends Controller
             'selectedKelas',
             'students',
             'showPassword',
+            'showNomorInduk',
+            'schoolName',
+            'schoolAddress',
+            'schoolLogo',
             'returnUrl'
         ));
     }

@@ -7,8 +7,12 @@ use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Livewire\Attributes\Layout;
+use Livewire\Attributes\Title;
 use Livewire\Component;
 
+#[Layout('layouts.guru')]
+#[Title('Koreksi Lembar Jawaban Siswa - CBT Guru')]
 class KoreksiAttempt extends Component
 {
     use AuthorizesRequests;
@@ -117,7 +121,6 @@ class KoreksiAttempt extends Component
         $essayAnswers = $this->attempt->answers->filter(fn ($ans) => $ans->soal && $ans->soal->tipe === 'essay');
         $activityLogs = $this->attempt->activityLogs;
 
-        return view('livewire.guru.penilaian.koreksi-attempt', compact('essayAnswers', 'activityLogs'))
-            ->layout('layouts.guru', ['title' => 'Koreksi Lembar Jawaban Siswa - CBT Guru']);
+        return view('livewire.guru.penilaian.koreksi-attempt', compact('essayAnswers', 'activityLogs'));
     }
 }

@@ -37,12 +37,30 @@ class DokumenUjianController extends Controller
 
         $pelanggaranAttempts = $attempts->where('violation_count', '>', 0);
 
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $academicYear = CbtSetting::get('academic_year', '2026/2027');
+        $semester = CbtSetting::get('semester', 'Ganjil');
+        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
+
+        $returnUrl = $user->role === 'admin'
+            ? route('admin.monitoring')
+            : route('guru.ujian.monitoring', $ujian);
+
         return view('print.berita-acara', compact(
             'ujian',
             'totalSiswaTerdaftar',
             'jumlahHadir',
             'jumlahTidakHadir',
-            'pelanggaranAttempts'
+            'pelanggaranAttempts',
+            'schoolName',
+            'schoolAddress',
+            'academicYear',
+            'semester',
+            'headmasterName',
+            'schoolLogo',
+            'returnUrl'
         ));
     }
 
@@ -69,7 +87,29 @@ class DokumenUjianController extends Controller
 
         $students = $query->get();
 
-        return view('print.daftar-hadir', compact('ujian', 'students', 'selectedKelasId'));
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $academicYear = CbtSetting::get('academic_year', '2026/2027');
+        $semester = CbtSetting::get('semester', 'Ganjil');
+        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
+
+        $returnUrl = $user->role === 'admin'
+            ? route('admin.monitoring')
+            : route('guru.ujian.monitoring', $ujian);
+
+        return view('print.daftar-hadir', compact(
+            'ujian',
+            'students',
+            'selectedKelasId',
+            'schoolName',
+            'schoolAddress',
+            'academicYear',
+            'semester',
+            'headmasterName',
+            'schoolLogo',
+            'returnUrl'
+        ));
     }
 
     /**
@@ -104,10 +144,11 @@ class DokumenUjianController extends Controller
             ? (string) $request->query('font_size', 'md')
             : 'md';
 
-        $schoolName = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
         $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
         $academicYear = CbtSetting::get('academic_year', date('Y').'/'.(date('Y') + 1));
         $semester = CbtSetting::get('semester', 'Ganjil');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
         $returnUrl = $user->role === 'admin'
             ? route('admin.monitoring')
@@ -124,6 +165,7 @@ class DokumenUjianController extends Controller
             'schoolAddress',
             'academicYear',
             'semester',
+            'schoolLogo',
             'returnUrl'
         ));
     }

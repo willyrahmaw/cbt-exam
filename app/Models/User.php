@@ -20,6 +20,7 @@ class User extends Authenticatable
         'email',
         'role',
         'nomor_induk',
+        'nomor_peserta',
         'kelas_id',
         'telepon',
         'foto',

@@ -56,11 +56,13 @@ class Login extends Component
             return;
         }
 
-        // Tentukan apakah input berupa email atau nomor induk
+        // Tentukan apakah input berupa email, nomor induk, atau nomor peserta
         $isEmail = filter_var($this->login, FILTER_VALIDATE_EMAIL);
         $user = $isEmail
             ? User::where('email', $this->login)->first()
-            : User::where('nomor_induk', $this->login)->first();
+            : User::where('nomor_induk', $this->login)
+                ->orWhere('nomor_peserta', $this->login)
+                ->first();
 
         // Cegah User Enumeration: samakan pesan kesalahan apakah user ditemukan atau password salah
         $invalidMsg = 'Email/Nomor Induk atau kata sandi tidak sesuai.';

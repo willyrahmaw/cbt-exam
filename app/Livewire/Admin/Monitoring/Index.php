@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Monitoring;
 
+use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
@@ -44,6 +45,142 @@ class Index extends Component
         $this->selectedUjianId = null;
     }
 
+    public function allowResume(int $attemptId): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+
+        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
+        $elapsedSeconds = $attempt->started_at
+            ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
+            : 0;
+
+        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
+            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
+        }
+
+        $prevStatus = $attempt->status;
+
+        $attempt->update([
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+            'finished_at' => null,
+            'device_id' => null,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'needs_grading' => false,
+        ]);
+
+        $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->where('event_type', 'proctor_unlocked')
+            ->count() + 1;
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'proctor_unlocked',
+            'description' => "Administrator/Proktor mengizinkan siswa melanjutkan ujian kembali (Izin ke-{$unlockedCount}, status sebelumnya: {$prevStatus}).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'unlocked_by' => Auth::user()?->name,
+                'unlocked_at' => Carbon::now()->toIso8601String(),
+                'unlocked_times' => $unlockedCount,
+                'prev_status' => $prevStatus,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Siswa Diizinkan Lanjut',
+            'message' => "Siswa {$attempt->user->name} berhasil diizinkan kembali oleh Admin (Izin ke-{$unlockedCount}). Seluruh lembar jawaban tersimpan aman.",
+        ]);
+    }
+
+    public function resetAttempt(int $attemptId): void
+    {
+        $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
+        $studentName = $attempt->user->name ?? 'Siswa';
+
+        $attempt->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Ujian Siswa Direset',
+            'message' => "Seluruh data pengerjaan {$studentName} telah direset oleh Admin. Siswa kini dapat memulai ujian kembali dari awal.",
+        ]);
+    }
+
+    public function allowResumeAllViolated(): void
+    {
+        if (! $this->selectedUjianId) {
+            return;
+        }
+
+        $ujian = Ujian::findOrFail($this->selectedUjianId);
+        $violatedAttempts = ExamAttempt::with('user')
+            ->where('ujian_id', $ujian->id)
+            ->where('status', 'dilanggar')
+            ->get();
+
+        if ($violatedAttempts->isEmpty()) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Siswa Terkunci',
+                'message' => 'Saat ini tidak ada siswa yang berstatus terkena pelanggaran.',
+            ]);
+
+            return;
+        }
+
+        $count = 0;
+        $totalDurationSeconds = $ujian->durasi_menit * 60;
+
+        foreach ($violatedAttempts as $attempt) {
+            $elapsedSeconds = $attempt->started_at
+                ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
+                : 0;
+
+            if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
+                $elapsedSeconds = max(0, $totalDurationSeconds - 600);
+            }
+
+            $attempt->update([
+                'status' => 'berlangsung',
+                'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+                'finished_at' => null,
+                'device_id' => null,
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+            ]);
+
+            $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+                ->where('event_type', 'proctor_unlocked')
+                ->count() + 1;
+
+            ExamActivityLog::create([
+                'exam_attempt_id' => $attempt->id,
+                'event_type' => 'proctor_unlocked',
+                'description' => "Administrator/Proktor mengizinkan siswa melanjutkan ujian kembali secara massal (Izin ke-{$unlockedCount}).",
+                'ip_address' => request()->ip(),
+                'user_agent' => request()->userAgent(),
+                'payload' => [
+                    'unlocked_by' => Auth::user()?->name,
+                    'unlocked_at' => Carbon::now()->toIso8601String(),
+                    'bulk' => true,
+                ],
+                'created_at' => Carbon::now(),
+            ]);
+
+            $count++;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Izin Massal Berhasil!',
+            'message' => "Sebanyak {$count} siswa yang terkunci telah berhasil diizinkan melanjutkan ujian kembali oleh Admin.",
+        ]);
+    }
+
     #[Layout('layouts.admin')]
     #[Title('Monitoring Ujian Global - CBT Admin')]
     public function render()
@@ -67,12 +204,18 @@ class Index extends Component
 
         $ujians = $ujianQuery->get();
 
-        // Kartu Statistik Global
+        // Kartu Statistik Global (1 aggregate query untuk exam_attempts)
+        $attemptCounts = ExamAttempt::query()
+            ->selectRaw("SUM(CASE WHEN status = 'berlangsung' THEN 1 ELSE 0 END) as peserta_aktif")
+            ->selectRaw("SUM(CASE WHEN status IN ('selesai', 'waktu_habis') THEN 1 ELSE 0 END) as total_selesai")
+            ->selectRaw("SUM(CASE WHEN status = 'dilanggar' THEN 1 ELSE 0 END) as total_pelanggaran")
+            ->first();
+
         $stats = [
             'ujian_berlangsung' => Ujian::where('waktu_mulai', '<=', $now)->where('waktu_selesai', '>=', $now)->where('is_active', true)->count(),
-            'peserta_aktif' => ExamAttempt::where('status', 'berlangsung')->count(),
-            'total_selesai' => ExamAttempt::whereIn('status', ['selesai', 'waktu_habis'])->count(),
-            'total_pelanggaran' => ExamAttempt::where('status', 'dilanggar')->count(),
+            'peserta_aktif' => (int) ($attemptCounts->peserta_aktif ?? 0),
+            'total_selesai' => (int) ($attemptCounts->total_selesai ?? 0),
+            'total_pelanggaran' => (int) ($attemptCounts->total_pelanggaran ?? 0),
         ];
 
         // Data untuk dropdown filter

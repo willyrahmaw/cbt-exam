@@ -151,7 +151,7 @@ class ProfileModuleTest extends TestCase
         $siswa->refresh();
         $this->assertNotNull($siswa->foto);
         $this->assertStringEndsWith('.webp', $siswa->foto);
-        Storage::disk('public')->assertExists($siswa->foto);
+        $this->assertTrue(Storage::disk('public')->exists($siswa->foto));
     }
 
     public function test_student_can_delete_profile_photo(): void

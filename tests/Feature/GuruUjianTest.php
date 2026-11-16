@@ -6,6 +6,7 @@ use App\Livewire\Guru\Ujian\Editor;
 use App\Livewire\Guru\Ujian\Index;
 use App\Livewire\Guru\Ujian\Monitoring;
 use App\Models\ExamActivityLog;
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
@@ -316,6 +317,71 @@ class GuruUjianTest extends TestCase
         $this->assertDatabaseMissing('exam_attempts', ['id' => $attempt->id]);
     }
 
+    public function test_guru_can_allow_resume_student_attempt_with_same_token_and_preserved_answers(): void
+    {
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Gelombang',
+            'token' => 'GLMB01',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subHour(),
+            'waktu_selesai' => Carbon::now()->addHour(),
+            'kkm' => 75.0,
+            'is_active' => true,
+        ]);
+        $ujian->kelas()->attach($this->kelasA->id);
+        $ujian->soals()->attach($this->soal1->id, ['urutan' => 1, 'poin_override' => 10.0]);
+
+        $siswa = User::create([
+            'name' => 'Siswa Pelanggar',
+            'email' => 'pelanggar@siswa.cbt',
+            'role' => 'siswa',
+            'kelas_id' => $this->kelasA->id,
+            'nomor_induk' => '2026999',
+            'password' => bcrypt('password'),
+        ]);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'GLMB01',
+            'status' => 'dilanggar',
+            'started_at' => Carbon::now()->subMinutes(15),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 1,
+        ]);
+
+        $answer = ExamAnswer::create([
+            'exam_attempt_id' => $attempt->id,
+            'soal_id' => $this->soal1->id,
+            'jawaban_teks' => 'Jawaban awal siswa',
+            'is_ragu' => false,
+        ]);
+
+        $this->actingAs($this->guru1);
+
+        // Guru mengklik "Izinkan Lanjut" di monitoring
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('allowResume', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        $this->assertNull($attempt->finished_at);
+        $this->assertNull($attempt->device_id);
+
+        // Siswa mencoba masuk kembali menggunakan TOKEN LAMA yang sama (GLMB01)
+        $this->actingAs($siswa);
+        Livewire::test(\App\Livewire\Siswa\Ujian\Index::class)
+            ->call('startExam', $ujian->id, 'GLMB01')
+            ->assertRedirect(route('siswa.ujian.kerjakan', $attempt));
+
+        // Jawaban siswa tetap aman
+        $answer->refresh();
+        $this->assertEquals('Jawaban awal siswa', $answer->jawaban_teks);
+    }
+
     public function test_guru_can_only_create_exam_for_their_assigned_subject(): void
     {
         // Beri guru1 penugasan mapel Fisika
@@ -392,5 +458,200 @@ class GuruUjianTest extends TestCase
 
         $ujian->refresh();
         $this->assertTrue((bool) $ujian->is_anti_cheat);
+    }
+
+    public function test_guru_can_allow_resume_multiple_times_and_resets_violation_count(): void
+    {
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Fisika Berulang',
+            'token' => 'FSK999',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinutes(10),
+            'waktu_selesai' => Carbon::now()->addHours(2),
+            'kkm' => 75.0,
+            'is_active' => true,
+        ]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $siswa = User::create([
+            'name' => 'Bambang Siswa',
+            'email' => 'bambang@siswa.cbt',
+            'role' => 'siswa',
+            'kelas_id' => $this->kelasA->id,
+            'nomor_induk' => '20268899',
+            'password' => bcrypt('password'),
+        ]);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'FSK999',
+            'status' => 'dilanggar',
+            'started_at' => Carbon::now()->subMinutes(20),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 3,
+        ]);
+
+        $this->actingAs($this->guru1);
+
+        // 1. Izin pertama
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('allowResume', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        // Catatan pelanggaran TIDAK HILANG (tetap 3x)
+        $this->assertEquals(3, $attempt->violation_count);
+
+        // 2. Terkena pelanggaran lagi (ke-4 kali)
+        $attempt->update([
+            'status' => 'dilanggar',
+            'finished_at' => Carbon::now(),
+            'violation_count' => 4,
+        ]);
+
+        // Izin kedua kali
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('allowResume', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        // Catatan pelanggaran tetap bertambah dan tidak hilang (tetap 4x)
+        $this->assertEquals(4, $attempt->violation_count);
+
+        // Verifikasi log tercatat 2 kali izin
+        $logCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->where('event_type', 'proctor_unlocked')
+            ->count();
+        $this->assertEquals(2, $logCount);
+    }
+
+    public function test_guru_can_allow_resume_or_reset_completed_student_for_remedial(): void
+    {
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Remedial Fisika',
+            'token' => 'RMD123',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinutes(10),
+            'waktu_selesai' => Carbon::now()->addHours(2),
+            'kkm' => 75.0,
+            'is_active' => true,
+        ]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $siswa = User::create([
+            'name' => 'Candra Siswa',
+            'email' => 'candra@siswa.cbt',
+            'role' => 'siswa',
+            'kelas_id' => $this->kelasA->id,
+            'nomor_induk' => '20267788',
+            'password' => bcrypt('password'),
+        ]);
+
+        // Attempt sudah berstatus selesai
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'RMD123',
+            'status' => 'selesai',
+            'started_at' => Carbon::now()->subMinutes(30),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'score_total' => 50.0,
+        ]);
+
+        $this->actingAs($this->guru1);
+
+        // 1. Guru bisa membuka kembali sesi yang sudah selesai (allowResume)
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('allowResume', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $attempt->refresh();
+        $this->assertEquals('berlangsung', $attempt->status);
+        $this->assertNull($attempt->finished_at);
+
+        // 2. Guru bisa mereset attempt siswa untuk ujian ulang dari nol (remedial)
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('resetAttempt', $attempt->id)
+            ->assertDispatched('swal:alert');
+
+        $this->assertDatabaseMissing('exam_attempts', [
+            'id' => $attempt->id,
+        ]);
+    }
+
+    public function test_guru_can_allow_resume_all_violated_students_in_bulk(): void
+    {
+        $ujian = Ujian::create([
+            'guru_id' => $this->guru1->id,
+            'mata_pelajaran_id' => $this->mapelFisika->id,
+            'judul' => 'Ujian Fisika Massal',
+            'token' => 'MSL123',
+            'durasi_menit' => 60,
+            'waktu_mulai' => Carbon::now()->subMinutes(10),
+            'waktu_selesai' => Carbon::now()->addHours(2),
+            'kkm' => 75.0,
+            'is_active' => true,
+        ]);
+        $ujian->kelas()->attach($this->kelasA->id);
+
+        $siswa1 = User::create([
+            'name' => 'Siswa Massal 1',
+            'email' => 'massal1@siswa.cbt',
+            'role' => 'siswa',
+            'kelas_id' => $this->kelasA->id,
+            'nomor_induk' => '20261111',
+            'password' => bcrypt('password'),
+        ]);
+
+        $siswa2 = User::create([
+            'name' => 'Siswa Massal 2',
+            'email' => 'massal2@siswa.cbt',
+            'role' => 'siswa',
+            'kelas_id' => $this->kelasA->id,
+            'nomor_induk' => '20262222',
+            'password' => bcrypt('password'),
+        ]);
+
+        $attempt1 = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa1->id,
+            'token_used' => 'MSL123',
+            'status' => 'dilanggar',
+            'started_at' => Carbon::now()->subMinutes(15),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 3,
+        ]);
+
+        $attempt2 = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa2->id,
+            'token_used' => 'MSL123',
+            'status' => 'dilanggar',
+            'started_at' => Carbon::now()->subMinutes(15),
+            'finished_at' => Carbon::now()->subMinutes(5),
+            'violation_count' => 3,
+        ]);
+
+        $this->actingAs($this->guru1);
+
+        // Eksekusi izin massal
+        Livewire::test(Monitoring::class, ['ujian' => $ujian])
+            ->call('allowResumeAllViolated')
+            ->assertDispatched('swal:alert');
+
+        $attempt1->refresh();
+        $attempt2->refresh();
+
+        $this->assertEquals('berlangsung', $attempt1->status);
+        $this->assertEquals(3, $attempt1->violation_count);
+        $this->assertEquals('berlangsung', $attempt2->status);
+        $this->assertEquals(3, $attempt2->violation_count);
     }
 }
