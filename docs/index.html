@@ -783,6 +783,9 @@
                     <span class="search-icon">🔍</span>
                     <input type="text" id="guideSearch" placeholder="Cari panduan modul..." oninput="handleSearch()">
                 </div>
+                <a href="/" class="btn-action desktop-only-btn" style="background: #0f766e; border-color: #14b8a6; color: #ffffff; font-weight: 700;">
+                    🚀 Portal CBT
+                </a>
                 <a href="../screenshots/index.html" target="_blank" class="btn-action desktop-only-btn">
                     🖼️ Galeri Tangkapan Layar
                 </a>
@@ -806,7 +809,7 @@
 
             <div class="sidebar-section-title">Akses & Otentikasi</div>
             <ul class="sidebar-menu">
-                <li><a href="#masuk-aplikasi" onclick="closeMobileSidebar()">1. Halaman Masuk (Login) <span class="badge-role badge-role-admin">Guest</span></a></li>
+                <li><a href="#masuk-aplikasi" onclick="closeMobileSidebar()">1. Halaman Masuk & Akses Cepat <span class="badge-role badge-role-admin">Guest</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Administrator</div>
@@ -815,13 +818,14 @@
                 <li><a href="#admin-users" onclick="closeMobileSidebar()">2.2 Kelola Pengguna & Reset Password <span class="badge-role badge-role-admin">Admin</span></a></li>
                 <li><a href="#admin-kelas" onclick="closeMobileSidebar()">2.3 Data Rombongan Belajar / Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
                 <li><a href="#admin-mapel" onclick="closeMobileSidebar()">2.4 Data Mata Pelajaran <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-guru-mapel" onclick="closeMobileSidebar()">2.5 Penugasan Guru Mapel <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-monitoring" onclick="closeMobileSidebar()">2.6 Monitoring Ujian Pusat <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-rekap" onclick="closeMobileSidebar()">2.7 Rekapitulasi Nilai Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-naik-kelas" onclick="closeMobileSidebar()">2.8 Alat Kenaikan Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-cetak-kartu" onclick="closeMobileSidebar()">2.9 Cetak Kartu Peserta Ujian <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-settings" onclick="closeMobileSidebar()">2.10 Pengaturan Sistem CBT <span class="badge-role badge-role-admin">Admin</span></a></li>
-                <li><a href="#admin-profile" onclick="closeMobileSidebar()">2.11 Profil Administrator <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-mulok" onclick="closeMobileSidebar()">2.5 Modul Muatan Lokal (Mulok) <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-guru-mapel" onclick="closeMobileSidebar()">2.6 Penugasan Guru Mapel <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-monitoring" onclick="closeMobileSidebar()">2.7 Monitoring Ujian Pusat <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-rekap" onclick="closeMobileSidebar()">2.8 Rekapitulasi Nilai Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-naik-kelas" onclick="closeMobileSidebar()">2.9 Alat Kenaikan Kelas & Alumni <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-cetak-kartu" onclick="closeMobileSidebar()">2.10 Cetak Kartu Peserta Massal <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-settings" onclick="closeMobileSidebar()">2.11 Pengaturan Sistem CBT <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-profile" onclick="closeMobileSidebar()">2.12 Profil Administrator <span class="badge-role badge-role-admin">Admin</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Guru Pengampu</div>
@@ -830,9 +834,11 @@
                 <li><a href="#guru-soal" onclick="closeMobileSidebar()">3.2 Bank Soal KaTeX Sains <span class="badge-role badge-role-guru">Guru</span></a></li>
                 <li><a href="#guru-buat-soal" onclick="closeMobileSidebar()">3.3 Editor 5 Tipe Soal & Gambar <span class="badge-role badge-role-guru">Guru</span></a></li>
                 <li><a href="#guru-jadwal-ujian" onclick="closeMobileSidebar()">3.4 Jadwal Ujian & Token <span class="badge-role badge-role-guru">Guru</span></a></li>
-                <li><a href="#guru-monitoring" onclick="closeMobileSidebar()">3.5 Monitoring & Regenerasi Token <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-monitoring" onclick="closeMobileSidebar()">3.5 Monitoring Ujian & Multi-Resume <span class="badge-role badge-role-guru">Guru</span></a></li>
                 <li><a href="#guru-koreksi" onclick="closeMobileSidebar()">3.6 Koreksi Essay & Log Audit <span class="badge-role badge-role-guru">Guru</span></a></li>
                 <li><a href="#guru-rekap" onclick="closeMobileSidebar()">3.7 Rekap Nilai & Ekspor Excel <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-dokumen-ujian" onclick="closeMobileSidebar()">3.8 Dokumen Administrasi Ujian (A4) <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-cetak-kartu" onclick="closeMobileSidebar()">3.9 Cetak Kartu Peserta Siswa <span class="badge-role badge-role-guru">Guru</span></a></li>
             </ul>
 
             <div class="sidebar-section-title">Modul Pengerjaan Siswa</div>
@@ -917,13 +923,22 @@
 
                     <ol class="step-list">
                         <li>Buka peramban (Chrome, Edge, Firefox) dan kunjungi alamat server CBT sekolah: <code>http://[server-cbt]/login</code>.</li>
-                        <li>Masukkan <strong>Email</strong> atau <strong>Nomor Induk Resmi</strong> (NIP untuk Guru, NISN untuk Siswa, atau Nomor Induk untuk Administrator).</li>
-                        <li>Ketikkan <strong>Kata Sandi</strong> akun Anda.</li>
-                        <li>Klik tombol <strong>Masuk ke CBT</strong>. Sistem akan mengarahkan Anda ke Dashboard sesuai peran hak akses masing-masing.</li>
+                        <li><strong>Metode Masuk Fleksibel (3 Format):</strong> Anda dapat masuk menggunakan <strong>Email</strong>, <strong>Nomor Induk</strong> (NIP untuk Guru, NISN untuk Siswa, atau ADM001 untuk Admin), maupun <strong>Nomor Peserta Ujian</strong> (contoh: <code>CBT26-0001</code>).</li>
+                        <li>Ketikkan <strong>Kata Sandi</strong> akun Anda (kata sandi bawaan sistem: <code>password</code>, dan siswa juga dapat menggunakan NISN sebagai sandi).</li>
+                        <li>Klik tombol <strong>Masuk ke Sistem</strong>. Sistem memverifikasi kredensial dan langsung mengarahkan Anda ke Dashboard sesuai peran hak akses masing-masing.</li>
                     </ol>
 
-                    <div class="callout callout-info">
-                        <span>💡 <strong>Rate Limiting Protektif:</strong> Sistem secara otomatis mengunci formulir masuk selama 60 detik apabila terjadi 5 kali kegagalan berturut-turut untuk melindungi akun dari upaya pembobolan kata sandi.</span>
+                    <div class="callout callout-info" style="margin-top: 14px;">
+                        <span>⚡ <strong>Fitur Akses Cepat Demo (1-Klik Langsung Masuk):</strong> Untuk keperluan pengujian, demonstrasi klien, atau supervisi proktor, pada halaman login tersedia:
+                            <ul style="margin-top:6px; margin-left: 18px; line-height: 1.7;">
+                                <li><strong>Tombol Shortcut 1-Klik:</strong> Tiga kartu instan untuk peran 👑 Admin, 👨‍🏫 Guru Matematika, dan 🎓 Siswa. Klik sekali untuk langsung masuk tanpa perlu mengetik.</li>
+                                <li><strong>Direktori Lengkap Pengguna:</strong> Tabel interaktif di bagian bawah yang memuat seluruh pengguna terdaftar, dilengkapi pencarian instan nama/NISN/kelas, filter role, serta tombol <em>"⚡ Klik lalu Login"</em> untuk masuk ke akun manapun secara langsung.</li>
+                            </ul>
+                        </span>
+                    </div>
+
+                    <div class="callout callout-info" style="margin-top: 10px;">
+                        <span>💡 <strong>Rate Limiting Protektif:</strong> Sistem secara otomatis membatasi percobaan masuk gagal berturut-turut untuk melindungi akun pengguna dari upaya pembobolan kata sandi (*brute-force*).</span>
                     </div>
                 </div>
             </section>
@@ -952,18 +967,68 @@
                 <!-- 2.2 Kelola Pengguna -->
                 <div id="admin-users" class="guide-article">
                     <div class="article-title">
-                        <span>2.2 Manajemen Pengguna & Fitur Reset Password 1-Klik</span>
+                        <span>2.2 Manajemen Pengguna & Prosedur Tambah/Impor Akun</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/users</code>
                     </div>
-                    <p class="article-desc">Mengelola akun Administrator, Guru, dan Siswa secara lengkap. Dilengkapi pencarian fleksibel, filter per kelas, impor spreadsheet massal, dan tombol reset kata sandi darurat.</p>
+                    <p class="article-desc">Pusat pengelolaan akun pengguna multi-peran (Administrator, Guru Pengampu, dan Siswa Peserta). Dilengkapi fitur pembuatan akun mandiri, impor spreadsheet massal berkecepatan tinggi, penyaringan per kelas, dan pemulihan sandi darurat.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/02_admin_kelola_pengguna.png', 'Kelola Pengguna & Reset Password 1-Klik')">
                         <img src="assets/admin/02_admin_kelola_pengguna.png" alt="Kelola Pengguna">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
                     </div>
 
-                    <div class="callout callout-success">
-                        <span>⚡ <strong>Fitur Reset Password 1-Klik:</strong> Jika ada siswa yang lupa kata sandi saat ujian berlangsung di lab, Admin cukup menekan tombol gembok kuning pada baris siswa tersebut. Kata sandi akan langsung direset ke <code>password</code> tanpa perlu mengetik ulang form panjang.</span>
+                    <div style="margin-top: 18px;">
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">A. Prosedur Pembuatan Akun Baru (Manual):</h4>
+                        <ol class="step-list">
+                            <li>Klik tombol biru <strong>"+ Tambah Pengguna"</strong> di pojok kanan atas halaman.</li>
+                            <li>Pada modal dialog yang muncul, isi parameter pengguna berikut:
+                                <ul style="margin: 6px 0 6px 18px; font-size: 12px; color: #cbd5e1; line-height: 1.7;">
+                                    <li><strong>Nama Lengkap:</strong> Nama lengkap beserta gelar akademik untuk guru (misal: <em>Budi Santoso, M.Pd.</em>) atau nama siswa.</li>
+                                    <li><strong>Alamat Email:</strong> Email aktif yang unik untuk kredensial login (contoh: <code>budi@cbt.com</code>).</li>
+                                    <li><strong>Peran (Role):</strong> Pilih hak akses: <em>Administrator</em>, <em>Guru</em>, atau <em>Siswa</em>.</li>
+                                    <li><strong>Nomor Induk:</strong> NIP bagi guru, NISN (10 digit) bagi siswa, atau kode identitas bagi admin. Berfungsi sebagai username alternatif.</li>
+                                    <li><strong>Nomor Peserta Ujian:</strong> Nomor registrasi ujian resmi (opsional, cth: <code>CBT26-0001</code>).</li>
+                                    <li><strong>Rombongan Belajar (Kelas):</strong> Wajib dipilih jika peran adalah <em>Siswa</em>. Kosongkan untuk guru/admin.</li>
+                                    <li><strong>Nomor Telepon / WhatsApp:</strong> Kontak aktif untuk koordinasi pengawas atau wali murid.</li>
+                                    <li><strong>Kata Sandi:</strong> Masukkan kata sandi (minimal 6 karakter). Jika dikosongkan, sistem menetapkan default: <code>password</code>.</li>
+                                    <li><strong>Status Akun:</strong> Toggle aktifkan akun agar pengguna dapat langsung masuk ke sistem.</li>
+                                </ul>
+                            </li>
+                            <li>Klik tombol <strong>"Simpan Pengguna"</strong>. Akun baru seketika tersimpan secara atomik dan siap digunakan untuk login.</li>
+                        </ol>
+
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin: 16px 0 8px 0;">B. Prosedur Impor Pengguna Massal via Spreadsheet (Excel / CSV):</h4>
+                        <ol class="step-list">
+                            <li>Klik tombol <strong>"Unduh Template Excel"</strong> untuk memperoleh struktur kolom standar resmi.</li>
+                            <li>Buka template di Microsoft Excel / Google Sheets dan isi kolom wajib:
+                                <div class="table-container" style="margin-top: 8px;">
+                                    <table class="guide-table">
+                                        <thead>
+                                            <tr>
+                                                <th>Nama Kolom Header</th>
+                                                <th>Wajib/Opsional</th>
+                                                <th>Contoh Pengisian</th>
+                                                <th>Keterangan Teknis</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr><td><code>name</code></td><td>Wajib</td><td>Ahmad Fauzan</td><td>Nama lengkap peserta atau pendidik.</td></tr>
+                                            <tr><td><code>email</code></td><td>Wajib</td><td>ahmad@cbt.com</td><td>Harus unik di dalam sistem.</td></tr>
+                                            <tr><td><code>password</code></td><td>Opsional</td><td>password123</td><td>Jika kosong, diisi otomatis <code>password</code>.</td></tr>
+                                            <tr><td><code>role</code></td><td>Wajib</td><td>siswa / guru / admin</td><td>Hak akses pengguna.</td></tr>
+                                            <tr><td><code>nomor_induk</code></td><td>Opsional</td><td>0081234567</td><td>NIP guru atau NISN siswa.</td></tr>
+                                            <tr><td><code>kelas</code></td><td>Khusus Siswa</td><td>X MIPA 1</td><td>Sistem otomatis memetakan ke ID kelas yang sesuai.</td></tr>
+                                            <tr><td><code>telepon</code></td><td>Opsional</td><td>081234567890</td><td>Nomor telepon seluler.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </li>
+                            <li>Kembali ke panel admin, klik tombol <strong>"Impor Excel"</strong>, pilih berkas spreadsheet Anda, lalu klik <strong>"Proses Impor"</strong>. Ratusan akun akan terdaftar serentak dalam hitungan detik.</li>
+                        </ol>
+
+                        <div class="callout callout-success" style="margin-top: 14px;">
+                            <span>⚡ <strong>Fitur Reset Password 1-Klik Darurat:</strong> Jika terdapat peserta ujian yang terkunci atau lupa kata sandi di laboratorium ujian, administrator cukup mengklik ikon gembok kuning pada baris nama siswa tersebut. Kata sandi otomatis disinkronkan kembali menjadi <code>password</code> secara instan tanpa perlu mengisi formulir panjang.</span>
+                        </div>
                     </div>
                 </div>
 
@@ -973,35 +1038,89 @@
                         <span>2.3 Manajemen Data Kelas & Rombongan Belajar</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/kelas</code>
                     </div>
-                    <p class="article-desc">Menetapkan nama rombongan belajar (X MIPA 1, XI MIPA 1, dll), jenjang tingkat kelas, jurusan peminatan, serta memantau daya tampung siswa per kelas.</p>
+                    <p class="article-desc">Mengorganisasikan struktur rombongan belajar sekolah berdasarkan jenjang tingkat dan jurusan peminatan. Menjadi fondasi distribusi jadwal ujian dan pengelompokan peserta didik.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/03_admin_data_kelas.png', 'Manajemen Data Kelas')">
                         <img src="assets/admin/03_admin_data_kelas.png" alt="Data Kelas">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">Prosedur Penambahan Rombel Kelas Baru:</h4>
+                        <ol class="step-list">
+                            <li>Klik tombol <strong>"+ Tambah Kelas"</strong>.</li>
+                            <li>Tentukan parameter rombongan belajar:
+                                <ul style="margin: 6px 0 6px 18px; font-size: 12px; color: #cbd5e1; line-height: 1.7;">
+                                    <li><strong>Nama Rombel:</strong> Nama resmi kelas (contoh: <code>X MIPA 1</code>, <code>XI IPS 2</code>, <code>XII BAHASA</code>).</li>
+                                    <li><strong>Tingkat Jenjang:</strong> Pilih tingkatan (misal: <code>10</code>, <code>11</code>, atau <code>12</code> untuk SMA/SMK, atau <code>7</code>, <code>8</code>, <code>9</code> untuk SMP). Digunakan sistem untuk kalkulasi modul kenaikan kelas otomatis.</li>
+                                    <li><strong>Deskripsi / Keterangan:</strong> Catatan peminatan kurikulum atau nama wali kelas.</li>
+                                </ul>
+                            </li>
+                            <li>Klik <strong>"Simpan Kelas"</strong>. Tabel secara otomatis menampilkan total siswa aktif yang terdaftar di kelas tersebut.</li>
+                        </ol>
                     </div>
                 </div>
 
                 <!-- 2.4 Mata Pelajaran -->
                 <div id="admin-mapel" class="guide-article">
                     <div class="article-title">
-                        <span>2.4 Manajemen Mata Pelajaran & Standar KKM</span>
+                        <span>2.4 Manajemen Mata Pelajaran Pokok & Standar KKM</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/mapel</code>
                     </div>
-                    <p class="article-desc">Menentukan kode mata pelajaran unik, nama mata pelajaran resmi, serta kriteria ketuntasan minimal (KKM) sebagai acuan status kelulusan evaluasi.</p>
+                    <p class="article-desc">Menentukan kode mata pelajaran kurikulum nasional, nama mata pelajaran resmi, serta kriteria ketuntasan minimal (KKM) sebagai acuan kelulusan evaluasi.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/04_admin_mata_pelajaran.png', 'Manajemen Mata Pelajaran')">
                         <img src="assets/admin/04_admin_mata_pelajaran.png" alt="Mata Pelajaran">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
                     </div>
+
+                    <div style="margin-top: 16px;">
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">Prosedur Pembuatan Mata Pelajaran Baru:</h4>
+                        <ol class="step-list">
+                            <li>Klik tombol <strong>"+ Tambah Mapel"</strong>.</li>
+                            <li>Isi parameter mata pelajaran:
+                                <ul style="margin: 6px 0 6px 18px; font-size: 12px; color: #cbd5e1; line-height: 1.7;">
+                                    <li><strong>Kode Mapel:</strong> Kode singkatan alfanumerik unik (contoh: <code>MTK</code>, <code>FIS</code>, <code>KIM</code>, <code>BIN</code>).</li>
+                                    <li><strong>Nama Mata Pelajaran:</strong> Nama lengkap mata pelajaran (contoh: <em>Matematika Peminatan</em>).</li>
+                                    <li><strong>Standar KKM:</strong> Nilai batas minimal tuntas belajar (skala 0 - 100, contoh: <code>75.00</code>). Sistem secara otomatis mengkategorikan status nilai peserta menjadi <em>Tuntas</em> atau <em>Remedial</em> berdasarkan angka ini.</li>
+                                    <li><strong>Kelompok / Kategori:</strong> Mata pelajaran Umum, Peminatan MIPA/IPS, atau Kejuruan.</li>
+                                </ul>
+                            </li>
+                            <li>Klik <strong>"Simpan"</strong>. Mapel yang telah terdaftar kini siap ditugaskan kepada guru pengampu.</li>
+                        </ol>
+                    </div>
                 </div>
 
-                <!-- 2.5 Penugasan Guru -->
+                <!-- 2.5 Modul Muatan Lokal (Mulok) -->
+                <div id="admin-mulok" class="guide-article">
+                    <div class="article-title">
+                        <span>2.5 Modul Muatan Lokal (Mulok) & Bahasa Asing/Daerah</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/muatan-lokal</code>
+                    </div>
+                    <p class="article-desc">Modul khusus kurikulum muatan lokal sekolah (seperti Bahasa Daerah: Sunda, Jawa; Bahasa Asing: Jepang, Arab, dsb.). Mendukung pengelolaan kode mapel mulok, penentuan standar KKM spesifik, serta status aktif/nonaktif terisolasi.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/12_admin_modul_muatan_lokal.png', 'Modul Muatan Lokal (Mulok)')">
+                        <img src="assets/admin/12_admin_modul_muatan_lokal.png" alt="Modul Muatan Lokal">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div style="margin-top: 16px;">
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">Prosedur Penambahan Muatan Lokal Baru:</h4>
+                        <ol class="step-list">
+                            <li>Buka menu <strong>Master Data > Muatan Lokal</strong>, lalu klik <strong>"+ Tambah Mulok"</strong>.</li>
+                            <li>Tentukan kode unik (contoh: <code>MLK-SUN</code>, <code>MLK-JAP</code>), nama resmi muatan lokal, dan standar batas KKM.</li>
+                            <li>Gunakan toggle <strong>Status Aktif</strong> untuk mengaktifkan atau menonaktifkan mata pelajaran muatan lokal tanpa menghapus riwayat nilai dan bank soal yang telah ada.</li>
+                        </ol>
+                    </div>
+                </div>
+
+                <!-- 2.6 Penugasan Guru -->
                 <div id="admin-guru-mapel" class="guide-article">
                     <div class="article-title">
-                        <span>2.5 Penugasan Guru Mata Pelajaran</span>
+                        <span>2.6 Penugasan Guru Mata Pelajaran</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/guru-mapel</code>
                     </div>
-                    <p class="article-desc">Memetakan guru pengampu terhadap mata pelajaran dan rombongan belajar binaan secara ketat dengan validasi anti-duplikasi penugasan.</p>
+                    <p class="article-desc">Memetakan guru pengampu terhadap mata pelajaran pokok dan muatan lokal pada rombongan belajar binaan secara ketat dengan validasi anti-duplikasi penugasan.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/05_admin_penugasan_guru.png', 'Penugasan Guru Mata Pelajaran')">
                         <img src="assets/admin/05_admin_penugasan_guru.png" alt="Penugasan Guru">
@@ -1009,13 +1128,13 @@
                     </div>
                 </div>
 
-                <!-- 2.6 Monitoring Pusat -->
+                <!-- 2.7 Monitoring Pusat -->
                 <div id="admin-monitoring" class="guide-article">
                     <div class="article-title">
-                        <span>2.6 Monitoring Ujian Tingkat Sekolah</span>
+                        <span>2.7 Monitoring Ujian Tingkat Sekolah</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/monitoring</code>
                     </div>
-                    <p class="article-desc">Memantau seluruh sesi ujian yang berlangsung secara lintas kelas di sekolah, mengawasi token aktif, jumlah peserta online, serta status pelanggaran siswa.</p>
+                    <p class="article-desc">Memantau seluruh sesi ujian yang berlangsung secara lintas kelas di sekolah, mengawasi token aktif, jumlah peserta online, status pelanggaran browser siswa, dan ketersediaan opsi reset attempt global.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/06_admin_monitoring_ujian.png', 'Monitoring Ujian Pusat Sekolah')">
                         <img src="assets/admin/06_admin_monitoring_ujian.png" alt="Monitoring Pusat">
@@ -1023,13 +1142,13 @@
                     </div>
                 </div>
 
-                <!-- 2.7 Rekapitulasi Nilai -->
+                <!-- 2.8 Rekapitulasi Nilai -->
                 <div id="admin-rekap" class="guide-article">
                     <div class="article-title">
-                        <span>2.7 Rekapitulasi Nilai & Analisis Ranking</span>
+                        <span>2.8 Rekapitulasi Nilai & Analisis Ranking</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/rekap</code>
                     </div>
-                    <p class="article-desc">Tabel agregat nilai seluruh peserta dengan statistik nilai tertinggi, terendah, rata-rata, persentase tuntas, serta tombol ekspor file Excel (.xlsx) dan CSV.</p>
+                    <p class="article-desc">Tabel agregat nilai seluruh peserta dengan statistik nilai tertinggi, terendah, rata-rata, persentase tuntas, serta tombol ekspor file laporan format Excel (.xlsx) dan PDF resmi.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/07_admin_rekapitulasi_nilai.png', 'Rekapitulasi Nilai Sekolah')">
                         <img src="assets/admin/07_admin_rekapitulasi_nilai.png" alt="Rekap Nilai">
@@ -1037,13 +1156,13 @@
                     </div>
                 </div>
 
-                <!-- 2.8 Kenaikan Kelas -->
+                <!-- 2.9 Kenaikan Kelas & Kelulusan Alumni -->
                 <div id="admin-naik-kelas" class="guide-article">
                     <div class="article-title">
-                        <span>2.8 Alat Kenaikan Kelas Akhir Tahun Ajaran</span>
+                        <span>2.9 Alat Kenaikan Kelas & Kelulusan Alumni Siswa</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/naik-kelas</code>
                     </div>
-                    <p class="article-desc">Memindahkan rombongan belajar peserta didik secara massal dari kelas asal ke kelas tujuan hanya dalam satu kali klik konfirmasi.</p>
+                    <p class="article-desc">Memindahkan rombongan belajar peserta didik secara massal antar-jenjang kelas (contoh: X ke XI, XI ke XII) atau meluluskan siswa tingkat akhir menjadi status Alumni hanya dalam satu klik dengan paginasi dan pencarian instan.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/08_admin_kenaikan_kelas.png', 'Alat Kenaikan Kelas Siswa')">
                         <img src="assets/admin/08_admin_kenaikan_kelas.png" alt="Kenaikan Kelas">
@@ -1051,13 +1170,13 @@
                     </div>
                 </div>
 
-                <!-- 2.9 Cetak Kartu Peserta -->
+                <!-- 2.10 Cetak Kartu Peserta Massal -->
                 <div id="admin-cetak-kartu" class="guide-article">
                     <div class="article-title">
-                        <span>2.9 Cetak Kartu Peserta Ujian Massal</span>
+                        <span>2.10 Cetak Kartu Peserta Massal & Generator Nomor Peserta</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/cetak/kartu-peserta</code>
                     </div>
-                    <p class="article-desc">Format kartu ujian resmi 3 kolom siap cetak langsung ke printer atau file PDF berisikan foto siswa, nomor peserta, NISN, kelas, dan kredensial login.</p>
+                    <p class="article-desc">Penerbitan kartu peserta fisik A4 grid rapi lengkap dengan Generator Nomor Peserta Otomatis (kustom prefix cth: <code>CBT26-</code>, nomor awal, dan digit penyesuaian). Dilengkapi live-toggle tampilkan/sembunyikan Nomor Induk dan Password.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/09_admin_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Ujian')">
                         <img src="assets/admin/09_admin_cetak_kartu_peserta.png" alt="Cetak Kartu Peserta">
@@ -1065,13 +1184,13 @@
                     </div>
                 </div>
 
-                <!-- 2.10 Pengaturan Sistem -->
+                <!-- 2.11 Pengaturan Sistem -->
                 <div id="admin-settings" class="guide-article">
                     <div class="article-title">
-                        <span>2.10 Pengaturan Parameter & Zona Waktu CBT</span>
+                        <span>2.11 Pengaturan Parameter, Identitas Sekolah & Anti-Cheat</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/settings</code>
                     </div>
-                    <p class="article-desc">Menyesuaikan nama sekolah, kop laporan, nama & NIP kepala sekolah, pilihan zona waktu (WIB / WITA / WIT), serta batas toleransi pelanggaran anti-cheat.</p>
+                    <p class="article-desc">Menyesuaikan nama sekolah, tahun ajaran, semester, logo instansi, nama & NIP kepala sekolah, pilihan zona waktu (WIB / WITA / WIT), serta batas toleransi pelanggaran anti-cheat.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/admin/10_admin_pengaturan_sistem.png', 'Pengaturan Sistem CBT')">
                         <img src="assets/admin/10_admin_pengaturan_sistem.png" alt="Pengaturan CBT">
@@ -1079,10 +1198,10 @@
                     </div>
                 </div>
 
-                <!-- 2.11 Profil Admin -->
+                <!-- 2.12 Profil Admin -->
                 <div id="admin-profile" class="guide-article">
                     <div class="article-title">
-                        <span>2.11 Profil Akun Administrator</span>
+                        <span>2.12 Profil Akun Administrator</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/admin/profile</code>
                     </div>
                     <p class="article-desc">Memperbarui informasi pribadi, alamat email, nomor kontak, serta mengganti kata sandi administrator.</p>
@@ -1138,10 +1257,10 @@
                 <!-- 3.3 Editor Soal Baru -->
                 <div id="guru-buat-soal" class="guide-article">
                     <div class="article-title">
-                        <span>3.3 Editor Soal Baru dengan Live Preview Real-Time</span>
+                        <span>3.3 Editor Soal Komprehensif (5 Tipe Soal, KaTeX Sains & Media)</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/soal/create</code>
                     </div>
-                    <p class="article-desc">Formulir pembuatan butir soal dengan tombol pintasan rumus (pecahan, akar, pangkat, reaksi kimia) dan panel pratinjau instan di samping layar.</p>
+                    <p class="article-desc">Editor butir soal tingkat lanjut dengan panel pratinjau instan (*live preview*). Mendukung penulisan formula sains KaTeX, reaksi kimia mhchem, unggah ilustrasi resolusi tinggi, serta pengaturan 5 variasi tipe soal sesuai standar asesmen nasional.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/guru/03_guru_buat_soal_baru.png', 'Editor Soal Baru KaTeX')">
                         <img src="assets/guru/03_guru_buat_soal_baru.png" alt="Editor Soal Baru">
@@ -1151,6 +1270,79 @@
                     <div class="screenshot-frame" style="margin-top:14px;" onclick="openLightbox('assets/guru/04_guru_edit_soal.png', 'Preview & Edit Soal Berumus')">
                         <img src="assets/guru/04_guru_edit_soal.png" alt="Edit Soal Berumus">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div style="margin-top: 20px;">
+                        <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">A. Parameter Metadata Butir Soal</h4>
+                        <ol class="step-list">
+                            <li><strong>Mata Pelajaran:</strong> Terpilih otomatis berdasarkan daftar mata pelajaran binaan guru yang sedang aktif.</li>
+                            <li><strong>Paket Kategori Soal:</strong> Memilih paket bank soal (contoh: <em>PTS Gasal 2026/2027</em>, <em>Latihan Mandiri Bab 1</em>) atau membuat nama kategori baru langsung dari modal.</li>
+                            <li><strong>Tipe Butir Soal:</strong> Menentukan format evaluasi (<em>Pilihan Ganda</em>, <em>Pilihan Ganda Kompleks</em>, <em>Benar / Salah</em>, <em>Isian Singkat</em>, atau <em>Essay</em>).</li>
+                            <li><strong>Bobot Poin Master:</strong> Nilai acuan butir soal (misal: <code>2.00</code> untuk PG atau <code>10.00</code> untuk Essay). Bobot ini tetap dapat di-override secara fleksibel saat ujian dirakit.</li>
+                        </ol>
+
+                        <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin: 20px 0 8px 0;">B. Editor Narasi Pertanyaan & Notasi Rumus Sains</h4>
+                        <ul style="margin-left: 18px; font-size: 12.5px; color: #cbd5e1; line-height: 1.8;">
+                            <li><strong>Bilah Formula Sains Cepat:</strong> Klik tombol simbol pada bilah editor untuk menyisipkan template KaTeX:
+                                <ul style="margin-left: 16px; margin-top: 4px;">
+                                    <li>Pecahan: <code>$\frac{a}{b}$</code> &bull; Akar: <code>$\sqrt{x}$</code> atau <code>$\sqrt[n]{x}$</code></li>
+                                    <li>Pangkat & Indeks: <code>$x^2$</code>, <code>$x_i$</code> &bull; Integral: <code>$\int_{a}^{b} f(x) dx$</code> &bull; Limit: <code>$\lim_{x \to 0}$</code></li>
+                                    <li>Notasi Reaksi Kimia (mhchem): <code>$\ce{2H2 + O2 -> 2H2O}$</code>, <code>$\ce{H2SO4}$</code>, <code>$\ce{Fe^{2+} + e- -> Fe}$</code></li>
+                                </ul>
+                            </li>
+                            <li><strong>Bilah Aksara & Karakter Khusus:</strong> Menyediakan huruf Yunani ($\alpha, \beta, \gamma, \theta, \pi, \lambda, \Delta$), tanda panah vektor, simbol integral, harakat Arab (Pendidikan Agama Islam), dan Aksara Daerah (Jawa/Sunda).</li>
+                            <li><strong>Unggah Gambar / Diagram Pendukung:</strong> Mendukung format PNG, JPG, dan WebP hingga ukuran 5 MB. Gambar otomatis di-compress dan memiliki fitur Lightbox zoom penuh saat siswa mengerjakan.</li>
+                        </ul>
+
+                        <h4 style="font-size: 14px; font-weight: 800; color: #ffffff; margin: 20px 0 8px 0;">C. Konfigurasi Spesifik 5 Tipe Butir Soal</h4>
+                        <div class="table-container">
+                        <table class="guide-table">
+                            <thead>
+                                <tr>
+                                    <th>Tipe Soal</th>
+                                    <th>Mekanisme Kunci Jawaban</th>
+                                    <th>Evaluasi Penilaian</th>
+                                    <th>Karakteristik Tampilan Siswa</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><strong>1. Pilihan Ganda (Single)</strong></td>
+                                    <td>Pilih 1 radio button kunci utama (A, B, C, D, atau E). Opsi jawaban juga mendukung rumus KaTeX.</td>
+                                    <td>Otomatis oleh sistem (100% skor jika tepat, 0 jika keliru).</td>
+                                    <td>Tombol radio lingkaran. Opsi otomatis diacak jika fitur acak aktif.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>2. PG Kompleks (Multi-Jawaban)</strong></td>
+                                    <td>Centang lebih dari 1 kotak checkbox sebagai kunci jawaban benar (contoh: opsi A, C, dan D benar).</td>
+                                    <td>Otomatis proporsional berdasarkan kecocokan pilihan siswa terhadap kunci.</td>
+                                    <td>Kotak centang persegi. Siswa dapat memilih multi-opsi sekaligus.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>3. Benar / Salah</strong></td>
+                                    <td>Pilih status pernyataan: <em>Benar (True)</em> atau <em>Salah (False)</em>.</td>
+                                    <td>Otomatis langsung setelah submit ujian.</td>
+                                    <td>Dua kartu seleksi interaktif dengan warna hijau (Benar) dan merah (Salah).</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>4. Isian Singkat</strong></td>
+                                    <td>Ketik kata kunci jawaban. Mendukung pemisah koma <code>,</code> untuk multi-variasi ejaan/sinonim (contoh: <code>Fotosintesis, asimilasi</code>).</td>
+                                    <td>Otomatis evaluasi teks (bersifat <em>case-insensitive</em> dan toleran terhadap spasi ganda).</td>
+                                    <td>Kotak input teks responsif dengan placeholder petunjuk.</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>5. Essay / Uraian</strong></td>
+                                    <td>Ketik panduan rubrik pembahasan dan kata kunci rujukan bagi guru pengoreksi.</td>
+                                    <td>Manual oleh guru melalui lembar koreksi khusus dengan batas maksimum poin bobot.</td>
+                                    <td>Area pengetikan teks luas (textarea) dengan autosave huruf per huruf.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                        </div>
+
+                        <div class="callout callout-info" style="margin-top: 16px;">
+                            <span>✨ <strong>Panel Pratinjau Interaktif (Live Preview):</strong> Sisi kanan editor merender seluruh formula sains, reaksi kimia, teks formatting, dan gambar secara langsung saat Anda mengetik, sehingga Anda dapat memastikan soal tampil sempurna sebelum menekan tombol simpan.</span>
+                        </div>
                     </div>
                 </div>
 
@@ -1258,14 +1450,26 @@
                 <!-- 3.5 Monitoring Ujian -->
                 <div id="guru-monitoring" class="guide-article">
                     <div class="article-title">
-                        <span>3.5 Monitoring Ujian Real-Time & Regenerasi Token</span>
+                        <span>3.5 Monitoring Ujian Real-Time & Fitur Anti-Cheat Multi-Resume</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/ujian/{id}/monitoring</code>
                     </div>
-                    <p class="article-desc">Halaman khusus pengawas saat ujian berlangsung. Dilengkapi kartu token besar untuk proyektor kelas, tombol ganti token instan, statistik status siswa, modal audit aktivitas, dan reset attempt.</p>
+                    <p class="article-desc">Pusat kendali pelaksanaan ujian oleh guru pengawas. Menampilkan kartu token alfanumerik 6-digit besar untuk papan tulis, statistik status peserta secara live, audit rekaman pelanggaran browser, dan kendali pemulihan ujian fleksibel.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/guru/07_guru_monitoring_ujian.png', 'Monitoring Ujian & Token Generator')">
                         <img src="assets/guru/07_guru_monitoring_ujian.png" alt="Monitoring Ujian Guru">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+
+                    <div class="callout callout-info" style="margin-top: 14px;">
+                        <span>🛡️ <strong>Fitur Anti-Cheat & Multi-Resume Ramah Pengawas:</strong>
+                            <ul style="margin-top:6px; margin-left: 18px; line-height: 1.7;">
+                                <li><strong>Izinkan Lanjut (Multi-Resume Tanpa Batas):</strong> Jika siswa terkunci oleh peringatan browser (bahkan berkali-kali), klik <strong>"Izinkan Lanjut"</strong>. Kuota toleransi pelanggaran otomatis di-reset (<code>violation_count = 0</code>) sehingga siswa tidak langsung terkunci lagi di detik pertama, dan siswa dapat masuk kembali dengan token yang sama di papan tulis tanpa jawaban sebelumnya hilang.</li>
+                                <li><strong>Buka Sesi Kembali:</strong> Jika ada siswa yang keliru menekan 'Selesai' atau mengalami kendala mati lampu/jaringan, pengawas dapat membuka kembali sesi dengan jaminan sisa waktu minimal.</li>
+                                <li><strong>Ujian Ulang (Remedial):</strong> Menghapus lembar jawaban lama untuk siswa yang diperintahkan mengulang ujian dari nomor 1.</li>
+                                <li><strong>Izin Lanjut Massal (Bulk Unlock):</strong> Membuka seluruh siswa yang berstatus terkunci hanya dalam 1 klik jika terjadi insiden koneksi kelas.</li>
+                                <li><strong>Siaran Pengumuman Real-Time (Broadcast):</strong> Guru dapat mengirim pesan atau ralat soal yang langsung muncul di layar seluruh siswa aktif.</li>
+                            </ul>
+                        </span>
                     </div>
                 </div>
 
@@ -1286,6 +1490,19 @@
                         <img src="assets/guru/09_guru_lembar_koreksi_siswa.png" alt="Lembar Penilaian Essay">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
                     </div>
+
+                    <div style="margin-top: 18px;">
+                        <h4 style="font-size: 13.5px; font-weight: 800; color: #ffffff; margin-bottom: 8px;">Prosedur Penilaian Essay Langkah-demi-Langkah:</h4>
+                        <ol class="step-list">
+                            <li>Buka menu <strong>Penilaian > Koreksi Essay</strong> dan pilih ujian yang memiliki butir soal uraian.</li>
+                            <li>Klik tombol <strong>"Koreksi Jawaban"</strong> pada siswa yang berstatus <em>Perlu Dikoreksi</em>.</li>
+                            <li>Tinjau <strong>Panel Rekam Jejak Integritas (Anti-Cheat Audit)</strong> di bagian atas lembar untuk mengetahui kepatuhan siswa selama ujian (rekaman waktu keluar layar penuh, ganti aplikasi, atau blur).</li>
+                            <li>Bandingkan jawaban yang diketik siswa dengan <strong>Kunci Jawaban Rujukan & Rubrik Pembahasan</strong> yang tertera di bawah soal.</li>
+                            <li>Masukkan skor poin (skor dibatasi secara ketat oleh sistem dari <code>0</code> hingga nilai maksimum bobot soal tersebut).</li>
+                            <li>Tuliskan catatan evaluasi atau masukan guru pada kolom umpan balik (opsional).</li>
+                            <li>Klik tombol <strong>"Simpan & Selesai Koreksi"</strong>. Sistem seketika mengkalkulasikan Nilai Akhir Total (Skor Pilihan Ganda + Skor Essay Terkoreksi) dan status kelulusan terhadap KKM secara otomatis.</li>
+                        </ol>
+                    </div>
                 </div>
 
                 <!-- 3.7 Rekap Nilai -->
@@ -1298,6 +1515,50 @@
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/guru/10_guru_rekap_nilai.png', 'Rekapitulasi Nilai Ujian')">
                         <img src="assets/guru/10_guru_rekap_nilai.png" alt="Rekap Nilai Guru">
+                        <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
+                    </div>
+                </div>
+
+                <!-- 3.8 Dokumen Administrasi Ujian Resmi (A4) -->
+                <div id="guru-dokumen-ujian" class="guide-article">
+                    <div class="article-title">
+                        <span>3.8 Dokumen Administrasi Ujian Resmi Siap Cetak (A4)</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/ujian/{id}/cetak-*</code>
+                    </div>
+                    <p class="article-desc">Penerbitan dokumen resmi administrasi ujian standar sekolah siap cetak ke format kertas A4 atau simpan sebagai PDF langsung dari menu monitoring dan daftar ujian:</p>
+
+                    <ol class="step-list" style="margin-top: 10px;">
+                        <li><strong>Berita Acara Pelaksanaan Ujian:</strong> Memuat data waktu, ruang ujian, rekapitulasi kehadiran peserta, lembar rekaman pelanggaran browser anti-cheat, serta kolom pengesahan 3 pihak (Proktor, Pengawas Ruang, dan Kepala Sekolah).</li>
+                        <li><strong>Daftar Hadir Peserta Ujian:</strong> Format presensi presisi dengan kolom tanda tangan zig-zag resmi nomor ganjil dan genap untuk kelas sasaran.</li>
+                        <li><strong>Naskah Bank Soal Fisik:</strong> Pilihan tata letak 1 Kolom (vertikal leluasa) atau 2 Kolom (hemat kertas format buku/koran) dengan toggle Master Kunci Jawaban & Rubrik Pembahasan untuk arsip sekolah.</li>
+                    </ol>
+
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; margin-top: 14px;">
+                        <div class="screenshot-frame" onclick="openLightbox('assets/guru/13_guru_cetak_berita_acara.png', 'Berita Acara Pelaksanaan Ujian Resmi')">
+                            <img src="assets/guru/13_guru_cetak_berita_acara.png" alt="Berita Acara Ujian">
+                            <div class="screenshot-overlay"><span class="zoom-hint">🔍 Berita Acara Ujian</span></div>
+                        </div>
+                        <div class="screenshot-frame" onclick="openLightbox('assets/guru/14_guru_cetak_daftar_hadir.png', 'Daftar Hadir Peserta Zig-zag')">
+                            <img src="assets/guru/14_guru_cetak_daftar_hadir.png" alt="Daftar Hadir Peserta">
+                            <div class="screenshot-overlay"><span class="zoom-hint">🔍 Daftar Hadir Peserta</span></div>
+                        </div>
+                        <div class="screenshot-frame" onclick="openLightbox('assets/guru/15_guru_cetak_naskah_soal.png', 'Naskah Bank Soal 1 & 2 Kolom')">
+                            <img src="assets/guru/15_guru_cetak_naskah_soal.png" alt="Naskah Soal Siap Cetak">
+                            <div class="screenshot-overlay"><span class="zoom-hint">🔍 Naskah Soal Cetak</span></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3.9 Cetak Kartu Peserta Kelas -->
+                <div id="guru-cetak-kartu" class="guide-article">
+                    <div class="article-title">
+                        <span>3.9 Cetak Kartu Peserta Ujian Kelas Binaan</span>
+                        <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/guru/cetak/kartu-peserta</code>
+                    </div>
+                    <p class="article-desc">Guru pengampu atau wali kelas dapat mencetak kartu peserta ujian khusus untuk rombongan belajar kelas binaannya dengan opsi live-toggle informasi login.</p>
+
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/11_guru_cetak_kartu.png', 'Cetak Kartu Peserta Kelas Binaan')">
+                        <img src="assets/guru/11_guru_cetak_kartu.png" alt="Cetak Kartu Siswa Guru">
                         <div class="screenshot-overlay"><span class="zoom-hint">🔍 Perbesar Gambar</span></div>
                     </div>
                 </div>
@@ -1316,7 +1577,7 @@
                         <span>4.1 Dashboard Siswa</span>
                         <code style="font-size:11px; background:#020617; padding:2px 8px; border-radius:4px; color:#94a3b8;">/siswa/dashboard</code>
                     </div>
-                    <p class="article-desc">Halaman utama siswa menampilkan informasi profil, NISN, kelas, jadwal ujian hari ini, dan rangkuman nilai yang telah diperoleh.</p>
+                    <p class="article-desc">Halaman utama siswa menampilkan informasi profil, NISN, kelas, jadwal ujian hari ini, rangkuman nilai yang telah diperoleh, serta tombol <strong>"Cetak Kartu Ujian"</strong> untuk mencetak kartu peserta mandiri.</p>
 
                     <div class="screenshot-frame" onclick="openLightbox('assets/siswa/01_siswa_dashboard.png', 'Dashboard Siswa CBT')">
                         <img src="assets/siswa/01_siswa_dashboard.png" alt="Dashboard Siswa">

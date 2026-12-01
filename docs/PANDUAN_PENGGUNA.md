@@ -80,12 +80,17 @@ Aplikasi CBT menggunakan antarmuka masuk (login) modern dua sisi. Sisi kiri mena
 
 1. Buka peramban (browser Google Chrome, Microsoft Edge, atau Mozilla Firefox) lalu kunjungi alamat URL aplikasi CBT: `http://[alamat-server-cbt]/login`.
 2. Pada formulir masuk di sebelah kanan:
-    - **Email / Nomor Induk**: Masukkan alamat email akun Anda, atau nomor identitas resmi (**NIP** untuk Guru, **NISN** untuk Siswa, **Nomor Induk** untuk Admin).
-    - **Kata Sandi**: Masukkan kata sandi akun Anda (bawaan seeder: `password`).
-3. Klik tombol **Masuk ke CBT**.
-4. Sistem akan memvalidasi status keaktifan akun dan secara otomatis mengarahkan Anda ke Dashboard sesuai dengan hak akses yang Anda miliki.
+    - **Metode Masuk Fleksibel (3 Format)**: Masukkan **Email**, **Nomor Induk** resmi (**NIP** untuk Guru, **NISN** untuk Siswa, atau **ADM001** untuk Admin), atau **Nomor Peserta Ujian** (misal: `CBT26-0001`).
+    - **Kata Sandi**: Masukkan kata sandi akun Anda (bawaan seeder: `password`, dan siswa juga dapat menggunakan NISN sebagai kata sandi).
+3. Klik tombol **Masuk ke Sistem**.
+4. Sistem akan memvalidasi kredensial dan secara otomatis mengarahkan Anda ke Dashboard sesuai dengan hak akses masing-masing.
 
-> 💡 **Informasi Keamanan:** Sistem menerapkan _Rate Limiting_ (pembatasan percobaan masuk). Apabila terjadi 5 kali kegagalan berturut-turut, sistem akan mengunci proses login sementara waktu selama 60 detik demi mencegah serangan brute-force.
+> ⚡ **Akses Cepat Demo (1-Klik Langsung Masuk):**  
+> Untuk keperluan demonstrasi atau pengujian, pada halaman login tersedia:
+> - **Shortcut 1-Klik**: Tiga tombol instan untuk masuk langsung sebagai **👑 Admin**, **👨‍🏫 Guru**, atau **🎓 Siswa** tanpa mengetik.
+> - **Direktori Lengkap Pengguna (319 Akun)**: Tabel interaktif di bawah form yang memuat seluruh pengguna, pencarian instan nama/NISN/kelas, filter per role, dan tombol **"⚡ Klik lalu Login"** untuk masuk ke akun manapun secara instan.
+
+> 💡 **Informasi Keamanan:** Sistem menerapkan _Rate Limiting_ (pembatasan percobaan masuk gagal berturut-turut) untuk melindungi akun pengguna dari upaya pembobolan kata sandi (*brute-force*).
 
 ---
 
@@ -159,7 +164,21 @@ Menu: **Master Data > Mata Pelajaran** (`/admin/mapel`)
 
 ---
 
-## 2.5 Penugasan Guru Mata Pelajaran
+## 2.5 Modul Muatan Lokal (Mulok) & Bahasa Asing/Daerah
+
+Menu: **Master Data > Muatan Lokal** (`/admin/muatan-lokal`)
+
+![Modul Muatan Lokal](assets/admin/12_admin_modul_muatan_lokal.png)
+
+### Panduan Operasional:
+
+- Mengelola mata pelajaran muatan lokal secara terpisah dari mapel umum (seperti Bahasa Sunda, Bahasa Jawa, Bahasa Arab, Bahasa Jepang, atau Prakarya/Kewirausahaan).
+- Menentukan kode mulok unik, nama resmi, standar KKM independen, serta toggle status aktif/nonaktif.
+- Mendukung integrasi penuh dengan modul penugasan guru dan pembuatan jadwal ujian.
+
+---
+
+## 2.6 Penugasan Guru Mata Pelajaran
 
 Menu: **Master Data > Penugasan Guru** (`/admin/guru-mapel`)
 
@@ -167,12 +186,12 @@ Menu: **Master Data > Penugasan Guru** (`/admin/guru-mapel`)
 
 ### Panduan Operasional:
 
-- Hubungkan guru pengampu dengan mata pelajaran dan kelas binaannya.
+- Hubungkan guru pengampu dengan mata pelajaran pokok dan muatan lokal pada kelas binaannya.
 - Sistem dilengkapi validasi anti-duplikasi sehingga tidak akan terjadi tumpang tindih penugasan pada mata pelajaran dan kelas yang sama.
 
 ---
 
-## 2.6 Monitoring Ujian Tingkat Sekolah
+## 2.7 Monitoring Ujian Tingkat Sekolah
 
 Menu: **Monitoring > Monitoring Pusat** (`/admin/monitoring`)
 
@@ -186,7 +205,7 @@ Menu: **Monitoring > Monitoring Pusat** (`/admin/monitoring`)
 
 ---
 
-## 2.7 Rekapitulasi Nilai & Ranking Sekolah
+## 2.8 Rekapitulasi Nilai & Ranking Sekolah
 
 Menu: **Ujian & Penilaian > Rekapitulasi Nilai** (`/admin/rekap`)
 
@@ -196,11 +215,11 @@ Menu: **Ujian & Penilaian > Rekapitulasi Nilai** (`/admin/rekap`)
 
 - Meninjau capaian nilai ujian seluruh siswa lintas kelas.
 - Analisis statistik: Nilai Tertinggi, Nilai Terendah, Rata-rata Kelas, dan Tingkat Kelulusan terhadap KKM.
-- Tombol **Ekspor Excel** dan **Ekspor CSV** untuk mengunduh lembar rekapitulasi nilai siap cetak untuk pelaporan rapor ke dinas atau pimpinan sekolah.
+- Tombol **Ekspor Excel** dan **Ekspor PDF** untuk mengunduh lembar rekapitulasi nilai siap cetak untuk pelaporan rapor ke dinas atau pimpinan sekolah.
 
 ---
 
-## 2.8 Alat Kenaikan Kelas Siswa
+## 2.9 Alat Kenaikan Kelas Siswa & Kelulusan Alumni
 
 Menu: **Master Data > Kenaikan Kelas** (`/admin/naik-kelas`)
 
@@ -211,10 +230,11 @@ Menu: **Master Data > Kenaikan Kelas** (`/admin/naik-kelas`)
 1. Pilih **Kelas Asal** (misal: `X MIPA 1`) dan tentukan **Kelas Tujuan** (misal: `XI MIPA 1`).
 2. Pilih seluruh siswa atau pilih sebagian siswa yang memenuhi syarat kenaikan.
 3. Klik tombol **Proses Kenaikan Kelas**. Seluruh relasi akun siswa akan dipindahkan ke rombongan belajar baru dalam hitungan detik.
+4. **Proses Kelulusan Tingkat Akhir**: Untuk siswa kelas XII, administrator dapat memproses kelulusan massal menjadi status **Alumni (Arsip)** secara terintegrasi.
 
 ---
 
-## 2.9 Cetak Kartu Peserta Ujian
+## 2.10 Cetak Kartu Peserta Ujian Massal & Generator Nomor Peserta
 
 Menu: **Ujian & Penilaian > Cetak Kartu Peserta** (`/admin/cetak/kartu-peserta`)
 
@@ -222,9 +242,10 @@ Menu: **Ujian & Penilaian > Cetak Kartu Peserta** (`/admin/cetak/kartu-peserta`)
 
 ### Fitur Cetak:
 
-- Filter pencetakan berdasarkan kelas.
-- Format tata letak kisi rapi berukuran standar (3 kartu per baris) siap dicetak langsung ke printer atau disimpan sebagai dokumen PDF.
-- Memuat foto siswa, nama lengkap, NISN, kelas, dan kredensial login akun.
+- **Generator Nomor Peserta Massal**: Menerbitkan nomor peserta ujian secara otomatis dengan format kustom (prefix kustom cth: `CBT26-`, nomor awal, dan penyesuaian digit).
+- **Live-Toggle Informasi Kartu**: Opsi menyembunyikan atau menampilkan Nomor Induk dan Password pada kartu fisik.
+- Filter pencetakan berdasarkan kelas dengan layout grid A4 rapi (3 kartu per baris) siap cetak ke printer atau simpan PDF.
+- Memuat foto profil siswa, barcode/QR visual, nomor peserta, NISN, kelas, dan instruksi login.
 
 ---
 
@@ -394,7 +415,7 @@ Halaman pembuatan/pengeditan ujian dirancang dengan tata letak **2 kolom respons
 
 ---
 
-## 3.5 Ruang Monitoring Ujian & Regenerasi Token
+## 3.5 Ruang Monitoring Ujian & Fitur Anti-Cheat Multi-Resume
 
 Menu: **Ujian & Penilaian > Monitoring** (`/guru/ujian/{id}/monitoring`)
 
@@ -402,13 +423,18 @@ Menu: **Ujian & Penilaian > Monitoring** (`/guru/ujian/{id}/monitoring`)
 
 Halaman ini digunakan pengawas ujian selama sesi berlangsung di ruang kelas/lab:
 
-1. **Kartu Token Besar**: Memudahkan guru memproyeksikan token ke layar proyektor ruang kelas.
-2. **Tombol Regenerasi Token**: Jika terdapat token yang bocor atau ada siswa yang terkena pelanggaran dan diizinkan mengulang, klik tombol **Ganti Token Baru**. Token lama seketika tidak berlaku lagi.
+1. **Kartu Token Besar**: Memudahkan guru memproyeksikan token alfanumerik 6-digit ke layar proyektor ruang kelas.
+2. **Tombol Regenerasi Token**: Jika terdapat token yang bocor atau ada siswa yang diizinkan mengulang, klik tombol **Ganti Token Baru**. Token lama seketika tidak berlaku lagi.
 3. **Tabel Status Peserta Real-Time**:
     - Status: _Belum Mengerjakan_, _Sedang Berlangsung_, _Selesai_, atau _Dilanggar_.
     - Waktu mulai dan waktu submit peserta.
 4. **Audit Log Aktivitas Siswa**: Tombol kaca pembesar untuk melihat rekaman menit per menit aktivitas siswa.
-5. **Tombol Izinkan Ulang (Reset Attempt)**: Menyetel ulang attempt siswa yang mengalami kendala teknis perangkat.
+5. **Fitur Anti-Cheat & Multi-Resume Ramah Pengawas**:
+    - **Izinkan Lanjut (Multi-Resume)**: Jika siswa terkunci oleh peringatan peramban (bahkan berkali-kali), pengawas cukup menekan tombol **"Izinkan Lanjut"**. Toleransi pelanggaran langsung di-reset (`violation_count = 0`), lembar jawaban siswa tetap utuh, dan siswa dapat masuk kembali dengan token aktif yang sama di papan tulis.
+    - **Buka Sesi Kembali**: Mengaktifkan kembali sesi siswa yang tidak sengaja menekan 'Selesai' atau waktu habis saat insiden jaringan.
+    - **Ujian Ulang (Remedial)**: Mereset seluruh pengerjaan dari nomor 1 untuk siswa remedial.
+    - **Izin Lanjut Massal (Bulk Unlock)**: Membuka puluhan siswa yang terkunci sekaligus hanya dalam 1 klik jika terjadi insiden listrik/jaringan kelas.
+    - **Siaran Pengumuman Real-Time (Broadcast)**: Guru dapat menyiarkan ralat soal atau instruksi yang langsung muncul di layar ujian seluruh siswa aktif.
 
 ---
 
@@ -444,7 +470,24 @@ Melihat daftar nilai lengkap seluruh siswa per kelas:
 - Nilai Soal Pilihan Ganda / Objektif.
 - Nilai Soal Essay.
 - Nilai Total dan Keterangan Ketuntasan (Tuntas / Belum Tuntas berdasarkan KKM).
-- Tombol **Ekspor Excel (.xlsx)** dan **Ekspor CSV** untuk pengolahan daftar nilai raport.
+- Tombol **Ekspor Excel (.xlsx)** dan **Ekspor PDF** untuk pengolahan daftar nilai raport.
+
+---
+
+## 3.8 Dokumen Administrasi Ujian Resmi (Siap Cetak A4)
+
+Penerbitan dokumen fisik administrasi ujian resmi berstandar sekolah yang dapat diakses langsung dari menu aksi ujian:
+
+![Dokumen Berita Acara Ujian](assets/guru/13_guru_cetak_berita_acara.png)
+
+1. **Berita Acara Pelaksanaan Ujian**:
+   - Memuat data mata pelajaran, hari/tanggal, ruangan ujian, nama pengawas, rekapitulasi kehadiran peserta, dan tabel audit rekaman pelanggaran anti-cheat peserta.
+   - Dilengkapi lembar pengesahan tanda tangan resmi 3 pihak (Proktor, Pengawas Ruang, dan Kepala Sekolah).
+2. **Daftar Hadir Peserta Ujian**:
+   - Format presensi resmi kisi zig-zag nomor ganjil-genap untuk tanda tangan fisik siswa di ruang ujian.
+3. **Naskah Bank Soal Fisik**:
+   - Pilihan tata letak **1 Kolom** (leluasa untuk soal berdiagram/panjang) atau **2 Kolom** (hemat kertas format booklet/koran).
+   - Opsi Master Kunci Jawaban & Rubrik Pembahasan untuk arsip kurikulum sekolah.
 
 ---
 

@@ -11,14 +11,24 @@ use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Login extends Component
 {
+    use WithPagination;
+
     public string $login = '';
 
     public string $password = '';
 
     public bool $remember = false;
+
+    // Filter & Search Pengguna untuk Demo Login Cepat
+    public string $userSearch = '';
+
+    public string $userRoleFilter = 'all';
+
+    public int $perPage = 10;
 
     protected function rules(): array
     {
@@ -34,6 +44,79 @@ class Login extends Component
             'login.required' => 'Email atau Nomor Induk wajib diisi.',
             'password.required' => 'Kata sandi wajib diisi.',
         ];
+    }
+
+    public function updatedUserSearch(): void
+    {
+        $this->resetPage('usersPage');
+    }
+
+    public function updatedUserRoleFilter(): void
+    {
+        $this->resetPage('usersPage');
+    }
+
+    public function updatedPerPage(): void
+    {
+        $this->resetPage('usersPage');
+    }
+
+    public function resetUserFilters(): void
+    {
+        $this->userSearch = '';
+        $this->userRoleFilter = 'all';
+        $this->resetPage('usersPage');
+    }
+
+    /**
+     * Isi kredensial ke input form utama tanpa login langsung.
+     */
+    public function fillCredentials(string $login, string $password = 'password'): void
+    {
+        $this->login = $login;
+        $this->password = $password;
+        $this->resetErrorBag();
+        $this->dispatch('scroll-to-top');
+    }
+
+    /**
+     * Login instan sekali klik untuk pengguna yang dipilih.
+     */
+    public function quickLogin(int $userId): mixed
+    {
+        $user = User::find($userId);
+
+        if (! $user) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Gagal Masuk',
+                'message' => 'Pengguna tidak ditemukan dalam sistem.',
+            ]);
+
+            return null;
+        }
+
+        if (! $user->is_active) {
+            $this->dispatch('swal:alert', [
+                'type' => 'warning',
+                'title' => 'Akun Dinonaktifkan',
+                'message' => 'Akun ini sedang dinonaktifkan. Silakan hubungi administrator.',
+            ]);
+
+            return null;
+        }
+
+        $this->login = $user->email ?? $user->nomor_induk ?? $user->nomor_peserta ?? '';
+        $this->password = 'password';
+
+        Auth::login($user, $this->remember);
+        session()->regenerate();
+
+        return match ($user->role) {
+            'admin' => redirect()->intended(route('admin.dashboard')),
+            'guru' => redirect()->intended(route('guru.dashboard')),
+            default => redirect()->intended(route('siswa.dashboard')),
+        };
     }
 
     public function authenticate()
@@ -147,6 +230,49 @@ class Login extends Component
     #[Title('Masuk - CBT System')]
     public function render()
     {
-        return view('livewire.auth.login');
+        $usersQuery = User::with(['kelas', 'mataPelajarans'])
+            ->where('is_active', true);
+
+        if ($this->userRoleFilter !== 'all') {
+            $usersQuery->where('role', $this->userRoleFilter);
+        }
+
+        $searchTerm = trim($this->userSearch);
+        if ($searchTerm !== '') {
+            $term = '%' . $searchTerm . '%';
+            $usersQuery->where(function ($q) use ($term) {
+                $q->where('name', 'like', $term)
+                    ->orWhere('email', 'like', $term)
+                    ->orWhere('nomor_induk', 'like', $term)
+                    ->orWhere('nomor_peserta', 'like', $term)
+                    ->orWhereHas('kelas', function ($kq) use ($term) {
+                        $kq->where('nama', 'like', $term);
+                    });
+            });
+        }
+
+        $users = $usersQuery
+            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'guru' THEN 2 ELSE 3 END")
+            ->orderBy('id', 'asc')
+            ->paginate($this->perPage, ['*'], 'usersPage');
+
+        $roleCounts = [
+            'all' => User::where('is_active', true)->count(),
+            'admin' => User::where('is_active', true)->where('role', 'admin')->count(),
+            'guru' => User::where('is_active', true)->where('role', 'guru')->count(),
+            'siswa' => User::where('is_active', true)->where('role', 'siswa')->count(),
+        ];
+
+        $featuredAdmin = User::where('role', 'admin')->where('is_active', true)->first();
+        $featuredGuru = User::where('role', 'guru')->where('is_active', true)->with('mataPelajarans')->first();
+        $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
+
+        return view('livewire.auth.login', [
+            'users' => $users,
+            'roleCounts' => $roleCounts,
+            'featuredAdmin' => $featuredAdmin,
+            'featuredGuru' => $featuredGuru,
+            'featuredSiswa' => $featuredSiswa,
+        ]);
     }
 }

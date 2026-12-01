@@ -186,4 +186,106 @@ class AuthRoleTest extends TestCase
             ->call('authenticate')
             ->assertHasErrors(['login']);
     }
+
+    public function test_quick_login_works_for_admin_guru_and_siswa(): void
+    {
+        $admin = User::create([
+            'name' => 'Admin Cepat',
+            'email' => 'admin.cepat@cbt.com',
+            'role' => 'admin',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        $guru = User::create([
+            'name' => 'Guru Cepat',
+            'email' => 'guru.cepat@cbt.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        $siswa = User::create([
+            'name' => 'Siswa Cepat',
+            'email' => 'siswa.cepat@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        // Quick login Admin
+        Livewire::test(Login::class)
+            ->call('quickLogin', $admin->id)
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+
+        // Quick login Guru
+        Livewire::test(Login::class)
+            ->call('quickLogin', $guru->id)
+            ->assertRedirect(route('guru.dashboard'));
+        $this->assertAuthenticatedAs($guru);
+
+        // Quick login Siswa
+        Livewire::test(Login::class)
+            ->call('quickLogin', $siswa->id)
+            ->assertRedirect(route('siswa.dashboard'));
+        $this->assertAuthenticatedAs($siswa);
+    }
+
+    public function test_quick_login_fails_for_inactive_user(): void
+    {
+        $inactive = User::create([
+            'name' => 'User Nonaktif',
+            'email' => 'user.nonaktif@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('password'),
+            'is_active' => false,
+        ]);
+
+        Livewire::test(Login::class)
+            ->call('quickLogin', $inactive->id)
+            ->assertDispatched('swal:alert');
+
+        $this->assertGuest();
+    }
+
+    public function test_fill_credentials_populates_login_properties(): void
+    {
+        Livewire::test(Login::class)
+            ->call('fillCredentials', 'testuser@cbt.com', 'password123')
+            ->assertSet('login', 'testuser@cbt.com')
+            ->assertSet('password', 'password123')
+            ->assertDispatched('scroll-to-top');
+    }
+
+    public function test_user_list_filtering_and_search_on_login_page(): void
+    {
+        User::create([
+            'name' => 'Guru Biologi Super',
+            'email' => 'guru.bio@cbt.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        User::create([
+            'name' => 'Siswa Astronomi',
+            'email' => 'siswa.astro@cbt.com',
+            'role' => 'siswa',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        Livewire::test(Login::class)
+            ->set('userRoleFilter', 'guru')
+            ->assertSee('Guru Biologi Super')
+            ->assertDontSee('Siswa Astronomi')
+            ->set('userRoleFilter', 'siswa')
+            ->assertSee('Siswa Astronomi')
+            ->assertDontSee('Guru Biologi Super')
+            ->set('userSearch', 'Biologi')
+            ->set('userRoleFilter', 'all')
+            ->assertSee('Guru Biologi Super')
+            ->assertDontSee('Siswa Astronomi');
+    }
 }
