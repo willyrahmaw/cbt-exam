@@ -20,18 +20,27 @@
                 <!-- Banner Info / Template -->
                 <div class="p-3 bg-blue-50/70 dark:bg-blue-950/30 rounded-lg border border-blue-200 dark:border-blue-900 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                     <div class="text-xs text-blue-900 dark:text-blue-200">
-                        <p class="font-semibold">Unduh Template Word (.docx) Resmi:</p>
-                        <p class="text-[11px] opacity-85">Gambar yang disisipkan (Insert Picture) di tabel atau paragraf .docx ikut terekstrak otomatis menjadi WebP.</p>
+                        <p class="font-semibold">Unduh Template Word (.docx) Resmi (Format List 1. / A. / Kunci:):</p>
+                        <p class="text-[11px] opacity-85">Sama dengan format Copas Word, plus gambar yang disisipkan (Insert Picture) ikut terekstrak otomatis ke WebP.</p>
                     </div>
-                    <a
-                        href="{{ route('guru.soal.word-template') }}"
-                        class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-md transition shrink-0"
-                    >
-                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
-                        </svg>
-                        <span>Template .docx</span>
-                    </a>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <a
+                            href="{{ route('guru.soal.word-template', ['format' => 'tabel']) }}"
+                            class="inline-flex items-center px-2.5 py-1.5 bg-white hover:bg-blue-50 text-blue-700 border border-blue-300 text-xs font-semibold rounded-md transition"
+                            title="Alternatif template bentuk Tabel Word"
+                        >
+                            Versi Tabel
+                        </a>
+                        <a
+                            href="{{ route('guru.soal.word-template') }}"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold rounded-md transition"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/>
+                            </svg>
+                            <span>Template .docx</span>
+                        </a>
+                    </div>
                 </div>
 
                 <!-- Target Mapel / Paket / Poin -->

@@ -101,7 +101,7 @@ class WordSoalImportAndPasteTest extends TestCase
         return $path;
     }
 
-    public function test_guru_can_download_word_docx_template(): void
+    public function test_guru_can_download_word_docx_template_in_list_and_table_formats(): void
     {
         $this->actingAs($this->guru);
 
@@ -111,6 +111,25 @@ class WordSoalImportAndPasteTest extends TestCase
             'wordprocessingml.document',
             (string) $response->headers->get('content-type')
         );
+
+        $tplService = app(\App\Services\WordTemplateExportService::class);
+        $parser = app(WordDocxParser::class);
+
+        $listPath = $tplService->buildTemplateFile('list');
+        $parsedList = $parser->parse($listPath);
+        $this->assertEquals('paragraph', $parsedList['mode']);
+        $this->assertCount(4, $parsedList['items']);
+        $this->assertEquals('pilihan_ganda', $parsedList['items'][0]['tipe']);
+        $this->assertEquals('pilihan_ganda_kompleks', $parsedList['items'][1]['tipe']);
+        $this->assertEquals('benar_salah', $parsedList['items'][2]['tipe']);
+        $this->assertEquals('essay', $parsedList['items'][3]['tipe']);
+        @unlink($listPath);
+
+        $tablePath = $tplService->buildTemplateFile('tabel');
+        $parsedTable = $parser->parse($tablePath);
+        $this->assertEquals('table', $parsedTable['mode']);
+        $this->assertCount(3, $parsedTable['items']);
+        @unlink($tablePath);
     }
 
     public function test_word_docx_import_extracts_table_questions_and_embedded_images_to_webp(): void

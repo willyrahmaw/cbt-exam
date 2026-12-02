@@ -6,11 +6,12 @@ use ZipArchive;
 
 /**
  * Membuat template resmi Microsoft Word (.docx) secara native menggunakan ZipArchive
- * agar guru dapat mengunduh contoh tabel & format teks Word siap import.
+ * dengan format utama List/Paragraf Word (1. / A. / Kunci:) yang sama dengan Copas Word,
+ * serta opsi format Tabel Word (?format=tabel).
  */
 class WordTemplateExportService
 {
-    public function buildTemplateFile(): string
+    public function buildTemplateFile(string $format = 'list'): string
     {
         $tmpPath = tempnam(sys_get_temp_dir(), 'cbt_word_tpl_');
         if ($tmpPath === false) {
@@ -26,7 +27,10 @@ class WordTemplateExportService
         $zip->addFromString('[Content_Types].xml', $this->contentTypesXml());
         $zip->addFromString('_rels/.rels', $this->relsXml());
         $zip->addFromString('word/_rels/document.xml.rels', $this->documentRelsXml());
-        $zip->addFromString('word/document.xml', $this->documentXml());
+        $zip->addFromString(
+            'word/document.xml',
+            $format === 'tabel' ? $this->tableDocumentXml() : $this->listDocumentXml()
+        );
         $zip->close();
 
         return $tmpPath;
@@ -62,14 +66,64 @@ XML;
 XML;
     }
 
-    protected function documentXml(): string
+    protected function listDocumentXml(): string
     {
         $paragraphs = [
-            $this->p('TEMPLATE IMPORT SOAL WORD (.DOCX) - CBT SYSTEM', true),
+            $this->p('TEMPLATE IMPORT SOAL WORD (.DOCX) - FORMAT LIST CBT', true),
+            $this->p('Petunjuk Pengisian (bagian di atas garis === otomatis diabaikan saat import):'),
+            $this->p('- Awali setiap soal dengan nomor urut (1., 2., 3., dst.).'),
+            $this->p('- Tulis pilihan jawaban dengan huruf (A., B., C., D., E.).'),
+            $this->p('- Tulis "Kunci: A" (atau "Kunci: A, C" untuk PG Kompleks). Opsional: "Poin: 2.5", "Tipe: benar_salah", "Pembahasan: ...".'),
+            $this->p('- Untuk gambar: sisipkan gambar (Insert -> Pictures) tepat di bawah teks pertanyaan atau di baris opsi jawaban terkait.'),
+            $this->p('- Rumus matematika mendukung sintaks KaTeX $...$.'),
+            $this->p('==='),
+            $this->p(''),
+            $this->p('1. Hasil dari $\int 2x \, dx$ adalah ...'),
+            $this->p('A. $x^2 + C$'),
+            $this->p('B. $2x^2 + C$'),
+            $this->p('C. $x + C$'),
+            $this->p('D. $2 + C$'),
+            $this->p('E. $x^3 + C$'),
+            $this->p('Kunci: A'),
+            $this->p('Poin: 2'),
+            $this->p('Pembahasan: Integral pangkat ditambah 1 lalu dibagi pangkat baru.'),
+            $this->p(''),
+            $this->p('2. Pilihlah dua bilangan prima di bawah ini!'),
+            $this->p('A. 2'),
+            $this->p('B. 4'),
+            $this->p('C. 5'),
+            $this->p('D. 9'),
+            $this->p('E. 10'),
+            $this->p('Kunci: A, C'),
+            $this->p('Poin: 3'),
+            $this->p(''),
+            $this->p('3. Air mendidih pada suhu 100 derajat Celsius pada tekanan 1 atm.'),
+            $this->p('Tipe: benar_salah'),
+            $this->p('Kunci: Benar'),
+            $this->p('Poin: 2'),
+            $this->p(''),
+            $this->p('4. Jelaskan bunyi Hukum II Newton beserta rumusnya!'),
+            $this->p('Tipe: essay'),
+            $this->p('Kunci: Percepatan benda berbanding lurus dengan resultan gaya ($\Sigma F = m \cdot a$).'),
+            $this->p('Poin: 5'),
+        ];
+
+        $body = implode('', $paragraphs);
+
+        return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+            .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+            .'<w:body>'.$body.'<w:sectPr><w:pgSz w:w="11906" w:h="16838"/></w:sectPr></w:body>'
+            .'</w:document>';
+    }
+
+    protected function tableDocumentXml(): string
+    {
+        $paragraphs = [
+            $this->p('TEMPLATE IMPORT SOAL WORD (.DOCX) - FORMAT TABEL CBT', true),
             $this->p('Petunjuk Pengisian:'),
-            $this->p('1. Anda dapat mengisi soal di dalam tabel di bawah ini. Gambar dapat disisipkan (Insert Picture) langsung ke dalam sel Pertanyaan atau sel Opsi A-E.'),
-            $this->p('2. Kolom Tipe boleh diisi: pilihan_ganda, pilihan_ganda_kompleks, benar_salah, isian_singkat, atau essay (boleh dikosongkan jika PG biasa).'),
-            $this->p('3. Kolom Kunci untuk PG Kompleks dipisahkan koma (contoh: A,C). Rumus matematika mendukung sintaks KaTeX $...$.'),
+            $this->p('- Isi soal di dalam tabel di bawah ini. Gambar dapat disisipkan langsung ke dalam sel Pertanyaan atau sel Opsi A-E.'),
+            $this->p('- Kolom Tipe boleh diisi: pilihan_ganda, pilihan_ganda_kompleks, benar_salah, isian_singkat, atau essay.'),
+            $this->p('- Kolom Kunci untuk PG Kompleks dipisahkan koma (contoh: A,C). Rumus matematika mendukung KaTeX $...$.'),
             $this->p(''),
         ];
 
@@ -80,9 +134,7 @@ XML;
             ['3', 'essay', 'Jelaskan bunyi Hukum II Newton beserta rumusnya!', '', '', '', '', '', 'Percepatan berbanding lurus dengan resultan gaya ($\Sigma F = m \cdot a$).', '5', ''],
         ];
 
-        $tableXml = $this->table($rows);
-
-        $body = implode('', $paragraphs).$tableXml.$this->p('');
+        $body = implode('', $paragraphs).$this->table($rows).$this->p('');
 
         return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
             .'<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
@@ -93,7 +145,7 @@ XML;
     protected function p(string $text, bool $bold = false): string
     {
         $escaped = htmlspecialchars($text, ENT_XML1 | ENT_QUOTES, 'UTF-8');
-        $rPr = $bold ? '<w:rPr><w:b/><w:sz w:val="28"/></w:rPr>' : '<w:rPr><w:sz w:val="20"/></w:rPr>';
+        $rPr = $bold ? '<w:rPr><w:b/><w:sz w:val="26"/></w:rPr>' : '<w:rPr><w:sz w:val="22"/></w:rPr>';
 
         return '<w:p><w:r>'.$rPr.'<w:t xml:space="preserve">'.$escaped.'</w:t></w:r></w:p>';
     }

@@ -104,13 +104,17 @@ class SoalExportController extends Controller
         return Excel::download(new SoalsExport($guruId, $mapelId, $kategoriId), $fileName);
     }
 
-    public function downloadWordTemplate(WordTemplateExportService $service): BinaryFileResponse
+    public function downloadWordTemplate(Request $request, WordTemplateExportService $service): BinaryFileResponse
     {
-        $path = $service->buildTemplateFile();
+        $format = $request->query('format') === 'tabel' ? 'tabel' : 'list';
+        $path = $service->buildTemplateFile($format);
+        $fileName = $format === 'tabel'
+            ? 'template_import_soal_word_tabel_cbt.docx'
+            : 'template_import_soal_word_cbt.docx';
 
         return response()->download(
             $path,
-            'template_import_soal_word_cbt.docx',
+            $fileName,
             ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
         )->deleteFileAfterSend(true);
     }

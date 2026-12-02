@@ -28,7 +28,11 @@ class WordTextQuestionParser
         $errors = [];
 
         foreach ($blocks as $idx => $block) {
-            $parsed = $this->parseSingleBlock($block['lines'], $block['media'], $defaultPoin, $idx + 1);
+            if ($this->isInstructionHeaderBlock($block['lines'])) {
+                continue;
+            }
+
+            $parsed = $this->parseSingleBlock($block['lines'], $block['media'], $defaultPoin, count($items) + 1);
             if ($parsed !== null) {
                 $items[] = $parsed;
             }
@@ -56,6 +60,20 @@ class WordTextQuestionParser
         $lines = explode("\n", $normalized);
 
         return $this->parseSingleBlock($lines, [], $defaultPoin, 1);
+    }
+
+    protected function isInstructionHeaderBlock(array $lines): bool
+    {
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed === '') {
+                continue;
+            }
+
+            return (bool) preg_match('/^(?:TEMPLATE\s+(?:SOAL|IMPORT)|PETUNJUK\s+(?:PENGISIAN|PENGGUNAAN|SINGKAT))/iu', $trimmed);
+        }
+
+        return false;
     }
 
     protected function normalizeText(string $text): string
