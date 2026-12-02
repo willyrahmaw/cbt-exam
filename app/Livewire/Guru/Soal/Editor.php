@@ -7,6 +7,7 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\SoalOpsi;
 use App\Services\ImageOptimizerService;
+use App\Services\WordTextQuestionParser;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +53,11 @@ class Editor extends Component
 
     // Opsi yang dipilih sebagai jawaban benar untuk PG (single index)
     public ?int $singleCorrectIndex = 0;
+
+    // Smart Paste 1 Soal dari Word
+    public bool $isSmartPasteOpen = false;
+
+    public string $smartPasteText = '';
 
     protected function rules(): array
     {
@@ -145,6 +151,78 @@ class Editor extends Component
     public function updatedTipe($val)
     {
         $this->initDefaultOptions();
+    }
+
+    public function toggleSmartPaste(): void
+    {
+        $this->isSmartPasteOpen = ! $this->isSmartPasteOpen;
+        $this->resetValidation('smartPasteText');
+    }
+
+    public function applySmartPaste(): void
+    {
+        if (trim($this->smartPasteText) === '') {
+            $this->addError('smartPasteText', 'Tempelkan blok teks soal dari Word terlebih dahulu.');
+
+            return;
+        }
+
+        $parser = app(WordTextQuestionParser::class);
+        $parsed = $parser->parseSingle($this->smartPasteText, $this->poin);
+
+        if ($parsed === null || ($parsed['pertanyaan'] === '' && empty($parsed['opsis']))) {
+            $this->addError('smartPasteText', 'Teks belum dapat dikenali sebagai soal. Pastikan memuat pertanyaan atau opsi A, B, C, D.');
+
+            return;
+        }
+
+        $this->tipe = $parsed['tipe'];
+        $this->pertanyaan = $parsed['pertanyaan'];
+        $this->poin = (float) $parsed['poin'];
+        $this->pembahasan = $parsed['pembahasan'] ?? '';
+
+        if (in_array($this->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'], true)) {
+            $this->opsis = [];
+            $this->opsiMediaFiles = [];
+            $firstCorrect = 0;
+            $foundCorrect = false;
+
+            foreach ($parsed['opsis'] as $idx => $op) {
+                $isBenar = (bool) ($op['is_benar'] ?? false);
+                if ($isBenar && ! $foundCorrect) {
+                    $firstCorrect = $idx;
+                    $foundCorrect = true;
+                }
+
+                $this->opsis[] = [
+                    'label' => $op['label'],
+                    'teks' => $op['teks'],
+                    'media_path' => null,
+                    'is_benar' => $isBenar,
+                ];
+            }
+
+            // Pastikan minimal 2 opsi tersedia untuk tipe pilihan
+            if (count($this->opsis) < 2) {
+                $this->initDefaultOptions();
+            } else {
+                $this->singleCorrectIndex = $firstCorrect;
+            }
+            $this->kunci_jawaban_singkat = '';
+        } else {
+            $this->opsis = [];
+            $this->opsiMediaFiles = [];
+            $this->kunci_jawaban_singkat = $parsed['kunci_jawaban_singkat'] ?? '';
+        }
+
+        $this->isSmartPasteOpen = false;
+        $this->smartPasteText = '';
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Smart Paste Diterapkan',
+            'message' => 'Pertanyaan, opsi jawaban, dan kunci berhasil dipisahkan ke formulir.',
+        ]);
     }
 
     public function initDefaultOptions()

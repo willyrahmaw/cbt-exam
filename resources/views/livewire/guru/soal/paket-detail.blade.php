@@ -49,6 +49,28 @@
                     <span>Import Excel</span>
                 </button>
 
+                <button
+                    type="button"
+                    wire:click="openWordDocxModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
+                >
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>Import Word (.docx)</span>
+                </button>
+
+                <button
+                    type="button"
+                    wire:click="openWordPasteModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
+                >
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <span>Copas dari Word</span>
+                </button>
+
                 <a
                     href="{{ route('guru.soal.create', ['kategori_id' => $paket->id]) }}"
                     class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition shadow-xs"
@@ -240,10 +262,24 @@
                     </a>
                     <button
                         type="button"
-                        wire:click="openImportModal"
-                        class="px-4 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition"
+                        wire:click="openWordDocxModal"
+                        class="px-4 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer"
                     >
-                        Import dari Excel
+                        Import Word (.docx)
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="openWordPasteModal"
+                        class="px-4 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer"
+                    >
+                        Copas dari Word
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="openImportModal"
+                        class="px-4 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition cursor-pointer"
+                    >
+                        Import Excel
                     </button>
                 </div>
             </div>
@@ -343,4 +379,7 @@
             </div>
         </div>
     @endif
+
+    @include('livewire.guru.soal.partials._word-docx-modal')
+    @include('livewire.guru.soal.partials._word-paste-modal')
 </div>

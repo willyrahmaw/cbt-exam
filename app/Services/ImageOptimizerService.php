@@ -35,25 +35,62 @@ class ImageOptimizerService
         string $disk = 'public'
     ): string {
         try {
-            // 1. Baca dan decode berkas gambar via Intervention Image
-            $image = $this->manager->decode($file->getRealPath());
+            $binary = file_get_contents($file->getRealPath());
+            if ($binary !== false) {
+                $path = $this->encodeAndStoreWebp($binary, $directory, $maxWidth, $quality, $disk);
+                if ($path !== null) {
+                    return $path;
+                }
+            }
 
-            // 2. Skala turun (resize down) jika lebar melebihi batas maksimal agar hemat memori
-            $image->scaleDown(width: $maxWidth);
-
-            // 3. Encode ke format WebP dengan kualitas kompresi teroptimasi
-            $encoded = $image->encodeUsingFileExtension('webp', quality: $quality);
-
-            // 4. Generate nama berkas acak yang aman dengan ekstensi .webp
-            $filename = trim($directory, '/').'/'.Str::random(40).'.webp';
-
-            // 5. Simpan ke Storage disk
-            Storage::disk($disk)->put($filename, $encoded->toString());
-
-            return $filename;
+            return $file->store($directory, $disk);
         } catch (\Throwable $e) {
             // Fallback: Jika terjadi kegagalan decoding, simpan berkas asli secara aman
             return $file->store($directory, $disk);
         }
+    }
+
+    /**
+     * Validasi dan konversi data biner gambar mentah (mis. hasil ekstrak .docx) ke WebP di Storage disk.
+     */
+    public function convertBinaryToWebp(
+        string $binary,
+        string $directory = 'soal_images',
+        int $maxWidth = 1200,
+        int $quality = 82,
+        string $disk = 'public'
+    ): ?string {
+        $info = @getimagesizefromstring($binary);
+        if ($info === false || empty($info['mime'])) {
+            return null;
+        }
+
+        $allowedMimes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/bmp'];
+        if (! in_array(strtolower($info['mime']), $allowedMimes, true)) {
+            return null;
+        }
+
+        try {
+            return $this->encodeAndStoreWebp($binary, $directory, $maxWidth, $quality, $disk);
+        } catch (\Throwable $e) {
+            return null;
+        }
+    }
+
+    protected function encodeAndStoreWebp(
+        string $binary,
+        string $directory,
+        int $maxWidth,
+        int $quality,
+        string $disk
+    ): ?string {
+        $image = $this->manager->decode($binary);
+        $image->scaleDown(width: $maxWidth);
+        $encoded = $image->encodeUsingFileExtension('webp', quality: $quality);
+
+        $filename = trim($directory, '/').'/'.Str::random(40).'.webp';
+        Storage::disk($disk)->put($filename, $encoded->toString());
+
+        return $filename;
     }
 }

@@ -21,6 +21,21 @@
     },
     insertFormula(code) {
         this.insertChar(code);
+    },
+    handleImagePaste(event, targetField) {
+        const items = event.clipboardData?.items;
+        if (!items) return false;
+        for (const item of items) {
+            if (item.type && item.type.startsWith('image/')) {
+                const file = item.getAsFile();
+                if (file) {
+                    event.preventDefault();
+                    $wire.upload(targetField, file);
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 }">
     <!-- Header Halaman -->
@@ -158,12 +173,52 @@
 
             <!-- Konten Pertanyaan & Rumus LaTeX -->
             <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
-                <div class="flex items-center justify-between border-b border-neutral-100 pb-2">
+                <div class="flex items-center justify-between flex-wrap gap-2 border-b border-neutral-100 pb-2">
                     <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900">
                         Pertanyaan Soal
                     </h3>
-                    <span class="text-xs text-neutral-500">Mendukung formula KaTeX & mhchem</span>
+                    <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            wire:click="toggleSmartPaste"
+                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold border transition cursor-pointer {{ $isSmartPasteOpen ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100' }}"
+                        >
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                            </svg>
+                            <span>Copas 1 Soal dari Word</span>
+                        </button>
+                        <span class="text-xs text-neutral-500">Mendukung formula KaTeX &amp; mhchem</span>
+                    </div>
                 </div>
+
+                @if ($isSmartPasteOpen)
+                    <div class="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 rounded-lg space-y-2.5">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold text-emerald-900 dark:text-emerald-200">
+                                Smart Paste 1 Soal Lengkap (Pertanyaan + Opsi A&ndash;E + Kunci)
+                            </span>
+                            <button type="button" wire:click="toggleSmartPaste" class="text-xs text-neutral-500 hover:text-neutral-800 cursor-pointer">Tutup</button>
+                        </div>
+                        <textarea
+                            wire:model="smartPasteText"
+                            rows="6"
+                            placeholder="Tempel 1 blok soal dari Word di sini, contoh:&#10;1. Hasil dari 2 + 3 x 4 adalah ...&#10;A. 20&#10;B. 14&#10;C. 24&#10;D. 10&#10;Kunci: B"
+                            class="w-full px-3 py-2 rounded-md border border-emerald-300 text-xs font-mono bg-white text-neutral-900 focus:outline-none focus:ring-1 focus:ring-emerald-600"
+                        ></textarea>
+                        @error('smartPasteText') <p class="text-xs text-danger-600">{{ $message }}</p> @enderror
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[11px] text-emerald-800 dark:text-emerald-300">Otomatis memisahkan Pertanyaan, Opsi A&ndash;E, dan menandai Kunci Jawaban.</span>
+                            <button
+                                type="button"
+                                wire:click="applySmartPaste"
+                                class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-md transition cursor-pointer"
+                            >
+                                Terapkan ke Form
+                            </button>
+                        </div>
+                    </div>
+                @endif
 
                 <!-- Bilah Pintas Karakter Cepat Multi-Bahasa & Rumus Sains -->
                 <div class="p-3 bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700 rounded-lg space-y-2">
@@ -523,19 +578,27 @@
                         id="pertanyaan-input"
                         dir="auto"
                         @focus="trackFocus($el)"
+                        @paste="handleImagePaste($event, 'mediaFile')"
                         wire:model.live.debounce.300ms="pertanyaan"
                         rows="5"
-                        placeholder="Ketik teks pertanyaan soal di sini. Mendukung Bahasa Indonesia, Nihongo (日本語 / Furigana), Français, Aksara Jawa (ꦲꦤꦕꦫꦏ), Arab, Deutsch, dan rumus KaTeX $...$..."
+                        placeholder="Ketik teks pertanyaan soal di sini. Mendukung Bahasa Indonesia, Nihongo (日本語 / Furigana), Français, Aksara Jawa (ꦲꦤꦕꦫꦏ), Arab, Deutsch, rumus KaTeX $...$, dan Ctrl+V gambar..."
                         class="w-full px-3.5 py-2.5 rounded-md border text-sm font-sans leading-relaxed @error('pertanyaan') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
                     ></textarea>
                     @error('pertanyaan') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
 
-                <!-- Unggah Gambar Soal -->
-                <div class="pt-2 border-t border-neutral-100">
-                    <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-600 mb-2">
-                        Lampiran Gambar / Diagram Soal (Opsional)
-                    </label>
+                <!-- Unggah / Paste Gambar Soal -->
+                <div
+                    class="pt-2 border-t border-neutral-100"
+                    tabindex="0"
+                    @paste="handleImagePaste($event, 'mediaFile')"
+                >
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
+                            Lampiran Gambar / Diagram Soal (Opsional)
+                        </label>
+                        <span class="text-[11px] text-neutral-400">Mendukung <kbd class="px-1 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[10px]">Ctrl+V</kbd> gambar</span>
+                    </div>
 
                     @if ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
                         <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
@@ -689,6 +752,7 @@
                                             x-effect="resize()"
                                             @input="resize()"
                                             @focus="trackFocus($el)"
+                                            @paste="handleImagePaste($event, 'opsiMediaFiles.{{ $index }}')"
                                             dir="auto"
                                             wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
                                             rows="1"
@@ -698,7 +762,7 @@
                                         ></textarea>
 
                                         <!-- Lampiran Gambar Opsi (Opsional) -->
-                                        <div>
+                                        <div tabindex="0" @paste="handleImagePaste($event, 'opsiMediaFiles.{{ $index }}')">
                                             @if (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
                                                 <div class="flex items-center gap-3 p-2 bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 rounded-lg">
                                                     <img src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}" class="h-16 w-auto max-w-xs object-contain rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Preview Gambar Opsi {{ $op['label'] }}">

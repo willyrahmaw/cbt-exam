@@ -3,6 +3,7 @@
 namespace App\Livewire\Guru\Soal;
 
 use App\Imports\SoalsImport;
+use App\Livewire\Guru\Soal\Concerns\HandlesWordImportAndPaste;
 use App\Models\KategoriSoal;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
@@ -19,7 +20,7 @@ use Maatwebsite\Excel\Facades\Excel;
 #[Title('Bank Soal Guru - CBT Guru')]
 class Index extends Component
 {
-    use AuthorizesRequests, WithFileUploads, WithPagination;
+    use AuthorizesRequests, HandlesWordImportAndPaste, WithFileUploads, WithPagination;
 
     public string $activeTab = 'paket'; // 'paket' (Paket UTS/UAS/Harian) atau 'semua_soal' (Daftar Global)
 

@@ -4,9 +4,11 @@ namespace App\Http\Controllers\Guru;
 
 use App\Exports\SoalsExport;
 use App\Http\Controllers\Controller;
+use App\Services\WordTemplateExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SoalExportController extends Controller
@@ -100,5 +102,16 @@ class SoalExportController extends Controller
         $fileName = 'bank_soal_cbt_'.date('Ymd_His').'.xlsx';
 
         return Excel::download(new SoalsExport($guruId, $mapelId, $kategoriId), $fileName);
+    }
+
+    public function downloadWordTemplate(WordTemplateExportService $service): BinaryFileResponse
+    {
+        $path = $service->buildTemplateFile();
+
+        return response()->download(
+            $path,
+            'template_import_soal_word_cbt.docx',
+            ['Content-Type' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+        )->deleteFileAfterSend(true);
     }
 }

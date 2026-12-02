@@ -123,6 +123,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/soal/create', SoalEditor::class)->name('soal.create');
     Route::get('/soal/{soal}/edit', SoalEditor::class)->name('soal.edit');
     Route::get('/soal/template', [SoalExportController::class, 'downloadTemplate'])->name('soal.template');
+    Route::get('/soal/word-template', [SoalExportController::class, 'downloadWordTemplate'])->name('soal.word-template');
     Route::get('/soal/export', [SoalExportController::class, 'export'])->name('soal.export');
     Route::get('/ujian', UjianIndex::class)->name('ujian.index');
     Route::get('/ujian/create', UjianEditor::class)->name('ujian.create');

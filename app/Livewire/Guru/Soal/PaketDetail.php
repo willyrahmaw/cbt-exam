@@ -3,6 +3,7 @@
 namespace App\Livewire\Guru\Soal;
 
 use App\Imports\SoalsImport;
+use App\Livewire\Guru\Soal\Concerns\HandlesWordImportAndPaste;
 use App\Models\KategoriSoal;
 use App\Models\Soal;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -16,7 +17,7 @@ use Maatwebsite\Excel\Facades\Excel;
 
 class PaketDetail extends Component
 {
-    use AuthorizesRequests, WithFileUploads, WithPagination;
+    use AuthorizesRequests, HandlesWordImportAndPaste, WithFileUploads, WithPagination;
 
     public KategoriSoal $paket;
 
