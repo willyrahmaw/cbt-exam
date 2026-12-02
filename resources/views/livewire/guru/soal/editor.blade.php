@@ -114,12 +114,12 @@
                             Bobot Poin Soal <span class="text-danger">*</span>
                         </label>
                         <input
-                            type="number"
-                            step="0.01"
+                            type="text"
+                            inputmode="decimal"
                             id="poin"
-                            wire:model.live="poin"
+                            wire:model.live.debounce.400ms="poin"
                             class="w-full px-3 py-2 rounded-md border text-sm @error('poin') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
-                            placeholder="Contoh: 2.0 atau 5.0"
+                            placeholder="Contoh: 1.0, 2.5, atau 5.0"
                         />
                         @error('poin') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                     </div>

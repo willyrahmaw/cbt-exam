@@ -381,9 +381,8 @@
                                 <span class="text-neutral-500">Bobot Poin Soal Ini:</span>
                                 <div class="flex items-center gap-1.5">
                                     <input
-                                        type="number"
-                                        step="0.1"
-                                        min="0"
+                                        type="text"
+                                        inputmode="decimal"
                                         wire:model.live.debounce.300ms="soalOverrides.{{ $soal->id }}"
                                         class="w-20 px-2 py-1 text-xs text-right font-semibold rounded border border-neutral-300 focus:outline-none focus:border-accent-700 bg-white"
                                     >

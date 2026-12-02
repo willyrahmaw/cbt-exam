@@ -52,7 +52,8 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Poin Default</label>
-                            <input type="number" step="0.5" min="0.5" wire:model.live.debounce.400ms="wordDefaultPoin" class="w-full px-3 py-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                            <input type="text" inputmode="decimal" placeholder="1.0 / 2.5" wire:model.live.debounce.400ms="wordDefaultPoin" class="w-full px-3 py-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                            @error('wordDefaultPoin') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 @else
@@ -78,7 +79,8 @@
                         </div>
                         <div>
                             <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Poin Default</label>
-                            <input type="number" step="0.5" min="0.5" wire:model.live.debounce.400ms="wordDefaultPoin" class="w-full px-3 py-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                            <input type="text" inputmode="decimal" placeholder="1.0 / 2.5" wire:model.live.debounce.400ms="wordDefaultPoin" class="w-full px-3 py-2 text-xs border border-neutral-300 dark:border-neutral-700 rounded-md bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white">
+                            @error('wordDefaultPoin') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
                         </div>
                     </div>
                 @endisset

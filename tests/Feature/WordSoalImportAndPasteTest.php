@@ -338,4 +338,42 @@ TEXT;
 
         @unlink($tmpInvalid);
     }
+
+    public function test_float_and_comma_points_work_smoothly_in_editor_and_word_import_modals(): void
+    {
+        $this->actingAs($this->guru);
+
+        // 1. Editor: menghapus sementara (''), mengetik '2,25' atau '1.0' tidak error
+        Livewire::test(Editor::class)
+            ->set('mata_pelajaran_id', $this->mapel->id)
+            ->set('tipe', 'essay')
+            ->set('pertanyaan', 'Jelaskan proses fotosintesis!')
+            ->set('poin', '')
+            ->set('poin', '2,25')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru->id,
+            'pertanyaan' => 'Jelaskan proses fotosintesis!',
+            'poin' => 2.25,
+        ]);
+
+        // 2. Modal Copas Word: default poin desimal dengan koma ('2,5') atau titik ('1.75')
+        Livewire::test(Index::class)
+            ->call('openWordPasteModal')
+            ->set('pasteTargetMapelId', $this->mapel->id)
+            ->set('pasteDefaultPoin', '')
+            ->set('pasteDefaultPoin', '1,75')
+            ->set('pasteWordText', "1. Simbol air adalah ...\nA. H2O\nB. CO2\nKunci: A")
+            ->assertSet('pasteParsedItems.0.poin', 1.75)
+            ->call('processWordPasteImport')
+            ->assertSet('isWordPasteModalOpen', false);
+
+        $this->assertDatabaseHas('soal', [
+            'guru_id' => $this->guru->id,
+            'pertanyaan' => 'Simbol air adalah ...',
+            'poin' => 1.75,
+        ]);
+    }
 }

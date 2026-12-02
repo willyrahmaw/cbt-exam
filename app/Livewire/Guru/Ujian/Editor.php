@@ -272,8 +272,11 @@ class Editor extends Component
             // Sync butir soal beserta urutan dan bobot poin override
             $syncSoal = [];
             foreach ($this->selectedSoalIds as $index => $soalId) {
-                $poin = isset($this->soalOverrides[$soalId]) && is_numeric($this->soalOverrides[$soalId])
-                    ? (float) $this->soalOverrides[$soalId]
+                $rawPoin = isset($this->soalOverrides[$soalId])
+                    ? str_replace(',', '.', trim((string) $this->soalOverrides[$soalId]))
+                    : '';
+                $poin = ($rawPoin !== '' && is_numeric($rawPoin))
+                    ? (float) $rawPoin
                     : null;
 
                 $syncSoal[$soalId] = [
@@ -326,7 +329,11 @@ class Editor extends Component
         // Hitung total poin
         $totalPoin = 0;
         foreach ($selectedSoals as $soal) {
-            $totalPoin += (float) ($this->soalOverrides[$soal->id] ?? $soal->poin);
+            $rawOverride = $this->soalOverrides[$soal->id] ?? null;
+            $normalizedOverride = $rawOverride !== null ? str_replace(',', '.', trim((string) $rawOverride)) : '';
+            $totalPoin += ($normalizedOverride !== '' && is_numeric($normalizedOverride))
+                ? (float) $normalizedOverride
+                : (float) $soal->poin;
         }
 
         // Ambil daftar bank soal untuk modal pemilih soal

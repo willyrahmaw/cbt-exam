@@ -20,7 +20,7 @@ trait HandlesWordImportAndPaste
 
     public ?int $wordTargetKategoriId = null;
 
-    public float $wordDefaultPoin = 2.0;
+    public string|int|float|null $wordDefaultPoin = '2.0';
 
     public string $wordPreviewMode = '';
 
@@ -37,11 +37,21 @@ trait HandlesWordImportAndPaste
 
     public ?int $pasteTargetKategoriId = null;
 
-    public float $pasteDefaultPoin = 2.0;
+    public string|int|float|null $pasteDefaultPoin = '2.0';
 
     public array $pasteParsedItems = [];
 
     public array $pasteImportErrors = [];
+
+    protected function parsePositiveFloat(string|int|float|null $value, float $fallback = 2.0): float
+    {
+        $normalized = str_replace(',', '.', trim((string) $value));
+        if ($normalized !== '' && is_numeric($normalized) && (float) $normalized >= 0.01) {
+            return round((float) $normalized, 2);
+        }
+
+        return $fallback;
+    }
 
     protected function resolveDefaultTargetMapelId(): ?int
     {
@@ -82,7 +92,7 @@ trait HandlesWordImportAndPaste
             'wordParsedItems',
             'wordImportErrors',
         ]);
-        $this->wordDefaultPoin = 2.0;
+        $this->wordDefaultPoin = '2.0';
         $this->wordTargetMapelId = $this->resolveDefaultTargetMapelId();
         $this->wordTargetKategoriId = (property_exists($this, 'paket') && $this->paket instanceof KategoriSoal)
             ? $this->paket->id
@@ -119,7 +129,7 @@ trait HandlesWordImportAndPaste
         ]);
 
         $parser = app(WordDocxParser::class);
-        $result = $parser->parse($this->wordDocxFile->getRealPath(), max(0.01, (float) $this->wordDefaultPoin));
+        $result = $parser->parse($this->wordDocxFile->getRealPath(), $this->parsePositiveFloat($this->wordDefaultPoin));
 
         $this->wordPreviewMode = $result['mode'];
         $this->wordParsedItems = $this->stripBinaryRefsForPreview($result['items']);
@@ -137,6 +147,7 @@ trait HandlesWordImportAndPaste
     {
         [$mapelId, $kategoriId] = $this->resolveEffectiveTarget($this->wordTargetMapelId, $this->wordTargetKategoriId);
         $this->wordTargetMapelId = $mapelId;
+        $this->wordDefaultPoin = str_replace(',', '.', trim((string) $this->wordDefaultPoin));
 
         $this->validate([
             'wordTargetMapelId' => ['required', 'exists:mata_pelajaran,id'],
@@ -147,6 +158,8 @@ trait HandlesWordImportAndPaste
             'wordDocxFile.required' => 'Pilih berkas .docx terlebih dahulu.',
             'wordDocxFile.extensions' => 'Format berkas harus .docx.',
             'wordDocxFile.max' => 'Ukuran berkas .docx maksimal 10MB.',
+            'wordDefaultPoin.numeric' => 'Poin default harus berupa angka desimal (misal: 1.0 atau 2.5).',
+            'wordDefaultPoin.min' => 'Poin default minimal 0.01.',
         ]);
 
         $parser = app(WordDocxParser::class);
@@ -199,7 +212,7 @@ trait HandlesWordImportAndPaste
             'pasteParsedItems',
             'pasteImportErrors',
         ]);
-        $this->pasteDefaultPoin = 2.0;
+        $this->pasteDefaultPoin = '2.0';
         $this->pasteTargetMapelId = $this->resolveDefaultTargetMapelId();
         $this->pasteTargetKategoriId = (property_exists($this, 'paket') && $this->paket instanceof KategoriSoal)
             ? $this->paket->id
@@ -237,7 +250,7 @@ trait HandlesWordImportAndPaste
         }
 
         $parser = app(WordTextQuestionParser::class);
-        $result = $parser->parse($this->pasteWordText, max(0.01, (float) $this->pasteDefaultPoin));
+        $result = $parser->parse($this->pasteWordText, $this->parsePositiveFloat($this->pasteDefaultPoin));
 
         $this->pasteParsedItems = $this->stripBinaryRefsForPreview($result['items']);
         $this->pasteImportErrors = $result['errors'];
@@ -274,6 +287,7 @@ TEXT;
     {
         [$mapelId, $kategoriId] = $this->resolveEffectiveTarget($this->pasteTargetMapelId, $this->pasteTargetKategoriId);
         $this->pasteTargetMapelId = $mapelId;
+        $this->pasteDefaultPoin = str_replace(',', '.', trim((string) $this->pasteDefaultPoin));
 
         $this->validate([
             'pasteTargetMapelId' => ['required', 'exists:mata_pelajaran,id'],
@@ -282,6 +296,8 @@ TEXT;
         ], [
             'pasteTargetMapelId.required' => 'Mata pelajaran tujuan wajib dipilih.',
             'pasteWordText.required' => 'Tempelkan teks soal dari Word terlebih dahulu.',
+            'pasteDefaultPoin.numeric' => 'Poin default harus berupa angka desimal (misal: 1.0 atau 2.5).',
+            'pasteDefaultPoin.min' => 'Poin default minimal 0.01.',
         ]);
 
         $parser = app(WordTextQuestionParser::class);

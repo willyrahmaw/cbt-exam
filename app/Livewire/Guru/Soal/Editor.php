@@ -34,7 +34,7 @@ class Editor extends Component
 
     public string $pertanyaan = '';
 
-    public float $poin = 2.0;
+    public string|int|float|null $poin = '2.0';
 
     public string $kunci_jawaban_singkat = '';
 
@@ -82,6 +82,7 @@ class Editor extends Component
             'mata_pelajaran_id.required' => 'Mata pelajaran wajib dipilih.',
             'pertanyaan.required' => 'Pertanyaan soal wajib diisi.',
             'poin.required' => 'Bobot poin wajib diisi.',
+            'poin.numeric' => 'Bobot poin harus berupa angka desimal yang valid (contoh: 1.0 atau 2.5).',
             'poin.min' => 'Bobot poin minimal 0.01.',
             'mediaFile.image' => 'Berkas media harus berupa gambar.',
             'mediaFile.max' => 'Ukuran gambar maksimal 3MB.',
@@ -167,8 +168,13 @@ class Editor extends Component
             return;
         }
 
+        $normalizedDefaultPoin = str_replace(',', '.', trim((string) $this->poin));
+        $defaultPoin = ($normalizedDefaultPoin !== '' && is_numeric($normalizedDefaultPoin) && (float) $normalizedDefaultPoin >= 0.01)
+            ? (float) $normalizedDefaultPoin
+            : 2.0;
+
         $parser = app(WordTextQuestionParser::class);
-        $parsed = $parser->parseSingle($this->smartPasteText, $this->poin);
+        $parsed = $parser->parseSingle($this->smartPasteText, $defaultPoin);
 
         if ($parsed === null || ($parsed['pertanyaan'] === '' && empty($parsed['opsis']))) {
             $this->addError('smartPasteText', 'Teks belum dapat dikenali sebagai soal. Pastikan memuat pertanyaan atau opsi A, B, C, D.');
@@ -335,6 +341,7 @@ class Editor extends Component
 
     public function save()
     {
+        $this->poin = str_replace(',', '.', trim((string) $this->poin));
         $this->validate();
 
         // Cek pembuatan kategori baru jika diinputkan
