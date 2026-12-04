@@ -33,73 +33,51 @@
 
     <!-- Kartu Metrik Evaluasi -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Total Berkas Selesai</p>
-                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $totalSelesai }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-neutral-800 text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Pengerjaan dikumpulkan
-            </div>
-        </div>
+        <x-stat-card
+            title="Total Berkas Selesai"
+            :value="$totalSelesai"
+            subtitle="Pengerjaan dikumpulkan"
+            tone="neutral"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Rata-Rata Nilai</p>
-                    <p class="text-2xl font-black text-primary mt-1">{{ $avgScore }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Skala 0 - 100
-            </div>
-        </div>
+        <x-stat-card
+            title="Rata-Rata Nilai"
+            :value="$avgScore"
+            subtitle="Skala 0 - 100"
+            tone="primary"
+            valueClass="!text-primary dark:!text-primary-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Nilai Tertinggi</p>
-                    <p class="text-2xl font-black text-success mt-1">{{ $maxScore }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-success text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Pencapaian skor maksimal
-            </div>
-        </div>
+        <x-stat-card
+            title="Nilai Tertinggi"
+            :value="$maxScore"
+            subtitle="Pencapaian skor maksimal"
+            tone="success"
+            valueClass="!text-success dark:!text-success-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Nilai Terendah</p>
-                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $minScore }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-neutral-600 text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Skor minimum pengerjaan
-            </div>
-        </div>
+        <x-stat-card
+            title="Nilai Terendah"
+            :value="$minScore"
+            subtitle="Skor minimum pengerjaan"
+            tone="warning"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- Filter & Pencarian Bar -->

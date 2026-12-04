@@ -7,73 +7,50 @@
 
     <!-- Ringkasan Statistik Global -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Ujian Berlangsung</p>
-                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['ujian_berlangsung'] }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-primary text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Sesi tes aktif saat ini
-            </div>
-        </div>
+        <x-stat-card
+            title="Ujian Berlangsung"
+            :value="$stats['ujian_berlangsung']"
+            subtitle="Sesi tes aktif saat ini"
+            tone="primary"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Peserta Mengerjakan</p>
-                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['peserta_aktif'] }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-accent-700 text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Siswa di dalam ruang ujian
-            </div>
-        </div>
+        <x-stat-card
+            title="Peserta Mengerjakan"
+            :value="$stats['peserta_aktif']"
+            subtitle="Siswa di dalam ruang ujian"
+            tone="accent"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Selesai Submit</p>
-                    <p class="text-2xl font-black text-neutral-900 mt-1">{{ $stats['total_selesai'] }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-success text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Attempt tuntas dikumpulkan
-            </div>
-        </div>
+        <x-stat-card
+            title="Selesai Submit"
+            :value="$stats['total_selesai']"
+            subtitle="Attempt tuntas dikumpulkan"
+            tone="success"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <p class="text-xs font-semibold uppercase text-neutral-500">Pelanggaran Terdeteksi</p>
-                    <p class="text-2xl font-black text-danger mt-1">{{ $stats['total_pelanggaran'] }}</p>
-                </div>
-                <div class="w-10 h-10 rounded-lg bg-danger text-white flex items-center justify-center font-bold">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-3 text-xs text-neutral-500">
-                Pelanggaran anti-cheat
-            </div>
-        </div>
+        <x-stat-card
+            title="Pelanggaran Terdeteksi"
+            :value="$stats['total_pelanggaran']"
+            subtitle="Pelanggaran anti-cheat"
+            tone="danger"
+            valueClass="!text-danger dark:!text-danger-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- Filter & Pencarian Bar -->
@@ -143,9 +120,9 @@
                             $isBerlangsung = $now->between($u->waktu_mulai, $u->waktu_selesai);
                             $isAkanDatang = $now->isBefore($u->waktu_mulai);
                             $isSelesai = $now->isAfter($u->waktu_selesai);
-                            $activeCount = $u->attempts->where('status', 'berlangsung')->count();
-                            $violationCount = $u->attempts->where('status', 'dilanggar')->count();
-                            $doneCount = $u->attempts->whereIn('status', ['selesai', 'waktu_habis'])->count();
+                            $activeCount = (int) ($u->active_attempts_count ?? 0);
+                            $violationCount = (int) ($u->violated_attempts_count ?? 0);
+                            $doneCount = (int) ($u->done_attempts_count ?? 0);
                         @endphp
                         <tr class="hover:bg-neutral-50/80 transition">
                             <td class="py-3.5 px-4">
@@ -242,6 +219,11 @@
                 </tbody>
             </table>
         </div>
+        @if ($ujians instanceof \Illuminate\Pagination\AbstractPaginator && $ujians->hasPages())
+            <div class="px-4 py-3 border-t border-neutral-200 dark:border-neutral-800">
+                {{ $ujians->links() }}
+            </div>
+        @endif
     </div>
 
     <!-- Modal Detail Peserta Ujian -->
@@ -262,9 +244,6 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
-                        @php
-                            $violatedInSelected = $selectedAttempts->where('status', 'dilanggar')->count();
-                        @endphp
                         @if ($violatedInSelected > 0)
                             <button
                                 type="button"
@@ -334,9 +313,10 @@
                                         {{ $att->started_at ? $att->started_at->format('H:i') : '-' }} s/d {{ $att->finished_at ? $att->finished_at->format('H:i') : 'Sekarang' }}
                                     </td>
                                     <td class="py-2.5 px-3 text-center">
-                                        @if ($att->activityLogs->count() > 0)
+                                        @php $logsCount = (int) ($att->activity_logs_count ?? 0); @endphp
+                                        @if ($logsCount > 0)
                                             <span class="text-danger font-bold text-[11px]">
-                                                {{ $att->activityLogs->count() }} kejadian
+                                                {{ $logsCount }} kejadian
                                             </span>
                                         @else
                                             <span class="text-neutral-400">0</span>
@@ -459,7 +439,12 @@
                 </div>
 
                 <!-- Footer Modal -->
-                <div class="p-4 border-t border-neutral-200 bg-neutral-50 flex justify-end">
+                <div class="p-4 border-t border-neutral-200 bg-neutral-50 flex flex-wrap items-center justify-between gap-3">
+                    <div class="flex-1 min-w-0">
+                        @if ($selectedAttempts instanceof \Illuminate\Pagination\AbstractPaginator && $selectedAttempts->hasPages())
+                            {{ $selectedAttempts->links() }}
+                        @endif
+                    </div>
                     <button
                         type="button"
                         wire:click="closeModal"

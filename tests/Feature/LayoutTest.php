@@ -136,4 +136,34 @@ class LayoutTest extends TestCase
         $response->assertSee('aria-label="Toggle Dark Mode"', false);
         $response->assertSee('toggleDark()', false);
     }
+
+    public function test_layout_renders_ui_customizer_for_floating_and_docked_sidebar(): void
+    {
+        $guru = User::create([
+            'name' => 'Guru Customizer',
+            'email' => 'customizer@test.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+        ]);
+
+        $response = $this->actingAs($guru)->get('/guru/dashboard');
+        $response->assertStatus(200);
+        $response->assertSee('aria-label="Kustomisasi Tampilan"', false);
+        $response->assertSee('cbtLayoutShell()', false);
+        $response->assertSee('Kustomisasi Tampilan');
+        $response->assertSee("setSidebarMode('floating')", false);
+        $response->assertSee("setSidebarMode('docked')", false);
+        $response->assertSee("setRadiusMode('sharp')", false);
+        $response->assertSee("setRadiusMode('smooth')", false);
+        $response->assertSee('data-radius-mode', false);
+        $response->assertSee('Tetap (Docked)');
+        $response->assertSee('aria-label="Breadcrumb"', false);
+
+        // Verifikasi breadcrumb sub-halaman guru
+        $this->actingAs($guru)
+            ->get(route('guru.soal.create'))
+            ->assertStatus(200)
+            ->assertSee('aria-label="Breadcrumb"', false)
+            ->assertSee('Buat Soal Baru');
+    }
 }

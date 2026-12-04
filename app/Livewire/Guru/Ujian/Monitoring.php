@@ -7,6 +7,7 @@ use App\Models\ExamAttempt;
 use App\Models\Ujian;
 use App\Models\UjianPengumuman;
 use App\Models\User;
+use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -93,6 +94,7 @@ class Monitoring extends Component
 
         // Nonaktifkan pengumuman aktif sebelumnya
         UjianPengumuman::where('ujian_id', $this->ujian->id)->update(['is_active' => false]);
+        ExamQuestionCache::forgetPengumuman($this->ujian->id);
 
         // Buat pengumuman baru
         UjianPengumuman::create([
@@ -120,6 +122,7 @@ class Monitoring extends Component
         UjianPengumuman::where('id', $id)
             ->where('ujian_id', $this->ujian->id)
             ->update(['is_active' => false]);
+        ExamQuestionCache::forgetPengumuman($this->ujian->id);
 
         $this->dispatch('swal:alert', [
             'type' => 'success',

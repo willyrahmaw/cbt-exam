@@ -118,17 +118,26 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse ($pakets as $p)
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl shadow-xs flex flex-col justify-between overflow-hidden">
-                    <div class="p-5">
+                <div class="cbt-card-lift group relative bg-gradient-to-br from-white via-white to-primary-50/40 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl shadow-xs hover:border-primary-300/80 dark:hover:border-primary-700 flex flex-col justify-between overflow-hidden">
+                    <!-- Garis Aksen Atas & Ghost Element -->
+                    <div class="h-1 w-full bg-gradient-to-r from-primary-500 via-accent-500 to-teal-500 opacity-85"></div>
+                    <div class="pointer-events-none absolute bottom-10 -right-3 w-24 h-24 text-primary-500 dark:text-primary-400 opacity-[0.055] dark:opacity-[0.09] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/>
+                        </svg>
+                    </div>
+
+                    <div class="relative p-5">
                         <div class="flex items-center justify-between mb-3">
-                            <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
+                                <span class="w-1.5 h-1.5 rounded-full bg-primary-600"></span>
                                 {{ $p->mataPelajaran->nama ?? 'Umum' }}
                             </span>
                             <div class="flex items-center space-x-1">
                                 <button
                                     type="button"
                                     wire:click="openEditPaketModal({{ $p->id }})"
-                                    class="p-1 text-neutral-400 hover:text-primary rounded transition"
+                                    class="p-1.5 text-neutral-400 hover:text-primary hover:bg-primary-50 rounded-lg transition cursor-pointer"
                                     title="Edit Paket"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -139,7 +148,7 @@
                                     type="button"
                                     wire:click="deletePaket({{ $p->id }})"
                                     wire:confirm="PERINGATAN: Menghapus paket ini akan menghapus semua butir soal di dalamnya! Apakah Anda yakin?"
-                                    class="p-1 text-neutral-400 hover:text-danger rounded transition cursor-pointer"
+                                    class="p-1.5 text-neutral-400 hover:text-danger hover:bg-danger-50 rounded-lg transition cursor-pointer"
                                     title="Hapus Paket"
                                 >
                                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -149,27 +158,27 @@
                             </div>
                         </div>
 
-                        <h3 class="text-base font-bold text-neutral-900 mb-1 leading-snug">
+                        <h3 class="text-base font-bold text-neutral-900 dark:text-white mb-1 leading-snug">
                             {{ $p->nama }}
                         </h3>
 
-                        <p class="text-xs text-neutral-500 mb-4 line-clamp-2">
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mb-4 line-clamp-2">
                             {{ $p->deskripsi ?? 'Tidak ada deskripsi paket.' }}
                         </p>
 
                         <!-- Rincian Tipe Soal -->
-                        <div class="bg-neutral-50 rounded-md p-3 border border-neutral-200 grid grid-cols-3 gap-2 text-center text-xs">
+                        <div class="bg-white/80 dark:bg-neutral-800/70 backdrop-blur-xs rounded-xl p-3 border border-neutral-200/70 dark:border-neutral-700/70 grid grid-cols-3 gap-2 text-center text-xs">
                             <div>
-                                <span class="text-neutral-400 block text-[10px]">PG</span>
-                                <strong class="text-neutral-800 font-bold">{{ $p->pg_count }}</strong>
+                                <span class="text-neutral-400 block text-[10px] font-semibold">PG</span>
+                                <strong class="text-neutral-800 dark:text-white font-bold tabular-nums">{{ $p->pg_count }}</strong>
+                            </div>
+                            <div class="border-x border-neutral-200/70 dark:border-neutral-700/70">
+                                <span class="text-neutral-400 block text-[10px] font-semibold">PGK / BS</span>
+                                <strong class="text-neutral-800 dark:text-white font-bold tabular-nums">{{ $p->pgk_count + $p->bs_count }}</strong>
                             </div>
                             <div>
-                                <span class="text-neutral-400 block text-[10px]">PGK / BS</span>
-                                <strong class="text-neutral-800 font-bold">{{ $p->pgk_count + $p->bs_count }}</strong>
-                            </div>
-                            <div>
-                                <span class="text-neutral-400 block text-[10px]">Essay / Isian</span>
-                                <strong class="text-neutral-800 font-bold">{{ $p->essay_count + $p->isian_count }}</strong>
+                                <span class="text-neutral-400 block text-[10px] font-semibold">Essay / Isian</span>
+                                <strong class="text-neutral-800 dark:text-white font-bold tabular-nums">{{ $p->essay_count + $p->isian_count }}</strong>
                             </div>
                         </div>
                     </div>
@@ -266,7 +275,7 @@
 
         <div class="space-y-4">
             @forelse ($soals as $index => $s)
-                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs transition hover:border-neutral-300 dark:hover:border-neutral-700">
+                <div class="cbt-card-lift bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700">
                     <div class="flex items-start justify-between gap-4">
                         <div class="flex items-start space-x-3.5 flex-1">
                             <span class="flex items-center justify-center w-7 h-7 rounded-md bg-neutral-100 text-neutral-700 font-bold text-xs shrink-0 mt-0.5">

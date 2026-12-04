@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
+use App\Support\AdaptiveCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Facades\Cache;
 
 class MataPelajaran extends Model
 {
@@ -35,7 +35,7 @@ class MataPelajaran extends Model
 
     public static function flushActiveMapCache(): void
     {
-        Cache::store('array')->forget(self::ACTIVE_MAP_CACHE_KEY);
+        AdaptiveCache::forget(self::ACTIVE_MAP_CACHE_KEY);
     }
 
     /**
@@ -108,8 +108,9 @@ class MataPelajaran extends Model
             return (bool) $settingVal;
         }
 
-        // Fallback cek status is_active pada tabel mata_pelajaran (1 query per request via array cache)
-        $activeMap = Cache::store('array')->rememberForever(self::ACTIVE_MAP_CACHE_KEY, function () {
+        // Fallback cek status is_active pada tabel mata_pelajaran (adaptive cache sesuai .env CACHE_STORE)
+        $ttlMinutes = max(5, (int) config('cbt.cache_ttl_minutes', 720));
+        $activeMap = AdaptiveCache::remember(self::ACTIVE_MAP_CACHE_KEY, now()->addMinutes($ttlMinutes), function () {
             return static::query()->pluck('is_active', 'kode')->all();
         });
 

@@ -91,43 +91,79 @@
     @if ($selectedUjian)
         <!-- Kartu Statistik Nilai & KKM -->
         <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-neutral-500 uppercase">Rata-rata</span>
-                <div class="text-2xl font-black text-neutral-900 mt-1">{{ number_format($stats['rata_rata'], 1) }}</div>
-                <span class="text-[11px] text-neutral-400">KKM: {{ number_format($selectedUjian->kkm, 0) }}</span>
-            </div>
+            <x-stat-card
+                title="Rata-rata"
+                :value="number_format($stats['rata_rata'], 1)"
+                :subtitle="'KKM: ' . number_format($selectedUjian->kkm, 0)"
+                tone="primary"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/>
+                </svg>
+            </x-stat-card>
 
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-neutral-500 uppercase">Tertinggi</span>
-                <div class="text-2xl font-black text-success-700 mt-1">{{ number_format($stats['tertinggi'], 1) }}</div>
-                <span class="text-[11px] text-neutral-400">Nilai puncak</span>
-            </div>
+            <x-stat-card
+                title="Tertinggi"
+                :value="number_format($stats['tertinggi'], 1)"
+                subtitle="Nilai puncak"
+                tone="success"
+                :compact="true"
+                valueClass="!text-success-700 dark:!text-success-400"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 10l7-7m0 0l7 7m-7-7v18"/>
+                </svg>
+            </x-stat-card>
 
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-neutral-500 uppercase">Terendah</span>
-                <div class="text-2xl font-black text-danger-700 mt-1">{{ number_format($stats['terendah'], 1) }}</div>
-                <span class="text-[11px] text-neutral-400">Nilai dasar</span>
-            </div>
+            <x-stat-card
+                title="Terendah"
+                :value="number_format($stats['terendah'], 1)"
+                subtitle="Nilai dasar"
+                tone="danger"
+                :compact="true"
+                valueClass="!text-danger-700 dark:!text-danger-400"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 14l-7 7m0 0l-7-7m7 7V3"/>
+                </svg>
+            </x-stat-card>
 
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-success-700 uppercase">Tuntas KKM</span>
-                <div class="text-2xl font-black text-success-800 mt-1">{{ $stats['tuntas'] }}</div>
-                <span class="text-[11px] text-success-600">
-                    {{ $stats['total_peserta'] > 0 ? number_format(($stats['tuntas'] / $stats['total_peserta']) * 100, 0) . '%' : '0%' }}
-                </span>
-            </div>
+            <x-stat-card
+                title="Tuntas KKM"
+                :value="$stats['tuntas']"
+                :subtitle="$stats['total_peserta'] > 0 ? number_format(($stats['tuntas'] / $stats['total_peserta']) * 100, 0) . '%' : '0%'"
+                tone="accent"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </x-stat-card>
 
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-danger-700 uppercase">Belum Tuntas</span>
-                <div class="text-2xl font-black text-danger-800 mt-1">{{ $stats['belum_tuntas'] }}</div>
-                <span class="text-[11px] text-danger-600">Perlu remedial</span>
-            </div>
+            <x-stat-card
+                title="Belum Tuntas"
+                :value="$stats['belum_tuntas']"
+                subtitle="Perlu remedial"
+                tone="danger"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </x-stat-card>
 
-            <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-                <span class="text-xs font-semibold text-warning-700 uppercase">Menunggu Koreksi</span>
-                <div class="text-2xl font-black text-warning-800 mt-1">{{ $stats['menunggu_koreksi'] }}</div>
-                <span class="text-[11px] text-warning-600">Essay belum dinilai</span>
-            </div>
+            <x-stat-card
+                title="Koreksi Essay"
+                :value="$stats['menunggu_koreksi']"
+                subtitle="Belum dinilai"
+                tone="warning"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+            </x-stat-card>
         </div>
 
         <!-- Tabel Rekapitulasi Nilai Siswa -->

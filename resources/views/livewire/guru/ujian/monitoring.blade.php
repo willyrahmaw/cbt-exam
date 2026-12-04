@@ -179,40 +179,68 @@
 
     <!-- Ringkasan Statistik Status Siswa -->
     <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
-        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Total Peserta</span>
-            <div class="text-2xl font-black text-neutral-900 dark:text-white mt-1">{{ $stats['total'] }}</div>
-            <span class="text-[11px] text-neutral-400">Siswa di kelas target</span>
-        </div>
+        <x-stat-card
+            title="Total Peserta"
+            :value="$stats['total']"
+            subtitle="Kelas target"
+            tone="neutral"
+            :compact="true"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Belum Mulai</span>
-            <div class="text-2xl font-black text-neutral-700 dark:text-neutral-300 mt-1">{{ $stats['belum_mulai'] }}</div>
-            <span class="text-[11px] text-neutral-400">Belum memasukkan token</span>
-        </div>
+        <x-stat-card
+            title="Belum Mulai"
+            :value="$stats['belum_mulai']"
+            subtitle="Belum input token"
+            tone="warning"
+            :compact="true"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
-            <span class="text-xs font-semibold text-primary-700 dark:text-primary-400 uppercase">Berlangsung</span>
-            <div class="text-2xl font-black text-primary-800 dark:text-primary-300 mt-1 flex items-center gap-2">
-                {{ $stats['berlangsung'] }}
-                @if ($stats['berlangsung'] > 0)
-                    <span class="w-2.5 h-2.5 rounded-full bg-primary-600"></span>
-                @endif
-            </div>
-            <span class="text-[11px] text-primary-600 dark:text-primary-400">Sedang aktif menjawab</span>
-        </div>
+        <x-stat-card
+            title="Berlangsung"
+            :value="$stats['berlangsung']"
+            subtitle="Sedang menjawab"
+            tone="primary"
+            :compact="true"
+            :pulse="$stats['berlangsung'] > 0"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
-            <span class="text-xs font-semibold text-success-700 dark:text-success-400 uppercase">Selesai</span>
-            <div class="text-2xl font-black text-success-800 dark:text-success-300 mt-1">{{ $stats['selesai'] }}</div>
-            <span class="text-[11px] text-success-600 dark:text-success-400">Telah submit jawaban</span>
-        </div>
+        <x-stat-card
+            title="Selesai"
+            :value="$stats['selesai']"
+            subtitle="Sudah submit"
+            tone="success"
+            :compact="true"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
-            <span class="text-xs font-semibold text-danger-700 dark:text-danger-400 uppercase">Dilanggar</span>
-            <div class="text-2xl font-black text-danger-800 dark:text-danger-300 mt-1">{{ $stats['dilanggar'] }}</div>
-            <span class="text-[11px] text-danger-600 dark:text-danger-400">Terhenti oleh anti-cheat</span>
-        </div>
+        <x-stat-card
+            title="Dilanggar"
+            :value="$stats['dilanggar']"
+            subtitle="Anti-cheat aktif"
+            tone="danger"
+            :compact="true"
+            valueClass="!text-danger-700 dark:!text-danger-400"
+            class="col-span-2 sm:col-span-1"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- Alert / Tombol Aksi Cepat Izin Massal untuk Siswa Terkunci -->

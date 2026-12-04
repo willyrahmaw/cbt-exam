@@ -9,7 +9,7 @@ use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
-use App\Models\UjianPengumuman;
+use App\Services\ExamQuestionCache;
 use App\Services\ExamScoringService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -52,6 +52,9 @@ class Kerjakan extends Component
     public string $jawabanTeks = '';
 
     public bool $isRagu = false;
+
+    #[Locked]
+    public string $loadedAnswerSignature = '';
 
     // Timer server (detik)
     public int $remainingSeconds = 0;
@@ -189,6 +192,14 @@ class Kerjakan extends Component
         $this->navigationList = $list;
     }
 
+    protected function buildAnswerSignature(array $selectedOpsiIds, string $jawabanTeks, bool $isRagu): string
+    {
+        $ids = array_values(array_map('intval', $selectedOpsiIds));
+        sort($ids);
+
+        return json_encode([$ids, trim($jawabanTeks), $isRagu]) ?: '';
+    }
+
     public function loadQuestion(int $index): void
     {
         if (! isset($this->navigationList[$index])) {
@@ -196,31 +207,43 @@ class Kerjakan extends Component
         }
 
         $this->currentQuestionIndex = $index;
-        $soalId = $this->navigationList[$index]['soal_id'];
+        $soalId = (int) $this->navigationList[$index]['soal_id'];
         $this->currentSoalId = $soalId;
 
-        $ujian = $this->getUjianModel();
-        $soal = Soal::with('opsis')->findOrFail($soalId);
+        $bundle = ExamQuestionCache::getBundle($this->ujianId);
+        $soalData = $bundle['soals'][$soalId] ?? null;
+        $acakOpsi = (bool) ($bundle['ujian']['acak_opsi'] ?? false);
 
-        $this->currentTipe = $soal->tipe;
-        $this->currentPertanyaan = $soal->pertanyaan;
-        $this->currentGambar = $soal->media_path ?? $soal->gambar ?? null;
+        if ($soalData) {
+            $this->currentTipe = $soalData['tipe'];
+            $this->currentPertanyaan = $soalData['pertanyaan'];
+            $this->currentGambar = $soalData['gambar'];
+            $this->currentPoin = (float) $soalData['poin'];
+            $opsis = collect($soalData['opsis']);
+        } else {
+            // Fallback apabila soal tidak ditemukan di bundle cache
+            $ujian = $this->getUjianModel();
+            $soal = Soal::with('opsis')->findOrFail($soalId);
 
-        // Ambil poin override dari pivot jika ada
-        $pivot = $ujian->soals()->where('soal_id', $soalId)->first()?->pivot;
-        $this->currentPoin = (float) ($pivot->poin_override ?? $soal->poin);
+            $this->currentTipe = $soal->tipe;
+            $this->currentPertanyaan = $soal->pertanyaan;
+            $this->currentGambar = $soal->media_path ?? $soal->gambar ?? null;
 
-        // Muat opsi (HANYA id, label, teks, gambar — kunci jawaban TIDAK DIKIRIM KE BROWSER)
-        $opsis = $soal->opsis->map(fn ($o) => [
-            'id' => $o->id,
-            'label' => $o->label,
-            'teks' => $o->teks,
-            'gambar' => $o->media_path ?? $o->gambar ?? null,
-        ]);
+            $pivot = $ujian->soals()->where('soal_id', $soalId)->first()?->pivot;
+            $this->currentPoin = (float) ($pivot->poin_override ?? $soal->poin);
+            $acakOpsi = (bool) $ujian->acak_opsi;
 
-        if ($ujian->acak_opsi && in_array($soal->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks'])) {
+            $opsis = $soal->opsis->map(fn ($o) => [
+                'id' => $o->id,
+                'label' => $o->label,
+                'teks' => $o->teks,
+                'gambar' => $o->media_path ?? $o->gambar ?? null,
+            ]);
+        }
+
+        if ($acakOpsi && in_array($this->currentTipe, ['pilihan_ganda', 'pilihan_ganda_kompleks'], true)) {
             // Pengacakan opsi deterministik berbasis attempt dan soal_id
-            $opsis = $opsis->sortBy(fn ($o) => md5($this->attemptId.'_'.$soal->id.'_'.$o['id']))->values();
+            $opsis = $opsis->sortBy(fn ($o) => md5($this->attemptId.'_'.$soalId.'_'.$o['id']))->values();
 
             // Huruf label (A, B, C, D, E) tetap berurutan dari atas ke bawah, hanya posisi jawabannya yang teracak
             $labels = range('A', 'Z');
@@ -233,14 +256,19 @@ class Kerjakan extends Component
 
         $this->currentOpsis = $opsis->toArray();
 
-        // Ambil jawaban yang tersimpan
+        // Ambil jawaban yang tersimpan secara ringkas
         $savedAnswer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
             ->where('soal_id', $soalId)
-            ->first();
+            ->first(['selected_opsi_ids', 'jawaban_teks', 'is_ragu']);
 
         $this->selectedOpsiIds = (array) ($savedAnswer?->selected_opsi_ids ?? []);
         $this->jawabanTeks = (string) ($savedAnswer?->jawaban_teks ?? '');
         $this->isRagu = (bool) ($savedAnswer?->is_ragu ?? false);
+        $this->loadedAnswerSignature = $this->buildAnswerSignature(
+            $this->selectedOpsiIds,
+            $this->jawabanTeks,
+            $this->isRagu
+        );
     }
 
     public function saveCurrentAnswer(): void
@@ -249,19 +277,28 @@ class Kerjakan extends Component
             return;
         }
 
-        $answer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
-            ->where('soal_id', $this->currentSoalId)
-            ->first();
+        $signature = $this->buildAnswerSignature($this->selectedOpsiIds, $this->jawabanTeks, $this->isRagu);
+        if ($signature === $this->loadedAnswerSignature) {
+            return;
+        }
 
-        if ($answer) {
-            $answer->update([
-                'selected_opsi_ids' => ! empty($this->selectedOpsiIds) ? array_values($this->selectedOpsiIds) : null,
-                'jawaban_teks' => trim($this->jawabanTeks) !== '' ? trim($this->jawabanTeks) : null,
+        $normalizedIds = array_values(array_map('intval', $this->selectedOpsiIds));
+        $trimmedText = trim($this->jawabanTeks);
+
+        $affected = ExamAnswer::where('exam_attempt_id', $this->attemptId)
+            ->where('soal_id', $this->currentSoalId)
+            ->update([
+                'selected_opsi_ids' => ! empty($normalizedIds) ? json_encode($normalizedIds) : null,
+                'jawaban_teks' => $trimmedText !== '' ? $trimmedText : null,
                 'is_ragu' => $this->isRagu,
+                'updated_at' => Carbon::now(),
             ]);
 
+        if ($affected >= 0) {
+            $this->loadedAnswerSignature = $signature;
+
             // Perbarui status pada array navigasi
-            $hasAnswer = ! empty($this->selectedOpsiIds) || trim($this->jawabanTeks) !== '';
+            $hasAnswer = ! empty($normalizedIds) || $trimmedText !== '';
             if (isset($this->navigationList[$this->currentQuestionIndex])) {
                 $this->navigationList[$this->currentQuestionIndex]['is_ragu'] = $this->isRagu;
                 $this->navigationList[$this->currentQuestionIndex]['is_answered'] = $hasAnswer;
@@ -483,18 +520,20 @@ class Kerjakan extends Component
             $jawabanTeks = $item['jawaban_teks'] ?? $item['jawabanTeks'] ?? null;
             $isRagu = (bool) ($item['is_ragu'] ?? $item['ragu'] ?? false);
 
-            $answer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
-                ->where('soal_id', $soalId)
-                ->first();
+            $normalizedIds = array_values(array_map('intval', (array) $selectedOpsiIds));
+            $trimmedText = $jawabanTeks !== null ? trim((string) $jawabanTeks) : '';
+            $hasAnswer = ! empty($normalizedIds) || $trimmedText !== '';
 
-            if ($answer) {
-                $hasAnswer = ! empty($selectedOpsiIds) || (! empty($jawabanTeks) && trim($jawabanTeks) !== '');
-                $answer->update([
-                    'selected_opsi_ids' => ! empty($selectedOpsiIds) ? array_values($selectedOpsiIds) : null,
-                    'jawaban_teks' => ! empty($jawabanTeks) ? trim($jawabanTeks) : null,
+            $updated = ExamAnswer::where('exam_attempt_id', $this->attemptId)
+                ->where('soal_id', (int) $soalId)
+                ->update([
+                    'selected_opsi_ids' => ! empty($normalizedIds) ? json_encode($normalizedIds) : null,
+                    'jawaban_teks' => $trimmedText !== '' ? $trimmedText : null,
                     'is_ragu' => $isRagu,
+                    'updated_at' => Carbon::now(),
                 ]);
 
+            if ($updated > 0) {
                 foreach ($this->navigationList as &$nav) {
                     if ($nav['soal_id'] === (int) $soalId) {
                         $nav['is_answered'] = $hasAnswer;
@@ -526,10 +565,7 @@ class Kerjakan extends Component
         $answeredCount = collect($this->navigationList)->where('is_answered', true)->count();
         $raguCount = collect($this->navigationList)->where('is_ragu', true)->count();
 
-        $activePengumuman = UjianPengumuman::where('ujian_id', $this->ujianId)
-            ->where('is_active', true)
-            ->latest()
-            ->first();
+        $activePengumuman = ExamQuestionCache::getActivePengumuman($this->ujianId);
 
         $hasAnyMulok = MataPelajaran::isModuleEnabled('JPN')
             || MataPelajaran::isModuleEnabled('DEU')

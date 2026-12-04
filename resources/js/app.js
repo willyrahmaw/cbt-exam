@@ -4,6 +4,7 @@ import './katex-init';
 import './anti-cheat';
 import './searchable-select';
 import './dark-mode';
+import './ui-customizer';
 
 // Bypass Ngrok free interstitial warning page for Livewire & fetch requests
 if (typeof window !== 'undefined' && window.location.hostname.includes('ngrok')) {

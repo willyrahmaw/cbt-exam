@@ -36,39 +36,51 @@
 
     <!-- Ringkasan Nilai & Status -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Skor Objektif (Auto)</span>
-            <div class="text-2xl font-black text-neutral-900 mt-1">{{ number_format($attempt->score_auto, 1) }}</div>
-            <span class="text-[11px] text-neutral-400">Pilihan Ganda & Isian</span>
-        </div>
+        <x-stat-card
+            title="Skor Objektif (Auto)"
+            :value="number_format($attempt->score_auto, 1)"
+            subtitle="Pilihan Ganda & Isian"
+            tone="primary"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Skor Essay</span>
-            <div class="text-2xl font-black text-accent-700 mt-1">{{ number_format($attempt->score_essay, 1) }}</div>
-            <span class="text-[11px] text-neutral-400">Total poin manual</span>
-        </div>
+        <x-stat-card
+            title="Skor Essay"
+            :value="number_format($attempt->score_essay, 1)"
+            subtitle="Total poin manual"
+            tone="accent"
+            valueClass="!text-accent-700 dark:!text-accent-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Nilai Akhir Total</span>
-            <div class="text-2xl font-black text-neutral-900 mt-1">{{ number_format($attempt->score_total, 1) }}</div>
-            <span class="text-[11px] text-neutral-400">KKM: {{ number_format($attempt->ujian->kkm, 0) }}</span>
-        </div>
+        <x-stat-card
+            title="Nilai Akhir Total"
+            :value="number_format($attempt->score_total, 1)"
+            :subtitle="'KKM: ' . number_format($attempt->ujian->kkm, 0)"
+            tone="success"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+            </svg>
+        </x-stat-card>
 
-        <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm">
-            <span class="text-xs font-semibold text-neutral-500 uppercase">Status Koreksi</span>
-            <div class="mt-2">
-                @if ($attempt->needs_grading)
-                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-warning-100 text-warning-800">
-                        <span class="w-2 h-2 rounded-full bg-warning-600 animate-pulse"></span>
-                        Menunggu Koreksi
-                    </span>
-                @else
-                    <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-success-100 text-success-800">
-                        Selesai Dinilai
-                    </span>
-                @endif
-            </div>
-        </div>
+        <x-stat-card
+            title="Status Koreksi"
+            :value="$attempt->needs_grading ? 'Menunggu' : 'Selesai'"
+            :subtitle="$attempt->needs_grading ? 'Perlu penilaian manual' : 'Semua jawaban dinilai'"
+            :tone="$attempt->needs_grading ? 'warning' : 'success'"
+            :pulse="$attempt->needs_grading"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- Panel Audit Log Aktivitas & Pelanggaran Siswa (Wajib CBT Anti-Cheat) -->

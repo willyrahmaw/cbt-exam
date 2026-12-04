@@ -21,16 +21,22 @@
     <!-- Grid Poin Tata Tertib Utama -->
     <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
         <!-- 1. Mode Fullscreen -->
-        <div class="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs">
-            <div class="flex items-start space-x-3.5">
-                <div class="w-10 h-10 rounded-lg bg-primary-100 text-primary flex items-center justify-center shrink-0">
+        <div class="cbt-card-lift group relative overflow-hidden bg-gradient-to-br from-white via-white to-primary-50/50 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl shadow-xs">
+            <div class="h-1 w-full bg-gradient-to-r from-primary-500 to-indigo-500 opacity-85"></div>
+            <div class="pointer-events-none absolute -bottom-3 -right-3 w-24 h-24 text-primary-500 opacity-[0.06] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
+                </svg>
+            </div>
+            <div class="relative p-5 flex items-start space-x-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-primary-500 to-blue-600 text-white shadow-md shadow-primary-500/20 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-5h-4m4 0v4m0-4l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-neutral-900">1. Wajib Mode Layar Penuh (Fullscreen)</h3>
-                    <p class="text-xs text-neutral-600 mt-1.5 leading-relaxed">
+                    <h3 class="text-base font-bold text-neutral-900 dark:text-white">1. Wajib Mode Layar Penuh (Fullscreen)</h3>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
                         Saat tombol "Mulai Ujian" ditekan, browser akan otomatis beralih ke mode layar penuh. Keluar dari mode layar penuh baik sengaja maupun tidak sengaja akan dicatat sebagai pelanggaran anti-cheat.
                     </p>
                 </div>
@@ -38,33 +44,45 @@
         </div>
 
         <!-- 2. Larangan Pindah Tab/Aplikasi -->
-        <div class="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs">
-            <div class="flex items-start space-x-3.5">
-                <div class="w-10 h-10 rounded-lg bg-danger-100 text-danger flex items-center justify-center shrink-0">
+        <div class="cbt-card-lift group relative overflow-hidden bg-gradient-to-br from-white via-white to-danger-50/50 dark:from-neutral-900 dark:via-neutral-900 dark:to-danger-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl shadow-xs">
+            <div class="h-1 w-full bg-gradient-to-r from-danger-500 to-rose-500 opacity-85"></div>
+            <div class="pointer-events-none absolute -bottom-3 -right-3 w-24 h-24 text-danger-500 opacity-[0.06] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </div>
+            <div class="relative p-5 flex items-start space-x-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-danger-500 to-rose-600 text-white shadow-md shadow-danger-500/20 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-neutral-900">2. Larangan Pindah Tab / Aplikasi</h3>
-                    <p class="text-xs text-neutral-600 mt-1.5 leading-relaxed">
-                        Sistem mendeteksi perpindahan fokus jendela (<code class="bg-neutral-100 px-1 py-0.5 rounded font-mono text-[11px]">blur</code>) dan tab disembunyikan (<code class="bg-neutral-100 px-1 py-0.5 rounded font-mono text-[11px]">visibilitychange</code>). Membuka aplikasi lain akan langsung menghentikan ujian Anda di server.
+                    <h3 class="text-base font-bold text-neutral-900 dark:text-white">2. Larangan Pindah Tab / Aplikasi</h3>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
+                        Sistem mendeteksi perpindahan fokus jendela (<code class="bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded font-mono text-[11px]">blur</code>) dan tab disembunyikan (<code class="bg-neutral-100 dark:bg-neutral-800 px-1 py-0.5 rounded font-mono text-[11px]">visibilitychange</code>). Membuka aplikasi lain akan langsung menghentikan ujian Anda di server.
                     </p>
                 </div>
             </div>
         </div>
 
         <!-- 3. Pemblokiran Tombol & Clipboard -->
-        <div class="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs">
-            <div class="flex items-start space-x-3.5">
-                <div class="w-10 h-10 rounded-lg bg-warning-100 text-warning-700 flex items-center justify-center shrink-0">
+        <div class="cbt-card-lift group relative overflow-hidden bg-gradient-to-br from-white via-white to-warning-50/50 dark:from-neutral-900 dark:via-neutral-900 dark:to-warning-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl shadow-xs">
+            <div class="h-1 w-full bg-gradient-to-r from-warning-500 to-amber-500 opacity-85"></div>
+            <div class="pointer-events-none absolute -bottom-3 -right-3 w-24 h-24 text-warning-500 opacity-[0.06] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+                </svg>
+            </div>
+            <div class="relative p-5 flex items-start space-x-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-warning-500 to-amber-600 text-white shadow-md shadow-warning-500/20 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-neutral-900">3. Pemblokiran Tombol Pintas & Salin</h3>
-                    <p class="text-xs text-neutral-600 mt-1.5 leading-relaxed">
+                    <h3 class="text-base font-bold text-neutral-900 dark:text-white">3. Pemblokiran Tombol Pintas & Salin</h3>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
                         Fitur klik kanan (context menu), salin-tempel (Ctrl+C, Ctrl+V), tangkapan layar (PrintScreen), serta fungsi Developer Tools (F12, Ctrl+Shift+I) dinonaktifkan secara otomatis selama ujian berlangsung.
                     </p>
                 </div>
@@ -72,16 +90,22 @@
         </div>
 
         <!-- 4. Penanganan Pelanggaran & Token Baru -->
-        <div class="bg-white border border-neutral-200 rounded-xl p-5 shadow-xs">
-            <div class="flex items-start space-x-3.5">
-                <div class="w-10 h-10 rounded-lg bg-accent-100 text-accent flex items-center justify-center shrink-0">
+        <div class="cbt-card-lift group relative overflow-hidden bg-gradient-to-br from-white via-white to-accent-50/50 dark:from-neutral-900 dark:via-neutral-900 dark:to-accent-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl shadow-xs">
+            <div class="h-1 w-full bg-gradient-to-r from-accent-500 to-teal-500 opacity-85"></div>
+            <div class="pointer-events-none absolute -bottom-3 -right-3 w-24 h-24 text-accent-500 opacity-[0.06] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+            </div>
+            <div class="relative p-5 flex items-start space-x-3.5">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-accent-500 to-teal-600 text-white shadow-md shadow-accent-500/20 flex items-center justify-center shrink-0">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
                     </svg>
                 </div>
                 <div>
-                    <h3 class="text-base font-bold text-neutral-900">4. Kebijakan Sanksi & Token Baru</h3>
-                    <p class="text-xs text-neutral-600 mt-1.5 leading-relaxed">
+                    <h3 class="text-base font-bold text-neutral-900 dark:text-white">4. Kebijakan Sanksi & Token Baru</h3>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-1.5 leading-relaxed">
                         Jika terjadi pelanggaran, sesi Anda langsung dihentikan di server (<strong class="text-danger">status: dilanggar</strong>). Siswa hanya dapat mengikuti ujian kembali jika Guru pengawas memberikan token baru yang telah diregenerasi.
                     </p>
                 </div>

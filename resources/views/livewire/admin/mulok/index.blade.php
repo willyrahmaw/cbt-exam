@@ -46,53 +46,51 @@
 
     <!-- Kartu Statistik Modul -->
     <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <!-- Total Modul -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-neutral-500 uppercase tracking-wider">Total Modul</span>
-                <span class="w-8 h-8 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center font-bold text-xs">5</span>
-            </div>
-            <div class="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-2">
-                {{ count($modules) }}
-            </div>
-            <div class="text-[11px] text-neutral-400 mt-1">Muatan lokal & bahasa</div>
-        </div>
+        <x-stat-card
+            title="Total Modul"
+            :value="count($modules)"
+            subtitle="Muatan lokal & bahasa"
+            tone="neutral"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5h12M9 3v2m1.048 9.5A18.022 18.022 0 016.412 9m6.088 9h7M11 21l5-10 5 10M12.751 5C11.783 10.77 8.07 15.61 3 18.129"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Modul Aktif -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-success-700 dark:text-success-400 uppercase tracking-wider">Aktif</span>
-                <span class="w-2.5 h-2.5 rounded-full bg-success-500 animate-pulse"></span>
-            </div>
-            <div class="text-2xl sm:text-3xl font-black text-success-600 dark:text-success-400 mt-2">
-                {{ $activeCount }}
-            </div>
-            <div class="text-[11px] text-neutral-400 mt-1">Sedang diajarkan / aktif</div>
-        </div>
+        <x-stat-card
+            title="Aktif"
+            :value="$activeCount"
+            subtitle="Sedang diajarkan / aktif"
+            tone="success"
+            valueClass="!text-success-600 dark:!text-success-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Modul Nonaktif -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-neutral-500 uppercase tracking-wider">Nonaktif</span>
-                <span class="w-2.5 h-2.5 rounded-full bg-neutral-400"></span>
-            </div>
-            <div class="text-2xl sm:text-3xl font-black text-neutral-500 dark:text-neutral-400 mt-2">
-                {{ $inactiveCount }}
-            </div>
-            <div class="text-[11px] text-neutral-400 mt-1">Disembunyikan dari CBT</div>
-        </div>
+        <x-stat-card
+            title="Nonaktif"
+            :value="$inactiveCount"
+            subtitle="Disembunyikan dari CBT"
+            tone="warning"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Bank Soal Mulok -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 sm:p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <span class="text-xs font-bold text-primary-700 dark:text-primary-400 uppercase tracking-wider">Total Soal</span>
-                <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            </div>
-            <div class="text-2xl sm:text-3xl font-black text-primary dark:text-primary-400 mt-2">
-                {{ $totalQuestions }}
-            </div>
-            <div class="text-[11px] text-neutral-400 mt-1">Butir soal tersimpan</div>
-        </div>
+        <x-stat-card
+            title="Total Soal"
+            :value="$totalQuestions"
+            subtitle="Butir soal tersimpan"
+            tone="primary"
+            valueClass="!text-primary dark:!text-primary-400"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- Alert Edukasi / Petunjuk Sistem -->
@@ -117,10 +115,14 @@
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         @foreach ($modules as $code => $modul)
             <div
-                class="bg-white dark:bg-neutral-900 rounded-2xl border transition-all duration-200 shadow-xs flex flex-col justify-between overflow-hidden relative @if ($modul['is_active']) border-neutral-300 dark:border-neutral-700 @else border-neutral-200 dark:border-neutral-800 opacity-75 @endif"
+                class="cbt-card-lift group bg-gradient-to-br from-white via-white to-primary-50/35 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-950/20 rounded-2xl border shadow-xs flex flex-col justify-between overflow-hidden relative @if ($modul['is_active']) border-neutral-300/80 dark:border-neutral-700 @else border-neutral-200/80 dark:border-neutral-800 opacity-75 @endif"
             >
+                <div class="h-1 w-full @if($modul['is_active']) bg-gradient-to-r from-primary-500 to-accent-500 @else bg-neutral-300 dark:bg-neutral-700 @endif"></div>
+                <div class="pointer-events-none absolute -bottom-2 right-2 text-6xl opacity-[0.07] dark:opacity-[0.10] select-none transition-transform duration-300 group-hover:scale-110">
+                    {{ $modul['flag'] }}
+                </div>
                 <!-- Card Top Header -->
-                <div class="p-5 space-y-3.5">
+                <div class="relative p-5 space-y-3.5">
                     <div class="flex items-start justify-between gap-3">
                         <div class="flex items-center gap-3">
                             <!-- Flag / Icon Box -->

@@ -6,27 +6,14 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>{{ $title ?? 'Portal Guru - CBT System' }}</title>
 
-    <script>
-        if (localStorage.getItem('cbt_theme') === 'dark') {
-            document.documentElement.classList.add('dark');
-        } else {
-            document.documentElement.classList.remove('dark');
-        }
-    </script>
+    @include('layouts.partials._layout-head')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @livewireStyles
 </head>
 <body
-    class="h-full overflow-hidden antialiased text-neutral-800 dark:text-neutral-100 bg-neutral-100 dark:bg-neutral-950 font-sans"
-    x-data="{
-        sidebarCollapsed: localStorage.getItem('cbt_sidebar_collapsed') === 'true',
-        mobileSidebarOpen: false,
-        toggleSidebar() {
-            this.sidebarCollapsed = !this.sidebarCollapsed;
-            localStorage.setItem('cbt_sidebar_collapsed', this.sidebarCollapsed);
-        }
-    }"
+    class="h-full overflow-hidden antialiased text-neutral-800 dark:text-neutral-100 cbt-app-canvas font-sans"
+    x-data="cbtLayoutShell()"
 >
     <!-- Backdrop Mobile Drawer -->
     <div
@@ -43,23 +30,25 @@
     ></div>
 
     <div class="flex h-screen overflow-hidden">
-        <!-- Sidebar Guru (Clean Light by default, Dark in dark mode) -->
+        <!-- Sidebar Guru (Floating / Docked via Customizer) -->
         <aside
-            class="fixed inset-y-0 left-0 z-50 flex flex-col bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-100 transition-all duration-200 ease-in-out lg:static lg:inset-auto shrink-0 border-r border-neutral-200 dark:border-neutral-800"
+            class="cbt-role-guru cbt-sidebar fixed inset-y-0 left-0 z-50 flex flex-col bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl text-neutral-800 dark:text-neutral-100 lg:static lg:inset-auto shrink-0 border-r border-neutral-200/80 dark:border-neutral-800/90"
             :class="{
                 'translate-x-0': mobileSidebarOpen,
                 '-translate-x-full lg:translate-x-0': !mobileSidebarOpen,
-                'w-64': !sidebarCollapsed || mobileSidebarOpen,
-                'lg:w-20': sidebarCollapsed && !mobileSidebarOpen
+                'w-[268px]': !sidebarCollapsed || mobileSidebarOpen,
+                'lg:w-[84px]': sidebarCollapsed && !mobileSidebarOpen,
+                'rounded-r-3xl lg:rounded-3xl lg:my-3 lg:ml-3 lg:border': sidebarMode === 'floating',
+                'rounded-r-2xl lg:rounded-none lg:my-0 lg:ml-0 lg:border-y-0 lg:border-l-0': sidebarMode === 'docked'
             }"
         >
             <!-- Header Sidebar (Logo & Brand: Nama Sekolah & Tahun Ajaran) -->
-            <div class="flex items-center justify-between h-16 px-4 bg-white dark:bg-neutral-900 border-b border-neutral-200 dark:border-neutral-800 shrink-0">
+            <div class="flex items-center justify-between h-[70px] px-4 border-b border-neutral-100 dark:border-neutral-800/80 shrink-0">
                 <a href="{{ route('guru.dashboard') }}" class="flex items-center space-x-3 overflow-hidden min-w-0 group" title="{{ $cbtSchoolName ?? 'SMA Negeri 1 CBT Unggulan' }} - Tahun Ajaran {{ $cbtAcademicYear ?? '2026/2027' }}" aria-label="CBT GURU">
                     @if (!empty($cbtSchoolLogo))
-                        <img src="{{ asset('storage/' . $cbtSchoolLogo) }}" alt="Logo Sekolah" class="w-9 h-9 rounded-xl object-contain bg-white border border-neutral-200 dark:border-neutral-700 p-0.5 shrink-0 shadow-xs">
+                        <img src="{{ asset('storage/' . $cbtSchoolLogo) }}" alt="Logo Sekolah" class="w-10 h-10 rounded-2xl object-contain bg-white border border-neutral-200/80 dark:border-neutral-700 p-0.5 shrink-0 shadow-xs transition-transform duration-200 group-hover:scale-105">
                     @else
-                        <div class="w-9 h-9 rounded-xl bg-accent-600 flex items-center justify-center text-white shrink-0 shadow-xs">
+                        <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-accent-600 to-teal-700 flex items-center justify-center text-white shrink-0 shadow-md shadow-accent-600/25 transition-transform duration-200 group-hover:scale-105">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/>
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/>
@@ -143,18 +132,38 @@
                     </svg>
                 </x-sidebar-item>
             </nav>
+
+            <!-- Footer Sidebar Ringkas -->
+            <div class="p-3 border-t border-neutral-100 dark:border-neutral-800/80 shrink-0">
+                <a
+                    href="{{ route('guru.profile') }}"
+                    class="flex items-center p-2 rounded-2xl bg-neutral-50/90 dark:bg-neutral-800/70 hover:bg-accent-50/70 dark:hover:bg-neutral-800 border border-neutral-200/60 dark:border-neutral-700/60 transition-all group"
+                    :class="(sidebarCollapsed && !mobileSidebarOpen) ? 'justify-center' : 'space-x-2.5'"
+                    title="Profil Guru Pengampu"
+                >
+                    <div class="w-8 h-8 rounded-xl bg-accent-100 dark:bg-accent-900/60 text-accent-800 dark:text-accent-300 flex items-center justify-center font-bold text-xs shrink-0">
+                        {{ strtoupper(substr(auth()->user()->name ?? 'G', 0, 1)) }}
+                    </div>
+                    <div x-show="!sidebarCollapsed || mobileSidebarOpen" class="min-w-0 flex-1">
+                        <p class="text-xs font-semibold text-neutral-800 dark:text-neutral-100 truncate">{{ auth()->user()->name ?? 'Guru Pengampu' }}</p>
+                        <p class="text-[10.5px] text-neutral-500 dark:text-neutral-400 truncate">Portal Guru</p>
+                    </div>
+                </a>
+            </div>
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar bg-neutral-100 dark:bg-neutral-950">
+        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
             <x-navbar roleTitle="Guru Pengampu" roleBadgeClass="bg-accent-700 text-white" />
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8">
+            <main class="flex-1 p-4 sm:p-6 lg:p-8 cbt-fluid-main cbt-page-guru">
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>
         </div>
     </div>
+
+    <x-ui-customizer />
 
     @livewireScripts
 </body>

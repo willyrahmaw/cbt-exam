@@ -73,6 +73,20 @@
                 });
             }
         },
+        bufferOfflineAnswer(opsiIds = null, jawabanTeks = null, isRagu = null) {
+            const soalId = @this.get('currentSoalId');
+            if (!soalId) return;
+            const key = 'cbt_offline_queue_{{ $attemptId }}';
+            const queue = JSON.parse(localStorage.getItem(key) || '[]');
+            const filtered = queue.filter((item) => item.soal_id !== soalId);
+            filtered.push({
+                soal_id: soalId,
+                selected_opsi_ids: opsiIds ?? @this.get('selectedOpsiIds') ?? [],
+                jawaban_teks: jawabanTeks ?? @this.get('jawabanTeks') ?? '',
+                is_ragu: isRagu ?? @this.get('isRagu') ?? false,
+            });
+            localStorage.setItem(key, JSON.stringify(filtered));
+        },
         handleOnline() {
             this.isOnline = true;
             const queue = JSON.parse(localStorage.getItem('cbt_offline_queue_{{ $attemptId }}') || '[]');
@@ -582,6 +596,7 @@
                                     <div
                                         wire:key="single-opsi-{{ $opsi['id'] }}"
                                         wire:click="selectSingleOpsi({{ $opsi['id'] }})"
+                                        @click="if (!isOnline) bufferOfflineAnswer([{{ $opsi['id'] }}])"
                                         data-opsi-label="{{ $opsi['label'] }}"
                                         class="exam-option-item group flex items-center gap-3 sm:gap-4 p-4 sm:p-5 rounded-2xl border-2 cursor-pointer select-none transition-all duration-150 active:scale-[0.98] {{ $isBenarOption ? ($isSelected ? 'border-success-600 bg-success-50 dark:bg-success-950/40 text-success-950 dark:text-success-100 ring-2 ring-success-500/50 shadow-sm' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-success-400 dark:hover:border-success-600 hover:bg-success-50/40 dark:hover:bg-success-950/20 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200') : ($isSelected ? 'border-danger-600 bg-danger-50 dark:bg-danger-950/40 text-danger-950 dark:text-danger-100 ring-2 ring-danger-500/50 shadow-sm' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-danger-400 dark:hover:border-danger-600 hover:bg-danger-50/40 dark:hover:bg-danger-950/20 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200') }}"
                                     >
@@ -634,6 +649,7 @@
                                     <div
                                         wire:key="single-opsi-{{ $opsi['id'] }}"
                                         wire:click="selectSingleOpsi({{ $opsi['id'] }})"
+                                        @click="if (!isOnline) bufferOfflineAnswer([{{ $opsi['id'] }}])"
                                         data-opsi-label="{{ $opsi['label'] }}"
                                         class="exam-option-item flex items-start gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer select-none transition active:scale-[0.99] {{ $isSelected ? 'exam-option-selected border-primary bg-primary-50/70 dark:bg-primary-950/40 text-neutral-900 dark:text-white shadow-xs ring-1 ring-primary/40' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200' }}"
                                     >
@@ -678,6 +694,7 @@
                                     <div
                                         wire:key="complex-opsi-{{ $opsi['id'] }}"
                                         wire:click="toggleComplexOpsi({{ $opsi['id'] }})"
+                                        @click="if (!isOnline) { const cur = [...(@this.get('selectedOpsiIds') || [])]; const idx = cur.indexOf({{ $opsi['id'] }}); if (idx > -1) cur.splice(idx, 1); else cur.push({{ $opsi['id'] }}); bufferOfflineAnswer(cur); }"
                                         data-opsi-label="{{ $opsi['label'] }}"
                                         class="exam-option-item flex items-start gap-3 sm:gap-4 p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 cursor-pointer select-none transition active:scale-[0.99] {{ $isSelected ? 'exam-option-selected border-primary bg-primary-50/70 dark:bg-primary-950/40 text-neutral-900 dark:text-white shadow-xs ring-1 ring-primary/40' : 'border-neutral-200 dark:border-neutral-700/80 hover:border-neutral-300 dark:hover:border-neutral-600 hover:bg-neutral-50/80 dark:hover:bg-neutral-800/40 bg-white dark:bg-neutral-900 text-neutral-800 dark:text-neutral-200' }}"
                                     >
@@ -736,7 +753,8 @@
                                     id="input-isian-siswa"
                                     type="text"
                                     dir="auto"
-                                    wire:model.live.debounce.400ms="jawabanTeks"
+                                    wire:model.live.debounce.650ms="jawabanTeks"
+                                    @input="if (!isOnline) bufferOfflineAnswer([], $event.target.value)"
                                     placeholder="Ketik jawaban di sini (mendukung 日本語, Deutsch, Français, Aksara Jawa, dll)..."
                                     class="exam-input-text w-full px-4 py-3 sm:py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base font-semibold"
                                 >
@@ -832,7 +850,8 @@
                                 <textarea
                                     id="textarea-essay-siswa"
                                     dir="auto"
-                                    wire:model.live.debounce.400ms="jawabanTeks"
+                                    wire:model.live.debounce.650ms="jawabanTeks"
+                                    @input="if (!isOnline) bufferOfflineAnswer([], $event.target.value)"
                                     rows="6"
                                     placeholder="Tuliskan uraian atau langkah-langkah di sini (mendukung 日本語, Deutsch, Français, Aksara Jawa, dll)..."
                                     class="exam-input-text w-full p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-base leading-relaxed"

@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\AdaptiveCache;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Cache;
 
 class CbtSetting extends Model
 {
@@ -24,19 +24,20 @@ class CbtSetting extends Model
 
     public static function flushCache(): void
     {
-        Cache::store('array')->forget(self::CACHE_KEY);
-        Cache::forget(self::CACHE_KEY);
+        AdaptiveCache::forget(self::CACHE_KEY);
     }
 
     /**
-     * Ambil seluruh pengaturan sekaligus dalam 1 query per request (in-memory array cache)
-     * untuk menghilangkan duplicate query tanpa risiko cache basi saat migrate/seed.
+     * Ambil seluruh pengaturan sekaligus (in-memory array + opsional shared cache sesuai .env CACHE_STORE)
+     * untuk menghilangkan duplicate query tanpa risiko cache basi saat migrate/seed lokal.
      *
      * @return array<string, array{value: mixed, type: string|null}>
      */
     public static function allCached(): array
     {
-        return Cache::store('array')->rememberForever(self::CACHE_KEY, function () {
+        $ttlMinutes = max(5, (int) config('cbt.cache_ttl_minutes', 720));
+
+        return AdaptiveCache::remember(self::CACHE_KEY, now()->addMinutes($ttlMinutes), function () {
             $map = [];
             foreach (static::query()->get(['key', 'value', 'type']) as $row) {
                 $map[$row->key] = [

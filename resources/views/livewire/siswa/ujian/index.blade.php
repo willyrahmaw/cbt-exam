@@ -79,8 +79,14 @@
                     $ujian = $item['ujian'];
                     $attempt = $item['attempt'];
                 @endphp
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden flex flex-col justify-between hover:border-neutral-300 dark:hover:border-neutral-700 transition">
-                    <div class="p-5 space-y-4">
+                <div class="cbt-card-lift group relative bg-gradient-to-br from-white via-white to-primary-50/40 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-950/20 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 shadow-xs overflow-hidden flex flex-col justify-between hover:border-primary-300 dark:hover:border-primary-700">
+                    <div class="h-1 w-full bg-gradient-to-r from-success-500 via-primary-500 to-accent-500 opacity-85"></div>
+                    <div class="pointer-events-none absolute -bottom-3 -right-3 w-24 h-24 text-primary-500 dark:text-primary-400 opacity-[0.06] dark:opacity-[0.09] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <div class="relative p-5 space-y-4">
                         <div class="flex items-start justify-between gap-2">
                             <span class="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold border border-neutral-200 dark:border-neutral-700">
                                 {{ $ujian->mataPelajaran->nama ?? 'Mapel' }}
@@ -231,6 +237,7 @@
                             </button>
                         @endif
                     </div>
+                    </div>
                 </div>
             @empty
                 <div class="col-span-full py-16 text-center bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800">
@@ -249,7 +256,14 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             @forelse ($mendatang as $item)
                 @php $ujian = $item['ujian']; @endphp
-                <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 p-5 space-y-4 shadow-sm">
+                <div class="cbt-card-lift group relative bg-gradient-to-br from-white via-white to-accent-50/35 dark:from-neutral-900 dark:via-neutral-900 dark:to-accent-950/20 rounded-2xl border border-neutral-200/80 dark:border-neutral-800 overflow-hidden shadow-xs">
+                    <div class="h-1 w-full bg-gradient-to-r from-accent-500 to-primary-500 opacity-80"></div>
+                    <div class="pointer-events-none absolute -bottom-3 -right-3 w-22 h-22 text-accent-500 dark:text-accent-400 opacity-[0.06] dark:opacity-[0.09] -rotate-12 group-hover:rotate-0 group-hover:scale-110 transition-all duration-300">
+                        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" class="w-full h-full">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.6" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                        </svg>
+                    </div>
+                    <div class="relative p-5 space-y-4">
                     <div class="flex items-center justify-between">
                         <span class="px-2.5 py-1 rounded bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 text-xs font-semibold border border-neutral-200 dark:border-neutral-700">
                             {{ $ujian->mataPelajaran->nama ?? 'Mapel' }}
@@ -277,6 +291,7 @@
                             <span class="text-neutral-500 dark:text-neutral-400">Jumlah Soal:</span>
                             <span class="font-bold text-neutral-800 dark:text-neutral-200">{{ $ujian->soals_count ?? $ujian->soals->count() }} Butir</span>
                         </div>
+                    </div>
                     </div>
                 </div>
             @empty

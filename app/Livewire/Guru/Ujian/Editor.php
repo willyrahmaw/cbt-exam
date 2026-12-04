@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
+use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -285,6 +286,8 @@ class Editor extends Component
                 ];
             }
             $ujian->soals()->sync($syncSoal);
+
+            ExamQuestionCache::forgetUjian($ujian->id);
         });
 
         session()->flash('swal_alert', [

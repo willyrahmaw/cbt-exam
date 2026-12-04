@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ExamQuestionCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,12 @@ class Soal extends Model
         return [
             'poin' => 'float',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $soal) => ExamQuestionCache::forgetForSoal($soal->id));
+        static::deleted(fn (self $soal) => ExamQuestionCache::forgetForSoal($soal->id));
     }
 
     public function isPilihanGanda(): bool

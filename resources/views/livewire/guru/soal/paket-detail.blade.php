@@ -12,7 +12,7 @@
             <span class="text-neutral-800 font-medium truncate max-w-xs sm:max-w-md">{{ $paket->nama }}</span>
         </nav>
 
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white border border-neutral-200 rounded-lg p-5 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-5 sm:p-6 shadow-xs">
             <div>
                 <div class="flex items-center space-x-2.5">
                     <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
@@ -86,33 +86,40 @@
 
     <!-- Statistik Rincian Soal di Paket Ini -->
     <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-3 mb-6">
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Total Soal</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['total'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-neutral-50 dark:from-neutral-900 dark:to-neutral-800/60 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-neutral-400 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Total Soal</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['total'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Pilihan Ganda</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['pg'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-primary-50/50 dark:from-neutral-900 dark:to-primary-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-primary-500 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Pilihan Ganda</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['pg'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">PG Kompleks</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['pg_kompleks'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-accent-50/50 dark:from-neutral-900 dark:to-accent-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-accent-500 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">PG Kompleks</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['pg_kompleks'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Benar / Salah</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['benar_salah'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-warning-50/50 dark:from-neutral-900 dark:to-warning-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-warning-500 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Benar / Salah</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['benar_salah'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Isian Singkat</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['isian'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-success-50/50 dark:from-neutral-900 dark:to-success-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-success-500 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Isian Singkat</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['isian'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Essay</span>
-            <p class="text-xl font-bold text-neutral-900 mt-0.5">{{ $stats['essay'] }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-purple-50/50 dark:from-neutral-900 dark:to-purple-950/20 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-purple-500 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Essay</span>
+            <p class="text-xl font-black text-neutral-900 dark:text-white mt-0.5 tabular-nums">{{ $stats['essay'] }}</p>
         </div>
-        <div class="bg-white border border-neutral-200 rounded-lg p-3 text-center">
-            <span class="text-xs text-neutral-500 font-medium">Total Poin</span>
-            <p class="text-xl font-bold text-primary mt-0.5">{{ number_format($stats['total_poin'], 1) }}</p>
+        <div class="cbt-card-lift relative overflow-hidden bg-gradient-to-br from-white to-primary-50/60 dark:from-neutral-900 dark:to-primary-950/25 border border-primary-200/80 dark:border-primary-800/60 rounded-2xl p-3.5 text-center shadow-xs">
+            <div class="h-0.5 w-8 mx-auto rounded-full bg-primary-600 mb-2"></div>
+            <span class="text-[11px] text-neutral-500 font-semibold block">Total Poin</span>
+            <p class="text-xl font-black text-primary mt-0.5 tabular-nums">{{ number_format($stats['total_poin'], 1) }}</p>
         </div>
     </div>
 
@@ -144,7 +151,7 @@
     <!-- Daftar Butir Soal -->
     <div class="space-y-4">
         @forelse ($soals as $index => $s)
-            <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs transition hover:border-neutral-300">
+            <div class="cbt-card-lift bg-white dark:bg-neutral-900 border border-neutral-200/80 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700">
                 <div class="flex items-start justify-between gap-4">
                     <div class="flex items-start space-x-3.5 flex-1">
                         <span class="flex items-center justify-center w-7 h-7 rounded-md bg-neutral-100 text-neutral-700 font-bold text-xs shrink-0 mt-0.5">

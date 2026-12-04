@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ExamQuestionCache;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -22,6 +23,12 @@ class UjianPengumuman extends Model
         return [
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $p) => ExamQuestionCache::forgetPengumuman((int) $p->ujian_id));
+        static::deleted(fn (self $p) => ExamQuestionCache::forgetPengumuman((int) $p->ujian_id));
     }
 
     public function ujian(): BelongsTo

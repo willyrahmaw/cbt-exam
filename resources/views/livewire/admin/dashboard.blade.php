@@ -1,62 +1,66 @@
 <div class="space-y-6">
     <!-- 1. HERO WELCOME & QUICK ACTIONS -->
-    <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-7 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800">
-                        <span class="w-1.5 h-1.5 rounded-full bg-primary animate-pulse"></span>
-                        <span>Administrator Panel</span>
-                    </span>
-                    <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                        <svg class="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                        <span>{{ $currentTime->translatedFormat('l, d F Y') }} • {{ $currentTime->format('H:i') }} {{ $currentZoneLabel }}</span>
-                    </span>
-                </div>
-                <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
-                    Selamat Datang, {{ auth()->user()->name }}!
-                </h1>
-                <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
-                    <span class="font-semibold text-neutral-800 dark:text-neutral-200">{{ $schoolSettings['school_name'] }}</span>
-                    &bull; Tahun Ajaran {{ $schoolSettings['academic_year'] }} (Semester {{ $schoolSettings['semester'] }})
-                </p>
-            </div>
+    <x-welcome-banner tone="primary" :title="'Selamat Datang, ' . auth()->user()->name . '!'">
+        <x-slot:badges>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-500/20 text-primary-200 border border-primary-400/30 backdrop-blur-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-primary-400 animate-pulse"></span>
+                <span>Administrator Panel</span>
+            </span>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-slate-200 border border-white/15 backdrop-blur-xs">
+                <svg class="w-3.5 h-3.5 text-primary-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                <span>{{ $currentTime->translatedFormat('l, d F Y') }} &bull; {{ $currentTime->format('H:i') }} {{ $currentZoneLabel }}</span>
+            </span>
+        </x-slot:badges>
 
-            <!-- Quick Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a
-                    href="{{ route('admin.users') }}"
-                    class="inline-flex items-center space-x-2 px-3.5 py-2 bg-primary hover:bg-primary-700 active:bg-primary-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
-                    </svg>
-                    <span>Kelola Pengguna</span>
-                </a>
-                <a
-                    href="{{ route('admin.monitoring') }}"
-                    class="inline-flex items-center space-x-2 px-3.5 py-2 bg-neutral-900 hover:bg-neutral-800 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs border border-transparent dark:border-neutral-700"
-                >
-                    <svg class="w-4 h-4 text-accent-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                    </svg>
-                    <span>Monitoring Ujian</span>
-                </a>
-                <a
-                    href="{{ route('admin.settings') }}"
-                    class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition cursor-pointer border border-transparent dark:border-neutral-700"
-                >
-                    <svg class="w-4 h-4 text-neutral-500 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
-                    </svg>
-                    <span>Pengaturan</span>
-                </a>
-            </div>
-        </div>
-    </div>
+        <x-slot:description>
+            <span class="font-semibold text-white">{{ $schoolSettings['school_name'] }}</span>
+            &bull; Tahun Ajaran {{ $schoolSettings['academic_year'] }} (Semester {{ $schoolSettings['semester'] }})
+        </x-slot:description>
+
+        <x-slot:meta>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/10 border border-white/10 text-xs text-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                Ujian Aktif: <strong class="text-white">{{ $examLiveStats['ujian_aktif'] ?? 0 }}</strong>
+            </span>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white/10 border border-white/10 text-xs text-slate-200">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+                Peserta Mengerjakan: <strong class="text-white">{{ $examLiveStats['peserta_berlangsung'] ?? 0 }}</strong>
+            </span>
+        </x-slot:meta>
+
+        <x-slot:actions>
+            <a
+                href="{{ route('admin.users') }}"
+                class="cbt-hero-action inline-flex items-center space-x-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-900 rounded-none text-xs font-bold transition cursor-pointer shadow-sm"
+            >
+                <svg class="w-4 h-4 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                </svg>
+                <span>Kelola Pengguna</span>
+            </a>
+            <a
+                href="{{ route('admin.monitoring') }}"
+                class="cbt-hero-action inline-flex items-center space-x-2 px-3.5 py-2.5 bg-primary-600/90 hover:bg-primary-500 text-white rounded-none text-xs font-semibold transition cursor-pointer border border-primary-400/40"
+            >
+                <svg class="w-4 h-4 text-sky-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span>Monitoring Ujian</span>
+            </a>
+            <a
+                href="{{ route('admin.settings') }}"
+                class="cbt-hero-action inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-none text-xs font-semibold transition cursor-pointer border border-white/15 backdrop-blur-xs"
+            >
+                <svg class="w-4 h-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+                <span>Pengaturan</span>
+            </a>
+        </x-slot:actions>
+    </x-welcome-banner>
 
     <!-- 2. REAL-TIME EXAM ACTIVITY SUMMARY (SOLID CARDS) -->
     <div>
@@ -70,93 +74,70 @@
             </a>
         </div>
 
-        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
-            <!-- 1. Ujian Aktif -->
-            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4.5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700 transition">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Ujian Aktif</span>
-                    <span class="w-8 h-8 rounded-xl bg-success-50 dark:bg-success-950/60 text-success flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </span>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="text-2xl font-black text-neutral-900 dark:text-white">{{ $examLiveStats['ujian_aktif'] }}</span>
-                    <span class="text-[11px] font-medium text-success">Siap dikerjakan</span>
-                </div>
-            </div>
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+            <x-stat-card
+                title="Ujian Aktif"
+                :value="$examLiveStats['ujian_aktif']"
+                subtitle="Siap dikerjakan"
+                tone="success"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- 2. Peserta Berlangsung -->
-            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4.5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700 transition">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Sedang Ujian</span>
-                    <span class="w-8 h-8 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </span>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="text-2xl font-black text-neutral-900 dark:text-white">{{ $examLiveStats['peserta_berlangsung'] }}</span>
-                    <span class="text-[11px] font-medium text-primary dark:text-primary-400 flex items-center gap-1">
-                        <span class="w-1.5 h-1.5 rounded-full bg-primary animate-ping"></span>
-                        Peserta live
-                    </span>
-                </div>
-            </div>
+            <x-stat-card
+                title="Sedang Ujian"
+                :value="$examLiveStats['peserta_berlangsung']"
+                subtitle="Peserta live"
+                tone="primary"
+                :compact="true"
+                :pulse="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- 3. Peserta Selesai -->
-            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4.5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700 transition">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Selesai Submit</span>
-                    <span class="w-8 h-8 rounded-xl bg-accent-50 dark:bg-accent-950/60 text-accent flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                        </svg>
-                    </span>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="text-2xl font-black text-neutral-900 dark:text-white">{{ $examLiveStats['peserta_selesai'] }}</span>
-                    <span class="text-[11px] font-medium text-neutral-500 dark:text-neutral-400">Attempt tuntas</span>
-                </div>
-            </div>
+            <x-stat-card
+                title="Selesai Submit"
+                :value="$examLiveStats['peserta_selesai']"
+                subtitle="Attempt tuntas"
+                tone="accent"
+                :compact="true"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- 4. Pelanggaran Anti-Cheat -->
-            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4.5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700 transition">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Pelanggaran</span>
-                    <span class="w-8 h-8 rounded-xl bg-danger-50 dark:bg-danger-950/60 text-danger flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
-                        </svg>
-                    </span>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="text-2xl font-black {{ $examLiveStats['peserta_dilanggar'] > 0 ? 'text-danger' : 'text-neutral-900 dark:text-white' }}">
-                        {{ $examLiveStats['peserta_dilanggar'] }}
-                    </span>
-                    <span class="text-[11px] font-medium {{ $examLiveStats['peserta_dilanggar'] > 0 ? 'text-danger font-bold' : 'text-neutral-400 dark:text-neutral-500' }}">
-                        Ditutup server
-                    </span>
-                </div>
-            </div>
+            <x-stat-card
+                title="Pelanggaran"
+                :value="$examLiveStats['peserta_dilanggar']"
+                subtitle="Ditutup server"
+                tone="danger"
+                :compact="true"
+                :valueClass="$examLiveStats['peserta_dilanggar'] > 0 ? '!text-danger' : ''"
+                :subtitleClass="$examLiveStats['peserta_dilanggar'] > 0 ? '!text-danger font-bold' : '!text-neutral-400 dark:!text-neutral-500'"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- 5. Perlu Koreksi Essay -->
-            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4.5 shadow-xs hover:border-neutral-300 dark:hover:border-neutral-700 transition col-span-2 sm:col-span-1">
-                <div class="flex items-center justify-between">
-                    <span class="text-xs font-semibold text-neutral-500 dark:text-neutral-400">Koreksi Essay</span>
-                    <span class="w-8 h-8 rounded-xl bg-warning-50 dark:bg-warning-950/60 text-warning-700 dark:text-warning-400 flex items-center justify-center font-bold">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                        </svg>
-                    </span>
-                </div>
-                <div class="mt-2.5 flex items-baseline gap-2">
-                    <span class="text-2xl font-black text-neutral-900 dark:text-white">{{ $examLiveStats['menunggu_koreksi'] }}</span>
-                    <span class="text-[11px] font-medium text-warning-700 dark:text-warning-400">Menunggu guru</span>
-                </div>
-            </div>
+            <x-stat-card
+                title="Koreksi Essay"
+                :value="$examLiveStats['menunggu_koreksi']"
+                subtitle="Menunggu guru"
+                tone="warning"
+                :compact="true"
+                class="col-span-2 sm:col-span-1"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                </svg>
+            </x-stat-card>
         </div>
     </div>
 
@@ -167,85 +148,57 @@
         </h2>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Total Siswa -->
-            <a href="{{ route('admin.users', ['filterRole' => 'siswa']) }}" class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-primary dark:hover:border-primary transition group block">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase text-neutral-500 dark:text-neutral-400">Total Siswa</p>
-                        <p class="text-3xl font-black text-neutral-900 dark:text-white mt-1">{{ number_format($stats['total_siswa']) }}</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center font-bold group-hover:bg-primary group-hover:text-white transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                    <span>Terdaftar di sistem</span>
-                    <span class="text-primary dark:text-primary-400 font-medium group-hover:translate-x-0.5 transition">&rarr;</span>
-                </div>
-            </a>
+            <x-stat-card
+                title="Total Siswa"
+                :value="number_format($stats['total_siswa'])"
+                subtitle="Terdaftar di sistem"
+                tone="primary"
+                :href="route('admin.users', ['filterRole' => 'siswa'])"
+                actionLabel="Kelola"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- Total Guru -->
-            <a href="{{ route('admin.users', ['filterRole' => 'guru']) }}" class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-accent dark:hover:border-accent transition group block">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase text-neutral-500 dark:text-neutral-400">Total Guru</p>
-                        <p class="text-3xl font-black text-neutral-900 dark:text-white mt-1">{{ number_format($stats['total_guru']) }}</p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-accent-50 dark:bg-accent-950/60 text-accent flex items-center justify-center font-bold group-hover:bg-accent group-hover:text-white transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                    <span>Pengampu & Pembuat Soal</span>
-                    <span class="text-accent dark:text-accent-400 font-medium group-hover:translate-x-0.5 transition">&rarr;</span>
-                </div>
-            </a>
+            <x-stat-card
+                title="Total Guru"
+                :value="number_format($stats['total_guru'])"
+                subtitle="Pengampu & Pembuat Soal"
+                tone="accent"
+                :href="route('admin.users', ['filterRole' => 'guru'])"
+                actionLabel="Kelola"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- Total Kelas & Mapel -->
-            <a href="{{ route('admin.kelas') }}" class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-neutral-500 dark:hover:border-neutral-600 transition group block">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase text-neutral-500 dark:text-neutral-400">Kelas & Mapel</p>
-                        <p class="text-3xl font-black text-neutral-900 dark:text-white mt-1">
-                            {{ $stats['total_kelas'] }} <span class="text-sm font-semibold text-neutral-400 dark:text-neutral-500">/ {{ $stats['total_mapel'] }}</span>
-                        </p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 flex items-center justify-center font-bold group-hover:bg-neutral-800 dark:group-hover:bg-neutral-700 group-hover:text-white transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                    <span>Rombongan belajar aktif</span>
-                    <span class="text-neutral-700 dark:text-neutral-300 font-medium group-hover:translate-x-0.5 transition">&rarr;</span>
-                </div>
-            </a>
+            <x-stat-card
+                title="Kelas & Mapel"
+                :value="$stats['total_kelas'] . ' / ' . $stats['total_mapel']"
+                subtitle="Rombongan belajar aktif"
+                tone="neutral"
+                :href="route('admin.kelas')"
+                actionLabel="Lihat"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+            </x-stat-card>
 
-            <!-- Total Bank Soal & Ujian -->
-            <a href="{{ route('admin.rekap') }}" class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs hover:border-warning-600 dark:hover:border-warning-500 transition group block">
-                <div class="flex items-center justify-between">
-                    <div>
-                        <p class="text-xs font-semibold uppercase text-neutral-500 dark:text-neutral-400">Bank Soal & Ujian</p>
-                        <p class="text-3xl font-black text-neutral-900 dark:text-white mt-1">
-                            {{ number_format($stats['total_soal']) }} <span class="text-sm font-semibold text-neutral-400 dark:text-neutral-500">/ {{ $stats['total_ujian'] }}</span>
-                        </p>
-                    </div>
-                    <div class="w-12 h-12 rounded-2xl bg-warning-50 dark:bg-warning-950/60 text-warning-700 dark:text-warning-400 flex items-center justify-center font-bold group-hover:bg-warning-700 group-hover:text-white transition">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                        </svg>
-                    </div>
-                </div>
-                <div class="mt-3.5 pt-3 border-t border-neutral-100 dark:border-neutral-800 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                    <span>Butir soal berbobot</span>
-                    <span class="text-warning-700 dark:text-warning-400 font-medium group-hover:translate-x-0.5 transition">&rarr;</span>
-                </div>
-            </a>
+            <x-stat-card
+                title="Bank Soal & Ujian"
+                :value="number_format($stats['total_soal']) . ' / ' . $stats['total_ujian']"
+                subtitle="Butir soal berbobot"
+                tone="warning"
+                :href="route('admin.rekap')"
+                actionLabel="Rekap"
+            >
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+            </x-stat-card>
         </div>
     </div>
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ExamQuestionCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +46,12 @@ class Ujian extends Model
             'is_anti_cheat' => 'boolean',
             'is_active' => 'boolean',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $ujian) => ExamQuestionCache::forgetUjian($ujian->id));
+        static::deleted(fn (self $ujian) => ExamQuestionCache::forgetUjian($ujian->id));
     }
 
     public function isBerjalan(): bool

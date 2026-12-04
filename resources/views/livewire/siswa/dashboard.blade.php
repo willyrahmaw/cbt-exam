@@ -1,96 +1,87 @@
 <div class="space-y-6">
     <!-- 1. HERO GREETING BANNER -->
-    <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 sm:p-7 shadow-xs">
-        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
-            <div class="flex items-start gap-4">
-                <!-- Avatar / Foto Siswa -->
-                @if (auth()->user()->foto)
-                    <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl object-cover border border-primary-200 dark:border-primary-800/80 shrink-0 shadow-xs">
-                @else
-                    <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-primary-50 dark:bg-primary-950/60 border border-primary-200 dark:border-primary-800/80 text-primary flex items-center justify-center font-black text-xl sm:text-2xl shrink-0 shadow-xs">
-                        {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
-                    </div>
-                @endif
-
-                <div class="space-y-1.5">
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-50 dark:bg-primary-950/60 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800">
-                            <span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
-                            <span>Peserta Ujian CBT</span>
-                        </span>
-                        <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                            <svg class="w-3.5 h-3.5 text-neutral-500 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
-                            </svg>
-                            <span>Kelas: <strong>{{ $stats['kelas_nama'] }}</strong></span>
-                        </span>
-                        <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300">
-                            <span>NISN: <strong>{{ auth()->user()->nomor_induk ?? '-' }}</strong></span>
-                        </span>
-                        @if (! auth()->user()->foto)
-                            <a href="{{ route('siswa.profile') }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800 hover:bg-amber-100 transition" title="Unggah pas foto untuk kartu ujian">
-                                <span>📷 Pas Foto: Belum Ada</span>
-                                <span class="underline font-bold text-[11px]">Unggah</span>
-                            </a>
-                        @else
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-success-50 dark:bg-success-950/60 text-success-700 dark:text-success-300 border border-success-200 dark:border-success-800">
-                                <span>✓ Pas Foto Kartu Ujian Terpasang</span>
-                            </span>
-                        @endif
-                    </div>
-
-                    <h1 class="text-2xl sm:text-3xl font-extrabold text-neutral-900 dark:text-white tracking-tight">
-                        Halo, {{ auth()->user()->name }}! 👋
-                    </h1>
-                    <p class="text-xs sm:text-sm text-neutral-600 dark:text-neutral-400">
-                        Ruang ujian digital dan asesmen terpadu. Pastikan perangkat siap, koneksi stabil, dan periksa jadwal asesmen Anda di bawah.
-                    </p>
+    <x-welcome-banner
+        tone="success"
+        :title="'Halo, ' . auth()->user()->name . '!'"
+        subtitle="Ruang ujian digital dan asesmen terpadu. Pastikan perangkat siap, koneksi stabil, dan periksa jadwal asesmen Anda di bawah."
+    >
+        <x-slot:avatar>
+            @if (auth()->user()->foto)
+                <img src="{{ asset('storage/' . auth()->user()->foto) }}" alt="{{ auth()->user()->name }}" class="cbt-hero-avatar w-16 h-16 sm:w-20 sm:h-20 rounded-none object-cover border-2 border-emerald-400/50 shadow-md ring-4 ring-white/10">
+            @else
+                <div class="cbt-hero-avatar w-16 h-16 sm:w-20 sm:h-20 rounded-none bg-emerald-500/20 border-2 border-emerald-400/50 text-emerald-200 flex items-center justify-center font-black text-xl sm:text-2xl shadow-md ring-4 ring-white/10">
+                    {{ strtoupper(substr(auth()->user()->name, 0, 2)) }}
                 </div>
-            </div>
+            @endif
+        </x-slot:avatar>
 
-            <!-- Quick Action Buttons -->
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-                <a
-                    href="{{ route('siswa.ujian.index') }}"
-                    class="inline-flex items-center space-x-2 px-4 py-2.5 bg-primary hover:bg-primary-700 active:bg-primary-800 text-white rounded-xl text-xs font-semibold transition cursor-pointer shadow-xs"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                    </svg>
-                    <span>Ruang Ujian</span>
+        <x-slot:badges>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30 backdrop-blur-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                <span>Peserta Ujian CBT</span>
+            </span>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-slate-200 border border-white/15 backdrop-blur-xs">
+                <svg class="w-3.5 h-3.5 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+                <span>Kelas: <strong class="text-white">{{ $stats['kelas_nama'] }}</strong></span>
+            </span>
+            <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-medium bg-white/10 text-slate-200 border border-white/15 backdrop-blur-xs">
+                <span>NISN: <strong class="text-white">{{ auth()->user()->nomor_induk ?? '-' }}</strong></span>
+            </span>
+            @if (! auth()->user()->foto)
+                <a href="{{ route('siswa.profile') }}" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-500/20 text-amber-200 border border-amber-400/40 hover:bg-amber-500/30 transition" title="Unggah pas foto untuk kartu ujian">
+                    <span>Pas Foto: Belum Ada</span>
+                    <span class="underline font-bold text-[11px]">Unggah</span>
                 </a>
-                <a
-                    href="{{ route('siswa.riwayat-nilai.index') }}"
-                    class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition cursor-pointer border border-neutral-200 dark:border-neutral-700"
-                >
-                    <svg class="w-4 h-4 text-accent-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
-                    </svg>
-                    <span>Riwayat Nilai</span>
-                </a>
-                <a
-                    href="{{ route('siswa.tata-tertib') }}"
-                    class="inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition cursor-pointer border border-neutral-200 dark:border-neutral-700"
-                >
-                    <svg class="w-4 h-4 text-warning-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                    </svg>
-                    <span>Tata Tertib</span>
-                </a>
-                <a
-                    href="{{ route('siswa.cetak.kartu-peserta.print') }}"
-                    target="_blank"
-                    class="inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-neutral-100 hover:bg-neutral-200 dark:bg-neutral-800 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 rounded-xl text-xs font-semibold transition cursor-pointer border border-neutral-200 dark:border-neutral-700"
-                    title="Cetak Kartu Peserta Ujian Resmi (A4)"
-                >
-                    <svg class="w-4 h-4 text-emerald-600 dark:text-emerald-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
-                    </svg>
-                    <span>Cetak Kartu</span>
-                </a>
-            </div>
-        </div>
-    </div>
+            @else
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/30">
+                    <span>&#10003; Pas Foto Kartu Ujian Terpasang</span>
+                </span>
+            @endif
+        </x-slot:badges>
+
+        <x-slot:actions>
+            <a
+                href="{{ route('siswa.ujian.index') }}"
+                class="cbt-hero-action inline-flex items-center space-x-2 px-4 py-2.5 bg-white hover:bg-slate-100 text-slate-900 rounded-none text-xs font-bold transition cursor-pointer shadow-sm"
+            >
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                </svg>
+                <span>Ruang Ujian</span>
+            </a>
+            <a
+                href="{{ route('siswa.riwayat-nilai.index') }}"
+                class="cbt-hero-action inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-none text-xs font-semibold transition cursor-pointer border border-white/15 backdrop-blur-xs"
+            >
+                <svg class="w-4 h-4 text-sky-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+                </svg>
+                <span>Riwayat Nilai</span>
+            </a>
+            <a
+                href="{{ route('siswa.tata-tertib') }}"
+                class="cbt-hero-action inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-white/10 hover:bg-white/20 text-white rounded-none text-xs font-semibold transition cursor-pointer border border-white/15 backdrop-blur-xs"
+            >
+                <svg class="w-4 h-4 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <span>Tata Tertib</span>
+            </a>
+            <a
+                href="{{ route('siswa.cetak.kartu-peserta.print') }}"
+                target="_blank"
+                class="cbt-hero-action inline-flex items-center space-x-1.5 px-3.5 py-2.5 bg-emerald-600/90 hover:bg-emerald-500 text-white rounded-none text-xs font-semibold transition cursor-pointer border border-emerald-400/40"
+                title="Cetak Kartu Peserta Ujian Resmi (A4)"
+            >
+                <svg class="w-4 h-4 text-emerald-100" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                </svg>
+                <span>Cetak Kartu</span>
+            </a>
+        </x-slot:actions>
+    </x-welcome-banner>
 
     <!-- 2. HIGH PRIORITY: ONGOING EXAM ALERT -->
     @if ($activeAttempt)
@@ -137,91 +128,57 @@
 
     <!-- 3. STATISTIC METRIC CARDS -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <!-- Card 1: Ujian Siap Dikerjakan -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block">Ujian Tersedia</span>
-                    <p class="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-1.5">{{ $stats['ujian_tersedia'] }}</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-primary-50 dark:bg-primary-950/60 text-primary flex items-center justify-center font-bold shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                <span>Siap dikerjakan sekarang</span>
-                <a href="{{ route('siswa.ujian.index', ['tab' => 'tersedia']) }}" class="text-primary hover:underline font-semibold flex items-center gap-1">
-                    Buka &rarr;
-                </a>
-            </div>
-        </div>
+        <x-stat-card
+            title="Ujian Tersedia"
+            :value="$stats['ujian_tersedia']"
+            subtitle="Siap dikerjakan sekarang"
+            tone="primary"
+            :href="route('siswa.ujian.index', ['tab' => 'tersedia'])"
+            actionLabel="Buka"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Card 2: Ujian Akan Datang -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block">Jadwal Mendatang</span>
-                    <p class="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-1.5">{{ $stats['ujian_mendatang'] }}</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-accent-50 dark:bg-accent-950/60 text-accent flex items-center justify-center font-bold shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                <span>Diagendakan sekolah</span>
-                <a href="{{ route('siswa.ujian.index', ['tab' => 'mendatang']) }}" class="text-accent hover:underline font-semibold flex items-center gap-1">
-                    Jadwal &rarr;
-                </a>
-            </div>
-        </div>
+        <x-stat-card
+            title="Jadwal Mendatang"
+            :value="$stats['ujian_mendatang']"
+            subtitle="Diagendakan sekolah"
+            tone="accent"
+            :href="route('siswa.ujian.index', ['tab' => 'mendatang'])"
+            actionLabel="Jadwal"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Card 3: Ujian Telah Selesai -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block">Telah Diselesaikan</span>
-                    <p class="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-1.5">{{ $stats['ujian_selesai'] }}</p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-success-50 dark:bg-success-950/60 text-success flex items-center justify-center font-bold shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                <span>Asesmen tuntas</span>
-                <a href="{{ route('siswa.ujian.index', ['tab' => 'riwayat']) }}" class="text-success-700 dark:text-success-400 hover:underline font-semibold flex items-center gap-1">
-                    Riwayat &rarr;
-                </a>
-            </div>
-        </div>
+        <x-stat-card
+            title="Telah Diselesaikan"
+            :value="$stats['ujian_selesai']"
+            subtitle="Asesmen tuntas"
+            tone="success"
+            :href="route('siswa.ujian.index', ['tab' => 'riwayat'])"
+            actionLabel="Riwayat"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
+            </svg>
+        </x-stat-card>
 
-        <!-- Card 4: Rata-Rata Nilai -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-5 shadow-xs">
-            <div class="flex items-center justify-between">
-                <div>
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 block">Rata-Rata Nilai</span>
-                    <p class="text-2xl sm:text-3xl font-black text-neutral-900 dark:text-white mt-1.5">
-                        {{ $stats['rata_rata_nilai'] !== null ? $stats['rata_rata_nilai'] : '-' }}
-                    </p>
-                </div>
-                <div class="w-12 h-12 rounded-xl bg-warning-50 dark:bg-warning-950/60 text-warning-600 flex items-center justify-center font-bold shrink-0">
-                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
-                    </svg>
-                </div>
-            </div>
-            <div class="mt-4 pt-3 border-t border-neutral-100 dark:border-neutral-800/80 flex items-center justify-between text-xs text-neutral-500 dark:text-neutral-400">
-                <span>{{ $stats['rata_rata_nilai'] !== null ? 'Skor akumulasi nilai' : 'Belum ada nilai rilis' }}</span>
-                <a href="{{ route('siswa.riwayat-nilai.index') }}" class="text-warning-600 hover:underline font-semibold flex items-center gap-1">
-                    Rapor &rarr;
-                </a>
-            </div>
-        </div>
+        <x-stat-card
+            title="Rata-Rata Nilai"
+            :value="$stats['rata_rata_nilai'] !== null ? $stats['rata_rata_nilai'] : '-'"
+            :subtitle="$stats['rata_rata_nilai'] !== null ? 'Skor akumulasi nilai' : 'Belum ada nilai rilis'"
+            tone="warning"
+            :href="route('siswa.riwayat-nilai.index')"
+            actionLabel="Rapor"
+        >
+            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11.049 2.927c.3-.921 1.603-.921 1.902 0l1.519 4.674a1 1 0 00.95.69h4.915c.969 0 1.371 1.24.588 1.81l-3.976 2.888a1 1 0 00-.363 1.118l1.518 4.674c.3.922-.755 1.688-1.538 1.118l-3.976-2.888a1 1 0 00-1.176 0l-3.976 2.888c-.783.57-1.838-.197-1.538-1.118l1.518-4.674a1 1 0 00-.363-1.118l-3.976-2.888c-.784-.57-.38-1.81.588-1.81h4.914a1 1 0 00.951-.69l1.519-4.674z"/>
+            </svg>
+        </x-stat-card>
     </div>
 
     <!-- 4. MAIN TWO-COLUMN CONTENT GRID -->

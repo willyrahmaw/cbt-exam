@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\ExamQuestionCache;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -27,6 +28,12 @@ class SoalOpsi extends Model
             'is_benar' => 'boolean',
             'urutan' => 'integer',
         ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saved(fn (self $opsi) => ExamQuestionCache::forgetForSoal((int) $opsi->soal_id));
+        static::deleted(fn (self $opsi) => ExamQuestionCache::forgetForSoal((int) $opsi->soal_id));
     }
 
     public function soal(): BelongsTo

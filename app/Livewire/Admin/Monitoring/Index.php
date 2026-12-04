@@ -12,9 +12,12 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\WithPagination;
 
 class Index extends Component
 {
+    use WithPagination;
+
     public string $search = '';
 
     public ?int $filterMapelId = null;
@@ -33,9 +36,30 @@ class Index extends Component
         abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
     }
 
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterMapelId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterGuruId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
     public function viewPeserta(int $ujianId): void
     {
         $this->selectedUjianId = $ujianId;
+        $this->resetPage('pesertaPage');
         $this->isModalOpen = true;
     }
 
@@ -187,8 +211,13 @@ class Index extends Component
     {
         $now = Carbon::now();
 
-        // Query Ujian
-        $ujianQuery = Ujian::with(['guru', 'mataPelajaran', 'kelas', 'attempts'])
+        // Query Ujian (ringan dengan agregat count di SQL + pagination)
+        $ujianQuery = Ujian::with(['guru:id,name', 'mataPelajaran:id,nama'])
+            ->withCount([
+                'attempts as active_attempts_count' => fn ($q) => $q->where('status', 'berlangsung'),
+                'attempts as violated_attempts_count' => fn ($q) => $q->where('status', 'dilanggar'),
+                'attempts as done_attempts_count' => fn ($q) => $q->whereIn('status', ['selesai', 'waktu_habis']),
+            ])
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
                     $sub->where('judul', 'like', '%'.$this->search.'%')
@@ -202,7 +231,7 @@ class Index extends Component
             ->when($this->filterStatus === 'selesai', fn ($q) => $q->where('waktu_selesai', '<', $now))
             ->orderBy('waktu_mulai', 'desc');
 
-        $ujians = $ujianQuery->get();
+        $ujians = $ujianQuery->paginate(15);
 
         // Kartu Statistik Global (1 aggregate query untuk exam_attempts)
         $attemptCounts = ExamAttempt::query()
@@ -219,18 +248,23 @@ class Index extends Component
         ];
 
         // Data untuk dropdown filter
-        $mapels = MataPelajaran::orderBy('nama')->get();
-        $gurus = User::where('role', 'guru')->orderBy('name')->get();
+        $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama']);
+        $gurus = User::where('role', 'guru')->orderBy('name')->get(['id', 'name']);
 
-        // Detail Ujian jika modal dibuka
+        // Detail Ujian jika modal dibuka (dengan pagination modal terpisah)
         $selectedUjian = null;
         $selectedAttempts = collect();
+        $violatedInSelected = 0;
         if ($this->selectedUjianId) {
-            $selectedUjian = Ujian::with(['mataPelajaran', 'guru', 'kelas'])->find($this->selectedUjianId);
-            $selectedAttempts = ExamAttempt::with(['user', 'activityLogs'])
+            $selectedUjian = Ujian::with(['mataPelajaran:id,nama', 'guru:id,name'])->find($this->selectedUjianId);
+            $violatedInSelected = ExamAttempt::where('ujian_id', $this->selectedUjianId)
+                ->where('status', 'dilanggar')
+                ->count();
+            $selectedAttempts = ExamAttempt::with('user:id,name,nomor_induk')
+                ->withCount('activityLogs')
                 ->where('ujian_id', $this->selectedUjianId)
                 ->latest('updated_at')
-                ->get();
+                ->paginate(20, ['*'], 'pesertaPage');
         }
 
         return view('livewire.admin.monitoring.index', compact(
@@ -239,7 +273,8 @@ class Index extends Component
             'mapels',
             'gurus',
             'selectedUjian',
-            'selectedAttempts'
+            'selectedAttempts',
+            'violatedInSelected'
         ));
     }
 }
