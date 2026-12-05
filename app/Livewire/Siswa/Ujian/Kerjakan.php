@@ -46,6 +46,15 @@ class Kerjakan extends Component
 
     public array $currentOpsis = [];
 
+    // State khusus soal Penjodohan (Kolom Kiri -> Opaque Right Tokens)
+    public array $matchLeftItems = [];
+
+    public array $matchRightItems = [];
+
+    public array $selectedPairs = [];
+
+    public ?int $activeMatchLeftId = null;
+
     // Jawaban saat ini
     public array $selectedOpsiIds = [];
 
@@ -210,53 +219,148 @@ class Kerjakan extends Component
         $soalId = (int) $this->navigationList[$index]['soal_id'];
         $this->currentSoalId = $soalId;
 
+        $this->activeMatchLeftId = null;
+        $this->matchLeftItems = [];
+        $this->matchRightItems = [];
+        $this->selectedPairs = [];
+
+        $payload = $this->resolveQuestionPayload($soalId);
+
+        $this->currentTipe = $payload['tipe'];
+        $this->currentPertanyaan = $payload['pertanyaan'];
+        $this->currentGambar = $payload['gambar'];
+        $this->currentPoin = $payload['poin'];
+
+        if ($this->currentTipe === 'penjodohan' && is_array($payload['matching'])) {
+            $this->applyMatchingOptions($soalId, $payload['matching']);
+        } else {
+            $this->applyChoiceOptions($soalId, $payload['opsis'], $payload['acak_opsi']);
+        }
+
+        $this->loadSavedAnswerState($soalId);
+    }
+
+    /**
+     * @return array{tipe: string, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
+     */
+    private function resolveQuestionPayload(int $soalId): array
+    {
         $bundle = ExamQuestionCache::getBundle($this->ujianId);
         $soalData = $bundle['soals'][$soalId] ?? null;
-        $acakOpsi = (bool) ($bundle['ujian']['acak_opsi'] ?? false);
 
-        if ($soalData) {
-            $this->currentTipe = $soalData['tipe'];
-            $this->currentPertanyaan = $soalData['pertanyaan'];
-            $this->currentGambar = $soalData['gambar'];
-            $this->currentPoin = (float) $soalData['poin'];
-            $opsis = collect($soalData['opsis']);
-        } else {
-            // Fallback apabila soal tidak ditemukan di bundle cache
-            $ujian = $this->getUjianModel();
-            $soal = Soal::with('opsis')->findOrFail($soalId);
+        if (is_array($soalData)) {
+            return [
+                'tipe' => (string) $soalData['tipe'],
+                'pertanyaan' => (string) $soalData['pertanyaan'],
+                'gambar' => $soalData['gambar'] ?? null,
+                'poin' => (float) $soalData['poin'],
+                'opsis' => array_values((array) ($soalData['opsis'] ?? [])),
+                'matching' => $soalData['matching'] ?? null,
+                'acak_opsi' => (bool) ($bundle['ujian']['acak_opsi'] ?? false),
+            ];
+        }
 
-            $this->currentTipe = $soal->tipe;
-            $this->currentPertanyaan = $soal->pertanyaan;
-            $this->currentGambar = $soal->media_path ?? $soal->gambar ?? null;
+        return $this->loadFallbackFromDatabase($soalId);
+    }
 
-            $pivot = $ujian->soals()->where('soal_id', $soalId)->first()?->pivot;
-            $this->currentPoin = (float) ($pivot->poin_override ?? $soal->poin);
-            $acakOpsi = (bool) $ujian->acak_opsi;
+    /**
+     * @return array{tipe: string, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
+     */
+    private function loadFallbackFromDatabase(int $soalId): array
+    {
+        // Fallback apabila soal tidak ditemukan di bundle cache
+        $ujian = $this->getUjianModel();
+        $soal = Soal::with('opsis')->findOrFail($soalId);
+        $pivot = $ujian->soals()->where('soal_id', $soalId)->first()?->pivot;
 
-            $opsis = $soal->opsis->map(fn ($o) => [
+        $opsis = [];
+        $left = [];
+        $right = [];
+
+        foreach ($soal->opsis as $o) {
+            $opsis[] = [
                 'id' => $o->id,
                 'label' => $o->label,
                 'teks' => $o->teks,
                 'gambar' => $o->media_path ?? $o->gambar ?? null,
-            ]);
+            ];
+
+            if ($soal->tipe === 'penjodohan') {
+                if ($o->is_benar) {
+                    $left[] = [
+                        'id' => (int) $o->id,
+                        'label' => (string) (count($left) + 1),
+                        'teks' => (string) $o->teks,
+                        'gambar' => $o->media_path ?? $o->gambar ?? null,
+                    ];
+                }
+                if (trim((string) $o->pair_teks) !== '') {
+                    $right[] = [
+                        'opsi_id' => (int) $o->id,
+                        'teks' => (string) $o->pair_teks,
+                    ];
+                }
+            }
         }
 
-        if ($acakOpsi && in_array($this->currentTipe, ['pilihan_ganda', 'pilihan_ganda_kompleks'], true)) {
-            // Pengacakan opsi deterministik berbasis attempt dan soal_id
-            $opsis = $opsis->sortBy(fn ($o) => md5($this->attemptId.'_'.$soalId.'_'.$o['id']))->values();
+        return [
+            'tipe' => (string) $soal->tipe,
+            'pertanyaan' => (string) $soal->pertanyaan,
+            'gambar' => $soal->media_path ?? $soal->gambar ?? null,
+            'poin' => (float) ($pivot->poin_override ?? $soal->poin),
+            'opsis' => $opsis,
+            'matching' => $soal->tipe === 'penjodohan' ? ['left' => $left, 'right' => $right] : null,
+            'acak_opsi' => (bool) $ujian->acak_opsi,
+        ];
+    }
 
-            // Huruf label (A, B, C, D, E) tetap berurutan dari atas ke bawah, hanya posisi jawabannya yang teracak
-            $labels = range('A', 'Z');
-            $opsis = $opsis->map(function ($item, $idx) use ($labels) {
-                $item['label'] = $labels[$idx] ?? chr(65 + $idx);
+    /**
+     * @param  array<string, mixed>  $matchingData
+     */
+    private function applyMatchingOptions(int $soalId, array $matchingData): void
+    {
+        $this->matchLeftItems = $matchingData['left'] ?? [];
 
-                return $item;
-            });
+        $rightShuffled = collect($matchingData['right'] ?? [])
+            ->sortBy(fn ($r) => md5($this->attemptId.'_match_'.$soalId.'_'.$r['opsi_id']))
+            ->values();
+
+        $labels = range('A', 'Z');
+        $this->matchRightItems = $rightShuffled->map(fn ($r, $idx) => [
+            'token' => $this->rightTokenFor($soalId, (int) $r['opsi_id']),
+            'code' => $labels[$idx] ?? chr(65 + $idx),
+            'teks' => (string) $r['teks'],
+        ])->all();
+
+        $this->currentOpsis = [];
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $opsis
+     */
+    private function applyChoiceOptions(int $soalId, array $opsis, bool $acakOpsi): void
+    {
+        if (! $acakOpsi || ! in_array($this->currentTipe, ['pilihan_ganda', 'pilihan_ganda_kompleks'], true)) {
+            $this->currentOpsis = $opsis;
+
+            return;
         }
 
-        $this->currentOpsis = $opsis->toArray();
+        // Pengacakan opsi deterministik berbasis attempt dan soal_id; huruf label tetap A..Z dari atas ke bawah
+        $shuffled = collect($opsis)
+            ->sortBy(fn ($o) => md5($this->attemptId.'_'.$soalId.'_'.$o['id']))
+            ->values();
 
-        // Ambil jawaban yang tersimpan secara ringkas
+        $labels = range('A', 'Z');
+        $this->currentOpsis = $shuffled->map(function ($item, $idx) use ($labels) {
+            $item['label'] = $labels[$idx] ?? chr(65 + $idx);
+
+            return $item;
+        })->all();
+    }
+
+    private function loadSavedAnswerState(int $soalId): void
+    {
         $savedAnswer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
             ->where('soal_id', $soalId)
             ->first(['selected_opsi_ids', 'jawaban_teks', 'is_ragu']);
@@ -264,6 +368,12 @@ class Kerjakan extends Component
         $this->selectedOpsiIds = (array) ($savedAnswer?->selected_opsi_ids ?? []);
         $this->jawabanTeks = (string) ($savedAnswer?->jawaban_teks ?? '');
         $this->isRagu = (bool) ($savedAnswer?->is_ragu ?? false);
+
+        if ($this->currentTipe === 'penjodohan') {
+            $this->selectedPairs = $this->hydrateMatchingSelection($soalId, $this->jawabanTeks);
+            $this->activeMatchLeftId = $this->findNextUnpairedLeftId();
+        }
+
         $this->loadedAnswerSignature = $this->buildAnswerSignature(
             $this->selectedOpsiIds,
             $this->jawabanTeks,
@@ -333,6 +443,132 @@ class Kerjakan extends Component
         $this->saveCurrentAnswer();
     }
 
+    public function selectMatchLeft(int $leftId): void
+    {
+        $this->activeMatchLeftId = ($this->activeMatchLeftId === $leftId) ? null : $leftId;
+    }
+
+    public function selectMatchRight(string $rightToken): void
+    {
+        if (! $this->currentSoalId || $this->currentTipe !== 'penjodohan') {
+            return;
+        }
+
+        if (! $this->activeMatchLeftId) {
+            $this->activeMatchLeftId = $this->findNextUnpairedLeftId();
+        }
+        if (! $this->activeMatchLeftId) {
+            return;
+        }
+
+        $this->assignMatchPair($this->activeMatchLeftId, $rightToken);
+        $this->activeMatchLeftId = $this->findNextUnpairedLeftId();
+    }
+
+    public function setMatchPairFromDropdown(int $leftId, string $rightToken): void
+    {
+        if (! $this->currentSoalId || $this->currentTipe !== 'penjodohan') {
+            return;
+        }
+
+        if ($rightToken === '') {
+            $this->clearMatchPair($leftId);
+
+            return;
+        }
+
+        $this->assignMatchPair($leftId, $rightToken);
+    }
+
+    public function clearMatchPair(int $leftId): void
+    {
+        if (! $this->currentSoalId || $this->currentTipe !== 'penjodohan') {
+            return;
+        }
+
+        unset($this->selectedPairs[$leftId]);
+        $this->activeMatchLeftId = $leftId;
+        $this->jawabanTeks = $this->serializeMatchingJawabanTeks((int) $this->currentSoalId);
+        $this->saveCurrentAnswer();
+    }
+
+    private function assignMatchPair(int $leftId, string $rightToken): void
+    {
+        // Jaga agar 1 pilihan kanan hanya dipasangkan ke 1 premis kiri (1-to-1)
+        foreach ($this->selectedPairs as $existingLeft => $existingToken) {
+            if ($existingToken === $rightToken && (int) $existingLeft !== $leftId) {
+                unset($this->selectedPairs[$existingLeft]);
+            }
+        }
+
+        $this->selectedPairs[$leftId] = $rightToken;
+        $this->jawabanTeks = $this->serializeMatchingJawabanTeks((int) $this->currentSoalId);
+        $this->saveCurrentAnswer();
+    }
+
+    private function findNextUnpairedLeftId(): ?int
+    {
+        foreach ($this->matchLeftItems as $item) {
+            $leftId = (int) $item['id'];
+            if (empty($this->selectedPairs[$leftId])) {
+                return $leftId;
+            }
+        }
+
+        return null;
+    }
+
+    private function rightTokenFor(int $soalId, int $opsiId): string
+    {
+        return 'r_'.substr(
+            hash_hmac('sha256', "{$this->attemptId}:{$soalId}:{$opsiId}", (string) config('app.key')),
+            0,
+            12
+        );
+    }
+
+    private function serializeMatchingJawabanTeks(int $soalId): string
+    {
+        if (empty($this->selectedPairs)) {
+            return '';
+        }
+
+        $bundle = ExamQuestionCache::getBundle($this->ujianId);
+        $rightItems = $bundle['soals'][$soalId]['matching']['right'] ?? [];
+
+        $tokenToOpsiId = [];
+        foreach ($rightItems as $r) {
+            $opsiId = (int) $r['opsi_id'];
+            $tokenToOpsiId[$this->rightTokenFor($soalId, $opsiId)] = $opsiId;
+        }
+
+        $resolved = [];
+        foreach ($this->selectedPairs as $leftId => $token) {
+            if (isset($tokenToOpsiId[$token])) {
+                $resolved[(string) $leftId] = $tokenToOpsiId[$token];
+            }
+        }
+
+        return empty($resolved) ? '' : (json_encode($resolved) ?: '');
+    }
+
+    private function hydrateMatchingSelection(int $soalId, string $savedJawabanTeks): array
+    {
+        $decoded = json_decode($savedJawabanTeks, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $pairs = [];
+        foreach ($decoded as $leftId => $rightOpsiId) {
+            if ((int) $leftId > 0 && (int) $rightOpsiId > 0) {
+                $pairs[(int) $leftId] = $this->rightTokenFor($soalId, (int) $rightOpsiId);
+            }
+        }
+
+        return $pairs;
+    }
+
     public function prevQuestion(): void
     {
         $this->saveCurrentAnswer();
@@ -383,6 +619,7 @@ class Kerjakan extends Component
             'message' => 'Terima kasih, seluruh lembar jawaban Anda telah tersimpan dan terkirim dengan aman.',
         ]);
 
+        $this->dispatch('exam:finished');
         $this->redirect(route('siswa.ujian.index'), navigate: true);
     }
 
@@ -399,6 +636,7 @@ class Kerjakan extends Component
             'message' => 'Waktu telah habis. Seluruh jawaban yang sempat Anda pilih telah disimpan otomatis.',
         ]);
 
+        $this->dispatch('exam:finished');
         $this->redirect(route('siswa.ujian.index'), navigate: true);
     }
 

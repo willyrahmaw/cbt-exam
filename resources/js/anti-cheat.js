@@ -1,5 +1,30 @@
 import Swal from 'sweetalert2';
 
+export function exitFullscreenSafely() {
+    try {
+        const fsEl =
+            document.fullscreenElement ||
+            document.webkitFullscreenElement ||
+            document.mozFullScreenElement ||
+            document.msFullscreenElement;
+
+        if (!fsEl) return Promise.resolve();
+
+        if (document.exitFullscreen) {
+            return document.exitFullscreen().catch(() => {});
+        } else if (document.webkitExitFullscreen) {
+            return Promise.resolve(document.webkitExitFullscreen());
+        } else if (document.mozCancelFullScreen) {
+            return Promise.resolve(document.mozCancelFullScreen());
+        } else if (document.msExitFullscreen) {
+            return Promise.resolve(document.msExitFullscreen());
+        }
+    } catch (e) {
+        // Abaikan jika browser menolak keluar fullscreen di luar konteks aktif
+    }
+    return Promise.resolve();
+}
+
 /**
  * Anti-Cheat Module untuk CBT System
  * Mendeteksi aktivitas mencurigakan dan melaporkannya ke server secara real-time.
@@ -7,10 +32,51 @@ import Swal from 'sweetalert2';
 export function initAntiCheat(wire) {
     if (!wire) return;
 
+    const controller = new AbortController();
+    const { signal } = controller;
+
     let isTerminated = false;
     let initialFullscreenPromptShown = false;
     let hasEnteredFullscreen = false;
     let isInitializing = true;
+    let wakeLockSentinel = null;
+    let resizeTimer = null;
+    let blurTimeout = null;
+    let touchCancelResetTimer = null;
+    let focusHeartbeatInterval = null;
+
+    function cleanupAntiCheat({ exitFullscreen = true } = {}) {
+        if (isTerminated && !exitFullscreen) return;
+        isTerminated = true;
+
+        clearTimeout(resizeTimer);
+        clearTimeout(blurTimeout);
+        clearTimeout(touchCancelResetTimer);
+        if (focusHeartbeatInterval) {
+            clearInterval(focusHeartbeatInterval);
+            focusHeartbeatInterval = null;
+        }
+
+        controller.abort();
+
+        if (wakeLockSentinel && typeof wakeLockSentinel.release === 'function') {
+            wakeLockSentinel.release().catch(() => {});
+            wakeLockSentinel = null;
+        }
+
+        if (typeof window !== 'undefined') {
+            window._cbtAntiCheatStarted = false;
+            window._cbtActiveAntiCheatCleanup = null;
+        }
+
+        if (exitFullscreen) {
+            exitFullscreenSafely();
+        }
+    }
+
+    if (typeof window !== 'undefined') {
+        window._cbtActiveAntiCheatCleanup = cleanupAntiCheat;
+    }
 
     // Beri masa tenggang 3 detik saat awal pemuatan halaman untuk stabilisasi browser
     setTimeout(() => {
@@ -18,7 +84,6 @@ export function initAntiCheat(wire) {
     }, 3000);
 
     // 0. Screen Wake Lock API (Mencegah layar HP mati/sleep otomatis saat ujian)
-    let wakeLockSentinel = null;
     async function requestWakeLock() {
         try {
             if ('wakeLock' in navigator && navigator.wakeLock && navigator.wakeLock.request) {
@@ -115,11 +180,20 @@ export function initAntiCheat(wire) {
             isTerminated = false;
             requestFullscreen().catch(() => {});
         });
-    });
+    }, { signal });
+
+    // Listener selesai ujian atau navigasi keluar halaman ujian -> matikan proteksi & keluar fullscreen
+    window.addEventListener('exam:finished', () => {
+        cleanupAntiCheat({ exitFullscreen: true });
+    }, { signal });
+
+    document.addEventListener('livewire:navigating', () => {
+        cleanupAntiCheat({ exitFullscreen: true });
+    }, { signal });
 
     // Listener penutupan ujian saat batas pelanggaran habis
     window.addEventListener('anti-cheat:terminated', (event) => {
-        isTerminated = true;
+        cleanupAntiCheat({ exitFullscreen: true });
         const data = event.detail ? (Array.isArray(event.detail) ? event.detail[0] : event.detail) : {};
 
         Swal.fire({
@@ -140,7 +214,7 @@ export function initAntiCheat(wire) {
                 window.location.href = data.redirectUrl;
             }
         });
-    });
+    }, { signal });
 
     // Helper pendeteksi elemen input aktif (mencegah false-positive saat keyboard HP terbuka)
     function isInputFocused() {
@@ -157,13 +231,12 @@ export function initAntiCheat(wire) {
                 timestamp: new Date().toISOString()
             });
         }
-    });
+    }, { signal });
 
     // 3. Deteksi Layar Terbelah & Jendela Bebas (Split Screen / Pop-up View / Multi-Window di Mobile)
     const isMobileDevice = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent) || window.matchMedia('(max-width: 1024px)').matches;
     const initialScreenHeight = window.screen.availHeight || window.innerHeight;
     const initialScreenWidth = window.screen.availWidth || window.innerWidth;
-    let resizeTimer = null;
 
     function checkViewportDimensions() {
         if (isTerminated || isInitializing || isInputFocused()) return;
@@ -196,7 +269,7 @@ export function initAntiCheat(wire) {
             clearTimeout(resizeTimer);
             resizeTimer = setTimeout(checkViewportDimensions, 700);
         }
-    });
+    }, { signal });
 
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
@@ -205,7 +278,7 @@ export function initAntiCheat(wire) {
                 clearTimeout(resizeTimer);
                 resizeTimer = setTimeout(checkViewportDimensions, 700);
             }
-        });
+        }, { signal });
     }
 
     // 4. Deteksi Visibility Change (Pindah Tab / Minimize Browser / Switch App)
@@ -217,10 +290,9 @@ export function initAntiCheat(wire) {
         } else if (document.visibilityState === 'visible' && !isTerminated) {
             requestWakeLock();
         }
-    });
+    }, { signal });
 
     // 4a. Deteksi Window Blur & Jendela Mengambang (Floating Window / Pop-up Overlay di HP)
-    let blurTimeout = null;
     window.addEventListener('blur', () => {
         if (isTerminated || isInitializing) return;
 
@@ -241,17 +313,17 @@ export function initAntiCheat(wire) {
                 });
             }
         }, 1000);
-    });
+    }, { signal });
 
     window.addEventListener('focus', () => {
         if (blurTimeout) {
             clearTimeout(blurTimeout);
         }
-    });
+    }, { signal });
 
     // 4b. Active Focus Heartbeat (Mendeteksi sentuhan pada jendela overlay/mengambang yang tidak memicu blur seketika)
     let unfocusedTicks = 0;
-    const focusHeartbeatInterval = setInterval(() => {
+    focusHeartbeatInterval = setInterval(() => {
         if (isTerminated) {
             clearInterval(focusHeartbeatInterval);
             return;
@@ -283,7 +355,6 @@ export function initAntiCheat(wire) {
 
     // 4c. Deteksi Intersepsi Sentuhan Berulang oleh Overlay Sistem Operasi
     let touchCancelCount = 0;
-    let touchCancelResetTimer = null;
     document.addEventListener('touchcancel', () => {
         if (isTerminated || isInitializing || (Swal.isVisible && Swal.isVisible())) return;
         touchCancelCount++;
@@ -300,14 +371,14 @@ export function initAntiCheat(wire) {
                 timestamp: new Date().toISOString()
             });
         }
-    }, { passive: true });
+    }, { passive: true, signal });
 
     // 5. Blokir Klik Kanan (Context Menu)
     document.addEventListener('contextmenu', (e) => {
         e.preventDefault();
         wire.logActivity('context_menu', 'Mencoba membuka menu klik kanan (Context Menu diblokir).');
         return false;
-    });
+    }, { signal });
 
     // 6. Blokir Copy, Cut, Paste
     ['copy', 'cut', 'paste'].forEach((eventName) => {
@@ -315,7 +386,7 @@ export function initAntiCheat(wire) {
             e.preventDefault();
             wire.logActivity(eventName, `Mencoba melakukan tindakan ${eventName.toUpperCase()} teks.`);
             return false;
-        });
+        }, { signal });
     });
 
     // 7. Blokir Shortcut Berbahaya (F12, Inspect Element, Print, View Source)
@@ -365,16 +436,24 @@ export function initAntiCheat(wire) {
             wire.logActivity('save_page', 'Mencoba menyimpan halaman ujian (Ctrl+S).');
             return false;
         }
-    });
+    }, { signal });
 
     return {
         requestFullscreen,
+        cleanup: cleanupAntiCheat,
         isTerminated: () => isTerminated
     };
 }
 
 // Daftarkan ke window agar dapat dipanggil dari Alpine / Blade
 window.initAntiCheat = initAntiCheat;
+window.exitExamFullscreen = function () {
+    if (typeof window._cbtActiveAntiCheatCleanup === 'function') {
+        window._cbtActiveAntiCheatCleanup({ exitFullscreen: true });
+    } else {
+        exitFullscreenSafely();
+    }
+};
 if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('anticheat:ready'));
 }

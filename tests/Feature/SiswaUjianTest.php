@@ -345,6 +345,7 @@ class SiswaUjianTest extends TestCase
 
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
             ->call('submitExam')
+            ->assertDispatched('exam:finished')
             ->assertRedirect(route('siswa.ujian.index'));
 
         $attempt->refresh();
@@ -375,6 +376,7 @@ class SiswaUjianTest extends TestCase
 
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
             ->call('timeExpired')
+            ->assertDispatched('exam:finished')
             ->assertRedirect(route('siswa.ujian.index'));
 
         $attempt->refresh();
@@ -434,6 +436,7 @@ class SiswaUjianTest extends TestCase
 
         Livewire::test(Kerjakan::class, ['attempt' => $attempt])
             ->call('submitExam')
+            ->assertDispatched('exam:finished')
             ->assertRedirect(route('siswa.ujian.index'));
 
         $attempt->refresh();

@@ -231,6 +231,13 @@
         initTimer();
         window.addEventListener('online', () => handleOnline());
         window.addEventListener('offline', () => handleOffline());
+        window.addEventListener('exam:finished', () => {
+            if (typeof window.exitExamFullscreen === 'function') {
+                window.exitExamFullscreen();
+            } else if (document.fullscreenElement && document.exitFullscreen) {
+                document.exitFullscreen().catch(() => {});
+            }
+        }, { once: true });
         @if ($isAntiCheat)
         const launchAntiCheat = () => {
             if (window._cbtAntiCheatStarted) return;
@@ -927,6 +934,139 @@
                                 </div>
                                 @endif
                             </div>
+
+                        @elseif ($currentTipe === 'penjodohan')
+                            <!-- Penjodohan Interactive 2-Column Matching UI -->
+                            @php
+                                $pairPalettes = [
+                                    ['border' => 'border-indigo-500', 'bg' => 'bg-indigo-50/70 dark:bg-indigo-950/40', 'badge' => 'bg-indigo-600 text-white', 'chip' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-900/70 dark:text-indigo-200'],
+                                    ['border' => 'border-emerald-500', 'bg' => 'bg-emerald-50/70 dark:bg-emerald-950/40', 'badge' => 'bg-emerald-600 text-white', 'chip' => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-900/70 dark:text-emerald-200'],
+                                    ['border' => 'border-sky-500', 'bg' => 'bg-sky-50/70 dark:bg-sky-950/40', 'badge' => 'bg-sky-600 text-white', 'chip' => 'bg-sky-100 text-sky-800 dark:bg-sky-900/70 dark:text-sky-200'],
+                                    ['border' => 'border-amber-500', 'bg' => 'bg-amber-50/70 dark:bg-amber-950/40', 'badge' => 'bg-amber-600 text-white', 'chip' => 'bg-amber-100 text-amber-800 dark:bg-amber-900/70 dark:text-amber-200'],
+                                    ['border' => 'border-rose-500', 'bg' => 'bg-rose-50/70 dark:bg-rose-950/40', 'badge' => 'bg-rose-600 text-white', 'chip' => 'bg-rose-100 text-rose-800 dark:bg-rose-900/70 dark:text-rose-200'],
+                                    ['border' => 'border-violet-500', 'bg' => 'bg-violet-50/70 dark:bg-violet-950/40', 'badge' => 'bg-violet-600 text-white', 'chip' => 'bg-violet-100 text-violet-800 dark:bg-violet-900/70 dark:text-violet-200'],
+                                ];
+                                $rightByToken = collect($matchRightItems)->keyBy('token');
+                                $leftColorById = [];
+                                $rightColorByToken = [];
+                                $linkedLeftByToken = [];
+                                foreach ($matchLeftItems as $liIdx => $li) {
+                                    $lid = (int) $li['id'];
+                                    $pal = $pairPalettes[$liIdx % count($pairPalettes)];
+                                    $leftColorById[$lid] = $pal;
+                                    if (! empty($selectedPairs[$lid])) {
+                                        $tok = $selectedPairs[$lid];
+                                        $rightColorByToken[$tok] = $pal;
+                                        $linkedLeftByToken[$tok] = $li['label'];
+                                    }
+                                }
+                            @endphp
+
+                            <div class="space-y-4">
+                                <div class="p-3 sm:p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200 text-xs font-semibold flex items-center gap-2">
+                                    <svg class="w-4 h-4 shrink-0 text-indigo-600 dark:text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"/>
+                                    </svg>
+                                    <span>Soal Penjodohan: Klik item <strong>Kolom Kiri</strong> lalu klik pasangannya di <strong>Kolom Kanan</strong>, atau pilih langsung lewat dropdown pasangan.</span>
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                                    <!-- Kolom Kiri (Premis / Soal) -->
+                                    <div class="space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 px-1">
+                                            Kolom Kiri &bull; Premis / Pertanyaan
+                                        </div>
+                                        @foreach ($matchLeftItems as $leftItem)
+                                            @php
+                                                $leftId = (int) $leftItem['id'];
+                                                $isActive = ($activeMatchLeftId === $leftId);
+                                                $pairedToken = $selectedPairs[$leftId] ?? null;
+                                                $pairedRight = $pairedToken ? ($rightByToken->get($pairedToken) ?? null) : null;
+                                                $pal = $leftColorById[$leftId] ?? $pairPalettes[0];
+                                            @endphp
+                                            <div
+                                                wire:key="match-left-{{ $leftId }}"
+                                                wire:click="selectMatchLeft({{ $leftId }})"
+                                                class="p-3.5 rounded-xl border-2 cursor-pointer transition select-none space-y-2.5 {{ $isActive ? $pal['border'] . ' ' . $pal['bg'] . ' ring-2 ring-primary/40 shadow-sm' : ($pairedRight ? $pal['border'] . ' ' . $pal['bg'] : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-neutral-300 dark:hover:border-neutral-600') }}"
+                                            >
+                                                <div class="flex items-start gap-3">
+                                                    <span class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 {{ ($isActive || $pairedRight) ? $pal['badge'] : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-600' }}">
+                                                        {{ $leftItem['label'] }}
+                                                    </span>
+                                                    <div dir="auto" class="flex-1 min-w-0 text-sm sm:text-base math-content text-neutral-900 dark:text-neutral-100 leading-snug pt-0.5">
+                                                        {!! nl2br(e($leftItem['teks'])) !!}
+                                                    </div>
+                                                </div>
+
+                                                <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-neutral-200/70 dark:border-neutral-700/60" @click.stop>
+                                                    @if ($pairedRight)
+                                                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-bold {{ $pal['chip'] }} max-w-full">
+                                                            <span>&harr; {{ $pairedRight['code'] }}.</span>
+                                                            <span class="truncate max-w-[170px]">{{ $pairedRight['teks'] }}</span>
+                                                            <button
+                                                                type="button"
+                                                                wire:click="clearMatchPair({{ $leftId }})"
+                                                                class="ml-1 opacity-75 hover:opacity-100 cursor-pointer font-black"
+                                                                title="Lepas pasangan"
+                                                            >&times;</button>
+                                                        </span>
+                                                    @else
+                                                        <span class="text-[11px] font-medium {{ $isActive ? 'text-primary font-bold animate-pulse' : 'text-neutral-400' }}">
+                                                            {{ $isActive ? 'Pilih pasangan di kolom kanan →' : 'Belum dipasangkan' }}
+                                                        </span>
+                                                    @endif
+
+                                                    <select
+                                                        aria-label="Pilih pasangan untuk nomor {{ $leftItem['label'] }}"
+                                                        wire:change="setMatchPairFromDropdown({{ $leftId }}, $event.target.value)"
+                                                        class="px-2 py-1 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold text-neutral-800 dark:text-neutral-200 cursor-pointer"
+                                                    >
+                                                        <option value="">-- Pilih --</option>
+                                                        @foreach ($matchRightItems as $optR)
+                                                            <option value="{{ $optR['token'] }}" @selected($pairedToken === $optR['token'])>
+                                                                {{ $optR['code'] }}. {{ \Illuminate\Support\Str::limit($optR['teks'], 32) }}
+                                                            </option>
+                                                        @endforeach
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <!-- Kolom Kanan (Pilihan Jawaban Acak) -->
+                                    <div class="space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 px-1">
+                                            Kolom Kanan &bull; Pilihan Pasangan
+                                        </div>
+                                        @foreach ($matchRightItems as $rightItem)
+                                            @php
+                                                $tok = $rightItem['token'];
+                                                $linkedLabel = $linkedLeftByToken[$tok] ?? null;
+                                                $rPal = $rightColorByToken[$tok] ?? null;
+                                            @endphp
+                                            <div
+                                                wire:key="match-right-{{ $tok }}"
+                                                wire:click="selectMatchRight('{{ $tok }}')"
+                                                class="p-3.5 rounded-xl border-2 cursor-pointer transition select-none flex items-start gap-3 active:scale-[0.99] {{ $rPal ? $rPal['border'] . ' ' . $rPal['bg'] . ' shadow-xs' : ($activeMatchLeftId ? 'border-neutral-200 dark:border-neutral-700 hover:border-primary dark:hover:border-primary-500 bg-white dark:bg-neutral-900' : 'border-neutral-200 dark:border-neutral-700 hover:border-neutral-300 bg-white dark:bg-neutral-900') }}"
+                                            >
+                                                <span class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 {{ $rPal ? $rPal['badge'] : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-300 dark:border-neutral-600' }}">
+                                                    {{ $rightItem['code'] }}
+                                                </span>
+                                                <div class="flex-1 min-w-0">
+                                                    <div dir="auto" class="text-sm sm:text-base math-content text-neutral-900 dark:text-neutral-100 leading-snug pt-0.5">
+                                                        {!! nl2br(e($rightItem['teks'])) !!}
+                                                    </div>
+                                                    @if ($linkedLabel && $rPal)
+                                                        <span class="mt-2 inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold {{ $rPal['chip'] }}">
+                                                            &harr; Dipasangkan dengan #{{ $linkedLabel }}
+                                                        </span>
+                                                    @endif
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
                         @endif
                     </div>
 
@@ -936,7 +1076,7 @@
                             <span class="w-2 h-2 rounded-full bg-success-500 shrink-0"></span>
                             <span>Autosave aktif • Tersimpan otomatis</span>
                         </span>
-                        <span wire:loading wire:target="selectSingleOpsi,toggleComplexOpsi,saveTextAnswer,toggleRagu" class="text-warning-500 font-bold flex items-center gap-1">
+                        <span wire:loading wire:target="selectSingleOpsi,toggleComplexOpsi,selectMatchRight,setMatchPairFromDropdown,clearMatchPair,saveTextAnswer,toggleRagu" class="text-warning-500 font-bold flex items-center gap-1">
                             <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -1561,6 +1701,11 @@
                 }
             }).then(res => {
                 if (res.isConfirmed) {
+                    if (typeof window.exitExamFullscreen === 'function') {
+                        window.exitExamFullscreen();
+                    } else if (document.fullscreenElement && document.exitFullscreen) {
+                        document.exitFullscreen().catch(() => {});
+                    }
                     wire.submitExam();
                 }
             });

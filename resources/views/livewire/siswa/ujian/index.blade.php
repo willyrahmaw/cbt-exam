@@ -1,4 +1,14 @@
-<div class="space-y-6">
+<div
+    class="space-y-6"
+    x-data
+    x-init="
+        if (typeof window.exitExamFullscreen === 'function') {
+            window.exitExamFullscreen();
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+            document.exitFullscreen().catch(() => {});
+        }
+    "
+>
     @if (session()->has('swal_alert'))
         @php
             $flashAlert = session('swal_alert');
@@ -175,9 +185,11 @@
                                         }
                                     }).then(res => {
                                         if (res.isConfirmed && res.value) {
+                                            @if ($ujian->is_anti_cheat)
                                             if (document.documentElement.requestFullscreen) {
                                                 document.documentElement.requestFullscreen().catch(() => {});
                                             }
+                                            @endif
                                             $wire.startExam({{ $ujian->id }}, res.value);
                                         }
                                     })
@@ -224,9 +236,11 @@
                                         }
                                     }).then(res => {
                                         if (res.isConfirmed && res.value) {
+                                            @if ($ujian->is_anti_cheat)
                                             if (document.documentElement.requestFullscreen) {
                                                 document.documentElement.requestFullscreen().catch(() => {});
                                             }
+                                            @endif
                                             $wire.startExam({{ $ujian->id }}, res.value);
                                         }
                                     })
@@ -236,7 +250,6 @@
                                 Masukkan Token Baru
                             </button>
                         @endif
-                    </div>
                     </div>
                 </div>
             @empty
