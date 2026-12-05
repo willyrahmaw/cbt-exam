@@ -41,13 +41,13 @@ class ExamQuestionCache
             function () use ($ujianId): array {
                 $ujian = Ujian::with([
                     'soals' => fn ($q) => $q->with([
-                        'opsis' => fn ($oq) => $oq->select(['id', 'soal_id', 'label', 'teks', 'media_path', 'urutan'])->orderBy('urutan'),
+                        'opsis' => fn ($oq) => $oq->select(['id', 'soal_id', 'label', 'teks', 'pair_teks', 'media_path', 'is_benar', 'urutan'])->orderBy('urutan'),
                     ]),
                 ])->findOrFail($ujianId);
 
                 $soals = [];
                 foreach ($ujian->soals as $soal) {
-                    $soals[$soal->id] = [
+                    $entry = [
                         'id' => (int) $soal->id,
                         'tipe' => (string) $soal->tipe,
                         'pertanyaan' => (string) $soal->pertanyaan,
@@ -60,6 +60,29 @@ class ExamQuestionCache
                             'gambar' => $o->media_path ?? $o->gambar ?? null,
                         ])->values()->all(),
                     ];
+
+                    if ($soal->tipe === 'penjodohan') {
+                        $entry['matching'] = [
+                            'left' => $soal->opsis
+                                ->where('is_benar', true)
+                                ->values()
+                                ->map(fn ($o, $idx) => [
+                                    'id' => (int) $o->id,
+                                    'label' => (string) ($idx + 1),
+                                    'teks' => (string) $o->teks,
+                                    'gambar' => $o->media_path ?? $o->gambar ?? null,
+                                ])->all(),
+                            'right' => $soal->opsis
+                                ->filter(fn ($o) => trim((string) $o->pair_teks) !== '')
+                                ->values()
+                                ->map(fn ($o) => [
+                                    'opsi_id' => (int) $o->id,
+                                    'teks' => (string) $o->pair_teks,
+                                ])->all(),
+                        ];
+                    }
+
+                    $soals[$soal->id] = $entry;
                 }
 
                 return [

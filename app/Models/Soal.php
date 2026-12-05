@@ -65,6 +65,11 @@ class Soal extends Model
         return $this->tipe === 'essay';
     }
 
+    public function isPenjodohan(): bool
+    {
+        return $this->tipe === 'penjodohan';
+    }
+
     public function guru(): BelongsTo
     {
         return $this->belongsTo(User::class, 'guru_id');

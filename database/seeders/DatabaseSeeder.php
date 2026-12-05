@@ -1384,5 +1384,8 @@ class DatabaseSeeder extends Seeder
 
         // 10. EKSPANSI DATA SKALA BESAR (BANYAK KELAS, BANYAK GURU, BANYAK SISWA, BANYAK UJIAN)
         $this->call(BulkDataSeeder::class);
+
+        // 11. SOAL PENJODOHAN (MELENGKAPI SEMUA 6 TIPE SOAL DI 15 MAPEL & UJIAN)
+        $this->call(PenjodohanSoalSeeder::class);
     }
 }

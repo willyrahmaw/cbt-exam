@@ -143,6 +143,7 @@
                 <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks</option>
                 <option value="benar_salah">Benar / Salah</option>
                 <option value="isian_singkat">Isian Singkat</option>
+                <option value="penjodohan">Penjodohan</option>
                 <option value="essay">Essay</option>
             </x-searchable-select>
         </div>
@@ -165,6 +166,7 @@
                                         'pilihan_ganda_kompleks' => ['label' => 'PG Kompleks', 'bg' => 'bg-accent-100', 'text' => 'text-accent-800'],
                                         'benar_salah' => ['label' => 'Benar / Salah', 'bg' => 'bg-warning-100', 'text' => 'text-warning-800'],
                                         'isian_singkat' => ['label' => 'Isian Singkat', 'bg' => 'bg-success-100', 'text' => 'text-success-800'],
+                                        'penjodohan' => ['label' => 'Penjodohan', 'bg' => 'bg-indigo-100', 'text' => 'text-indigo-800'],
                                         'essay' => ['label' => 'Essay', 'bg' => 'bg-purple-100', 'text' => 'text-purple-800'],
                                         default => ['label' => $s->tipe, 'bg' => 'bg-neutral-100', 'text' => 'text-neutral-800']
                                     };
@@ -214,6 +216,19 @@
                                                 </svg>
                                             @endif
                                         </div>
+                                    @endforeach
+                                </div>
+                            @elseif ($s->tipe === 'penjodohan' && $s->opsis->isNotEmpty())
+                                <div class="space-y-1.5 pt-2 border-t border-neutral-100">
+                                    @foreach ($s->opsis as $op)
+                                        @if ($op->is_benar)
+                                            <div class="flex items-center gap-2 text-xs p-1.5 rounded bg-indigo-50/60 text-neutral-800 border border-indigo-200/70">
+                                                <span class="px-1.5 py-0.5 rounded bg-indigo-600 text-white font-bold shrink-0">{{ $op->label }}</span>
+                                                <span class="katex-render flex-1 min-w-0 truncate">{{ $op->teks }}</span>
+                                                <span class="font-bold text-indigo-500 shrink-0">&harr;</span>
+                                                <span class="katex-render flex-1 min-w-0 font-semibold text-emerald-800 truncate">{{ $op->pair_teks }}</span>
+                                            </div>
+                                        @endif
                                     @endforeach
                                 </div>
                             @elseif ($s->tipe === 'isian_singkat')

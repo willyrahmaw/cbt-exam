@@ -139,6 +139,7 @@
                             <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks (Multi Choice)</option>
                             <option value="benar_salah">Benar / Salah</option>
                             <option value="isian_singkat">Isian Singkat</option>
+                            <option value="penjodohan">Penjodohan (Matching Pairs)</option>
                             <option value="essay">Essay (Koreksi Manual)</option>
                         </x-searchable-select>
                     </div>
@@ -826,6 +827,112 @@
                         </div>
                     @endif
                 </div>
+            @elseif ($tipe === 'penjodohan')
+                <!-- Editor Pasangan Penjodohan (Kolom Kiri <-> Kolom Kanan + Pengecoh) -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-4">
+                    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
+                                Pasangan Soal Penjodohan (Kolom Kiri &harr; Kolom Kanan)
+                            </h3>
+                            <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                Masukkan pasangan premis kiri dan jawaban benarnya di kanan. Sistem otomatis mengacak sisi kanan saat ujian berlangsung.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <button
+                                type="button"
+                                wire:click="addMatchPair"
+                                class="px-2.5 py-1.5 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 text-primary dark:text-primary-300 border border-primary-200 dark:border-primary-800 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                            >
+                                <span>+ Tambah Pasangan</span>
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="addMatchDistractor"
+                                class="px-2.5 py-1.5 bg-amber-50 dark:bg-amber-950/50 hover:bg-amber-100 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 rounded text-xs font-semibold flex items-center gap-1 cursor-pointer transition"
+                            >
+                                <span>+ Pengecoh Kanan</span>
+                            </button>
+                        </div>
+                    </div>
+
+                    @php $activePairCount = collect($opsis)->where('is_benar', true)->count(); @endphp
+                    <div class="space-y-3">
+                        @foreach ($opsis as $index => $op)
+                            @if (!empty($op['is_benar']))
+                                <div wire:key="match-pair-{{ $index }}" class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-start p-3 rounded-lg border border-indigo-200/80 dark:border-indigo-800/60 bg-indigo-50/30 dark:bg-indigo-950/20">
+                                    <div class="md:col-span-5 space-y-1">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-700 dark:text-indigo-300 block">
+                                            Premis Kiri #{{ $op['label'] }}
+                                        </span>
+                                        <textarea
+                                            dir="auto"
+                                            wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                            rows="2"
+                                            placeholder="Pernyataan / pertanyaan di kolom kiri..."
+                                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800"
+                                        ></textarea>
+                                    </div>
+                                    <div class="hidden md:flex md:col-span-1 items-center justify-center pt-7 text-indigo-500 font-black">
+                                        &harr;
+                                    </div>
+                                    <div class="md:col-span-5 space-y-1">
+                                        <span class="text-[11px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300 block">
+                                            Pasangan Benar #{{ $op['label'] }}
+                                        </span>
+                                        <textarea
+                                            dir="auto"
+                                            wire:model.live.debounce.300ms="opsis.{{ $index }}.pair_teks"
+                                            rows="2"
+                                            placeholder="Jawaban pasangannya di kolom kanan..."
+                                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800"
+                                        ></textarea>
+                                    </div>
+                                    <div class="md:col-span-1 flex justify-end md:justify-center md:pt-7">
+                                        @if ($activePairCount > 2)
+                                            <button
+                                                type="button"
+                                                wire:click="removeMatchItem({{ $index }})"
+                                                class="p-1.5 text-neutral-400 hover:text-danger cursor-pointer"
+                                                title="Hapus Pasangan"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+                            @else
+                                <div wire:key="match-distractor-{{ $index }}" class="flex items-start gap-3 p-3 rounded-lg border border-dashed border-amber-300 dark:border-amber-700 bg-amber-50/40 dark:bg-amber-950/20">
+                                    <div class="flex-1 space-y-1">
+                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-amber-200/80 dark:bg-amber-900 text-amber-900 dark:text-amber-200">
+                                            Pengecoh Kolom Kanan ({{ $op['label'] }})
+                                        </span>
+                                        <input
+                                            type="text"
+                                            dir="auto"
+                                            wire:model.live.debounce.300ms="opsis.{{ $index }}.pair_teks"
+                                            placeholder="Pilihan pengecoh di kolom kanan (tidak punya pasangan)..."
+                                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm focus:outline-none focus:border-primary text-neutral-900 dark:text-white bg-white dark:bg-neutral-800"
+                                        />
+                                    </div>
+                                    <button
+                                        type="button"
+                                        wire:click="removeMatchItem({{ $index }})"
+                                        class="pt-6 text-neutral-400 hover:text-danger cursor-pointer shrink-0"
+                                        title="Hapus Pengecoh"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                </div>
+                            @endif
+                        @endforeach
+                    </div>
+                </div>
             @elseif ($tipe === 'isian_singkat')
                 <!-- Kunci Jawaban Isian Singkat -->
                 <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
@@ -991,6 +1098,30 @@
                                         <span class="text-[11px] font-semibold text-primary uppercase shrink-0 mt-0.5">Kunci Benar</span>
                                     @endif
                                 </div>
+                            @endforeach
+                        </div>
+                    @elseif ($tipe === 'penjodohan')
+                        <div class="space-y-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                                Preview Kunci Pasangan Penjodohan:
+                            </span>
+                            @foreach ($opsis as $op)
+                                @if (!empty($op['is_benar']))
+                                    <div class="grid grid-cols-11 gap-2 items-center text-xs p-2 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30">
+                                        <div class="col-span-5 font-medium text-neutral-900 dark:text-neutral-100 break-words">
+                                            <span class="font-bold text-indigo-700 dark:text-indigo-300 mr-1">{{ $op['label'] }}.</span>
+                                            {{ $op['teks'] ?: '(Premis kosong)' }}
+                                        </div>
+                                        <div class="col-span-1 text-center font-bold text-indigo-500">&harr;</div>
+                                        <div class="col-span-5 font-semibold text-emerald-800 dark:text-emerald-300 break-words">
+                                            {{ $op['pair_teks'] ?: '(Pasangan kosong)' }}
+                                        </div>
+                                    </div>
+                                @elseif (!empty($op['pair_teks']))
+                                    <div class="text-[11px] px-2.5 py-1.5 rounded border border-dashed border-amber-300 text-amber-800 dark:text-amber-300 bg-amber-50/40">
+                                        <strong>Pengecoh ({{ $op['label'] }}):</strong> {{ $op['pair_teks'] }}
+                                    </div>
+                                @endif
                             @endforeach
                         </div>
                     @elseif ($tipe === 'isian_singkat')

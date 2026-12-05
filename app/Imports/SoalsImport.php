@@ -53,13 +53,13 @@ class SoalsImport implements ToCollection, WithHeadingRow
 
             $validator = Validator::make($data, [
                 'mata_pelajaran_kode' => ['required', 'string', 'exists:mata_pelajaran,kode'],
-                'tipe' => ['required', 'in:pilihan_ganda,pilihan_ganda_kompleks,benar_salah,isian_singkat,essay'],
+                'tipe' => ['required', 'in:pilihan_ganda,pilihan_ganda_kompleks,benar_salah,isian_singkat,essay,penjodohan'],
                 'pertanyaan' => ['required', 'string'],
                 'poin' => ['required', 'numeric', 'min:0.01'],
             ], [
                 'mata_pelajaran_kode.required' => 'Kode mata pelajaran wajib diisi.',
                 'mata_pelajaran_kode.exists' => "Mata pelajaran dengan kode {$data['mata_pelajaran_kode']} tidak ditemukan.",
-                'tipe.in' => 'Tipe soal harus: pilihan_ganda, pilihan_ganda_kompleks, benar_salah, isian_singkat, atau essay.',
+                'tipe.in' => 'Tipe soal harus: pilihan_ganda, pilihan_ganda_kompleks, benar_salah, isian_singkat, penjodohan, atau essay.',
                 'pertanyaan.required' => 'Teks pertanyaan soal wajib diisi.',
                 'poin.numeric' => 'Bobot poin harus berupa angka.',
                 'poin.min' => 'Bobot poin minimal 0.01.',
@@ -157,6 +157,39 @@ class SoalsImport implements ToCollection, WithHeadingRow
                     'is_benar' => ! $isBenarTrue,
                     'urutan' => 2,
                 ]);
+            } elseif ($data['tipe'] === 'penjodohan') {
+                $rawSlots = [$data['opsi_a'], $data['opsi_b'], $data['opsi_c'], $data['opsi_d'], $data['opsi_e']];
+                $pairNo = 1;
+                $distractorNo = 1;
+                $urutan = 1;
+
+                foreach ($rawSlots as $slot) {
+                    $slotText = trim((string) $slot);
+                    if ($slotText === '') {
+                        continue;
+                    }
+
+                    if (str_contains($slotText, '=>')) {
+                        [$left, $right] = array_map('trim', explode('=>', $slotText, 2));
+                        SoalOpsi::create([
+                            'soal_id' => $soal->id,
+                            'label' => (string) ($pairNo++),
+                            'teks' => $left,
+                            'pair_teks' => $right,
+                            'is_benar' => true,
+                            'urutan' => $urutan++,
+                        ]);
+                    } else {
+                        SoalOpsi::create([
+                            'soal_id' => $soal->id,
+                            'label' => 'P'.($distractorNo++),
+                            'teks' => '',
+                            'pair_teks' => $slotText,
+                            'is_benar' => false,
+                            'urutan' => $urutan++,
+                        ]);
+                    }
+                }
             }
 
             $this->importedCount++;

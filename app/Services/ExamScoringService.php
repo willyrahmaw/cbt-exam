@@ -122,6 +122,34 @@ class ExamScoringService
                     $totalAutoScore += $score;
                     break;
 
+                case 'penjodohan':
+                    $pairedOpsis = $soal->opsis->where('is_benar', true)->values();
+                    $totalPairs = $pairedOpsis->count();
+                    $submittedMap = json_decode((string) ($answer->jawaban_teks ?? ''), true);
+                    $submittedMap = is_array($submittedMap) ? $submittedMap : [];
+
+                    $correctPairs = 0;
+                    foreach ($pairedOpsis as $pairOpsi) {
+                        $selectedRightId = (int) ($submittedMap[(string) $pairOpsi->id] ?? 0);
+                        if ($selectedRightId === (int) $pairOpsi->id) {
+                            $correctPairs++;
+                        }
+                    }
+
+                    $score = $totalPairs > 0
+                        ? round($maxPoin * ($correctPairs / $totalPairs), 2)
+                        : 0.0;
+                    $isCorrect = ($totalPairs > 0 && $correctPairs === $totalPairs);
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
                 case 'essay':
                     $hasEssay = true;
                     // Essay memerlukan koreksi manual oleh guru

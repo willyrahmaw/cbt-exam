@@ -17,6 +17,7 @@ class SoalOpsi extends Model
         'soal_id',
         'label',
         'teks',
+        'pair_teks',
         'media_path',
         'is_benar',
         'urutan',

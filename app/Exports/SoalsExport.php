@@ -63,6 +63,38 @@ class SoalsExport implements FromCollection, WithHeadings
                 $kunci = $benar ? $benar->label : '';
             } elseif ($soal->tipe === 'isian_singkat') {
                 $kunci = $soal->kunci_jawaban_singkat ?? '';
+            } elseif ($soal->tipe === 'penjodohan') {
+                $kunci = $soal->opsis
+                    ->where('is_benar', true)
+                    ->map(fn ($o) => "{$o->label}: {$o->teks} => {$o->pair_teks}")
+                    ->implode(' | ');
+            }
+
+            if ($soal->tipe === 'penjodohan') {
+                $ops = $soal->opsis->values();
+                $formatMatch = function ($idx) use ($ops) {
+                    $o = $ops->get($idx);
+                    if (! $o) {
+                        return '';
+                    }
+
+                    return $o->is_benar ? "{$o->teks} => {$o->pair_teks}" : (string) $o->pair_teks;
+                };
+
+                return [
+                    'mata_pelajaran_kode' => $soal->mataPelajaran->kode,
+                    'kategori' => $soal->kategoriSoal?->nama ?? '',
+                    'tipe' => $soal->tipe,
+                    'pertanyaan' => $soal->pertanyaan,
+                    'poin' => (float) $soal->poin,
+                    'opsi_a' => $formatMatch(0),
+                    'opsi_b' => $formatMatch(1),
+                    'opsi_c' => $formatMatch(2),
+                    'opsi_d' => $formatMatch(3),
+                    'opsi_e' => $formatMatch(4),
+                    'kunci_jawaban' => $kunci,
+                    'pembahasan' => $soal->pembahasan ?? '',
+                ];
             }
 
             return [

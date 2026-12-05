@@ -65,13 +65,14 @@ class Editor extends Component
             'mata_pelajaran_id' => ['required', 'exists:mata_pelajaran,id'],
             'kategori_soal_id' => ['nullable', 'exists:kategori_soal,id'],
             'new_kategori' => ['nullable', 'string', 'max:100'],
-            'tipe' => ['required', 'in:pilihan_ganda,pilihan_ganda_kompleks,benar_salah,isian_singkat,essay'],
+            'tipe' => ['required', 'in:pilihan_ganda,pilihan_ganda_kompleks,benar_salah,isian_singkat,essay,penjodohan'],
             'pertanyaan' => ['required', 'string'],
             'poin' => ['required', 'numeric', 'min:0.01'],
             'kunci_jawaban_singkat' => ['nullable', 'string'],
             'pembahasan' => ['nullable', 'string'],
             'mediaFile' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'], // Max 3MB
             'opsis.*.teks' => ['nullable', 'string'],
+            'opsis.*.pair_teks' => ['nullable', 'string'],
             'opsiMediaFiles.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'],
         ];
     }
@@ -116,6 +117,7 @@ class Editor extends Component
                         'id' => $op->id,
                         'label' => $op->label,
                         'teks' => $op->teks,
+                        'pair_teks' => $op->pair_teks ?? '',
                         'media_path' => $op->media_path,
                         'is_benar' => (bool) $op->is_benar,
                     ];
@@ -253,9 +255,80 @@ class Editor extends Component
             ];
             $this->singleCorrectIndex = 0;
             $this->opsiMediaFiles = [];
+        } elseif ($this->tipe === 'penjodohan') {
+            $this->opsis = [];
+            for ($i = 1; $i <= 3; $i++) {
+                $this->opsis[] = [
+                    'label' => (string) $i,
+                    'teks' => '',
+                    'pair_teks' => '',
+                    'media_path' => null,
+                    'is_benar' => true,
+                ];
+            }
+            $this->singleCorrectIndex = null;
+            $this->opsiMediaFiles = [];
         } else {
             $this->opsis = [];
             $this->opsiMediaFiles = [];
+        }
+    }
+
+    public function addMatchPair(): void
+    {
+        $pairCount = collect($this->opsis)->where('is_benar', true)->count();
+        $this->opsis[] = [
+            'label' => (string) ($pairCount + 1),
+            'teks' => '',
+            'pair_teks' => '',
+            'media_path' => null,
+            'is_benar' => true,
+        ];
+        $this->renumberMatchItems();
+    }
+
+    public function addMatchDistractor(): void
+    {
+        $distractorCount = collect($this->opsis)->where('is_benar', false)->count();
+        $this->opsis[] = [
+            'label' => 'P'.($distractorCount + 1),
+            'teks' => '',
+            'pair_teks' => '',
+            'media_path' => null,
+            'is_benar' => false,
+        ];
+        $this->renumberMatchItems();
+    }
+
+    public function removeMatchItem(int $index): void
+    {
+        if (! isset($this->opsis[$index])) {
+            return;
+        }
+
+        if ($this->opsis[$index]['is_benar']) {
+            $pairCount = collect($this->opsis)->where('is_benar', true)->count();
+            if ($pairCount <= 2) {
+                return;
+            }
+        }
+
+        $this->removeOptionMedia($index);
+        unset($this->opsis[$index]);
+        $this->opsis = array_values($this->opsis);
+        $this->renumberMatchItems();
+    }
+
+    private function renumberMatchItems(): void
+    {
+        $pairNo = 1;
+        $distractorNo = 1;
+        foreach ($this->opsis as $i => $op) {
+            if (! empty($op['is_benar'])) {
+                $this->opsis[$i]['label'] = (string) ($pairNo++);
+            } else {
+                $this->opsis[$i]['label'] = 'P'.($distractorNo++);
+            }
         }
     }
 
@@ -381,8 +454,34 @@ class Editor extends Component
             ]
         );
 
-        // Update opsi jawaban untuk PG / PG Kompleks / Benar Salah
-        if (in_array($this->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'])) {
+        // Update opsi jawaban sesuai tipe
+        if ($this->tipe === 'penjodohan') {
+            SoalOpsi::where('soal_id', $soal->id)->delete();
+            $this->renumberMatchItems();
+
+            foreach ($this->opsis as $urutan => $op) {
+                $isPair = (bool) ($op['is_benar'] ?? true);
+                $leftText = trim((string) ($op['teks'] ?? ''));
+                $rightText = trim((string) ($op['pair_teks'] ?? ''));
+
+                if ($isPair && $leftText === '' && $rightText === '') {
+                    continue;
+                }
+                if (! $isPair && $rightText === '') {
+                    continue;
+                }
+
+                SoalOpsi::create([
+                    'soal_id' => $soal->id,
+                    'label' => $op['label'],
+                    'teks' => $isPair ? $leftText : '',
+                    'pair_teks' => $rightText,
+                    'media_path' => null,
+                    'is_benar' => $isPair,
+                    'urutan' => $urutan + 1,
+                ]);
+            }
+        } elseif (in_array($this->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'])) {
             // Hapus opsi lama lalu simpan ulang
             SoalOpsi::where('soal_id', $soal->id)->delete();
 

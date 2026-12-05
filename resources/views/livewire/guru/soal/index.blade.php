@@ -268,6 +268,7 @@
                     <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks</option>
                     <option value="benar_salah">Benar / Salah</option>
                     <option value="isian_singkat">Isian Singkat</option>
+                    <option value="penjodohan">Penjodohan</option>
                     <option value="essay">Essay</option>
                 </x-searchable-select>
             </div>

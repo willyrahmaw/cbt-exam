@@ -322,6 +322,7 @@
                             <li><strong>Pilihan Ganda (PG):</strong> Berilah tanda silang <strong>(X)</strong> pada salah satu huruf opsi (A, B, C, D, atau E) yang merupakan jawaban paling tepat.</li>
                             <li><strong>Pilihan Ganda Kompleks:</strong> Berilah tanda centang <strong>(&#10003;)</strong> pada kotak di depan setiap pernyataan yang benar (jawaban benar lebih dari satu).</li>
                             <li><strong>Benar / Salah:</strong> Berilah tanda centang <strong>(&#10003;)</strong> pada opsi Benar atau Salah sesuai kesesuaian pernyataan.</li>
+                            <li><strong>Penjodohan:</strong> Pasangkan setiap pernyataan di <strong>Kolom Kiri</strong> (angka) dengan jawaban tepat di <strong>Kolom Kanan</strong> (huruf).</li>
                             <li><strong>Isian Singkat:</strong> Tuliskan jawaban singkat, tepat, dan jelas pada baris titik-titik yang telah disediakan.</li>
                             <li><strong>Uraian / Essay:</strong> Tuliskan langkah pengerjaan, rumus, perhitungan matematis, serta penjelasan secara runtut dan sistematis.</li>
                         </ul>
@@ -367,6 +368,8 @@
                                 <span class="text-xs italic font-semibold text-neutral-700">(Pilihan Ganda Kompleks)</span>
                             @elseif($soal->isBenarSalah())
                                 <span class="text-xs italic font-semibold text-neutral-700">(Benar / Salah)</span>
+                            @elseif($soal->isPenjodohan())
+                                <span class="text-xs italic font-semibold text-neutral-700">(Penjodohan)</span>
                             @elseif($soal->isIsianSingkat())
                                 <span class="text-xs italic font-semibold text-neutral-700">(Isian Singkat)</span>
                             @elseif($soal->isEssay())
@@ -467,6 +470,63 @@
                                     @endif
                                 </div>
                             @endforeach
+                        </div>
+
+                    {{-- 3B. PENJODOHAN --}}
+                    @elseif($soal->isPenjodohan())
+                        @php
+                            $matchLefts = $soal->opsi->where('is_benar', true)->values();
+                            $matchRights = $soal->opsi
+                                ->filter(fn ($o) => trim((string) $o->pair_teks) !== '')
+                                ->sortBy(fn ($o) => md5($ujian->id.'_'.$soal->id.'_'.$o->id))
+                                ->values();
+                            $rightCodes = [];
+                            foreach ($matchRights as $rIdx => $rOp) {
+                                $rightCodes[$rOp->id] = chr(65 + $rIdx);
+                            }
+                        @endphp
+                        <div class="mt-2 ml-4 space-y-2">
+                            <table class="w-full text-xs border border-neutral-400 print:border-black border-collapse">
+                                <thead>
+                                    <tr class="bg-neutral-100 print:bg-neutral-200 font-bold text-neutral-900">
+                                        <th class="border border-neutral-400 print:border-black px-2.5 py-1.5 text-left w-1/2">Kolom Kiri (Premis)</th>
+                                        <th class="border border-neutral-400 print:border-black px-2.5 py-1.5 text-left w-1/2">Kolom Kanan (Pilihan Pasangan)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @php $maxRows = max($matchLefts->count(), $matchRights->count()); @endphp
+                                    @for($r = 0; $r < $maxRows; $r++)
+                                        @php
+                                            $leftRow = $matchLefts->get($r);
+                                            $rightRow = $matchRights->get($r);
+                                        @endphp
+                                        <tr>
+                                            <td class="border border-neutral-400 print:border-black px-2.5 py-1.5 align-top math-content">
+                                                @if($leftRow)
+                                                    <span class="font-bold mr-1">{{ $r + 1 }}.</span>
+                                                    <span>{!! nl2br(e($leftRow->teks)) !!}</span>
+                                                    <span class="text-neutral-500 ml-1">(.......)</span>
+                                                @endif
+                                            </td>
+                                            <td class="border border-neutral-400 print:border-black px-2.5 py-1.5 align-top math-content">
+                                                @if($rightRow)
+                                                    <span class="font-bold mr-1">{{ $rightCodes[$rightRow->id] ?? chr(65 + $r) }}.</span>
+                                                    <span>{!! nl2br(e($rightRow->pair_teks)) !!}</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endfor
+                                </tbody>
+                            </table>
+
+                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}"
+                                 x-show="showKunci"
+                                 :style="showKunci ? 'display: block;' : 'display: none;'">
+                                <span class="text-success-800 font-bold print:text-black">[KUNCI PENJODOHAN]:</span>
+                                <span class="ml-1">
+                                    {{ $matchLefts->map(fn ($l, $i) => ($i + 1) . ' → ' . ($rightCodes[$l->id] ?? '?') . ' (' . $l->pair_teks . ')')->implode(' | ') }}
+                                </span>
+                            </div>
                         </div>
 
                     {{-- 4. ISIAN SINGKAT --}}
