@@ -33,8 +33,10 @@ export const options = {
     },
 };
 
+// State per-VU agar setiap siswa hanya login 1x dan mengerjakan ujian secara realistis (tanpa flood bcrypt berulang)
+let vuSession = null;
+
 export default function () {
-    // Dapatkan akun siswa unik untuk Virtual User (VU) ini
     const userIndex = (__VU - 1) % users.length;
     const student = users[userIndex];
 
@@ -43,103 +45,109 @@ export default function () {
         'Accept': 'application/json',
     };
 
-    // -------------------------------------------------------------------------
-    // LANGKAH 1: Login Siswa
-    // -------------------------------------------------------------------------
-    const loginPayload = JSON.stringify({
-        login: student.email,
-        password: student.password,
-    });
-
-    const resLogin = http.post(`${BASE_URL}/api/load-test/login`, loginPayload, { headers });
-    const loginSuccess = check(resLogin, {
-        'login status 200': (r) => r.status === 200,
-        'user returned in login': (r) => {
-            const body = r.json();
-            return body && body.status === 'success' && body.user && body.user.id;
-        },
-    });
-
-    if (!loginSuccess) {
-        simulationErrors.add(1);
-        sleep(2);
+    if (vuSession && vuSession.completed) {
+        // Siswa sudah mengumpulkan ujian; jeda sebelum worker ramp-down
+        sleep(5);
         return;
     }
 
-    studentsLoggedIn.add(1);
-    const userData = resLogin.json().user;
-    const userId = userData.id;
-
-    // Think time: Siswa membaca petunjuk di layar (1 - 3 detik)
-    sleep(1 + Math.random() * 2);
-
     // -------------------------------------------------------------------------
-    // LANGKAH 2: Masukkan Token & Mulai Ujian
+    // LANGKAH 1 & 2: Login Siswa (1x per VU) & Start Exam (1x per VU)
     // -------------------------------------------------------------------------
-    const startPayload = JSON.stringify({
-        user_id: userId,
-        ujian_id: examMeta.ujian_id,
-        token: examMeta.ujian_token || 'SIM1K',
-    });
+    if (!vuSession) {
+        const loginPayload = JSON.stringify({
+            login: student.email,
+            password: student.password,
+        });
 
-    const resStart = http.post(`${BASE_URL}/api/load-test/start-exam`, startPayload, { headers });
-    const startSuccess = check(resStart, {
-        'start exam status 200': (r) => r.status === 200,
-        'attempt id received': (r) => {
-            const body = r.json();
-            return body && (body.status === 'success' || body.status === 'completed');
-        },
-    });
+        const resLogin = http.post(`${BASE_URL}/api/load-test/login`, loginPayload, { headers });
+        const loginSuccess = check(resLogin, {
+            'login status 200': (r) => r.status === 200,
+            'user returned in login': (r) => {
+                const body = r.json();
+                return body && body.status === 'success' && body.user && body.user.id;
+            },
+        });
 
-    if (!startSuccess) {
-        simulationErrors.add(1);
-        sleep(2);
-        return;
+        if (!loginSuccess) {
+            simulationErrors.add(1);
+            sleep(2);
+            return;
+        }
+
+        studentsLoggedIn.add(1);
+        const userId = resLogin.json().user.id;
+
+        // Think time: Siswa membaca petunjuk di layar (1 - 3 detik)
+        sleep(1 + Math.random() * 2);
+
+        const startPayload = JSON.stringify({
+            user_id: userId,
+            ujian_id: examMeta.ujian_id,
+            token: examMeta.ujian_token || 'SIM1K',
+        });
+
+        const resStart = http.post(`${BASE_URL}/api/load-test/start-exam`, startPayload, { headers });
+        const startSuccess = check(resStart, {
+            'start exam status 200': (r) => r.status === 200,
+            'attempt id received': (r) => {
+                const body = r.json();
+                return body && (body.status === 'success' || body.status === 'completed');
+            },
+        });
+
+        if (!startSuccess) {
+            simulationErrors.add(1);
+            sleep(2);
+            return;
+        }
+
+        const startData = resStart.json();
+        if (startData.status === 'completed') {
+            examsCompleted.add(1);
+            vuSession = { userId, completed: true };
+            sleep(3);
+            return;
+        }
+
+        vuSession = {
+            userId,
+            attemptId: startData.attempt_id,
+            soals: startData.soals || [],
+            qIndex: 0,
+            completed: false,
+        };
     }
 
-    const startData = resStart.json();
-    if (startData.status === 'completed') {
-        // Attempt sudah pernah diselesaikan
-        examsCompleted.add(1);
-        sleep(1);
-        return;
-    }
-
-    const attemptId = startData.attempt_id;
-    const soals = startData.soals || [];
-
     // -------------------------------------------------------------------------
-    // LANGKAH 3: Pengerjaan Soal & Autosave Berkala
+    // LANGKAH 3: Pengerjaan 1 Butir Soal per Iterasi (realistis + hemat CPU)
     // -------------------------------------------------------------------------
-    for (let i = 0; i < soals.length; i++) {
-        const soal = soals[i];
+    if (vuSession.qIndex < vuSession.soals.length) {
+        const soal = vuSession.soals[vuSession.qIndex];
+        vuSession.qIndex++;
 
         // Simulasi waktu berpikir membaca soal (think time: 2 s.d. 5 detik)
         sleep(2 + Math.random() * 3);
 
-        let answerPayload = {
-            attempt_id: attemptId,
+        const answerPayload = {
+            attempt_id: vuSession.attemptId,
             soal_id: soal.id,
-            is_ragu: Math.random() < 0.1, // 10% kemungkinan ragu-ragu
+            is_ragu: Math.random() < 0.1,
         };
 
         if (soal.tipe === 'pilihan_ganda' || soal.tipe === 'benar_salah') {
             if (soal.opsis && soal.opsis.length > 0) {
-                // Pilih salah satu opsi acak
                 const randomOpsi = soal.opsis[Math.floor(Math.random() * soal.opsis.length)];
                 answerPayload.selected_opsi_ids = [randomOpsi.id];
             }
         } else if (soal.tipe === 'pilihan_ganda_kompleks') {
             if (soal.opsis && soal.opsis.length > 0) {
-                // Pilih 1 atau 2 opsi acak
-                const picked = soal.opsis.slice(0, 2).map((o) => o.id);
-                answerPayload.selected_opsi_ids = picked;
+                answerPayload.selected_opsi_ids = soal.opsis.slice(0, 2).map((o) => o.id);
             }
         } else if (soal.tipe === 'isian_singkat') {
             answerPayload.jawaban_teks = 'k6';
         }
 
-        // Kirim autosave ke server
         const saveStart = Date.now();
         const resSave = http.post(`${BASE_URL}/api/load-test/save-answer`, JSON.stringify(answerPayload), { headers });
         answerSaveLatency.add(Date.now() - saveStart);
@@ -153,18 +161,19 @@ export default function () {
         } else {
             simulationErrors.add(1);
         }
+        return;
     }
 
     // -------------------------------------------------------------------------
-    // LANGKAH 4: Submit & Selesaikan Ujian
+    // LANGKAH 4: Submit & Selesaikan Ujian setelah semua soal terjawab
     // -------------------------------------------------------------------------
     sleep(1 + Math.random() * 2);
 
-    const finishPayload = JSON.stringify({
-        attempt_id: attemptId,
-    });
-
-    const resFinish = http.post(`${BASE_URL}/api/load-test/finish-exam`, finishPayload, { headers });
+    const resFinish = http.post(
+        `${BASE_URL}/api/load-test/finish-exam`,
+        JSON.stringify({ attempt_id: vuSession.attemptId }),
+        { headers }
+    );
     const finishOk = check(resFinish, {
         'finish exam status 200': (r) => r.status === 200,
         'final score returned': (r) => {
@@ -175,10 +184,11 @@ export default function () {
 
     if (finishOk) {
         examsCompleted.add(1);
+        vuSession.completed = true;
     } else {
         simulationErrors.add(1);
     }
 
-    sleep(1);
+    sleep(2);
 }
 

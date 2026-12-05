@@ -1192,6 +1192,13 @@ main.cbt-fluid-main .cbt-welcome-hero {
     border-radius: var(--cbt-radius-hero) !important;
     transition: border-radius 0.25s ease;
 }
+main.cbt-fluid-main .cbt-welcome-hero .cbt-hero-action-primary {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+}
+main.cbt-fluid-main .cbt-welcome-hero .cbt-hero-action-primary:hover {
+    background-color: #f1f5f9 !important;
+}
 main.cbt-fluid-main .cbt-hero-action,
 main.cbt-fluid-main .cbt-hero-avatar,
 main.cbt-fluid-main .cbt-stat-icon {

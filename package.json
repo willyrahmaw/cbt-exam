@@ -11,6 +11,7 @@
         "screenshot:admin": "node scripts/screenshot.js --role=admin",
         "screenshot:guru": "node scripts/screenshot.js --role=guru",
         "screenshot:siswa": "node scripts/screenshot.js --role=siswa",
+        "screenshot:customizer": "node scripts/screenshot-customizer.js",
         "pdf:manual": "node scripts/generate-role-pdfs.js",
         "promo": "node scripts/generate-product-showcase.js"
     },

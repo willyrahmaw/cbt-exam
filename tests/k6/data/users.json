@@ -1,10 +1,10 @@
 {
     "meta": {
         "total_users": 1000,
-        "generated_at": "2026-11-12T11:43:13+07:00",
-        "ujian_id": 9,
+        "generated_at": "2026-12-04T15:26:04+07:00",
+        "ujian_id": 22,
         "ujian_token": "SIM1K",
-        "kelas_id": 4
+        "kelas_id": 17
     },
     "users": [
         {

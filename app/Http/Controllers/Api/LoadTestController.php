@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\ExamQuestionCache;
 use App\Services\ExamScoringService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -75,7 +77,7 @@ class LoadTestController extends Controller
         ]);
 
         $user = User::findOrFail($validated['user_id']);
-        $ujian = Ujian::with('soals.opsis')->findOrFail($validated['ujian_id']);
+        $ujian = Ujian::findOrFail($validated['ujian_id']);
 
         if (strtoupper(trim($validated['token'])) !== strtoupper(trim($ujian->token))) {
             return response()->json([
@@ -106,16 +108,20 @@ class LoadTestController extends Controller
             ]);
         }
 
+        // Ambil paket soal ter-cache (sharing 1 bundle Redis untuk ribuan peserta)
+        $bundle = ExamQuestionCache::getBundle($ujian->id);
+        $cachedSoals = $bundle['soals'] ?? [];
+
         // Siapkan record jawaban untuk semua butir soal jika belum ada
-        $existingAnswerIds = ExamAnswer::where('exam_attempt_id', $attempt->id)->pluck('soal_id')->toArray();
+        $existingAnswerIds = ExamAnswer::where('exam_attempt_id', $attempt->id)->pluck('soal_id')->all();
         $newAnswers = [];
         $now = Carbon::now();
 
-        foreach ($ujian->soals as $soal) {
-            if (! in_array($soal->id, $existingAnswerIds)) {
+        foreach ($cachedSoals as $soalId => $soalData) {
+            if (! in_array($soalId, $existingAnswerIds, true)) {
                 $newAnswers[] = [
                     'exam_attempt_id' => $attempt->id,
-                    'soal_id' => $soal->id,
+                    'soal_id' => $soalId,
                     'selected_opsi_ids' => null,
                     'jawaban_teks' => null,
                     'is_ragu' => false,
@@ -129,16 +135,15 @@ class LoadTestController extends Controller
             ExamAnswer::insert($newAnswers);
         }
 
-        // Format butir soal yang aman (tanpa kunci jawaban)
-        $soals = $ujian->soals->map(fn ($s) => [
-            'id' => $s->id,
-            'tipe' => $s->tipe,
-            'pertanyaan' => $s->pertanyaan,
-            'poin' => $s->pivot->poin_override ?? $s->poin,
-            'opsis' => $s->opsis->map(fn ($o) => [
-                'id' => $o->id,
-                'label' => $o->label,
-                'teks' => $o->teks,
+        $soals = collect($cachedSoals)->values()->map(fn ($s) => [
+            'id' => $s['id'],
+            'tipe' => $s['tipe'],
+            'pertanyaan' => $s['pertanyaan'],
+            'poin' => $s['poin'],
+            'opsis' => collect($s['opsis'])->map(fn ($o) => [
+                'id' => $o['id'],
+                'label' => $o['label'],
+                'teks' => $o['teks'],
             ]),
         ]);
 
@@ -158,42 +163,63 @@ class LoadTestController extends Controller
     public function saveAnswer(Request $request): JsonResponse
     {
         $validated = $request->validate([
-            'attempt_id' => 'required|exists:exam_attempts,id',
-            'soal_id' => 'required|exists:soal,id',
+            'attempt_id' => 'required|integer|min:1',
+            'soal_id' => 'required|integer|min:1',
             'selected_opsi_ids' => 'nullable|array',
             'jawaban_teks' => 'nullable|string',
             'is_ragu' => 'nullable|boolean',
         ]);
 
-        $attempt = ExamAttempt::find($validated['attempt_id']);
-        if (! $attempt || $attempt->status !== 'berlangsung') {
+        // Cek cepat status attempt via scalar query tanpa hydrate model penuh
+        $status = ExamAttempt::where('id', $validated['attempt_id'])->value('status');
+        if ($status === null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Attempt ujian tidak ditemukan.',
+            ], 422);
+        }
+        if ($status !== 'berlangsung') {
             return response()->json([
                 'status' => 'error',
                 'message' => 'Attempt ujian sudah tidak aktif.',
             ], 403);
         }
 
-        $answer = ExamAnswer::where('exam_attempt_id', $validated['attempt_id'])
-            ->where('soal_id', $validated['soal_id'])
-            ->first();
+        $normalizedIds = isset($validated['selected_opsi_ids'])
+            ? array_values(array_map('intval', $validated['selected_opsi_ids']))
+            : null;
+        $now = Carbon::now();
 
-        if (! $answer) {
-            $answer = ExamAnswer::create([
+        $affected = ExamAnswer::where('exam_attempt_id', $validated['attempt_id'])
+            ->where('soal_id', $validated['soal_id'])
+            ->update([
+                'selected_opsi_ids' => ! empty($normalizedIds) ? json_encode($normalizedIds) : null,
+                'jawaban_teks' => $validated['jawaban_teks'] ?? null,
+                'is_ragu' => $validated['is_ragu'] ?? false,
+                'updated_at' => $now,
+            ]);
+
+        if ($affected === 0) {
+            if (! Soal::whereKey($validated['soal_id'])->exists()) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Butir soal tidak ditemukan.',
+                ], 422);
+            }
+
+            ExamAnswer::create([
                 'exam_attempt_id' => $validated['attempt_id'],
                 'soal_id' => $validated['soal_id'],
+                'selected_opsi_ids' => $normalizedIds,
+                'jawaban_teks' => $validated['jawaban_teks'] ?? null,
+                'is_ragu' => $validated['is_ragu'] ?? false,
             ]);
         }
-
-        $answer->update([
-            'selected_opsi_ids' => $validated['selected_opsi_ids'] ?? null,
-            'jawaban_teks' => $validated['jawaban_teks'] ?? null,
-            'is_ragu' => $validated['is_ragu'] ?? false,
-        ]);
 
         return response()->json([
             'status' => 'success',
             'message' => 'Jawaban berhasil disimpan (autosave).',
-            'saved_at' => Carbon::now()->toIso8601String(),
+            'saved_at' => $now->toIso8601String(),
         ]);
     }
 

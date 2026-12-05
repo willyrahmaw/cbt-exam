@@ -4,6 +4,57 @@ Panduan teknis pengujian beban dan konkurensi aplikasi **CBT (Computer Based Tes
 
 ---
 
+## 0. Jalankan Instan via Docker Compose (Direkomendasikan)
+
+Repositori sudah dilengkapi **`Dockerfile`** dan **`docker-compose.loadtest.yml`** berisi stack terisolasi:
+**Nginx + PHP 8.3 FPM (OPcache + JIT) + MySQL 8 + Redis 7 + Grafana k6** dengan `CBT_SHARED_CACHE=auto`.
+
+```bash
+# 1. Build & nyalakan MySQL, Redis, PHP-FPM, & Nginx (port 8010)
+docker compose -f docker-compose.loadtest.yml up -d --build
+
+# 2. Seed dasar + siapkan 1.000 siswa uji beban ke tests/k6/data/users.json
+docker compose -f docker-compose.loadtest.yml exec app php artisan db:seed --force
+docker compose -f docker-compose.loadtest.yml exec app php artisan cbt:prepare-load-test --count=1000
+
+# 3. Jalankan smoke test lewat container k6 (5 VUs)
+docker compose -f docker-compose.loadtest.yml run --rm k6 run /scripts/01-smoke.js
+
+# 4. Jalankan simulasi ujian lengkap 1.000 siswa bersamaan!
+docker compose -f docker-compose.loadtest.yml run --rm k6 run /scripts/03-exam-simulation-1k.js
+
+# Opsional: Pantau penggunaan CPU & RAM container secara real-time di terminal terpisah
+docker stats
+```
+
+### Simulasi Spesifikasi VPS 10 vCPU + 20 GB RAM
+Secara default Docker Desktop (WSL2) memakai limit VM bawaan host (`~50%` RAM PC). Agar kontainer mencerminkan **VPS 10 vCPU + 20 GB RAM**:
+1. Di Windows (jika PC fisik mendukung >= 24 GB RAM), atur `C:\Users\<USER>\.wslconfig`:
+   ```ini
+   [wsl2]
+   memory=20GB
+   processors=10
+   ```
+   Lalu jalankan `wsl --shutdown` di PowerShell dan buka ulang Docker Desktop.
+2. Nyalakan stack dengan file override **`docker-compose.vps-10c20g.yml`** (membagi total **10 vCPU / 20 GB** ke `app` 5c/8G, `db` 3.5c/8G, `redis` 0.75c/2G, `web` 0.75c/2G):
+   ```powershell
+   docker compose -f docker-compose.loadtest.yml -f docker-compose.vps-10c20g.yml up -d
+   ```
+
+*(Catatan: Setiap sebelum mengulang `03-exam-simulation-1k.js`, reset attempt lama terlebih dahulu agar ke-1.000 siswa memulai attempt baru yang bersih)*:
+```powershell
+docker compose -f docker-compose.loadtest.yml exec app php artisan cbt:prepare-load-test --cleanup
+docker compose -f docker-compose.loadtest.yml exec app php artisan cbt:prepare-load-test --count=1000
+```
+
+Saat selesai, bersihkan data uji atau matikan container:
+```bash
+docker compose -f docker-compose.loadtest.yml exec app php artisan cbt:prepare-load-test --cleanup
+docker compose -f docker-compose.loadtest.yml down -v
+```
+
+---
+
 ## 1. Persiapan Data (1.000 Akun Siswa & Ujian Simulasi)
 
 Aplikasi telah dilengkapi Artisan command otomatis untuk men-generate data uji beban berkecepatan tinggi:
