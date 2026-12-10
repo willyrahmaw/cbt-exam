@@ -9,6 +9,7 @@ use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
+use App\Services\DynamicQuestionService;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamScoringService;
 use Carbon\Carbon;
@@ -225,6 +226,13 @@ class Kerjakan extends Component
         $this->selectedPairs = [];
 
         $payload = $this->resolveQuestionPayload($soalId);
+        $savedAnswer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
+            ->where('soal_id', $soalId)
+            ->first(['id', 'selected_opsi_ids', 'jawaban_teks', 'rendered_params', 'is_ragu']);
+
+        if (! empty($payload['is_dynamic'])) {
+            $payload = $this->applyDynamicParametersToPayload($soalId, $payload, $savedAnswer);
+        }
 
         $this->currentTipe = $payload['tipe'];
         $this->currentPertanyaan = $payload['pertanyaan'];
@@ -237,11 +245,78 @@ class Kerjakan extends Component
             $this->applyChoiceOptions($soalId, $payload['opsis'], $payload['acak_opsi']);
         }
 
-        $this->loadSavedAnswerState($soalId);
+        $this->loadSavedAnswerState($soalId, $savedAnswer);
     }
 
     /**
-     * @return array{tipe: string, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
+     * @param  array{tipe: string, is_dynamic: bool, param_config: ?array<string, mixed>, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}  $payload
+     * @return array{tipe: string, is_dynamic: bool, param_config: ?array<string, mixed>, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
+     */
+    private function applyDynamicParametersToPayload(int $soalId, array $payload, ?ExamAnswer $savedAnswer): array
+    {
+        $dynamicService = app(DynamicQuestionService::class);
+        $params = is_array($savedAnswer?->rendered_params) ? $savedAnswer->rendered_params : [];
+
+        if ($params === [] && ! empty($payload['param_config'])) {
+            $optionTemplates = array_values(array_filter(array_map(
+                fn ($op) => (string) ($op['teks'] ?? ''),
+                $payload['opsis']
+            ), fn (string $t) => $t !== ''));
+
+            try {
+                $params = $dynamicService->generateParams((array) $payload['param_config'], null, $optionTemplates);
+            } catch (\Throwable) {
+                try {
+                    $params = $dynamicService->generateParams((array) $payload['param_config']);
+                } catch (\Throwable) {
+                    $params = [];
+                }
+            }
+
+            if ($params !== [] && $savedAnswer) {
+                $soalModel = Soal::find($soalId);
+                $expected = ($soalModel && ! empty($soalModel->kunci_jawaban_singkat))
+                    ? $dynamicService->renderText($soalModel->kunci_jawaban_singkat, $params)
+                    : null;
+
+                $savedAnswer->update([
+                    'rendered_params' => $params,
+                    'expected_answer' => $expected,
+                ]);
+            }
+        }
+
+        if ($params === []) {
+            return $payload;
+        }
+
+        $payload['pertanyaan'] = $dynamicService->renderText($payload['pertanyaan'], $params);
+        $payload['opsis'] = array_map(function (array $op) use ($dynamicService, $params): array {
+            if (isset($op['teks']) && $op['teks'] !== null) {
+                $op['teks'] = $dynamicService->renderText((string) $op['teks'], $params);
+            }
+
+            return $op;
+        }, $payload['opsis']);
+
+        if (is_array($payload['matching'])) {
+            $payload['matching']['left'] = array_map(function (array $item) use ($dynamicService, $params): array {
+                $item['teks'] = $dynamicService->renderText((string) ($item['teks'] ?? ''), $params);
+
+                return $item;
+            }, (array) ($payload['matching']['left'] ?? []));
+            $payload['matching']['right'] = array_map(function (array $item) use ($dynamicService, $params): array {
+                $item['teks'] = $dynamicService->renderText((string) ($item['teks'] ?? ''), $params);
+
+                return $item;
+            }, (array) ($payload['matching']['right'] ?? []));
+        }
+
+        return $payload;
+    }
+
+    /**
+     * @return array{tipe: string, is_dynamic: bool, param_config: ?array<string, mixed>, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
      */
     private function resolveQuestionPayload(int $soalId): array
     {
@@ -251,6 +326,8 @@ class Kerjakan extends Component
         if (is_array($soalData)) {
             return [
                 'tipe' => (string) $soalData['tipe'],
+                'is_dynamic' => (bool) ($soalData['is_dynamic'] ?? false),
+                'param_config' => is_array($soalData['param_config'] ?? null) ? $soalData['param_config'] : null,
                 'pertanyaan' => (string) $soalData['pertanyaan'],
                 'gambar' => $soalData['gambar'] ?? null,
                 'poin' => (float) $soalData['poin'],
@@ -264,7 +341,7 @@ class Kerjakan extends Component
     }
 
     /**
-     * @return array{tipe: string, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
+     * @return array{tipe: string, is_dynamic: bool, param_config: ?array<string, mixed>, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array<string, mixed>>, matching: ?array<string, mixed>, acak_opsi: bool}
      */
     private function loadFallbackFromDatabase(int $soalId): array
     {
@@ -305,6 +382,8 @@ class Kerjakan extends Component
 
         return [
             'tipe' => (string) $soal->tipe,
+            'is_dynamic' => (bool) $soal->is_dynamic,
+            'param_config' => is_array($soal->param_config) ? $soal->param_config : null,
             'pertanyaan' => (string) $soal->pertanyaan,
             'gambar' => $soal->media_path ?? $soal->gambar ?? null,
             'poin' => (float) ($pivot->poin_override ?? $soal->poin),
@@ -359,9 +438,9 @@ class Kerjakan extends Component
         })->all();
     }
 
-    private function loadSavedAnswerState(int $soalId): void
+    private function loadSavedAnswerState(int $soalId, ?ExamAnswer $savedAnswer = null): void
     {
-        $savedAnswer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
+        $savedAnswer ??= ExamAnswer::where('exam_attempt_id', $this->attemptId)
             ->where('soal_id', $soalId)
             ->first(['selected_opsi_ids', 'jawaban_teks', 'is_ragu']);
 

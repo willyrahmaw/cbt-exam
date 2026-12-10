@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Soal;
 use App\Models\Ujian;
@@ -18,6 +19,8 @@ $siswa = User::where('role', 'siswa')->first();
 
 $ujian = Ujian::where('guru_id', $guru?->id)->first() ?? Ujian::first();
 $soal = Soal::where('guru_id', $guru?->id)->first() ?? Soal::first();
+$penjodohanSoal = Soal::where('guru_id', $guru?->id)->where('tipe', 'penjodohan')->first()
+    ?? Soal::where('tipe', 'penjodohan')->first();
 $koreksiAttempt = ExamAttempt::whereHas('ujian', fn ($q) => $q->where('guru_id', $guru?->id))->where('needs_grading', true)->first()
     ?? ExamAttempt::whereHas('ujian', fn ($q) => $q->where('guru_id', $guru?->id))->first()
     ?? ExamAttempt::first();
@@ -37,6 +40,16 @@ if (! $siswaAttempt && $siswa && $ujian) {
     }
 }
 
+// Sinkronkan seluruh butir soal ujian aktif (termasuk penjodohan) ke attempt siswa
+if ($siswaAttempt && $siswaAttempt->ujian) {
+    foreach ($siswaAttempt->ujian->soals as $ujianSoal) {
+        ExamAnswer::firstOrCreate(
+            ['exam_attempt_id' => $siswaAttempt->id, 'soal_id' => $ujianSoal->id],
+            ['is_ragu' => false]
+        );
+    }
+}
+
 $data = [
     'admin' => [
         'email' => $admin?->email ?? 'admin@cbt.com',
@@ -52,6 +65,7 @@ $data = [
     ],
     'ujianId' => $ujian?->id ?? 1,
     'soalId' => $soal?->id ?? 1,
+    'penjodohanSoalId' => $penjodohanSoal?->id ?? $soal?->id ?? 1,
     'koreksiAttemptId' => $koreksiAttempt?->id ?? 1,
     'siswaAttemptId' => $siswaAttempt?->id ?? 1,
 ];

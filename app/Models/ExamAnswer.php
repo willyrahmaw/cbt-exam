@@ -17,6 +17,8 @@ class ExamAnswer extends Model
         'soal_id',
         'selected_opsi_ids',
         'jawaban_teks',
+        'rendered_params',
+        'expected_answer',
         'is_ragu',
         'is_correct',
         'score_obtained',
@@ -30,6 +32,7 @@ class ExamAnswer extends Model
     {
         return [
             'selected_opsi_ids' => 'array',
+            'rendered_params' => 'array',
             'is_ragu' => 'boolean',
             'is_correct' => 'boolean',
             'score_obtained' => 'float',

@@ -6,6 +6,7 @@ use App\Models\KategoriSoal;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\SoalOpsi;
+use App\Services\DynamicQuestionService;
 use App\Services\ImageOptimizerService;
 use App\Services\WordTextQuestionParser;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -59,6 +60,21 @@ class Editor extends Component
 
     public string $smartPasteText = '';
 
+    // Mode Soal Dinamis (Angka Berbeda per Siswa)
+    public bool $is_dynamic = false;
+
+    /** @var array<int, array{name: string, type: string, min: float|int|string, max: float|int|string, step: float|int|string, options: string}> */
+    public array $dynamicVariables = [];
+
+    public string $dynamicConstraints = '';
+
+    public string|int|float $dynamicTolerance = '0.01';
+
+    /** @var array<string, float|int|string> */
+    public array $previewParams = [];
+
+    public ?string $dynamicPreviewError = null;
+
     protected function rules(): array
     {
         return [
@@ -108,6 +124,14 @@ class Editor extends Component
             $this->kunci_jawaban_singkat = $existing->kunci_jawaban_singkat ?? '';
             $this->pembahasan = $existing->pembahasan ?? '';
             $this->existingMediaPath = $existing->media_path;
+            $this->is_dynamic = (bool) $existing->is_dynamic;
+
+            if ($this->is_dynamic && is_array($existing->param_config)) {
+                $this->hydrateDynamicConfig($existing->param_config);
+                $this->refreshDynamicPreview();
+            } else {
+                $this->initDefaultDynamicVariables();
+            }
 
             // Load opsi jika ada
             if ($existing->opsis->isNotEmpty()) {
@@ -148,7 +172,184 @@ class Editor extends Component
             }
 
             $this->initDefaultOptions();
+            $this->initDefaultDynamicVariables();
         }
+    }
+
+    private function initDefaultDynamicVariables(): void
+    {
+        $this->dynamicVariables = [
+            ['name' => 'a', 'type' => 'int', 'min' => 2, 'max' => 10, 'step' => 1, 'options' => ''],
+            ['name' => 'b', 'type' => 'int', 'min' => 2, 'max' => 10, 'step' => 1, 'options' => ''],
+        ];
+        $this->dynamicConstraints = 'a != b';
+        $this->dynamicTolerance = '0.01';
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
+     */
+    private function hydrateDynamicConfig(array $config): void
+    {
+        $vars = [];
+        foreach ((array) ($config['variables'] ?? []) as $v) {
+            $opts = $v['options'] ?? [];
+            $vars[] = [
+                'name' => (string) ($v['name'] ?? ''),
+                'type' => (string) ($v['type'] ?? 'int'),
+                'min' => $v['min'] ?? 1,
+                'max' => $v['max'] ?? 10,
+                'step' => $v['step'] ?? 1,
+                'options' => is_array($opts) ? implode(', ', $opts) : (string) $opts,
+            ];
+        }
+        $this->dynamicVariables = $vars !== [] ? $vars : [];
+        if ($this->dynamicVariables === []) {
+            $this->initDefaultDynamicVariables();
+        }
+
+        $constraints = $config['constraints'] ?? [];
+        $this->dynamicConstraints = is_array($constraints)
+            ? implode(', ', $constraints)
+            : (string) $constraints;
+        $this->dynamicTolerance = (string) ($config['tolerance'] ?? '0.01');
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function buildParamConfig(): array
+    {
+        $variables = [];
+        foreach ($this->dynamicVariables as $v) {
+            $name = trim((string) ($v['name'] ?? ''));
+            if ($name === '') {
+                continue;
+            }
+            $type = (string) ($v['type'] ?? 'int');
+            if ($type === 'choice') {
+                $opts = array_values(array_filter(
+                    array_map('trim', explode(',', (string) ($v['options'] ?? ''))),
+                    fn (string $s) => $s !== ''
+                ));
+                $variables[] = [
+                    'name' => $name,
+                    'type' => 'choice',
+                    'options' => $opts,
+                ];
+            } else {
+                $variables[] = [
+                    'name' => $name,
+                    'type' => $type === 'decimal' ? 'decimal' : 'int',
+                    'min' => (float) str_replace(',', '.', (string) ($v['min'] ?? 1)),
+                    'max' => (float) str_replace(',', '.', (string) ($v['max'] ?? 10)),
+                    'step' => (float) str_replace(',', '.', (string) ($v['step'] ?? ($type === 'decimal' ? 0.5 : 1))),
+                ];
+            }
+        }
+
+        $constraints = array_values(array_filter(
+            array_map('trim', preg_split('/[\r\n,;]+/', $this->dynamicConstraints) ?: []),
+            fn (string $s) => $s !== ''
+        ));
+
+        return [
+            'variables' => $variables,
+            'constraints' => $constraints,
+            'tolerance' => max(0.0, (float) str_replace(',', '.', (string) $this->dynamicTolerance)),
+        ];
+    }
+
+    public function updatedIsDynamic(bool $value): void
+    {
+        if ($value) {
+            if ($this->dynamicVariables === []) {
+                $this->initDefaultDynamicVariables();
+            }
+            $this->refreshDynamicPreview();
+        } else {
+            $this->previewParams = [];
+            $this->dynamicPreviewError = null;
+            $this->resetValidation('dynamicConfig');
+        }
+    }
+
+    public function addDynamicVariable(): void
+    {
+        $existingNames = array_map(fn ($v) => strtolower((string) ($v['name'] ?? '')), $this->dynamicVariables);
+        $candidates = ['a', 'b', 'c', 'd', 'x', 'y', 'z', 'k', 'm', 'n'];
+        $nextName = 'v'.(count($this->dynamicVariables) + 1);
+        foreach ($candidates as $cand) {
+            if (! in_array($cand, $existingNames, true)) {
+                $nextName = $cand;
+                break;
+            }
+        }
+
+        $this->dynamicVariables[] = [
+            'name' => $nextName,
+            'type' => 'int',
+            'min' => 1,
+            'max' => 10,
+            'step' => 1,
+            'options' => '',
+        ];
+        $this->refreshDynamicPreview();
+    }
+
+    public function removeDynamicVariable(int $index): void
+    {
+        if (count($this->dynamicVariables) <= 1) {
+            return;
+        }
+        unset($this->dynamicVariables[$index]);
+        $this->dynamicVariables = array_values($this->dynamicVariables);
+        $this->refreshDynamicPreview();
+    }
+
+    public function refreshDynamicPreview(): void
+    {
+        if (! $this->is_dynamic) {
+            $this->previewParams = [];
+            $this->dynamicPreviewError = null;
+
+            return;
+        }
+
+        $config = $this->buildParamConfig();
+        $optionTemplates = in_array($this->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'], true)
+            ? array_values(array_filter(array_map(fn ($o) => (string) ($o['teks'] ?? ''), $this->opsis), fn ($s) => $s !== ''))
+            : [];
+
+        try {
+            $this->previewParams = app(DynamicQuestionService::class)->generateParams($config, null, $optionTemplates);
+            $this->dynamicPreviewError = null;
+        } catch (\Throwable $e) {
+            $this->previewParams = [];
+            $this->dynamicPreviewError = $e->getMessage();
+        }
+    }
+
+    public function loadDynamicExample(): void
+    {
+        $this->is_dynamic = true;
+        $this->tipe = 'pilihan_ganda';
+        $this->initDefaultOptions();
+        $this->dynamicVariables = [
+            ['name' => 'a', 'type' => 'int', 'min' => 2, 'max' => 9, 'step' => 1, 'options' => ''],
+            ['name' => 'b', 'type' => 'int', 'min' => 3, 'max' => 12, 'step' => 1, 'options' => ''],
+        ];
+        $this->dynamicConstraints = 'a != b';
+        $this->pertanyaan = 'Diketahui sebuah persegi panjang memiliki panjang ${{a}}$ cm dan lebar ${{b}}$ cm. Berapakah luas persegi panjang tersebut?';
+        $this->opsis = [
+            ['label' => 'A', 'teks' => '${{a * b}}$ cm$^2$', 'media_path' => null, 'is_benar' => true],
+            ['label' => 'B', 'teks' => '${{2 * (a + b)}}$ cm$^2$', 'media_path' => null, 'is_benar' => false],
+            ['label' => 'C', 'teks' => '${{a + b}}$ cm$^2$', 'media_path' => null, 'is_benar' => false],
+            ['label' => 'D', 'teks' => '${{a * b + a}}$ cm$^2$', 'media_path' => null, 'is_benar' => false],
+        ];
+        $this->singleCorrectIndex = 0;
+        $this->pembahasan = 'Luas = $p \\times l = {{a}} \\times {{b}} = {{a * b}}$ cm$^2$.';
+        $this->refreshDynamicPreview();
     }
 
     public function updatedTipe($val)
@@ -417,6 +618,35 @@ class Editor extends Component
         $this->poin = str_replace(',', '.', trim((string) $this->poin));
         $this->validate();
 
+        $paramConfig = null;
+        if ($this->is_dynamic) {
+            $paramConfig = $this->buildParamConfig();
+            $optionTemplates = [];
+            foreach ($this->opsis as $op) {
+                if (! empty($op['teks'])) {
+                    $optionTemplates[] = (string) $op['teks'];
+                }
+                if (! empty($op['pair_teks'])) {
+                    $optionTemplates[] = (string) $op['pair_teks'];
+                }
+            }
+
+            $validation = app(DynamicQuestionService::class)->validateConfig(
+                $paramConfig,
+                $this->pertanyaan,
+                $optionTemplates,
+                $this->kunci_jawaban_singkat,
+                $this->pembahasan,
+                $this->tipe
+            );
+
+            if (! $validation['valid']) {
+                $this->addError('dynamicConfig', $validation['errors'][0] ?? 'Konfigurasi soal dinamis belum valid.');
+
+                return;
+            }
+        }
+
         // Cek pembuatan kategori baru jika diinputkan
         $kategoriId = $this->kategori_soal_id ?: null;
         if (! empty($this->new_kategori)) {
@@ -446,6 +676,8 @@ class Editor extends Component
                 'mata_pelajaran_id' => $this->mata_pelajaran_id,
                 'kategori_soal_id' => $kategoriId,
                 'tipe' => $this->tipe,
+                'is_dynamic' => $this->is_dynamic,
+                'param_config' => $paramConfig,
                 'pertanyaan' => $this->pertanyaan,
                 'poin' => (float) $this->poin,
                 'kunci_jawaban_singkat' => in_array($this->tipe, ['isian_singkat', 'essay']) ? $this->kunci_jawaban_singkat : null,

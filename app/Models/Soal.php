@@ -20,6 +20,8 @@ class Soal extends Model
         'mata_pelajaran_id',
         'kategori_soal_id',
         'tipe',
+        'is_dynamic',
+        'param_config',
         'pertanyaan',
         'poin',
         'kunci_jawaban_singkat',
@@ -30,6 +32,8 @@ class Soal extends Model
     protected function casts(): array
     {
         return [
+            'is_dynamic' => 'boolean',
+            'param_config' => 'array',
             'poin' => 'float',
         ];
     }
@@ -68,6 +72,11 @@ class Soal extends Model
     public function isPenjodohan(): bool
     {
         return $this->tipe === 'penjodohan';
+    }
+
+    public function isDynamic(): bool
+    {
+        return (bool) $this->is_dynamic;
     }
 
     public function guru(): BelongsTo

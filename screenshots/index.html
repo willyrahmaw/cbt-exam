@@ -63,7 +63,7 @@
                 <div class="logo">CBT</div>
                 <div class="title">
                     <h1>CBT System - Galeri Tangkapan Layar</h1>
-                    <p>Total <span id="countDisplay">66</span> Halaman Modul Terekam (Desktop: 33 | Mobile: 33)</p>
+                    <p>Total <span id="countDisplay">74</span> Halaman Modul Terekam (Desktop: 37 | Mobile: 37)</p>
                 </div>
             </div>
 
@@ -71,9 +71,9 @@
                 <input type="text" id="searchInput" placeholder="Cari modul / rute..." oninput="filterGallery()" class="search-input">
                 
                 <select id="viewportFilter" onchange="filterGallery()" class="select-filter">
-                    <option value="all">Semua Viewport (66)</option>
-                    <option value="desktop">Desktop (33)</option>
-                    <option value="mobile">Mobile (33)</option>
+                    <option value="all">Semua Viewport (74)</option>
+                    <option value="desktop">Desktop (37)</option>
+                    <option value="mobile">Mobile (37)</option>
                 </select>
 
                 <select id="roleFilter" onchange="filterGallery()" class="select-filter">
@@ -394,6 +394,25 @@
                     </div>
                 </div>
             
+                <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="editor soal penjodohan (pasangan & pengecoh) /guru/soal/{id}/edit guru desktop">
+                    <div class="thumb-box" onclick="openLightbox('desktop/guru/04b_guru_edit_soal_penjodohan.png', 'Editor Soal Penjodohan (Pasangan & Pengecoh)', '/guru/soal/{id}/edit')">
+                        <img src="desktop/guru/04b_guru_edit_soal_penjodohan.png" alt="Editor Soal Penjodohan (Pasangan & Pengecoh)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-guru">guru</span>
+                                <span class="badge badge-vp">desktop</span>
+                            </div>
+                            <h3 class="card-title">Editor Soal Penjodohan (Pasangan & Pengecoh)</h3>
+                        </div>
+                        <p class="card-path">/guru/soal/{id}/edit</p>
+                    </div>
+                </div>
+            
                 <div class="card gallery-item" data-role="guru" data-viewport="desktop" data-search="manajemen jadwal ujian & token /guru/ujian guru desktop">
                     <div class="thumb-box" onclick="openLightbox('desktop/guru/05_guru_daftar_ujian.png', 'Manajemen Jadwal Ujian & Token', '/guru/ujian')">
                         <img src="desktop/guru/05_guru_daftar_ujian.png" alt="Manajemen Jadwal Ujian & Token" loading="lazy">
@@ -655,6 +674,63 @@
                                 <span class="badge badge-vp">desktop</span>
                             </div>
                             <h3 class="card-title">Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 4 (isian singkat) /siswa/ujian/{id}/kerjakan siswa desktop">
+                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal4_isian.png', 'Ruang Ujian - Soal 4 (Isian Singkat)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal4_isian.png" alt="Ruang Ujian - Soal 4 (Isian Singkat)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">desktop</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 4 (Isian Singkat)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 5 (uraian / essay) /siswa/ujian/{id}/kerjakan siswa desktop">
+                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal5_essay.png', 'Ruang Ujian - Soal 5 (Uraian / Essay)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal5_essay.png" alt="Ruang Ujian - Soal 5 (Uraian / Essay)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">desktop</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 5 (Uraian / Essay)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="desktop" data-search="ruang ujian - soal 6 (penjodohan 2 kolom interaktif) /siswa/ujian/{id}/kerjakan siswa desktop">
+                    <div class="thumb-box" onclick="openLightbox('desktop/siswa/03_siswa_ruang_ujian_soal6_penjodohan.png', 'Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="desktop/siswa/03_siswa_ruang_ujian_soal6_penjodohan.png" alt="Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">desktop</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)</h3>
                         </div>
                         <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
                     </div>
@@ -1021,6 +1097,25 @@
                     </div>
                 </div>
             
+                <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="editor soal penjodohan (pasangan & pengecoh) /guru/soal/{id}/edit guru mobile">
+                    <div class="thumb-box" onclick="openLightbox('mobile/guru/04b_guru_edit_soal_penjodohan.png', 'Editor Soal Penjodohan (Pasangan & Pengecoh)', '/guru/soal/{id}/edit')">
+                        <img src="mobile/guru/04b_guru_edit_soal_penjodohan.png" alt="Editor Soal Penjodohan (Pasangan & Pengecoh)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-guru">guru</span>
+                                <span class="badge badge-vp">mobile</span>
+                            </div>
+                            <h3 class="card-title">Editor Soal Penjodohan (Pasangan & Pengecoh)</h3>
+                        </div>
+                        <p class="card-path">/guru/soal/{id}/edit</p>
+                    </div>
+                </div>
+            
                 <div class="card gallery-item" data-role="guru" data-viewport="mobile" data-search="manajemen jadwal ujian & token /guru/ujian guru mobile">
                     <div class="thumb-box" onclick="openLightbox('mobile/guru/05_guru_daftar_ujian.png', 'Manajemen Jadwal Ujian & Token', '/guru/ujian')">
                         <img src="mobile/guru/05_guru_daftar_ujian.png" alt="Manajemen Jadwal Ujian & Token" loading="lazy">
@@ -1282,6 +1377,63 @@
                                 <span class="badge badge-vp">mobile</span>
                             </div>
                             <h3 class="card-title">Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 4 (isian singkat) /siswa/ujian/{id}/kerjakan siswa mobile">
+                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal4_isian.png', 'Ruang Ujian - Soal 4 (Isian Singkat)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal4_isian.png" alt="Ruang Ujian - Soal 4 (Isian Singkat)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">mobile</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 4 (Isian Singkat)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 5 (uraian / essay) /siswa/ujian/{id}/kerjakan siswa mobile">
+                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal5_essay.png', 'Ruang Ujian - Soal 5 (Uraian / Essay)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal5_essay.png" alt="Ruang Ujian - Soal 5 (Uraian / Essay)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">mobile</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 5 (Uraian / Essay)</h3>
+                        </div>
+                        <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
+                    </div>
+                </div>
+            
+                <div class="card gallery-item" data-role="siswa" data-viewport="mobile" data-search="ruang ujian - soal 6 (penjodohan 2 kolom interaktif) /siswa/ujian/{id}/kerjakan siswa mobile">
+                    <div class="thumb-box" onclick="openLightbox('mobile/siswa/03_siswa_ruang_ujian_soal6_penjodohan.png', 'Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)', '/siswa/ujian/{id}/kerjakan')">
+                        <img src="mobile/siswa/03_siswa_ruang_ujian_soal6_penjodohan.png" alt="Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)" loading="lazy">
+                        <div class="thumb-overlay">
+                            <button type="button" class="zoom-btn">Perbesar Gambar 🔍</button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div>
+                            <div class="badges">
+                                <span class="badge badge-siswa">siswa</span>
+                                <span class="badge badge-vp">mobile</span>
+                            </div>
+                            <h3 class="card-title">Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)</h3>
                         </div>
                         <p class="card-path">/siswa/ujian/{id}/kerjakan</p>
                     </div>

@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+APP_DIR="${1:-/var/www/cbt}"
+ENV_FILE="$APP_DIR/.env"
+
+if [[ ! -f "$ENV_FILE" ]]; then
+    exit 0
+fi
+
+# Hormati kunci manual jika administrator memang memakai domain / IP static tetap
+if grep -qE '^CBT_LOCK_APP_URL=true' "$ENV_FILE"; then
+    exit 0
+fi
+
+# Ambil IPv4 utama dari route default, fallback ke IP non-loopback pertama
+LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)
+if [[ -z "$LAN_IP" ]]; then
+    LAN_IP=$(hostname -I 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i !~ /^127\./ && $i !~ /^172\.17\./){print $i; exit}}' || true)
+fi
+
+if [[ -z "$LAN_IP" ]]; then
+    exit 0
+fi
+
+NEW_URL="http://${LAN_IP}"
+CURRENT_URL=$(grep -E '^APP_URL=' "$ENV_FILE" | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d "'")
+
+if [[ "$CURRENT_URL" == "$NEW_URL" ]]; then
+    exit 0
+fi
+
+if grep -qE '^APP_URL=' "$ENV_FILE"; then
+    sed -i "s|^APP_URL=.*|APP_URL=${NEW_URL}|" "$ENV_FILE"
+else
+    echo "APP_URL=${NEW_URL}" >> "$ENV_FILE"
+fi
+
+# Segarkan config cache bila APP_URL berubah agar link asset/storage & Livewire sesuai IP baru
+if [[ -f "$APP_DIR/artisan" && -f "$APP_DIR/bootstrap/cache/config.php" ]]; then
+    sudo -u www-data php "$APP_DIR/artisan" config:cache >/dev/null 2>&1 || true
+fi
+
+echo "[cbt-auto-ip] APP_URL diperbarui ke ${NEW_URL}"

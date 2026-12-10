@@ -174,6 +174,11 @@
                                 <span class="px-2 py-0.5 rounded text-xs font-semibold {{ $tipeBadge['bg'] }} {{ $tipeBadge['text'] }}">
                                     {{ $tipeBadge['label'] }}
                                 </span>
+                                @if ($s->isDynamic())
+                                    <span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                        Dinamis ({{ count($s->param_config['variables'] ?? []) }} Var)
+                                    </span>
+                                @endif
                                 <span class="px-2 py-0.5 rounded text-xs font-medium bg-neutral-50 text-neutral-600 border border-neutral-200">
                                     Bobot: <strong class="text-neutral-900 font-semibold">{{ $s->poin }} poin</strong>
                                 </span>

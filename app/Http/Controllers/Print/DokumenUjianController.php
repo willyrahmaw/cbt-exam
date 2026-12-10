@@ -7,6 +7,7 @@ use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\DynamicQuestionService;
 use Illuminate\Http\Request;
 
 class DokumenUjianController extends Controller
@@ -132,6 +133,35 @@ class DokumenUjianController extends Controller
             'kelas',
             'soals' => fn ($q) => $q->with('opsi')->orderBy('ujian_soal.urutan'),
         ]);
+
+        // Render sampel deterministik di memori untuk naskah cetak jika terdapat soal dinamis
+        $dynService = app(DynamicQuestionService::class);
+        foreach ($ujian->soals as $soal) {
+            if ($soal->isDynamic() && ! empty($soal->param_config)) {
+                try {
+                    $sampleParams = $dynService->generateParams(
+                        (array) $soal->param_config,
+                        ($ujian->id * 1000) + $soal->id,
+                        $soal->opsi->pluck('teks')->filter()->values()->all()
+                    );
+                    $soal->pertanyaan = $dynService->renderText($soal->pertanyaan, $sampleParams);
+                    if (! empty($soal->kunci_jawaban_singkat)) {
+                        $soal->kunci_jawaban_singkat = $dynService->renderText($soal->kunci_jawaban_singkat, $sampleParams);
+                    }
+                    if (! empty($soal->pembahasan)) {
+                        $soal->pembahasan = $dynService->renderText($soal->pembahasan, $sampleParams);
+                    }
+                    foreach ($soal->opsi as $op) {
+                        $op->teks = $dynService->renderText($op->teks, $sampleParams);
+                        if (! empty($op->pair_teks)) {
+                            $op->pair_teks = $dynService->renderText($op->pair_teks, $sampleParams);
+                        }
+                    }
+                } catch (\Throwable) {
+                    // Biarkan teks template asli jika sampel gagal
+                }
+            }
+        }
 
         $layout = in_array((string) $request->query('layout', '1'), ['1', '2'])
             ? (string) $request->query('layout', '1')

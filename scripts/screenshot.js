@@ -36,6 +36,7 @@ try {
         siswa: { email: 'siswa1@cbt.com', password: 'password' },
         ujianId: 1,
         soalId: 1,
+        penjodohanSoalId: 76,
         koreksiAttemptId: 1,
         siswaAttemptId: 1,
     };
@@ -170,6 +171,12 @@ const MODULES = [
         name: '04_guru_edit_soal',
         title: 'Preview & Edit Soal Berumus',
         path: `/guru/soal/${dbData.soalId}/edit`,
+    },
+    {
+        role: 'guru',
+        name: '04b_guru_edit_soal_penjodohan',
+        title: 'Editor Soal Penjodohan (Pasangan & Pengecoh)',
+        path: `/guru/soal/${dbData.penjodohanSoalId}/edit`,
     },
     {
         role: 'guru',
@@ -513,6 +520,62 @@ async function run() {
                                 fileName: '03_siswa_ruang_ujian_soal3_benar_salah.png',
                                 relPath: path.relative(OUT_DIR, p3Path).replace(/\\/g, '/'),
                             });
+
+                            // 5. Berpindah ke Soal 4 (tipe Isian Singkat)
+                            await navigateToNext();
+                            await new Promise(r => setTimeout(r, 1200));
+                            await dismissSwal();
+
+                            const p4Path = path.join(roleDir, '03_siswa_ruang_ujian_soal4_isian.png');
+                            await page.screenshot({ path: p4Path, fullPage: FULL_PAGE });
+                            capturedGallery.push({
+                                role: mod.role,
+                                viewport: vp.name,
+                                title: 'Ruang Ujian - Soal 4 (Isian Singkat)',
+                                path: mod.path,
+                                fileName: '03_siswa_ruang_ujian_soal4_isian.png',
+                                relPath: path.relative(OUT_DIR, p4Path).replace(/\\/g, '/'),
+                            });
+
+                            // 6. Berpindah ke Soal 5 (tipe Essay)
+                            await navigateToNext();
+                            await new Promise(r => setTimeout(r, 1200));
+                            await dismissSwal();
+
+                            const p5Path = path.join(roleDir, '03_siswa_ruang_ujian_soal5_essay.png');
+                            await page.screenshot({ path: p5Path, fullPage: FULL_PAGE });
+                            capturedGallery.push({
+                                role: mod.role,
+                                viewport: vp.name,
+                                title: 'Ruang Ujian - Soal 5 (Uraian / Essay)',
+                                path: mod.path,
+                                fileName: '03_siswa_ruang_ujian_soal5_essay.png',
+                                relPath: path.relative(OUT_DIR, p5Path).replace(/\\/g, '/'),
+                            });
+
+                            // 7. Berpindah ke Soal 6 (tipe Penjodohan Interaktif)
+                            await navigateToNext();
+                            await new Promise(r => setTimeout(r, 1400));
+                            await dismissSwal();
+
+                            // Pasangkan 1 item agar tampilan badge warna & slot aktif terlihat
+                            await page.evaluate(() => {
+                                const rightBtns = document.querySelectorAll('button[wire\\:click^="selectMatchRight"]');
+                                const target = rightBtns[1] || rightBtns[0];
+                                if (target) target.click();
+                            });
+                            await new Promise(r => setTimeout(r, 900));
+
+                            const p6Path = path.join(roleDir, '03_siswa_ruang_ujian_soal6_penjodohan.png');
+                            await page.screenshot({ path: p6Path, fullPage: FULL_PAGE });
+                            capturedGallery.push({
+                                role: mod.role,
+                                viewport: vp.name,
+                                title: 'Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)',
+                                path: mod.path,
+                                fileName: '03_siswa_ruang_ujian_soal6_penjodohan.png',
+                                relPath: path.relative(OUT_DIR, p6Path).replace(/\\/g, '/'),
+                            });
                         } catch (errNav) {
                             console.warn(`    ⚠️ Gagal capture variasi soal: ${errNav.message}`);
                         }
@@ -575,6 +638,7 @@ function generateHtmlGallery(passedItems, outDir) {
         '02_guru_bank_soal': { title: 'Bank Soal Matematika/Fisika/Kimia', path: '/guru/soal', role: 'guru' },
         '03_guru_buat_soal_baru': { title: 'Editor Soal Baru dengan KaTeX LaTeX', path: '/guru/soal/create', role: 'guru' },
         '04_guru_edit_soal': { title: 'Preview & Edit Soal Berumus', path: '/guru/soal/{id}/edit', role: 'guru' },
+        '04b_guru_edit_soal_penjodohan': { title: 'Editor Soal Penjodohan (Pasangan & Pengecoh)', path: '/guru/soal/{id}/edit', role: 'guru' },
         '05_guru_daftar_ujian': { title: 'Manajemen Jadwal Ujian & Token', path: '/guru/ujian', role: 'guru' },
         '06_guru_buat_ujian': { title: 'Formulir Pembuatan Ujian Baru', path: '/guru/ujian/create', role: 'guru' },
         '07_guru_monitoring_ujian': { title: 'Monitoring Ujian Real-Time & Token Generator', path: '/guru/ujian/{id}/monitoring', role: 'guru' },
@@ -592,6 +656,9 @@ function generateHtmlGallery(passedItems, outDir) {
         '03_siswa_ruang_ujian_soal2_gambar': { title: 'Ruang Ujian - Soal 2 (Diagram Kurva Fungsi Kuadrat)', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
         '03_siswa_ruang_ujian_lightbox_bersih': { title: 'Ruang Ujian - Lightbox Gambar Bersih Layar Penuh', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
         '03_siswa_ruang_ujian_soal3_benar_salah': { title: 'Ruang Ujian - Soal 3 (Tombol Benar / Salah Hijau & Merah)', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
+        '03_siswa_ruang_ujian_soal4_isian': { title: 'Ruang Ujian - Soal 4 (Isian Singkat)', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
+        '03_siswa_ruang_ujian_soal5_essay': { title: 'Ruang Ujian - Soal 5 (Uraian / Essay)', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
+        '03_siswa_ruang_ujian_soal6_penjodohan': { title: 'Ruang Ujian - Soal 6 (Penjodohan 2 Kolom Interaktif)', path: '/siswa/ujian/{id}/kerjakan', role: 'siswa' },
         '04_siswa_riwayat_nilai': { title: 'Riwayat & Hasil Nilai Ujian Siswa', path: '/siswa/riwayat-nilai', role: 'siswa' },
         '05_siswa_tata_tertib': { title: 'Tata Tertib Pelaksanaan Ujian CBT', path: '/siswa/tata-tertib', role: 'siswa' },
         '06_siswa_profil': { title: 'Profil Peserta Didik', path: '/siswa/profile', role: 'siswa' },

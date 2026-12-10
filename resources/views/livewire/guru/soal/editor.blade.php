@@ -172,6 +172,230 @@
                 </div>
             </div>
 
+            <!-- Konfigurasi Soal Dinamis (Angka Berbeda per Siswa) -->
+            <div class="bg-white dark:bg-neutral-900 border border-indigo-200 dark:border-indigo-900 rounded-lg p-5 shadow-xs space-y-4">
+                <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <input
+                                type="checkbox"
+                                id="is_dynamic_toggle"
+                                wire:model.live="is_dynamic"
+                                class="h-4 w-4 text-indigo-600 focus:ring-indigo-500 rounded border-neutral-300 cursor-pointer"
+                            />
+                            <label for="is_dynamic_toggle" class="text-sm font-bold uppercase tracking-wider text-indigo-900 dark:text-indigo-200 cursor-pointer">
+                                Soal Dinamis (Angka Berbeda per Siswa)
+                            </label>
+                        </div>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-1">
+                            Gunakan variabel <code>@{{a}}</code> atau rumus <code>@{{a + b}}</code> di pertanyaan, opsi, dan kunci jawaban agar tiap siswa mendapat angka unik.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        wire:click="loadDynamicExample"
+                        class="px-2.5 py-1.5 rounded-md bg-indigo-50 dark:bg-indigo-950/60 hover:bg-indigo-100 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 text-xs font-semibold cursor-pointer transition"
+                    >
+                        Muat Contoh Soal
+                    </button>
+                </div>
+
+                @error('dynamicConfig')
+                    <div class="p-3 rounded-lg bg-danger-50 dark:bg-danger-950/50 border border-danger-300 dark:border-danger-800 text-xs text-danger-800 dark:text-danger-200 font-medium">
+                        {{ $message }}
+                    </div>
+                @enderror
+
+                @if ($is_dynamic)
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                                Daftar Variabel Parameter
+                            </span>
+                            <button
+                                type="button"
+                                wire:click="addDynamicVariable"
+                                class="text-xs font-semibold text-indigo-700 dark:text-indigo-400 hover:underline cursor-pointer"
+                            >
+                                + Tambah Variabel
+                            </button>
+                        </div>
+
+                        <div class="space-y-2">
+                            @foreach ($dynamicVariables as $vIndex => $var)
+                                <div wire:key="dyn-var-{{ $vIndex }}" class="grid grid-cols-12 gap-2 items-end p-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700">
+                                    <div class="col-span-3 sm:col-span-2">
+                                        <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Nama</label>
+                                        <input
+                                            type="text"
+                                            wire:model.live.debounce.400ms="dynamicVariables.{{ $vIndex }}.name"
+                                            placeholder="a"
+                                            class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs font-mono font-bold bg-white dark:bg-neutral-900"
+                                        />
+                                    </div>
+                                    <div class="col-span-4 sm:col-span-3">
+                                        <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Tipe</label>
+                                        <select
+                                            wire:model.live="dynamicVariables.{{ $vIndex }}.type"
+                                            class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                        >
+                                            <option value="int">Bilangan Bulat</option>
+                                            <option value="decimal">Desimal</option>
+                                            <option value="choice">Daftar Pilihan</option>
+                                        </select>
+                                    </div>
+                                    @if (($var['type'] ?? 'int') === 'choice')
+                                        <div class="col-span-4 sm:col-span-6">
+                                            <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Nilai (pisah koma)</label>
+                                            <input
+                                                type="text"
+                                                wire:model.live.debounce.400ms="dynamicVariables.{{ $vIndex }}.options"
+                                                placeholder="2, 4, 6, 8"
+                                                class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                            />
+                                        </div>
+                                    @else
+                                        <div class="col-span-2">
+                                            <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Min</label>
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                wire:model.live.debounce.400ms="dynamicVariables.{{ $vIndex }}.min"
+                                                class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                            />
+                                        </div>
+                                        <div class="col-span-2">
+                                            <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Max</label>
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                wire:model.live.debounce.400ms="dynamicVariables.{{ $vIndex }}.max"
+                                                class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                            />
+                                        </div>
+                                        <div class="col-span-2 sm:col-span-2">
+                                            <label class="block text-[10px] font-bold text-neutral-500 uppercase mb-1">Step</label>
+                                            <input
+                                                type="number"
+                                                step="any"
+                                                wire:model.live.debounce.400ms="dynamicVariables.{{ $vIndex }}.step"
+                                                class="w-full px-2 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                            />
+                                        </div>
+                                    @endif
+                                    <div class="col-span-1 flex justify-end pb-1">
+                                        @if (count($dynamicVariables) > 1)
+                                            <button
+                                                type="button"
+                                                wire:click="removeDynamicVariable({{ $vIndex }})"
+                                                class="text-neutral-400 hover:text-danger cursor-pointer"
+                                                title="Hapus Variabel"
+                                            >
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                                </svg>
+                                            </button>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                                    Syarat Batasan (Opsional, pisah koma)
+                                </label>
+                                <input
+                                    type="text"
+                                    wire:model.live.debounce.400ms="dynamicConstraints"
+                                    placeholder="Contoh: a != b, a + b > 5"
+                                    class="w-full px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-mono bg-white dark:bg-neutral-900"
+                                />
+                            </div>
+                            @if ($tipe === 'isian_singkat')
+                                <div>
+                                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                                        Toleransi Angka Desimal (±)
+                                    </label>
+                                    <input
+                                        type="number"
+                                        step="any"
+                                        min="0"
+                                        wire:model="dynamicTolerance"
+                                        placeholder="0.01"
+                                        class="w-full px-3 py-1.5 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-mono bg-white dark:bg-neutral-900"
+                                    />
+                                </div>
+                            @endif
+                        </div>
+
+                        @if (count($dynamicVariables) > 0)
+                            <div class="flex flex-wrap items-center gap-1.5 pt-1">
+                                <span class="text-[11px] font-bold text-indigo-800 dark:text-indigo-300 mr-1">
+                                    Sisipkan Variabel Cepat:
+                                </span>
+                                @foreach ($dynamicVariables as $var)
+                                    @php
+                                        $vName = trim((string) ($var['name'] ?? ''));
+                                        $vToken = '{' . '{' . $vName . '}' . '}';
+                                    @endphp
+                                    @if ($vName !== '' && preg_match('/^[a-zA-Z_][a-zA-Z0-9_]*$/', $vName))
+                                        <button
+                                            type="button"
+                                            @click="insertChar('{{ $vToken }}')"
+                                            class="px-2 py-0.5 rounded bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/60 dark:hover:bg-indigo-800 text-indigo-900 dark:text-indigo-200 text-xs font-mono font-bold border border-indigo-300 dark:border-indigo-700 cursor-pointer transition"
+                                            title="Sisipkan ke kolom yang sedang aktif"
+                                        >
+                                            {{ $vToken }}
+                                        </button>
+                                    @endif
+                                @endforeach
+                            </div>
+                        @endif
+
+                        <!-- Panduan Cara Penggunaan Soal Dinamis -->
+                        <div x-data="{ showGuide: true }" class="rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/70 dark:bg-indigo-950/30 overflow-hidden">
+                            <button
+                                type="button"
+                                @click="showGuide = !showGuide"
+                                class="w-full px-3.5 py-2.5 flex items-center justify-between text-left text-xs font-bold text-indigo-900 dark:text-indigo-200 hover:bg-indigo-100/60 dark:hover:bg-indigo-900/30 cursor-pointer transition"
+                            >
+                                <span>Panduan Cara Penggunaan Soal Dinamis</span>
+                                <span class="text-[11px] font-semibold text-indigo-700 dark:text-indigo-300" x-text="showGuide ? 'Sembunyikan ▲' : 'Tampilkan ▼'"></span>
+                            </button>
+
+                            <div x-show="showGuide" class="px-3.5 pb-3.5 pt-1 text-[11px] text-indigo-950 dark:text-indigo-100 space-y-2 border-t border-indigo-200/70 dark:border-indigo-800/70">
+                                <ol class="list-decimal list-inside space-y-1.5 leading-relaxed">
+                                    <li>
+                                        <strong>Definisikan Variabel:</strong> Tentukan nama (mis. <code>a</code>, <code>b</code>), tipe (<em>Bilangan Bulat</em>, <em>Desimal</em>, atau <em>Daftar Pilihan</em> seperti <code>30, 45, 60</code>), batas <em>Min/Max</em>, serta syarat opsional seperti <code>a != b</code> atau <code>a &gt; b</code>.
+                                    </li>
+                                    <li>
+                                        <strong>Tulis Template di Pertanyaan:</strong> Gunakan tanda kurung kurawal ganda <code>@{{ ... }}</code>. Contoh teks biasa: <code>Hitung hasil @{{a}} &times; @{{b}}</code>. Contoh rumus KaTeX pecahan: <code>$\frac{ @{{a}} }{ @{{b}} }$</code>.
+                                    </li>
+                                    <li>
+                                        <strong>Opsi / Kunci Jawaban:</strong>
+                                        <ul class="list-disc list-inside pl-4 mt-0.5 space-y-0.5">
+                                            <li><strong>Pilihan Ganda:</strong> Isi teks opsi dengan rumus, mis. Kunci: <code>@{{a * b}}</code> dan pengecoh: <code>@{{a + b}}</code>, <code>@{{2 * (a + b)}}</code>. Sistem otomatis mencegah opsi bernilai kembar.</li>
+                                            <li><strong>Isian Singkat:</strong> Isi rumus pada kolom <em>Kunci Jawaban Singkat</em> (mis. <code>@{{round(a / b, 2)}}</code>). Siswa dapat menjawab dengan koma <code>,</code> maupun titik <code>.</code> sesuai toleransi desimal.</li>
+                                            <li><strong>Tips Pembagian / Akar Bulat:</strong> Acak angka hasilnya dulu (<code>x</code> dan <code>a</code>), lalu tampilkan soal persamaan <code>$@{{a}}x = @{{a * x}}$</code> dengan kunci <code>@{{x}}</code>.</li>
+                                        </ul>
+                                    </li>
+                                    <li>
+                                        <strong>Uji Sebelum Simpan:</strong> Klik tombol <strong>Acak Sampel</strong> di panel <em>Pratinjau KaTeX Real-Time</em> (kanan) untuk memastikan angka dan tampilan rumus sudah rapi.
+                                    </li>
+                                </ol>
+                                <div class="pt-1 border-t border-indigo-200/60 dark:border-indigo-800/60 text-indigo-800 dark:text-indigo-300">
+                                    <strong>Operator &amp; Fungsi:</strong>
+                                    <code>+</code> <code>-</code> <code>*</code> <code>/</code> <code>%</code> <code>^</code>,
+                                    <code>sqrt()</code>, <code>abs()</code>, <code>round(x, 2)</code>, <code>floor()</code>, <code>ceil()</code>, <code>gcd(a, b)</code>, <code>lcm(a, b)</code>, <code>sin_deg()</code>, <code>cos_deg()</code>, <code>tan_deg()</code>, <code>min()</code>, <code>max()</code>.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
             <!-- Konten Pertanyaan & Rumus LaTeX -->
             <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
                 <div class="flex items-center justify-between flex-wrap gap-2 border-b border-neutral-100 pb-2">
@@ -998,6 +1222,8 @@
                      $watch('$wire.pertanyaan', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
                      $watch('$wire.pembahasan', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
                      $watch('$wire.opsis', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
+                     $watch('$wire.previewParams', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
+                     $watch('$wire.is_dynamic', () => setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 100));
                  "
                  x-effect="setTimeout(() => { if (window.renderKatex) window.renderKatex($refs.previewCard); }, 50)">
                 
@@ -1012,14 +1238,50 @@
                 </div>
 
                 <div x-ref="previewCard" class="p-6 space-y-4 text-neutral-800">
+                    @php
+                        $dynPreviewService = app(\App\Services\DynamicQuestionService::class);
+                        $hasPreviewParams = $is_dynamic && ! empty($previewParams);
+                        $renderedPertanyaan = $hasPreviewParams ? $dynPreviewService->renderText($pertanyaan, $previewParams) : $pertanyaan;
+                        $renderedKunci = $hasPreviewParams ? $dynPreviewService->renderText($kunci_jawaban_singkat, $previewParams) : $kunci_jawaban_singkat;
+                        $renderedPembahasan = $hasPreviewParams ? $dynPreviewService->renderText($pembahasan, $previewParams) : $pembahasan;
+                    @endphp
+
+                    @if ($is_dynamic)
+                        <div class="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-200">
+                                    Simulasi Angka Siswa
+                                </span>
+                                <button
+                                    type="button"
+                                    wire:click="refreshDynamicPreview"
+                                    class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white text-[11px] font-semibold cursor-pointer transition"
+                                >
+                                    Acak Sampel
+                                </button>
+                            </div>
+                            @if ($dynamicPreviewError)
+                                <p class="text-xs text-danger-700 dark:text-danger-300 font-medium">{{ $dynamicPreviewError }}</p>
+                            @elseif (! empty($previewParams))
+                                <div class="flex flex-wrap gap-1.5">
+                                    @foreach ($previewParams as $pName => $pVal)
+                                        <span class="px-2 py-0.5 rounded bg-white dark:bg-neutral-900 border border-indigo-200 dark:border-indigo-700 text-[11px] font-mono font-bold text-indigo-900 dark:text-indigo-200">
+                                            {{ $pName }} = {{ $pVal }}
+                                        </span>
+                                    @endforeach
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+
                     <!-- Preview Pertanyaan -->
                     <div>
                         <span class="text-xs font-bold uppercase tracking-wider text-neutral-400 block mb-1">
                             Tampilan Pada Siswa:
                         </span>
                         <div dir="auto" class="text-sm font-medium leading-relaxed bg-neutral-50 p-4 rounded-lg border border-neutral-200 min-h-[80px]">
-                            @if (!empty($pertanyaan))
-                                {!! nl2br(e($pertanyaan)) !!}
+                            @if (!empty($renderedPertanyaan))
+                                {!! nl2br(e($renderedPertanyaan)) !!}
                             @else
                                 <span class="text-neutral-400 italic">Pertanyaan masih kosong...</span>
                             @endif
@@ -1073,13 +1335,16 @@
                                 Opsi Jawaban:
                             </span>
                             @foreach ($opsis as $index => $op)
+                                @php
+                                    $renderedOpTeks = ($hasPreviewParams && ! empty($op['teks'])) ? $dynPreviewService->renderText($op['teks'], $previewParams) : ($op['teks'] ?? '');
+                                @endphp
                                 <div class="flex items-start space-x-3 p-2.5 rounded-lg border text-sm {{ $op['is_benar'] ? 'border-primary-400 bg-primary-50/50 dark:border-primary-700 dark:bg-primary-950/40 font-medium' : 'border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900' }}">
                                     <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold shrink-0 mt-0.5 {{ $op['is_benar'] ? 'bg-primary text-white' : 'bg-neutral-100 text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300' }}">
                                         {{ $op['label'] }}
                                     </span>
                                     <div dir="auto" class="flex-1 min-w-0 break-words leading-relaxed text-neutral-800 dark:text-neutral-200">
-                                        @if (!empty($op['teks']))
-                                            {!! nl2br(e($op['teks'])) !!}
+                                        @if (!empty($renderedOpTeks))
+                                            {!! nl2br(e($renderedOpTeks)) !!}
                                         @elseif (empty($op['media_path']) && !isset($opsiMediaFiles[$index]))
                                             <span class="text-neutral-400 italic">(Opsi Kosong)</span>
                                         @endif
@@ -1106,20 +1371,24 @@
                                 Preview Kunci Pasangan Penjodohan:
                             </span>
                             @foreach ($opsis as $op)
+                                @php
+                                    $renderedLeft = ($hasPreviewParams && ! empty($op['teks'])) ? $dynPreviewService->renderText($op['teks'], $previewParams) : ($op['teks'] ?? '');
+                                    $renderedRight = ($hasPreviewParams && ! empty($op['pair_teks'])) ? $dynPreviewService->renderText($op['pair_teks'], $previewParams) : ($op['pair_teks'] ?? '');
+                                @endphp
                                 @if (!empty($op['is_benar']))
                                     <div class="grid grid-cols-11 gap-2 items-center text-xs p-2 rounded border border-indigo-200 dark:border-indigo-800 bg-indigo-50/40 dark:bg-indigo-950/30">
                                         <div class="col-span-5 font-medium text-neutral-900 dark:text-neutral-100 break-words">
                                             <span class="font-bold text-indigo-700 dark:text-indigo-300 mr-1">{{ $op['label'] }}.</span>
-                                            {{ $op['teks'] ?: '(Premis kosong)' }}
+                                            {{ $renderedLeft ?: '(Premis kosong)' }}
                                         </div>
                                         <div class="col-span-1 text-center font-bold text-indigo-500">&harr;</div>
                                         <div class="col-span-5 font-semibold text-emerald-800 dark:text-emerald-300 break-words">
-                                            {{ $op['pair_teks'] ?: '(Pasangan kosong)' }}
+                                            {{ $renderedRight ?: '(Pasangan kosong)' }}
                                         </div>
                                     </div>
-                                @elseif (!empty($op['pair_teks']))
+                                @elseif (!empty($renderedRight))
                                     <div class="text-[11px] px-2.5 py-1.5 rounded border border-dashed border-amber-300 text-amber-800 dark:text-amber-300 bg-amber-50/40">
-                                        <strong>Pengecoh ({{ $op['label'] }}):</strong> {{ $op['pair_teks'] }}
+                                        <strong>Pengecoh ({{ $op['label'] }}):</strong> {{ $renderedRight }}
                                     </div>
                                 @endif
                             @endforeach
@@ -1128,7 +1397,7 @@
                         <div class="pt-2 border-t border-neutral-100 text-xs">
                             <span class="font-bold text-neutral-700">Kunci Jawaban Singkat:</span>
                             <div class="mt-1 p-2 bg-neutral-100 rounded text-neutral-800 font-mono">
-                                {{ $kunci_jawaban_singkat ?: '(Belum ditentukan)' }}
+                                {{ $renderedKunci ?: '(Belum ditentukan)' }}
                             </div>
                         </div>
                     @elseif ($tipe === 'essay')
@@ -1138,11 +1407,11 @@
                     @endif
 
                     <!-- Preview Pembahasan -->
-                    @if (!empty($pembahasan))
+                    @if (!empty($renderedPembahasan))
                         <div class="pt-3 border-t border-neutral-100 text-xs">
                             <span class="font-bold text-neutral-700 block mb-1">Solusi & Pembahasan:</span>
                             <div class="p-3 bg-neutral-50 rounded border border-neutral-200 text-neutral-700">
-                                {!! nl2br(e($pembahasan)) !!}
+                                {!! nl2br(e($renderedPembahasan)) !!}
                             </div>
                         </div>
                     @endif

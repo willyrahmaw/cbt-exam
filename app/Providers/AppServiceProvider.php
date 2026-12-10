@@ -68,12 +68,14 @@ class AppServiceProvider extends ServiceProvider
             ]);
         });
 
-        // Otomatis paksa HTTPS jika diakses via reverse proxy / tunnel (seperti ngrok) atau protokol HTTPS
+        // Otomatis paksa HTTPS hanya jika diakses via proxy HTTPS, ngrok, atau APP_URL memang bertipe https://
+        // (agar APP_ENV=production di server LAN / VHD VirtualBox via http:// tetap berjalan normal)
+        $appUrl = (string) config('app.url', '');
         if (
             (isset($_SERVER['HTTP_X_FORWARDED_PROTO']) && $_SERVER['HTTP_X_FORWARDED_PROTO'] === 'https')
             || (request()->header('x-forwarded-proto') === 'https')
             || str_contains((string) request()->getHost(), 'ngrok')
-            || app()->environment('production')
+            || (app()->environment('production') && str_starts_with($appUrl, 'https://'))
         ) {
             URL::forceScheme('https');
         }

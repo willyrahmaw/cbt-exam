@@ -50,6 +50,8 @@ class ExamQuestionCache
                     $entry = [
                         'id' => (int) $soal->id,
                         'tipe' => (string) $soal->tipe,
+                        'is_dynamic' => (bool) $soal->is_dynamic,
+                        'param_config' => $soal->param_config,
                         'pertanyaan' => (string) $soal->pertanyaan,
                         'gambar' => $soal->media_path ?? $soal->gambar ?? null,
                         'poin' => (float) ($soal->pivot->poin_override ?? $soal->poin),

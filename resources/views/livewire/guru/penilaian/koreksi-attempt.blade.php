@@ -161,6 +161,14 @@
             @php
                 $soal = $answer->soal;
                 $maxPoin = $maxPoints[$answer->id] ?? (float) $soal->poin;
+                $dynService = app(\App\Services\DynamicQuestionService::class);
+                $renderedParams = is_array($answer->rendered_params) ? $answer->rendered_params : [];
+                $pertanyaanText = ($soal->isDynamic() && ! empty($renderedParams))
+                    ? $dynService->renderText($soal->pertanyaan, $renderedParams)
+                    : $soal->pertanyaan;
+                $pembahasanText = ($soal->isDynamic() && ! empty($renderedParams) && ! empty($soal->pembahasan))
+                    ? $dynService->renderText($soal->pembahasan, $renderedParams)
+                    : $soal->pembahasan;
             @endphp
             <div
                 wire:key="essay-answer-{{ $answer->id }}"
@@ -173,6 +181,9 @@
                             {{ $index + 1 }}
                         </span>
                         <span class="text-sm font-bold text-neutral-800">Soal Essay</span>
+                        @if ($soal->isDynamic())
+                            <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-indigo-100 text-indigo-800">Dinamis</span>
+                        @endif
                     </div>
                     <span class="text-xs font-semibold px-2.5 py-1 rounded bg-neutral-100 text-neutral-700">
                         Bobot Maksimal: <strong class="text-neutral-900">{{ number_format($maxPoin, 1) }}</strong> Poin
@@ -181,14 +192,14 @@
 
                 <!-- Pertanyaan Soal (KaTeX & Dukungan Bahasa Arab dir=auto) -->
                 <div dir="auto" class="text-sm sm:text-base text-neutral-900 leading-relaxed math-content bg-neutral-50 p-4 rounded-lg border border-neutral-100">
-                    {!! nl2br(e($soal->pertanyaan)) !!}
+                    {!! nl2br(e($pertanyaanText)) !!}
                 </div>
 
                 <!-- Pembahasan Guru (jika ada) -->
-                @if (! empty($soal->pembahasan))
+                @if (! empty($pembahasanText))
                     <div dir="auto" class="p-3 rounded-lg bg-primary-50/60 border border-primary-200 text-xs text-primary-900 space-y-1">
                         <span class="font-bold uppercase tracking-wider text-[10px] text-primary-800 block">Kunci / Panduan Penilaian Guru:</span>
-                        <div class="math-content">{!! nl2br(e($soal->pembahasan)) !!}</div>
+                        <div class="math-content">{!! nl2br(e($pembahasanText)) !!}</div>
                     </div>
                 @endif
 

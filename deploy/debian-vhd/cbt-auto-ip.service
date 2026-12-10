@@ -1,0 +1,13 @@
+[Unit]
+Description=Sinkronisasi Otomatis APP_URL CBT dengan IP LAN VirtualBox
+After=network-online.target mariadb.service mysql.service redis-server.service
+Wants=network-online.target
+Before=nginx.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cbt-sync-ip.sh /var/www/cbt
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

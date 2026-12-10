@@ -7,6 +7,7 @@ use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\DynamicQuestionService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
@@ -182,21 +183,52 @@ class Index extends Component
             'started_at' => Carbon::now(),
         ]);
 
-        // Siapkan record jawaban untuk semua soal pada ujian ini
-        $soals = $ujian->soals;
+        $this->initializeExamAnswers($attempt, $ujian);
+
+        $this->redirect(route('siswa.ujian.kerjakan', $attempt));
+    }
+
+    private function initializeExamAnswers(ExamAttempt $attempt, Ujian $ujian): void
+    {
+        $soals = $ujian->soals()->with('opsis')->get();
         if ($ujian->acak_soal) {
             $soals = $soals->shuffle();
         }
 
+        $dynamicService = app(DynamicQuestionService::class);
+
         foreach ($soals as $soal) {
+            $renderedParams = null;
+            $expectedAnswer = null;
+
+            if ($soal->isDynamic() && ! empty($soal->param_config)) {
+                $optionTemplates = in_array($soal->tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'], true)
+                    ? $soal->opsis->pluck('teks')->filter()->values()->all()
+                    : [];
+
+                try {
+                    $renderedParams = $dynamicService->generateParams((array) $soal->param_config, null, $optionTemplates);
+                } catch (\Throwable) {
+                    try {
+                        $renderedParams = $dynamicService->generateParams((array) $soal->param_config);
+                    } catch (\Throwable) {
+                        $renderedParams = null;
+                    }
+                }
+
+                if ($renderedParams !== null && ! empty($soal->kunci_jawaban_singkat)) {
+                    $expectedAnswer = $dynamicService->renderText($soal->kunci_jawaban_singkat, $renderedParams);
+                }
+            }
+
             ExamAnswer::create([
                 'exam_attempt_id' => $attempt->id,
                 'soal_id' => $soal->id,
+                'rendered_params' => $renderedParams,
+                'expected_answer' => $expectedAnswer,
                 'is_ragu' => false,
             ]);
         }
-
-        $this->redirect(route('siswa.ujian.kerjakan', $attempt));
     }
 
     #[Layout('layouts.siswa')]

@@ -65,6 +65,32 @@ class ExamScoringService
                     break;
 
                 case 'isian_singkat':
+                    $studentText = mb_strtolower(trim($answer->jawaban_teks ?? ''), 'UTF-8');
+                    $isCorrect = false;
+
+                    if ($soal->isDynamic()) {
+                        $dynamicService = app(DynamicQuestionService::class);
+                        $params = (array) ($answer->rendered_params ?? []);
+                        $expected = trim((string) ($answer->expected_answer ?? ''));
+                        if ($expected === '' && ! empty($soal->kunci_jawaban_singkat)) {
+                            $expected = $dynamicService->renderText($soal->kunci_jawaban_singkat, $params);
+                        }
+                        $tolerance = (float) ($soal->param_config['tolerance'] ?? 0.01);
+                        if ($expected !== '') {
+                            $isCorrect = $dynamicService->isAnswerMatch($expected, (string) ($answer->jawaban_teks ?? ''), $tolerance);
+                        }
+
+                        $score = $isCorrect ? $maxPoin : 0.0;
+                        $answer->update([
+                            'is_correct' => $isCorrect,
+                            'score_obtained' => $score,
+                            'is_graded' => true,
+                            'graded_at' => Carbon::now(),
+                        ]);
+                        $totalAutoScore += $score;
+                        break;
+                    }
+
                     // Jawaban benar dicocokkan dengan opsi atau kunci_jawaban_singkat (dukungan multibyte UTF-8 untuk Jerman, Prancis & Jawa)
                     $rawCorrect = $soal->opsis->pluck('teks')->toArray();
                     if (! empty($soal->kunci_jawaban_singkat)) {
@@ -81,9 +107,6 @@ class ExamScoringService
                             }
                         }
                     }
-
-                    $studentText = mb_strtolower(trim($answer->jawaban_teks ?? ''), 'UTF-8');
-                    $isCorrect = false;
 
                     if (! empty($studentText)) {
                         if (in_array($studentText, $correctAnswers)) {
