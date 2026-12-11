@@ -68,3 +68,49 @@ php artisan storage:link
    - Pasang **Laravel Octane** (`composer require laravel/octane`, pakai FrankenPHP atau Swoole) agar Laravel tidak *boot* ulang di setiap klik jawaban Livewire.
    - Jalankan worker queue (`php artisan queue:work redis --sleep=1 --tries=3`) memakai Supervisor/systemd.
    - Setiap selesai `db:seed` atau ubah DB manual di server, jalankan `php artisan cache:clear`.
+
+## 4. Preset Konfigurasi VPS 4 Core / 8 GB RAM (~700 Siswa Serentak)
+
+Untuk VPS **4 vCPU + 8 GB RAM (Nginx + Redis + MySQL)**, fokuskan tuning agar stabil tanpa OOM swap:
+
+1. **PHP-FPM (`/etc/php/8.3/fpm/pool.d/www.conf`)** *(jika belum memakai Octane)*:
+   ```ini
+   pm = dynamic
+   pm.max_children = 75
+   pm.start_servers = 20
+   pm.min_spare_servers = 15
+   pm.max_spare_servers = 35
+   pm.max_requests = 1000
+   ```
+   *(Hindari menyetel `max_children` ke 150+ pada RAM 8 GB karena berisiko memicu OOM killer saat puncak login/submit.)*
+
+2. **MySQL 8 / MariaDB (`/etc/mysql/mysql.conf.d/mysqld.cnf`):**
+   ```ini
+   innodb_buffer_pool_size = 2G
+   innodb_log_file_size = 512M
+   innodb_flush_log_at_trx_commit = 2
+   max_connections = 300
+   ```
+
+3. **Redis (`/etc/redis/redis.conf`):**
+   ```ini
+   maxmemory 512mb
+   maxmemory-policy allkeys-lru
+   save ""
+   ```
+
+4. **Nginx (`/etc/nginx/nginx.conf` & virtual host CBT):**
+   ```nginx
+   worker_processes auto;
+   events {
+       worker_connections 4096;
+   }
+   # Di blok upstream php-fpm:
+   # keepalive 32;
+   # Di location ~ \.php$:
+   # fastcgi_keep_conn on;
+   ```
+
+5. **Operasional Ujian 700 Siswa:**
+   - Pastikan login peserta dibuka 5–10 menit sebelum token ujian dibagikan agar proses hashing login dan inisialisasi soal tersebar merata.
+   - Jika ingin menjalankan **700 siswa masuk pada detik yang sama dengan CPU sangat ringan**, gunakan **Laravel Octane (FrankenPHP)** untuk Laravel, atau aktifkan backend **Go + React**.

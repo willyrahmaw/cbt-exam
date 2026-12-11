@@ -303,14 +303,14 @@
                 <div class="truncate">
                     <div class="flex items-center gap-2">
                         <h1 class="text-xs sm:text-base lg:text-lg font-black text-white tracking-wide truncate">
-                            {{ $ujian->judul }}
+                            {{ $ujianJudul }}
                         </h1>
                         <span class="hidden md:inline-flex text-xs px-2.5 py-0.5 rounded-full font-bold bg-neutral-800 text-primary-300 border border-neutral-700 uppercase tracking-wider shrink-0">
-                            {{ $ujian->mataPelajaran->nama ?? 'Umum' }}
+                            {{ $ujianMapelNama }}
                         </span>
                     </div>
                     <div class="flex items-center gap-1.5 text-[10px] text-neutral-400 md:hidden font-medium">
-                        <span class="truncate max-w-[160px]">{{ $ujian->mataPelajaran->nama ?? 'Umum' }}</span>
+                        <span class="truncate max-w-[160px]">{{ $ujianMapelNama }}</span>
                     </div>
                 </div>
             </div>
@@ -541,7 +541,7 @@
 
                     <!-- BANNER PENGUMUMAN DARI PENGAWAS (JIKA ADA) -->
                     @if ($activePengumuman)
-                        <div wire:poll.15s class="p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-start gap-3 shadow-xs {{ $activePengumuman->tipe === 'danger' ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200' : ($activePengumuman->tipe === 'warning' ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200' : 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200') }}">
+                        <div wire:poll.45s class="p-3.5 rounded-2xl border text-xs sm:text-sm font-semibold flex items-start gap-3 shadow-xs {{ $activePengumuman->tipe === 'danger' ? 'bg-rose-50 dark:bg-rose-950/60 border-rose-300 dark:border-rose-700 text-rose-900 dark:text-rose-200' : ($activePengumuman->tipe === 'warning' ? 'bg-amber-50 dark:bg-amber-950/60 border-amber-300 dark:border-amber-700 text-amber-900 dark:text-amber-200' : 'bg-sky-50 dark:bg-sky-950/60 border-sky-300 dark:border-sky-700 text-sky-900 dark:text-sky-200') }}">
                             <div class="p-1.5 rounded-lg shrink-0 {{ $activePengumuman->tipe === 'danger' ? 'bg-rose-200 dark:bg-rose-800 text-rose-700 dark:text-rose-100' : ($activePengumuman->tipe === 'warning' ? 'bg-amber-200 dark:bg-amber-800 text-amber-700 dark:text-amber-100' : 'bg-sky-200 dark:bg-sky-800 text-sky-700 dark:text-sky-100') }}">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5.882V19.24a1.76 1.76 0 01-3.417.592l-2.147-6.15M18 13a3 3 0 100-6M5.436 13.683A4.001 4.001 0 017 6h1.832c4.1 0 7.625-1.234 9.168-3v14c-1.543-1.766-5.067-3-9.168-3H7a3.988 3.988 0 01-1.564-.317z"/></svg>
                             </div>

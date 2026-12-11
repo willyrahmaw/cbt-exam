@@ -30,6 +30,12 @@ class Kerjakan extends Component
     #[Locked]
     public bool $isAntiCheat = true;
 
+    #[Locked]
+    public string $ujianJudul = '';
+
+    #[Locked]
+    public string $ujianMapelNama = 'Umum';
+
     public int $currentQuestionIndex = 0;
 
     public array $navigationList = [];
@@ -90,15 +96,15 @@ class Kerjakan extends Component
     public function boot(): void
     {
         if (isset($this->attemptId)) {
-            $attempt = $this->getAttemptModel();
-            if ($attempt && $attempt->status !== 'berlangsung') {
-                $msg = $attempt->status === 'dilanggar'
+            $status = ExamAttempt::whereKey($this->attemptId)->value('status');
+            if ($status !== null && $status !== 'berlangsung') {
+                $msg = $status === 'dilanggar'
                     ? 'Sesi ujian Anda telah ditutup oleh sistem anti-cheat karena pelanggaran. Silakan minta token baru kepada pengawas ujian.'
-                    : "Sesi ujian ini telah berstatus {$attempt->status}.";
+                    : "Sesi ujian ini telah berstatus {$status}.";
 
                 session()->flash('swal_alert', [
-                    'type' => $attempt->status === 'dilanggar' ? 'error' : 'info',
-                    'title' => $attempt->status === 'dilanggar' ? 'Sesi Ditutup' : 'Sesi Tidak Aktif',
+                    'type' => $status === 'dilanggar' ? 'error' : 'info',
+                    'title' => $status === 'dilanggar' ? 'Sesi Ditutup' : 'Sesi Tidak Aktif',
                     'message' => $msg,
                 ]);
                 $this->redirect(route('siswa.ujian.index'), navigate: true);
@@ -138,6 +144,8 @@ class Kerjakan extends Component
         $this->attemptId = $attempt->id;
         $this->ujianId = $attempt->ujian_id;
         $this->isAntiCheat = (bool) ($attempt->ujian->is_anti_cheat ?? true);
+        $this->ujianJudul = (string) $attempt->ujian->judul;
+        $this->ujianMapelNama = (string) ($attempt->ujian->mataPelajaran?->nama ?? 'Umum');
 
         // Anti-Cheat: Deteksi sesi ganda jika proteksi anti-cheat aktif
         $sessionId = session()->getId();
@@ -875,8 +883,14 @@ class Kerjakan extends Component
     #[Title('Ruang Pengerjaan Ujian - CBT System')]
     public function render()
     {
-        $ujian = $this->getUjianModel();
-        $attempt = $this->getAttemptModel() ?? ExamAttempt::with('user')->findOrFail($this->attemptId);
+        $ujianJudul = $this->ujianJudul;
+        $ujianMapelNama = $this->ujianMapelNama;
+
+        if ($ujianJudul === '') {
+            $bundleUjian = ExamQuestionCache::getBundle($this->ujianId)['ujian'] ?? [];
+            $ujianJudul = (string) ($bundleUjian['judul'] ?? 'Ujian CBT');
+            $ujianMapelNama = (string) ($bundleUjian['mapel_nama'] ?? 'Umum');
+        }
 
         $totalSoal = count($this->navigationList);
         $answeredCount = collect($this->navigationList)->where('is_answered', true)->count();
@@ -889,6 +903,6 @@ class Kerjakan extends Component
             || MataPelajaran::isModuleEnabled('FRA')
             || MataPelajaran::isModuleEnabled('JAW');
 
-        return view('livewire.siswa.ujian.kerjakan', compact('ujian', 'attempt', 'totalSoal', 'answeredCount', 'raguCount', 'activePengumuman', 'hasAnyMulok'));
+        return view('livewire.siswa.ujian.kerjakan', compact('ujianJudul', 'ujianMapelNama', 'totalSoal', 'answeredCount', 'raguCount', 'activePengumuman', 'hasAnyMulok'));
     }
 }

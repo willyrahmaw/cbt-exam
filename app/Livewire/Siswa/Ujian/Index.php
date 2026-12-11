@@ -196,6 +196,8 @@ class Index extends Component
         }
 
         $dynamicService = app(DynamicQuestionService::class);
+        $now = Carbon::now();
+        $rows = [];
 
         foreach ($soals as $soal) {
             $renderedParams = null;
@@ -221,13 +223,19 @@ class Index extends Component
                 }
             }
 
-            ExamAnswer::create([
+            $rows[] = [
                 'exam_attempt_id' => $attempt->id,
                 'soal_id' => $soal->id,
-                'rendered_params' => $renderedParams,
+                'rendered_params' => $renderedParams !== null ? json_encode($renderedParams) : null,
                 'expected_answer' => $expectedAnswer,
                 'is_ragu' => false,
-            ]);
+                'created_at' => $now,
+                'updated_at' => $now,
+            ];
+        }
+
+        if ($rows !== []) {
+            ExamAnswer::insert($rows);
         }
     }
 

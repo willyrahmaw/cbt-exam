@@ -1,57 +1,75 @@
 # Aplikasi CBT (Computer Based Test) Terpadu
 
-Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewire v4**, dan **Tailwind CSS v4** yang dirancang untuk mendukung pelaksanaan asesmen sekolah secara aman, cepat, dan terintegrasi penuh. Mendukung soal sains dengan notasi matematika, fisika, dan kimia (rumus **LaTeX KaTeX + mhchem**), 5 tipe butir soal dengan pembobotan fleksibel, impor soal dari **Microsoft Word (`.docx`) & Paste Word**, modul multibahasa & aksara daerah (**Mulok**), dokumen administrasi ujian siap cetak **A4**, proteksi browser **anti-cheat**, serta arsitektur **Adaptive Cache (`.env`-driven)** siap Redis untuk server produksi ramai.
+Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewire v4**, dan **Tailwind CSS v4** untuk pelaksanaan asesmen sekolah secara aman, cepat, dan terintegrasi penuh. Mendukung **6 tipe butir soal** (termasuk **Penjodohan / Matching Pairs**), **Soal Dinamis (Angka Berbeda per Siswa)**, rumus sains **LaTeX KaTeX + mhchem**, gambar soal & opsi terkompresi WebP, impor massal **Microsoft Word (`.docx`) & Paste Word**, modul multibahasa & aksara daerah (**Mulok**), dokumen administrasi ujian siap cetak **A4**, proteksi browser **anti-cheat**, serta arsitektur **Adaptive Cache** & paket deploy **Debian VHD / LAN**.
+
+<p align="center">
+  <a href="https://cbtdemo.willyrw.my.id"><strong>🌐 Live Demo: cbtdemo.willyrw.my.id</strong></a>
+  &nbsp;&bull;&nbsp;
+  <a href="https://wa.me/6285655845721?text=Halo%2C%20saya%20tertarik%20dengan%20Aplikasi%20CBT%20Terpadu"><strong>📲 Hubungi WhatsApp: +62 856-5584-5721</strong></a>
+</p>
+
+> **Akses Demo & Pemesanan:**
+> - **Live Demo Aplikasi:** [https://cbtdemo.willyrw.my.id](https://cbtdemo.willyrw.my.id) *(tersedia fitur Quick-Login untuk mencoba role Admin, Guru, dan Siswa secara langsung)*
+> - **Konsultasi / WhatsApp:** [+62 856-5584-5721 (`wa.me/6285655845721`)](https://wa.me/6285655845721)
 
 ---
 
 ## Daftar Isi
 
 1. [Fitur Unggulan](#fitur-unggulan)
-2. [Tech Stack](#tech-stack)
-3. [Prasyarat Sistem](#prasyarat-sistem)
-4. [Panduan Instalasi Cepat](#panduan-instalasi-cepat)
-5. [Akun Pengguna Bawaan (Seeder)](#akun-pengguna-bawaan-seeder)
-6. [Alur Operasional Berdasarkan Role](#alur-operasional-berdasarkan-role)
-7. [Dokumen Administrasi Siap Cetak (A4)](#dokumen-administrasi-siap-cetak-a4)
-8. [Sistem Keamanan & Anti-Cheat](#sistem-keamanan--anti-cheat)
-9. [Optimasi Server, Adaptive Cache & Performa Tinggi](#optimasi-server-adaptive-cache--performa-tinggi)
-10. [Pengujian Otomatis & Kualitas Kode](#pengujian-otomatis--kualitas-kode)
-11. [Dokumentasi Pendukung & SOP](#dokumentasi-pendukung--sop)
+2. [Pratinjau Antarmuka](#pratinjau-antarmuka)
+3. [Tech Stack](#tech-stack)
+4. [Prasyarat Sistem](#prasyarat-sistem)
+5. [Panduan Instalasi Cepat](#panduan-instalasi-cepat)
+6. [Akun Pengguna Bawaan (Seeder)](#akun-pengguna-bawaan-seeder)
+7. [Alur Operasional Berdasarkan Role](#alur-operasional-berdasarkan-role)
+8. [Dokumen Administrasi Siap Cetak (A4)](#dokumen-administrasi-siap-cetak-a4)
+9. [Sistem Keamanan & Anti-Cheat](#sistem-keamanan--anti-cheat)
+10. [Optimasi Server, Adaptive Cache & Deployment VHD](#optimasi-server-adaptive-cache--deployment-vhd)
+11. [Pengujian Otomatis & Kualitas Kode](#pengujian-otomatis--kualitas-kode)
+12. [Dokumentasi Pendukung & Kontak](#dokumentasi-pendukung--kontak)
 
 ---
 
 ## Fitur Unggulan
 
-- **Multi-Role Terisolasi Sepenuhnya**: Tiga hak akses terpisah (**Admin**, **Guru**, **Siswa**) dengan layout masing-masing, middleware role, Breadcrumb navigasi dinamis, serta sidebar responsif (desktop collapsible ke ikon + mobile drawer).
-- **UI Customizer Langsung (Live Preview & Tersimpan di Browser)**:
-  - Gaya **Sidebar** & **Navbar Atas**: **Floating Glass** atau **Tetap (Docked)** penuh tepi layar.
-  - **Sudut Kartu & Panel (Border Radius)**: *Tajam (0px)*, *Minimalis (8px)*, *Modern (16px)*, hingga *Ekstra Bulat (24px)*.
-  - **Latar Belakang Kanvas**: *Edukasi* (vektor tematik pendidikan), *Grid Buku*, atau *Polos*.
-  - **Mode Terang / Gelap** (*Light / Dark Mode*).
-- **Dukungan Formula KaTeX & mhchem + Modul Mulok**:
-  - Mendukung penulisan rumus LaTeX inline (`$...$`), display block (`$$...$$`), dan reaksi kimia (`\ce{...}`) lengkap dengan pratinjau langsung.
-  - Dukungan keyboard & karakter khusus **Basa Jawa (Aksara Jawa Hanacaraka)**, **Bahasa Arab**, **Jepang (Hiragana/Katakana)**, **Jerman**, dan **Prancis** yang dapat diaktifkan/nonaktifkan dari panel Admin Mulok.
-- **Impor Soal Cerdas (Word `.docx`, Paste Word, & Excel)**:
-  - Impor soal massal langsung dari file **Microsoft Word (`.docx`)** (termasuk ekstrak gambar otomatis ke WebP) atau **Paste langsung dari Word**, dilengkapi unduh template `.docx` bawaan serta dukungan bobot poin desimal (`0.5` atau `0,5`).
-  - Mendukung pula impor/ekspor bank soal format **Excel (`.xlsx`)**.
-- **5 Tipe Butir Soal dengan Bobot Poin Mandiri**:
-  1. **Pilihan Ganda** (PG Tunggal)
-  2. **Pilihan Ganda Kompleks** (Multi-Opsi)
+- **Multi-Role Terisolasi Sepenuhnya**: Tiga hak akses terpisah (**Admin**, **Guru**, **Siswa**) dengan layout khusus masing-masing, middleware RBAC, breadcrumb dinamis, dan sidebar responsif.
+- **Soal Dinamis (Angka Berbeda per Siswa)** *(Baru)*:
+  - Guru cukup menyusun **1 template soal** dengan variabel parameter (`{{a}}`, `{{b}}`) dan ekspresi matematika aman (`+ - * / % ^`, `sqrt`, `abs`, `round`, `floor`, `ceil`, `gcd`, `lcm`, `sin_deg`, `cos_deg`, `tan_deg`, dll.) tanpa `eval`.
+  - Setiap siswa memperoleh kombinasi angka unik yang tersimpan persisten per attempt (`exam_answers.rendered_params` & `expected_answer`) sehingga konsisten saat refresh/resume maupun audit koreksi.
+  - Validator editor otomatis menjalankan simulasi acak sebelum simpan dan **mencegah dua opsi Pilihan Ganda menghasilkan nilai jawaban yang kembar**.
+  - Mendukung panduan cara penggunaan interaktif, tombol **Sisipkan Variabel Cepat**, dan tombol **Acak Sampel** di panel pratinjau KaTeX.
+- **6 Tipe Butir Soal Standar AKM dengan Bobot Mandiri**:
+  1. **Pilihan Ganda** (PG Tunggal + dukungan lampiran gambar pada soal & opsi)
+  2. **Pilihan Ganda Kompleks** (Multi-jawaban + opsi bergambar)
   3. **Benar / Salah**
-  4. **Isian Singkat** (Evaluasi string otomatis, case-insensitive, mendukung multi-variasi kunci)
-  5. **Essay / Uraian** (Koreksi manual guru dengan batas nilai bobot soal)
-- **Login Fleksibel 3 Format & Quick-Login Demo**:
-  - Pengguna dapat masuk menggunakan **Email**, **Nomor Induk** (NIP/NISN), atau **Nomor Peserta Ujian** (misal: `CBT26-0001`).
-  - Mendukung tombol *Quick Login* akun demo di lingkungan demo/lokal untuk pengujian cepat per role.
-- **Penerbitan & Cetak Kartu Peserta Ujian**:
-  - Generator Nomor Peserta Massal dengan format prefix bebas, nomor awal, dan panjang digit.
-  - Kartu peserta fisik siap cetak format grid A4 (logo sekolah, pas foto, nomor peserta, NISN, QR/info login, plus toggle tampilkan/sembunyikan password).
-  - Siswa dapat mencetak kartu peserta mandiri langsung dari dashboard.
-- **Dokumen Administrasi Ujian Resmi (A4)**: Berita Acara Pelaksanaan Ujian, Daftar Hadir zig-zag, dan Naskah Soal (1 kolom atau 2 kolom booklet).
+  4. **Penjodohan (*Matching Pairs*)**: 2 kolom interaktif + pengecoh kanan + penilaian proporsional otomatis
+  5. **Isian Singkat** (Evaluasi otomatis case-insensitive, multi-variasi kunci, ortografi multinasional, serta toleransi angka desimal `,` / `.` untuk soal dinamis)
+  6. **Essay / Uraian** (Koreksi manual guru dengan angka ter-render sesuai lembar siswa)
+- **Dukungan Formula KaTeX & mhchem + Modul Mulok**:
+  - Notasi Matematika/Fisika (`$...$`, `$$...$$`, `\(...\)`) dan Reaksi Kimia (`\ce{...}`) lengkap dengan pratinjau real-time.
+  - Keyboard cepat karakter **Basa Jawa (Aksara Jawa Hanacaraka)**, **Bahasa Arab**, **Jepang (Hiragana/Katakana)**, **Jerman**, dan **Prancis**.
+- **Impor Soal Cerdas (Word `.docx`, Paste Word, & Excel)**:
+  - Impor soal massal langsung dari **Microsoft Word (`.docx`)** (ekstrak gambar otomatis ke WebP), **Smart Paste 1 Soal / Massal**, maupun **Excel (`.xlsx`)**.
+  - Mendukung `Ctrl+V` langsung tempel gambar dari clipboard pada editor pertanyaan maupun opsi jawaban.
+- **UI Customizer Langsung**: Pilihan **Sidebar/Navbar** (*Floating Glass* / *Docked*), **Sudut Kartu**, **Latar Kanvas**, dan **Light / Dark Mode** yang tersimpan di browser.
+- **Penerbitan & Cetak Kartu Peserta + Administrasi Ujian (A4)**:
+  - Generator Nomor Peserta massal, cetak Kartu Peserta A4 (logo, pas foto, NISN, QR/info login, toggle password), Berita Acara, Daftar Hadir zig-zag, dan Naskah Soal (1 atau 2 kolom booklet).
 - **Anti-Cheat Ramah Pengawas ("Izinkan Lanjut" & Bulk Unlock)**:
-  - Multi-resume tanpa batas kuota: pengawas cukup klik **"Izinkan Lanjut"** (satuan atau massal) sehingga siswa dapat masuk kembali memakai **token aktif yang sama** tanpa kehilangan jawaban yang sudah tersimpan.
-  - Siaran pengumuman / ralat soal real-time (**Broadcast**) ke layar peserta.
-- **Manajemen Kenaikan Kelas, Kelulusan, & Identitas Sekolah**: Pindah rombel massal berpaginasi, proses alumni, kustomisasi nama/logo/zona waktu nasional (WIB/WITA/WIT), serta global `<x-searchable-select>`.
+  - Pelanggaran terkunci aman di server; pengawas dapat membuka blokir satuan/massal memakai **token aktif yang sama**, serta mengirim pengumuman **Broadcast** real-time ke layar peserta.
+- **Manajemen Kenaikan Kelas, Kelulusan, & Identitas Sekolah**: Pindah rombel massal berpaginasi, proses alumni, kustomisasi logo/kepala sekolah/zona waktu (WIB/WITA/WIT).
+
+---
+
+## Pratinjau Antarmuka
+
+| Dashboard Admin | Editor Soal & KaTeX | Ruang Ujian Siswa |
+|---|---|---|
+| ![Dashboard Admin](screenshots/desktop/admin/01_admin_dashboard.png) | ![Editor Soal](screenshots/desktop/guru/03_guru_buat_soal_baru.png) | ![Ruang Ujian Siswa](screenshots/desktop/siswa/03_siswa_ruang_ujian.png) |
+
+| Soal Penjodohan | Monitoring Pengawas | Cetak Kartu Peserta A4 |
+|---|---|---|
+| ![Soal Penjodohan](screenshots/desktop/siswa/03_siswa_ruang_ujian_soal6_penjodohan.png) | ![Monitoring Pengawas](screenshots/desktop/guru/07_guru_monitoring_ujian.png) | ![Kartu Peserta](screenshots/desktop/admin/09_admin_cetak_kartu_peserta.png) |
 
 ---
 
@@ -61,12 +79,12 @@ Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewir
 |---|---|
 | **Backend Framework** | Laravel 13 (PHP >= 8.3) |
 | **Reactivity Engine** | Livewire v4.4 + Alpine.js |
-| **Styling & Build Tools** | Tailwind CSS v4 + Vite v8 (Zero CDN saat runtime) |
+| **Styling & Build Tools** | Tailwind CSS v4 + Vite (Zero CDN saat runtime) |
 | **Formula & Dialog** | KaTeX + mhchem + SweetAlert2 (npm) |
 | **Spreadsheet & PDF** | Maatwebsite Laravel Excel v4 (`.xlsx`, `.csv`) + `barryvdh/laravel-dompdf` v3.1 |
 | **Optimasi Gambar** | Intervention Image v4 (auto-scale & konversi WebP) |
 | **Database** | MySQL 8 / MariaDB 10.4+ (Produksi/Dev) & SQLite `:memory:` (Testing) |
-| **Testing & Style** | PHPUnit 12 (191 Tests, 1019 Assertions) & Laravel Pint |
+| **Testing & Style** | PHPUnit 12 (198 Tests, 1096 Assertions) & Laravel Pint |
 
 ---
 
@@ -78,7 +96,7 @@ Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewir
 - **MySQL** >= 8.0 / **MariaDB** >= 10.4
 
 > 📖 **Dokumentasi Lengkap:**  
-> Panduan instalasi rinci step-by-step tersedia di **[docs/PANDUAN_INSTALASI.md](docs/PANDUAN_INSTALASI.md)**, dan panduan optimasi server ramai tersedia di **[docs/SERVER_OPTIMIZATION.md](docs/SERVER_OPTIMIZATION.md)**.
+> Panduan instalasi rinci tersedia di **[docs/PANDUAN_INSTALASI.md](docs/PANDUAN_INSTALASI.md)** dan optimasi server produksi di **[docs/SERVER_OPTIMIZATION.md](docs/SERVER_OPTIMIZATION.md)**.
 
 ---
 
@@ -86,8 +104,8 @@ Aplikasi **CBT (Computer Based Test)** modern berbasis **Laravel 13**, **Livewir
 
 ### 1. Clone Repository & Masuk ke Folder
 ```bash
-git clone https://github.com/username/cbtv2.git
-cd cbtv2
+git clone https://github.com/willyrahmaw/cbt-exam.git
+cd cbt-exam
 ```
 
 ### 2. Pasang Dependensi Backend & Frontend
@@ -116,14 +134,14 @@ DB_PASSWORD=
 php artisan migrate --seed
 php artisan storage:link
 ```
-*(Opsional: jika ingin mengisi dataset uji skala lebih besar — 15 kelas, guru & siswa paralel tambahan beserta simulasi riwayat ujian — jalankan `php artisan db:seed --class=BulkDataSeeder`.)*
+*(Untuk deployment produksi bersih hanya akun Admin tanpa data dummy, gunakan `php artisan db:seed --class=AdminOnlySeeder`. Untuk simulasi data skala besar, tersedia `BulkDataSeeder`.)*
 
 ### 5. Kompilasi Aset Frontend & Jalankan Server
 ```bash
 npm run build
 php artisan serve
 ```
-Buka browser pada alamat: `http://127.0.0.1:8000` *(gunakan `npm run dev` saat development dengan hot reload).*
+Buka browser pada `http://127.0.0.1:8000` *(atau akses demo online di **[https://cbtdemo.willyrw.my.id](https://cbtdemo.willyrw.my.id)**)*.
 
 ---
 
@@ -163,22 +181,20 @@ Semua akun bawaan dari `DatabaseSeeder` menggunakan password: **`password`**
 ## Alur Operasional Berdasarkan Role
 
 ### 1. Administrator
-- Mengelola master data kelas, mata pelajaran, modul Mulok, penugasan guru-mapel, serta pengguna (CRUD + import Excel/CSV).
-- Menata kenaikan kelas & kelulusan alumni dengan tabel berpaginasi.
-- Mengenerate nomor peserta & mencetak kartu ujian massal format A4.
-- Memantau status seluruh ujian aktif lewat **Monitoring Ujian Global** (paginasi + kontrol proktor).
-- Mengatur identitas sekolah, logo, kepala sekolah, zona waktu, toleransi pelanggaran, dan format kartu.
+- Mengelola master data kelas, mata pelajaran, modul Mulok, penugasan guru-mapel, dan pengguna (CRUD + import Excel/CSV).
+- Menata kenaikan kelas & kelulusan alumni berpaginasi.
+- Mengenerate nomor peserta & mencetak kartu ujian massal A4.
+- Memantau seluruh ujian aktif di **Monitoring Ujian Global** dan mengunduh rekap nilai.
 
 ### 2. Guru Pengampu / Pengawas
-- Menyusun bank soal manual atau impor massal lewat **Excel (`.xlsx`)** maupun **Microsoft Word (`.docx`) / Paste Word**, lengkap dengan pratinjau KaTeX.
-- Menjadwalkan ujian (durasi, window waktu, KKM, acak soal/opsi, poin override, anti-cheat toggle, token 6 digit).
-- Memantau peserta di **Monitoring Ujian** secara real-time, meregenerasi token, menyiarkan pengumuman (*Broadcast*), membuka blokir (*Izinkan Lanjut* satuan/massal), serta mencetak Berita Acara, Daftar Hadir, dan Naskah Soal.
-- Mengoreksi jawaban essay & mengunduh rekap nilai kelas.
+- Menyusun bank soal statis maupun **Soal Dinamis (angka acak per siswa)** atau impor massal lewat **Word (`.docx`) / Smart Paste / Excel (`.xlsx`)** lengkap dengan pratinjau KaTeX.
+- Menjadwalkan ujian (durasi, jadwal, KKM, acak soal/opsi, poin override, anti-cheat toggle, token 6 digit).
+- Memantau peserta real-time, menyiarkan **Broadcast**, klik **Izinkan Lanjut** satuan/massal, mengoreksi essay, dan mencetak dokumen ujian A4.
 
 ### 3. Siswa Peserta Ujian
 - Masuk memakai Email, NISN, atau Nomor Peserta.
-- Memasuki ruang ujian dengan token pengawas dan mode fullscreen anti-cheat.
-- Autosave jawaban + buffer darurat di `localStorage` ketika koneksi sempat terputus (*offline failover*), timer server-side, penanda ragu-ragu, aksesibilitas ukuran font & kontras tinggi, serta cetak kartu peserta mandiri.
+- Mengerjakan 6 tipe soal termasuk **Penjodohan** dan **Soal Dinamis** dengan angka unik per siswa.
+- Autosave jawaban + buffer darurat `localStorage` (*offline failover*), timer server-side, penanda ragu-ragu, aksesibilitas ukuran font & kontras tinggi, serta cetak kartu peserta mandiri.
 
 ---
 
@@ -189,7 +205,7 @@ resources/views/print/
 ├── berita-acara.blade.php  # Berita Acara (Kop Surat, Rekap Kehadiran, Log Pelanggaran, Pengesahan 3 Pihak)
 ├── daftar-hadir.blade.php  # Daftar Hadir Peserta (Presensi Zig-Zag, Pengesahan Pengawas & KS)
 ├── kartu-peserta.blade.php # Kartu Peserta Ujian Grid A4 (Logo Sekolah, Pas Foto, Nomor Peserta & Login Info)
-└── naskah-soal.blade.php   # Naskah Ujian (Pilihan 1 Kolom / 2 Kolom Booklet, Petunjuk, Formula KaTeX)
+└── naskah-soal.blade.php   # Naskah Ujian (Pilihan 1 Kolom / 2 Kolom Booklet, Formula KaTeX & Sampel Dinamis)
 ```
 
 ---
@@ -197,32 +213,30 @@ resources/views/print/
 ## Sistem Keamanan & Anti-Cheat
 
 1. **Fullscreen Enforcement**: Ujian berjalan dalam mode layar penuh berbasis user gesture.
-2. **Deteksi Pelanggaran Multi-Aspek**: Memantau `visibilitychange` (pindah tab/aplikasi), `window.onblur`, keluar fullscreen (`ESC`), klik kanan, DevTools (`F12`, `Ctrl+Shift+I/J/C`), `Ctrl+U`, `Ctrl+S`, serta copy/cut/paste.
-3. **Penegakan Server-Side & Device Binding**: Setiap pelanggaran dicatat di `exam_activity_logs`; bila melebihi batas kuota, attempt terkunci di server (`dilanggar`). Sesi terikat ke `device_id` untuk mencegah login ganda di perangkat lain.
+2. **Deteksi Pelanggaran Multi-Aspek**: Memantau `visibilitychange`, `window.onblur`, keluar fullscreen (`ESC`), klik kanan, DevTools (`F12`, `Ctrl+Shift+I/J/C`), `Ctrl+U`, `Ctrl+S`, dan copy/cut/paste.
+3. **Penegakan Server-Side & Device Binding**: Setiap pelanggaran dicatat di `exam_activity_logs`; bila melebihi batas kuota, attempt terkunci (`dilanggar`) dan sesi terikat pada `device_id`.
 
 ---
 
-## Optimasi Server, Adaptive Cache & Performa Tinggi
+## Optimasi Server, Adaptive Cache & Deployment VHD
 
-- **`.env`-Driven Adaptive Cache (`App\Support\AdaptiveCache` & `config/cbt.php`)**: Dengan `CBT_SHARED_CACHE=auto`, aplikasi otomatis membatasi cache ke in-memory `array` saat lokal memakai `CACHE_STORE=database`/`array` dan **langsung mengaktifkan shared cache lintas request** begitu `.env` server diset ke `redis`, `memcached`, `octane`, atau `file` (dengan fallback aman bila store sempat terputus).
-- **Cache Paket Soal Ujian (`App\Services\ExamQuestionCache`)**: Soal, gambar, opsi (tanpa kunci jawaban), dan pengumuman aktif di-cache per `ujian_id` dan otomatis di-invalidate oleh model event saat soal/opsi/jadwal diubah guru.
-- **Hotpath Pengerjaan Hemat Query (`Kerjakan`)**: Signature check (`$loadedAnswerSignature`) mencegah query `UPDATE` mubazir saat siswa hanya menavigasi soal, dan penyimpanan jawaban memakai 1 query `UPDATE` langsung tanpa `SELECT` pendahuluan.
-- **Agregasi & Paginasi Penuh**: `withCount` + `selectRaw` + `paginate()` pada daftar ujian Monitoring Admin & Monitoring Guru mencegah pemuatan ribuan model ke memori sekaligus.
-- **Indeks Database Terstruktur**: Indeks komposit pada `ujian`, `exam_attempts`, `exam_answers`, dan `exam_activity_logs` serta konversi otomatis gambar ke WebP max-1200px.
+- **Adaptive Cache (`App\Support\AdaptiveCache` & `config/cbt.php`)**: Otomatis memakai in-memory `array` di lokal dan langsung mengaktifkan shared cache lintas request saat `.env` produksi menggunakan `redis`, `memcached`, `octane`, atau `file`.
+- **Cache Paket Soal (`App\Services\ExamQuestionCache`)**: Caching bundle soal per `ujian_id` tanpa membocorkan kunci jawaban maupun data acak per siswa.
+- **Siap VirtualBox / LAN Sekolah (`deploy/debian-vhd/`)**: Dilengkapi script `setup-vhd.sh` & sinkronisasi IP otomatis (`cbt-sync-ip.sh`) beserta `.env.vhd.example` agar mudah dijalankan offline di jaringan lab komputer sekolah.
 
 ---
 
 ## Pengujian Otomatis & Kualitas Kode
 
 ```bash
-# Menjalankan seluruh rangkaian pengujian (191 tests, 1019 assertions)
+# Menjalankan seluruh rangkaian pengujian (198 tests, 1096 assertions)
 php artisan test
 
 # Menjalankan pengujian modul tertentu
+php artisan test tests/Feature/DynamicQuestionTest.php
+php artisan test --filter=PenjodohanQuestionTest
 php artisan test --filter=PerformanceOptimizationTest
-php artisan test --filter=GuruUjianTest
 php artisan test --filter=AntiCheatTest
-php artisan test --filter=LayoutTest
 
 # Cek format kode standar Laravel Pint
 ./vendor/bin/pint --test
@@ -233,11 +247,14 @@ npm run build
 
 ---
 
-## Dokumentasi Pendukung & SOP
+## Dokumentasi Pendukung & Kontak
 
-Seluruh dokumentasi tersedia di direktori [`docs/`](docs/):
-1. **[Panduan Instalasi](docs/PANDUAN_INSTALASI.md)**: Persyaratan sistem, konfigurasi Nginx/Apache, Windows Laragon, dan langkah instalasi awal.
-2. **[Panduan Infrastruktur Server & LAN](docs/PANDUAN_INSTALASI_SERVER.md)**: Kalkulasi resource ratusan peserta, topologi jaringan lab/sekolah, firewall, dan backup.
-3. **[Panduan Optimasi Server Produksi](docs/SERVER_OPTIMIZATION.md)**: Konfigurasi `.env` Redis (`SESSION_DRIVER`, `CACHE_STORE`, `QUEUE_CONNECTION`), OPcache, Octane, dan cache aset Nginx.
-4. **[SOP Pelaksanaan Ujian CBT](docs/SOP_PELAKSANAAN_UJIAN.md)**: Prosedur proktor, pengawas, dan teknisi sebelum, saat, dan sesudah ujian.
-5. **[Buku Panduan Pengguna](docs/PANDUAN_PENGGUNA.md)**: Panduan operasional lengkap untuk Admin, Guru, dan Siswa (juga tersedia versi HTML/PDF di folder `docs/`).
+Seluruh panduan tersedia di direktori [`docs/`](docs/):
+1. **[Panduan Instalasi](docs/PANDUAN_INSTALASI.md)** & **[Infrastruktur Server/LAN](docs/PANDUAN_INSTALASI_SERVER.md)**
+2. **[Optimasi Server Produksi](docs/SERVER_OPTIMIZATION.md)**
+3. **[SOP Pelaksanaan Ujian CBT](docs/SOP_PELAKSANAAN_UJIAN.md)**
+4. **[Buku Panduan Pengguna](docs/PANDUAN_PENGGUNA.md)** (tersedia juga versi PDF di folder `docs/`)
+
+### Butuh Demo Khusus / Instalasi Sekolah?
+- 🌐 **Live Demo:** [https://cbtdemo.willyrw.my.id](https://cbtdemo.willyrw.my.id)
+- 📱 **WhatsApp:** [+62 856-5584-5721](https://wa.me/6285655845721)

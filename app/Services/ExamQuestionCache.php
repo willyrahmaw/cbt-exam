@@ -27,7 +27,7 @@ class ExamQuestionCache
      * Ambil paket soal & opsi untuk 1 ujian tanpa menyertakan kunci jawaban.
      *
      * @return array{
-     *     ujian: array{id: int, acak_opsi: bool},
+     *     ujian: array{id: int, judul: string, mapel_nama: string, acak_opsi: bool},
      *     soals: array<int, array{id: int, tipe: string, pertanyaan: string, gambar: ?string, poin: float, opsis: array<int, array{id: int, label: string, teks: ?string, gambar: ?string}>}>
      * }
      */
@@ -40,6 +40,7 @@ class ExamQuestionCache
             now()->addMinutes($ttlMinutes),
             function () use ($ujianId): array {
                 $ujian = Ujian::with([
+                    'mataPelajaran',
                     'soals' => fn ($q) => $q->with([
                         'opsis' => fn ($oq) => $oq->select(['id', 'soal_id', 'label', 'teks', 'pair_teks', 'media_path', 'is_benar', 'urutan'])->orderBy('urutan'),
                     ]),
@@ -90,6 +91,8 @@ class ExamQuestionCache
                 return [
                     'ujian' => [
                         'id' => (int) $ujian->id,
+                        'judul' => (string) $ujian->judul,
+                        'mapel_nama' => (string) ($ujian->mataPelajaran?->nama ?? 'Umum'),
                         'acak_opsi' => (bool) $ujian->acak_opsi,
                     ],
                     'soals' => $soals,
