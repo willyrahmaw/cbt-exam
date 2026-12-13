@@ -170,41 +170,8 @@
                     <!-- Action Button Area -->
                     <div class="p-5 pt-0 space-y-2">
                         @if (! $attempt)
-                            <button
-                                type="button"
-                                x-data
-                                @click="
-                                    Swal.fire({
-                                        title: 'Mulai Ujian',
-                                        html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan token 6-digit yang diberikan oleh pengawas ujian:</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
-                                        input: 'text',
-                                        inputPlaceholder: 'TOKEN UJIAN',
-                                        inputAttributes: {
-                                            maxlength: '10',
-                                            autocapitalize: 'characters',
-                                            style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
-                                        },
-                                        showCancelButton: true,
-                                        confirmButtonText: 'Mulai Pengerjaan',
-                                        cancelButtonText: 'Batal',
-                                        confirmButtonColor: '#0f766e',
-                                        preConfirm: (val) => {
-                                            if (!val || !val.trim()) {
-                                                Swal.showValidationMessage('Token ujian wajib diisi!');
-                                            }
-                                            return val;
-                                        }
-                                    }).then(res => {
-                                        if (res.isConfirmed && res.value) {
-                                            @if ($ujian->is_anti_cheat)
-                                            if (document.documentElement.requestFullscreen) {
-                                                document.documentElement.requestFullscreen().catch(() => {});
-                                            }
-                                            @endif
-                                            $wire.startExam({{ $ujian->id }}, res.value);
-                                        }
-                                    })
-                                "
+                            <a
+                                href="{{ route('siswa.ujian.konfirmasi', $ujian) }}"
                                 class="w-full py-2.5 px-4 rounded-xl bg-primary hover:bg-primary-700 active:bg-primary-800 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs flex items-center justify-center gap-2"
                             >
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -212,7 +179,7 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                 </svg>
                                 <span>Mulai Pengerjaan Ujian</span>
-                            </button>
+                            </a>
                         @elseif ($attempt->status === 'berlangsung')
                             <a
                                 href="{{ route('siswa.ujian.kerjakan', $attempt) }}"
@@ -221,45 +188,12 @@
                                 Lanjutkan Pengerjaan Ujian
                             </a>
                         @elseif ($attempt->status === 'dilanggar')
-                            <button
-                                type="button"
-                                x-data
-                                @click="
-                                    Swal.fire({
-                                        title: 'Ujian Ulang (Token Baru)',
-                                        html: '<p class=\'text-sm text-neutral-600 dark:text-neutral-300 mb-2\'>Masukkan <strong>token baru</strong> yang diberikan oleh pengawas (token lama tidak berlaku):</p><p class=\'text-xs text-amber-700 dark:text-amber-400 font-medium bg-amber-50 dark:bg-amber-950/40 p-2 rounded-lg border border-amber-200 dark:border-amber-800 text-left mb-2\'>📱 <strong>Tips HP/Mobile:</strong> Gunakan fitur <em>Sematkan Aplikasi (App Pinning)</em> agar layar HP terkunci dan tidak sengaja keluar/beralih aplikasi saat ujian.</p>',
-                                        input: 'text',
-                                        inputPlaceholder: 'TOKEN BARU',
-                                        inputAttributes: {
-                                            maxlength: '10',
-                                            autocapitalize: 'characters',
-                                            style: 'text-transform: uppercase; font-family: monospace; font-size: 1.25rem; font-weight: bold; text-align: center; letter-spacing: 0.2em;'
-                                        },
-                                        showCancelButton: true,
-                                        confirmButtonText: 'Mulai Ujian Kembali',
-                                        cancelButtonText: 'Batal',
-                                        confirmButtonColor: '#b91c1c',
-                                        preConfirm: (val) => {
-                                            if (!val || !val.trim()) {
-                                                Swal.showValidationMessage('Token baru wajib diisi!');
-                                            }
-                                            return val;
-                                        }
-                                    }).then(res => {
-                                        if (res.isConfirmed && res.value) {
-                                            @if ($ujian->is_anti_cheat)
-                                            if (document.documentElement.requestFullscreen) {
-                                                document.documentElement.requestFullscreen().catch(() => {});
-                                            }
-                                            @endif
-                                            $wire.startExam({{ $ujian->id }}, res.value);
-                                        }
-                                    })
-                                "
+                            <a
+                                href="{{ route('siswa.ujian.konfirmasi', $ujian) }}"
                                 class="w-full py-2.5 px-4 rounded-xl bg-danger-600 hover:bg-danger-700 text-white font-semibold text-sm transition text-center cursor-pointer shadow-xs block"
                             >
                                 Masukkan Token Baru
-                            </button>
+                            </a>
                         @endif
                     </div>
                 </div>

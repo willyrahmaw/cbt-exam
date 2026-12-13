@@ -8,7 +8,9 @@ use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
 use App\Http\Controllers\Print\DokumenUjianController;
 use App\Http\Controllers\Print\KartuPesertaController;
+use App\Http\Controllers\Siswa\ExamRoomController;
 use App\Http\Controllers\Siswa\RiwayatNilaiExportController;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
@@ -42,7 +44,6 @@ use App\Livewire\Siswa\Dashboard as SiswaDashboard;
 use App\Livewire\Siswa\Nilai\Index as SiswaNilaiIndex;
 use App\Livewire\Siswa\TataTertib as SiswaTataTertib;
 use App\Livewire\Siswa\Ujian\Index as SiswaUjianIndex;
-use App\Livewire\Siswa\Ujian\Kerjakan as SiswaUjianKerjakan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
@@ -167,7 +168,18 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::get('/profile', ProfileIndex::class)->name('profile');
     Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printSiswaSelf'])->name('cetak.kartu-peserta.print');
     Route::get('/ujian', SiswaUjianIndex::class)->name('ujian.index');
-    Route::get('/ujian/{attempt}/kerjakan', SiswaUjianKerjakan::class)->name('ujian.kerjakan');
+    Route::get('/ujian/{ujian}/konfirmasi', [ExamRoomController::class, 'confirm'])
+        ->middleware(HandleInertiaRequests::class)
+        ->name('ujian.konfirmasi');
+    Route::post('/ujian/{ujian}/api/start', [ExamRoomController::class, 'start'])->name('ujian.api.start');
+    Route::get('/ujian/{attempt}/kerjakan', [ExamRoomController::class, 'show'])
+        ->middleware(HandleInertiaRequests::class)
+        ->name('ujian.kerjakan');
+    Route::put('/ujian/{attempt}/api/answer', [ExamRoomController::class, 'saveAnswer'])->name('ujian.api.answer');
+    Route::post('/ujian/{attempt}/api/sync', [ExamRoomController::class, 'syncOffline'])->name('ujian.api.sync');
+    Route::post('/ujian/{attempt}/api/violation', [ExamRoomController::class, 'recordViolation'])->name('ujian.api.violation');
+    Route::post('/ujian/{attempt}/api/activity', [ExamRoomController::class, 'logActivity'])->name('ujian.api.activity');
+    Route::post('/ujian/{attempt}/api/submit', [ExamRoomController::class, 'submit'])->name('ujian.api.submit');
     Route::get('/riwayat-nilai', SiswaNilaiIndex::class)->name('riwayat-nilai.index');
     Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');
     Route::get('/riwayat-nilai/export/excel', [RiwayatNilaiExportController::class, 'exportExcel'])->name('riwayat-nilai.export-excel')->middleware('throttle:exports');

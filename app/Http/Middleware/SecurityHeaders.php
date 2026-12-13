@@ -38,10 +38,23 @@ class SecurityHeaders
         // 6. Content Security Policy (CSP)
         // Disesuaikan untuk Livewire v4, Alpine.js, KaTeX, Vite, dan font sistem / Google Fonts
         $isLocal = app()->environment('local');
+        $viteDevOrigins = '';
+        if ($isLocal && is_file(public_path('hot'))) {
+            $hotUrl = trim((string) @file_get_contents(public_path('hot')));
+            $validHotUrl = ($hotUrl !== '' && ! str_contains($hotUrl, '[') && ! str_contains($hotUrl, ']'))
+                ? rtrim($hotUrl, '/')
+                : null;
+            $viteDevOrigins = trim(implode(' ', array_unique(array_filter([
+                $validHotUrl,
+                'http://localhost:5173',
+                'http://127.0.0.1:5173',
+            ]))));
+        }
+
         $connectSrc = $isLocal ? "'self' ws: wss: http: https:" : "'self' ws: wss:";
-        $scriptSrc = "'self' 'unsafe-inline' 'unsafe-eval'";
-        $styleSrc = "'self' 'unsafe-inline' https://fonts.googleapis.com";
-        $fontSrc = "'self' data: https://fonts.gstatic.com";
+        $scriptSrc = trim("'self' 'unsafe-inline' 'unsafe-eval' {$viteDevOrigins}");
+        $styleSrc = trim("'self' 'unsafe-inline' https://fonts.googleapis.com {$viteDevOrigins}");
+        $fontSrc = trim("'self' data: https://fonts.gstatic.com {$viteDevOrigins}");
         $imgSrc = "'self' data: blob:";
 
         $csp = [
