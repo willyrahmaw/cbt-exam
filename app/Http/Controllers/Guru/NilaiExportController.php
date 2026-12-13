@@ -2,10 +2,16 @@
 
 namespace App\Http\Controllers\Guru;
 
+use App\Exports\AnalisisButirSoalExport;
+use App\Exports\EbantuBukuNilaiExport;
+use App\Exports\EraporSiapPasteExport;
 use App\Exports\NilaiUjianExport;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
+use App\Models\Gradebook;
 use App\Models\Ujian;
+use App\Services\GradebookCalculatorService;
+use App\Services\ItemAnalysisService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\Request;
@@ -50,5 +56,46 @@ class NilaiExportController extends Controller
         $fileName = 'rekap-nilai-'.Str::slug($ujian->judul).'-'.date('YmdHis').'.pdf';
 
         return $pdf->download($fileName);
+    }
+
+    public function exportAnalisis(Request $request, Ujian $ujian, ItemAnalysisService $service)
+    {
+        $this->authorize('manage', $ujian);
+
+        $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $sortBy = $request->input('sort', 'name') === 'score_desc' ? 'score_desc' : 'name';
+
+        $analysis = $service->analyze($ujian, $kelasId, $sortBy);
+        $fileName = 'analisis-butir-soal-0-1-'.Str::slug($ujian->judul).'-'.date('YmdHis').'.xlsx';
+
+        return Excel::download(new AnalisisButirSoalExport($analysis), $fileName);
+    }
+
+    public function exportEbantu(Gradebook $gradebook, GradebookCalculatorService $calculator)
+    {
+        $this->authorize('manage', $gradebook);
+
+        $gradebook->load(['mataPelajaran', 'kelas', 'guru']);
+        $bookData = $calculator->buildBookViewData($gradebook);
+
+        $mapelSlug = Str::slug($gradebook->mataPelajaran->nama ?? 'mapel');
+        $kelasSlug = Str::slug($gradebook->kelas->nama ?? 'kelas');
+        $fileName = "ebantu-nilai-{$mapelSlug}-{$kelasSlug}-".date('YmdHis').'.xlsx';
+
+        return Excel::download(new EbantuBukuNilaiExport($gradebook, $bookData), $fileName);
+    }
+
+    public function exportErapor(Gradebook $gradebook, GradebookCalculatorService $calculator)
+    {
+        $this->authorize('manage', $gradebook);
+
+        $gradebook->load(['mataPelajaran', 'kelas', 'guru']);
+        $bookData = $calculator->buildBookViewData($gradebook);
+
+        $mapelSlug = Str::slug($gradebook->mataPelajaran->nama ?? 'mapel');
+        $kelasSlug = Str::slug($gradebook->kelas->nama ?? 'kelas');
+        $fileName = "siap-paste-erapor-{$mapelSlug}-{$kelasSlug}-".date('YmdHis').'.xlsx';
+
+        return Excel::download(new EraporSiapPasteExport($gradebook, $bookData), $fileName);
     }
 }

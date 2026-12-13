@@ -1,0 +1,154 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\ExamActivityLog;
+use App\Models\ExamAttempt;
+use App\Models\Ujian;
+use App\Models\UjianPengumuman;
+use App\Models\User;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
+
+class ProctorService
+{
+    /**
+     * Izinkan siswa yang terkunci atau terputus untuk melanjutkan ujian kembali.
+     *
+     * @return array{student_name: string, unlocked_times: int}
+     */
+    public function allowResume(ExamAttempt $attempt, string $actorLabel = 'Pengawas/Proktor'): array
+    {
+        $attempt->loadMissing(['user', 'ujian']);
+
+        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
+        $elapsedSeconds = $attempt->started_at
+            ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
+            : 0;
+
+        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
+            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
+        }
+
+        $prevStatus = $attempt->status;
+
+        $attempt->update([
+            'status' => 'berlangsung',
+            'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
+            'finished_at' => null,
+            'device_id' => null,
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'needs_grading' => false,
+        ]);
+
+        $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->where('event_type', 'proctor_unlocked')
+            ->count() + 1;
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'proctor_unlocked',
+            'description' => "{$actorLabel} mengizinkan siswa melanjutkan ujian kembali (Izin ke-{$unlockedCount}, status sebelumnya: {$prevStatus}).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'unlocked_by' => Auth::user()?->name,
+                'unlocked_role' => Auth::user()?->role,
+                'unlocked_at' => Carbon::now()->toIso8601String(),
+                'unlocked_times' => $unlockedCount,
+                'prev_status' => $prevStatus,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        return [
+            'student_name' => $attempt->user->name ?? 'Siswa',
+            'unlocked_times' => $unlockedCount,
+        ];
+    }
+
+    /**
+     * Izinkan seluruh peserta berstatus dilanggar pada satu ujian untuk melanjutkan secara massal.
+     */
+    public function allowResumeAllViolated(Ujian $ujian, string $actorLabel = 'Pengawas/Proktor'): int
+    {
+        $violatedAttempts = ExamAttempt::with(['user', 'ujian'])
+            ->where('ujian_id', $ujian->id)
+            ->where('status', 'dilanggar')
+            ->get();
+
+        $count = 0;
+        foreach ($violatedAttempts as $attempt) {
+            $this->allowResume($attempt, $actorLabel);
+            $count++;
+        }
+
+        return $count;
+    }
+
+    public function resetAttempt(ExamAttempt $attempt): string
+    {
+        $attempt->loadMissing('user');
+        $studentName = $attempt->user->name ?? 'Siswa';
+        $attempt->delete();
+
+        return $studentName;
+    }
+
+    /**
+     * Reset password akun siswa ke NISN/Nomor Induk atau default.
+     *
+     * @return array{student_name: string, new_password: string}
+     */
+    public function resetStudentPassword(User $student): array
+    {
+        abort_if($student->role !== 'siswa', 403, 'Hanya kata sandi akun siswa yang dapat direset dari ruang ujian.');
+
+        $newPassword = $student->nomor_induk ?: 'password123';
+        $student->update([
+            'password' => Hash::make($newPassword),
+        ]);
+
+        return [
+            'student_name' => $student->name,
+            'new_password' => $newPassword,
+        ];
+    }
+
+    public function broadcastAnnouncement(Ujian $ujian, int $authorId, string $pesan, string $tipe = 'info'): void
+    {
+        UjianPengumuman::where('ujian_id', $ujian->id)->update(['is_active' => false]);
+        ExamQuestionCache::forgetPengumuman($ujian->id);
+
+        UjianPengumuman::create([
+            'ujian_id' => $ujian->id,
+            'guru_id' => $authorId,
+            'pesan' => trim($pesan),
+            'tipe' => $tipe,
+            'is_active' => true,
+        ]);
+    }
+
+    public function disableAnnouncement(Ujian $ujian, int $announcementId): void
+    {
+        UjianPengumuman::where('id', $announcementId)
+            ->where('ujian_id', $ujian->id)
+            ->update(['is_active' => false]);
+        ExamQuestionCache::forgetPengumuman($ujian->id);
+    }
+
+    /**
+     * Ambil daftar log aktivitas & pelanggaran untuk satu attempt siswa.
+     *
+     * @return array<int, array<string, mixed>>
+     */
+    public function getAttemptLogs(ExamAttempt $attempt): array
+    {
+        return ExamActivityLog::where('exam_attempt_id', $attempt->id)
+            ->latest('id')
+            ->get()
+            ->toArray();
+    }
+}

@@ -163,6 +163,7 @@ class Index extends Component
         $layout = match ($this->role) {
             'admin' => 'layouts.admin',
             'guru' => 'layouts.guru',
+            'pengawas' => 'layouts.pengawas',
             default => 'layouts.siswa',
         };
 

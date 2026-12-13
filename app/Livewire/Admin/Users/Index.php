@@ -29,6 +29,8 @@ class Index extends Component
 
     public ?int $filterKelasId = null;
 
+    public string $filterAgama = '';
+
     // Modal Form State
     public bool $isModalOpen = false;
 
@@ -45,6 +47,8 @@ class Index extends Component
     public string $nomor_peserta = '';
 
     public ?int $kelas_id = null;
+
+    public string $agama = '';
 
     public string $telepon = '';
 
@@ -72,10 +76,11 @@ class Index extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$this->userId],
-            'role' => ['required', 'in:admin,guru,siswa'],
+            'role' => ['required', 'in:admin,guru,pengawas,siswa'],
             'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk,'.$this->userId],
             'nomor_peserta' => ['nullable', 'string', 'max:50', 'unique:users,nomor_peserta,'.$this->userId],
             'kelas_id' => ['nullable', 'exists:kelas,id'],
+            'agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
             'telepon' => ['nullable', 'string', 'max:25'],
             'password' => [$this->userId ? 'nullable' : 'required', 'string', 'min:6'],
             'is_active' => ['boolean'],
@@ -112,9 +117,14 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function updatingFilterAgama()
+    {
+        $this->resetPage();
+    }
+
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -131,6 +141,7 @@ class Index extends Component
         $this->nomor_induk = $user->nomor_induk ?? '';
         $this->nomor_peserta = $user->nomor_peserta ?? '';
         $this->kelas_id = $user->kelas_id;
+        $this->agama = $user->agama ?? '';
         $this->telepon = $user->telepon ?? '';
         $this->password = '';
         $this->is_active = (bool) $user->is_active;
@@ -143,7 +154,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
         $this->resetErrorBag();
     }
 
@@ -183,6 +194,7 @@ class Index extends Component
             'nomor_induk' => $this->nomor_induk ?: null,
             'nomor_peserta' => $this->nomor_peserta ?: null,
             'kelas_id' => $this->role === 'siswa' ? ($this->kelas_id ?: null) : null,
+            'agama' => $this->role === 'siswa' ? ($this->agama ?: null) : null,
             'telepon' => $this->telepon ?: null,
             'is_active' => $this->is_active,
         ];
@@ -332,6 +344,7 @@ class Index extends Component
         $users = User::with('kelas')
             ->when($this->filterRole, fn ($q) => $q->where('role', $this->filterRole))
             ->when($this->filterKelasId, fn ($q) => $q->where('kelas_id', $this->filterKelasId))
+            ->when($this->filterAgama, fn ($q) => $q->where('agama', $this->filterAgama))
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%'.$this->search.'%')

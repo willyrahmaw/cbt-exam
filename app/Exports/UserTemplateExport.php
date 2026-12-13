@@ -37,6 +37,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
             'nomor_induk',
             'nomor_peserta',
             'kelas',
+            'agama',
             'telepon',
             'password',
         ];
@@ -47,8 +48,8 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
         return [
             'D' => NumberFormat::FORMAT_TEXT, // nomor_induk / NISN tetap berformat teks
             'E' => NumberFormat::FORMAT_TEXT, // nomor_peserta fleksibel (huruf, angka, strip, misal SAT967-001)
-            'G' => NumberFormat::FORMAT_TEXT, // telepon berformat teks
-            'H' => NumberFormat::FORMAT_TEXT, // password berformat teks
+            'H' => NumberFormat::FORMAT_TEXT, // telepon berformat teks
+            'I' => NumberFormat::FORMAT_TEXT, // password berformat teks
         ];
     }
 
@@ -63,6 +64,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
                     'nomor_induk' => '0054321981',
                     'nomor_peserta' => 'SAT967-001',
                     'kelas' => 'XII MIPA 1',
+                    'agama' => 'Islam',
                     'telepon' => '081234567890',
                     'password' => '0054321981',
                 ],
@@ -73,6 +75,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
                     'nomor_induk' => '0054321982',
                     'nomor_peserta' => 'SAT967-002',
                     'kelas' => 'XII MIPA 1',
+                    'agama' => 'Kristen',
                     'telepon' => '081234567891',
                     'password' => '0054321982',
                 ],
@@ -83,6 +86,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
                     'nomor_induk' => '0054321983',
                     'nomor_peserta' => 'SAT967-003',
                     'kelas' => 'XI MIPA 1',
+                    'agama' => 'Hindu',
                     'telepon' => '081234567892',
                     'password' => '0054321983',
                 ],
@@ -97,6 +101,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
                 'nomor_induk' => '0054321981',
                 'nomor_peserta' => 'SAT967-001',
                 'kelas' => 'XII MIPA 1',
+                'agama' => 'Islam',
                 'telepon' => '081234567890',
                 'password' => '0054321981',
             ],
@@ -107,6 +112,7 @@ class UserTemplateExport implements FromCollection, ShouldAutoSize, WithColumnFo
                 'nomor_induk' => '198001012005012001',
                 'nomor_peserta' => '',
                 'kelas' => '',
+                'agama' => '',
                 'telepon' => '081398765432',
                 'password' => 'guru12345',
             ],

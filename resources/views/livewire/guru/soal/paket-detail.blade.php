@@ -139,12 +139,9 @@
                 placeholder="Semua Tipe Soal"
             >
                 <option value="">Semua Tipe Soal</option>
-                <option value="pilihan_ganda">Pilihan Ganda</option>
-                <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks</option>
-                <option value="benar_salah">Benar / Salah</option>
-                <option value="isian_singkat">Isian Singkat</option>
-                <option value="penjodohan">Penjodohan</option>
-                <option value="essay">Essay</option>
+                @foreach (\App\Models\Soal::typeLabels() as $typeKey => $typeLabel)
+                    <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
+                @endforeach
             </x-searchable-select>
         </div>
     </div>
@@ -163,17 +160,28 @@
                                 @php
                                     $tipeBadge = match($s->tipe) {
                                         'pilihan_ganda' => ['label' => 'Pilihan Ganda', 'bg' => 'bg-neutral-100', 'text' => 'text-neutral-800'],
-                                        'pilihan_ganda_kompleks' => ['label' => 'PG Kompleks', 'bg' => 'bg-accent-100', 'text' => 'text-accent-800'],
+                                        'pilihan_ganda_kompleks' => ['label' => 'PG Kompleks (MCMA)', 'bg' => 'bg-accent-100', 'text' => 'text-accent-800'],
                                         'benar_salah' => ['label' => 'Benar / Salah', 'bg' => 'bg-warning-100', 'text' => 'text-warning-800'],
+                                        'matrik_benar_salah' => ['label' => 'Matrik Benar / Salah', 'bg' => 'bg-sky-100', 'text' => 'text-sky-800'],
                                         'isian_singkat' => ['label' => 'Isian Singkat', 'bg' => 'bg-success-100', 'text' => 'text-success-800'],
-                                        'penjodohan' => ['label' => 'Penjodohan', 'bg' => 'bg-indigo-100', 'text' => 'text-indigo-800'],
-                                        'essay' => ['label' => 'Essay', 'bg' => 'bg-purple-100', 'text' => 'text-purple-800'],
-                                        default => ['label' => $s->tipe, 'bg' => 'bg-neutral-100', 'text' => 'text-neutral-800']
+                                        'isian_angka' => ['label' => 'Isian Angka Toleransi', 'bg' => 'bg-teal-100', 'text' => 'text-teal-800'],
+                                        'penjodohan' => ['label' => 'Penjodohkan', 'bg' => 'bg-indigo-100', 'text' => 'text-indigo-800'],
+                                        'penjodohan_banyak' => ['label' => 'Penjodohan Banyak', 'bg' => 'bg-indigo-100', 'text' => 'text-indigo-800'],
+                                        'mengurutkan' => ['label' => 'Mengurutkan', 'bg' => 'bg-amber-100', 'text' => 'text-amber-800'],
+                                        'pg_kategori' => ['label' => 'PG Kategori', 'bg' => 'bg-violet-100', 'text' => 'text-violet-800'],
+                                        'klasifikasi' => ['label' => 'Klasifikasi Drag & Drop', 'bg' => 'bg-emerald-100', 'text' => 'text-emerald-800'],
+                                        'essay' => ['label' => 'Paragraf / Essay', 'bg' => 'bg-purple-100', 'text' => 'text-purple-800'],
+                                        default => ['label' => \App\Models\Soal::typeLabel($s->tipe), 'bg' => 'bg-neutral-100', 'text' => 'text-neutral-800']
                                     };
                                 @endphp
                                 <span class="px-2 py-0.5 rounded text-xs font-semibold {{ $tipeBadge['bg'] }} {{ $tipeBadge['text'] }}">
                                     {{ $tipeBadge['label'] }}
                                 </span>
+                                @if ($s->wacana)
+                                    <span class="px-2 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                        Wacana: {{ \Illuminate\Support\Str::limit($s->wacana->judul, 28) }}
+                                    </span>
+                                @endif
                                 @if ($s->isDynamic())
                                     <span class="px-2 py-0.5 rounded text-xs font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
                                         Dinamis ({{ count($s->param_config['variables'] ?? []) }} Var)

@@ -16,7 +16,7 @@ class KartuPesertaController extends Controller
     public function printView(Request $request)
     {
         $user = $request->user();
-        if (! in_array($user->role, ['admin', 'guru'])) {
+        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
             abort(403);
         }
 
@@ -42,9 +42,11 @@ class KartuPesertaController extends Controller
         $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
         $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
-        $returnUrl = $user->role === 'admin'
-            ? route('admin.cetak.kartu-peserta')
-            : route('guru.cetak.kartu-peserta');
+        $returnUrl = match ($user->role) {
+            'admin' => route('admin.cetak.kartu-peserta'),
+            'pengawas' => route('pengawas.cetak.kartu-peserta'),
+            default => route('guru.cetak.kartu-peserta'),
+        };
 
         return view('print.kartu-peserta', compact(
             'kelasList',

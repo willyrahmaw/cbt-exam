@@ -84,7 +84,7 @@ class PenjodohanQuestionTest extends TestCase
         $this->assertSame('Pascal', $soal->opsis->firstWhere('is_benar', false)->pair_teks);
     }
 
-    public function test_siswa_can_answer_penjodohan_and_receive_proportional_and_full_score(): void
+    public function test_siswa_can_answer_penjodohan_and_receive_all_or_nothing_and_full_score(): void
     {
         $soal = Soal::create([
             'guru_id' => $this->guru->id,
@@ -158,14 +158,14 @@ class PenjodohanQuestionTest extends TestCase
         $this->assertSame($op2->id, $decoded[(string) $op2->id]);
         $this->assertSame($opDist->id, $decoded[(string) $op3->id]);
 
-        // Hitung skor parsial: 2 dari 3 benar pada bobot 9.0 -> 6.0 poin
+        // Hitung skor all-or-nothing: 2 dari 3 benar pada bobot 9.0 -> 0.0 poin (salah 1 = 0)
         $scoringService = new ExamScoringService;
         $scoringService->gradeAttempt($attempt, 'berlangsung');
         $attempt->refresh();
         $savedAnswer->refresh();
-        $this->assertEquals(6.0, (float) $savedAnswer->score_obtained);
+        $this->assertEquals(0.0, (float) $savedAnswer->score_obtained);
         $this->assertFalse((bool) $savedAnswer->is_correct);
-        $this->assertEquals(6.0, (float) $attempt->score_total);
+        $this->assertEquals(0.0, (float) $attempt->score_total);
 
         // Perbaiki pasangan ke-3 (Daya -> Watt), submit -> skor penuh 9.0 poin
         $component->call('setMatchPairFromDropdown', $op3->id, $tokenWatt)

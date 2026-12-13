@@ -42,6 +42,7 @@ class ExamQuestionCache
                 $ujian = Ujian::with([
                     'mataPelajaran',
                     'soals' => fn ($q) => $q->with([
+                        'wacana:id,judul,konten,media_path',
                         'opsis' => fn ($oq) => $oq->select(['id', 'soal_id', 'label', 'teks', 'pair_teks', 'media_path', 'is_benar', 'urutan'])->orderBy('urutan'),
                     ]),
                 ])->findOrFail($ujianId);
@@ -53,6 +54,13 @@ class ExamQuestionCache
                         'tipe' => (string) $soal->tipe,
                         'is_dynamic' => (bool) $soal->is_dynamic,
                         'param_config' => $soal->param_config,
+                        'categories' => array_values(array_filter(array_map('strval', (array) ($soal->param_config['categories'] ?? [])))),
+                        'wacana' => $soal->wacana ? [
+                            'id' => (int) $soal->wacana->id,
+                            'judul' => (string) $soal->wacana->judul,
+                            'konten' => (string) $soal->wacana->konten,
+                            'gambar' => $soal->wacana->media_path,
+                        ] : null,
                         'pertanyaan' => (string) $soal->pertanyaan,
                         'gambar' => $soal->media_path ?? $soal->gambar ?? null,
                         'poin' => (float) ($soal->pivot->poin_override ?? $soal->poin),
@@ -81,6 +89,26 @@ class ExamQuestionCache
                                 ->map(fn ($o) => [
                                     'opsi_id' => (int) $o->id,
                                     'teks' => (string) $o->pair_teks,
+                                ])->all(),
+                        ];
+                    } elseif ($soal->tipe === 'penjodohan_banyak') {
+                        $entry['multi_matching'] = [
+                            'left' => $soal->opsis
+                                ->where('is_benar', true)
+                                ->values()
+                                ->map(fn ($o, $idx) => [
+                                    'id' => (int) $o->id,
+                                    'label' => (string) ($idx + 1),
+                                    'teks' => (string) $o->teks,
+                                    'gambar' => $o->media_path ?? $o->gambar ?? null,
+                                ])->all(),
+                            'right' => $soal->opsis
+                                ->where('is_benar', false)
+                                ->values()
+                                ->map(fn ($o) => [
+                                    'opsi_id' => (int) $o->id,
+                                    'teks' => (string) $o->teks,
+                                    'gambar' => $o->media_path ?? $o->gambar ?? null,
                                 ])->all(),
                         ];
                     }
@@ -133,6 +161,23 @@ class ExamQuestionCache
         $ujianIds = DB::table('ujian_soal')
             ->where('soal_id', $soalId)
             ->pluck('ujian_id');
+
+        foreach ($ujianIds as $ujianId) {
+            AdaptiveCache::forget(self::bundleKey((int) $ujianId));
+        }
+    }
+
+    public static function forgetForWacana(int $wacanaId): void
+    {
+        if ($wacanaId <= 0) {
+            return;
+        }
+
+        $ujianIds = DB::table('ujian_soal')
+            ->join('soal', 'soal.id', '=', 'ujian_soal.soal_id')
+            ->where('soal.wacana_id', $wacanaId)
+            ->distinct()
+            ->pluck('ujian_soal.ujian_id');
 
         foreach ($ujianIds as $ujianId) {
             AdaptiveCache::forget(self::bundleKey((int) $ujianId));

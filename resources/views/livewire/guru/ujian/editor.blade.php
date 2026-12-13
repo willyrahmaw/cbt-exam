@@ -259,6 +259,36 @@
                         <span><strong>Acak Urutan Pilihan Ganda</strong> (opsi A-E diacak per siswa)</span>
                     </label>
 
+                    <!-- Target Agama Otomatis dari Mata Pelajaran -->
+                    @if ($selectedMapelAgama)
+                        <div class="p-3 rounded-lg border border-emerald-200 bg-emerald-50/70">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-emerald-950">Mapel Agama Otomatis: {{ $selectedMapelAgama }}</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-600 text-white">Filter Aktif</span>
+                            </div>
+                            <p class="text-[11px] text-emerald-800 leading-snug mt-1">
+                                Ujian ini otomatis hanya tampil dan dapat dikerjakan oleh siswa beragama <strong>{{ $selectedMapelAgama }}</strong> sesuai pengaturan Mata Pelajaran.
+                            </p>
+                        </div>
+                    @else
+                        <div class="space-y-1.5">
+                            <label class="block text-xs font-medium text-neutral-700">Target Agama Peserta (Opsional)</label>
+                            <select
+                                wire:model="target_agama"
+                                class="w-full px-3 py-2 rounded-lg border border-neutral-200 bg-white text-xs text-neutral-900 focus:outline-none focus:border-neutral-900"
+                            >
+                                <option value="">Semua Agama (Ujian Umum)</option>
+                                @foreach (\App\Models\User::AGAMA_OPTIONS as $ag)
+                                    <option value="{{ $ag }}">Khusus Agama {{ $ag }}</option>
+                                @endforeach
+                            </select>
+                            <p class="text-[11px] text-neutral-500">
+                                Kosongkan untuk ujian umum. Untuk mapel agama resmi, target agama terdeteksi otomatis dari pengaturan Mata Pelajaran.
+                            </p>
+                            @error('target_agama') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
+
                     <label class="flex items-center gap-2.5 text-xs text-neutral-800 cursor-pointer select-none">
                         <input
                             type="checkbox"
@@ -457,12 +487,9 @@
                                 placeholder="Semua Tipe Soal"
                             >
                                 <option value="">Semua Tipe Soal</option>
-                                <option value="pilihan_ganda">Pilihan Ganda</option>
-                                <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks</option>
-                                <option value="benar_salah">Benar / Salah</option>
-                                <option value="isian_singkat">Isian Singkat</option>
-                                <option value="penjodohan">Penjodohan</option>
-                                <option value="essay">Essay / Uraian</option>
+                                @foreach (\App\Models\Soal::typeLabels() as $typeKey => $typeLabel)
+                                    <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
+                                @endforeach
                             </x-searchable-select>
                         </div>
                     </div>
@@ -500,10 +527,22 @@
                                 class="mt-0.5 rounded border-neutral-300 text-accent-700 focus:ring-accent-700 pointer-events-none"
                             >
                             <div class="flex-1 min-w-0">
-                                <div class="flex items-center gap-2 mb-1">
+                                <div class="flex flex-wrap items-center gap-2 mb-1">
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-neutral-200 text-neutral-800">
-                                        {{ str_replace('_', ' ', $bSoal->tipe) }}
+                                        {{ \App\Models\Soal::typeLabel($bSoal->tipe) }}
                                     </span>
+                                    @if ($bSoal->wacana)
+                                        <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                            Wacana: {{ \Illuminate\Support\Str::limit($bSoal->wacana->judul, 28) }}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            wire:click.stop="selectAllFromWacana({{ $bSoal->wacana->id }})"
+                                            class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-600 text-white hover:bg-sky-700 cursor-pointer"
+                                        >
+                                            + Semua Soal Wacana Ini
+                                        </button>
+                                    @endif
                                     <span class="text-[11px] font-semibold text-neutral-600">
                                         {{ $bSoal->poin }} Poin
                                     </span>

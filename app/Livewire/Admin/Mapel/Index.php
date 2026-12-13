@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Mapel;
 
 use App\Models\MataPelajaran;
+use App\Models\User;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -22,6 +23,8 @@ class Index extends Component
 
     public string $nama = '';
 
+    public string $agama = '';
+
     public string $deskripsi = '';
 
     protected function rules(): array
@@ -29,6 +32,7 @@ class Index extends Component
         return [
             'kode' => ['required', 'string', 'max:30', 'unique:mata_pelajaran,kode,'.$this->mapelId],
             'nama' => ['required', 'string', 'max:100'],
+            'agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
             'deskripsi' => ['nullable', 'string'],
         ];
     }
@@ -49,7 +53,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['mapelId', 'kode', 'nama', 'deskripsi']);
+        $this->reset(['mapelId', 'kode', 'nama', 'agama', 'deskripsi']);
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -60,6 +64,7 @@ class Index extends Component
         $this->mapelId = $mapel->id;
         $this->kode = $mapel->kode;
         $this->nama = $mapel->nama;
+        $this->agama = (string) ($mapel->agama ?? '');
         $this->deskripsi = $mapel->deskripsi ?? '';
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -68,7 +73,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['mapelId', 'kode', 'nama', 'deskripsi']);
+        $this->reset(['mapelId', 'kode', 'nama', 'agama', 'deskripsi']);
         $this->resetErrorBag();
     }
 
@@ -81,6 +86,7 @@ class Index extends Component
             [
                 'kode' => strtoupper(trim($this->kode)),
                 'nama' => $this->nama,
+                'agama' => $this->agama !== '' ? $this->agama : null,
                 'deskripsi' => $this->deskripsi ?: null,
             ]
         );

@@ -1387,5 +1387,8 @@ class DatabaseSeeder extends Seeder
 
         // 11. SOAL PENJODOHAN (MELENGKAPI SEMUA 6 TIPE SOAL DI 15 MAPEL & UJIAN)
         $this->call(PenjodohanSoalSeeder::class);
+
+        // 12. MATA PELAJARAN AGAMA LENGKAP (6 AGAMA RESMI + GURU + SOAL + UJIAN + SISWA PERWAKILAN)
+        $this->call(AgamaMapelSeeder::class);
     }
 }

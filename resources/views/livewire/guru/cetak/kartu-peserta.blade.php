@@ -1,9 +1,14 @@
+@php
+    $isPengawasPortal = auth()->check() && auth()->user()->isPengawas();
+    $dashRouteName = $isPengawasPortal ? 'pengawas.dashboard' : 'guru.dashboard';
+    $printRouteName = $isPengawasPortal ? 'pengawas.cetak.kartu-peserta.print' : 'guru.cetak.kartu-peserta.print';
+@endphp
 <div class="space-y-6">
     <!-- Header Halaman & Breadcrumb -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
             <div class="flex items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400 mb-1">
-                <a href="{{ route('guru.dashboard') }}" class="hover:text-primary transition">Dashboard</a>
+                <a href="{{ route($dashRouteName) }}" class="hover:text-primary transition">Dashboard</a>
                 <span>/</span>
                 <span class="text-neutral-700 dark:text-neutral-200 font-medium">Cetak Dokumen</span>
                 <span>/</span>
@@ -30,7 +35,7 @@
             <!-- Tombol Cetak Semua Siswa Kelas Ini -->
             @if ($selectedKelasId)
                 <a
-                    href="{{ route('guru.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
+                    href="{{ route($printRouteName, ['kelas_id' => $selectedKelasId, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                     target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white font-bold text-sm shadow-xs transition cursor-pointer"
                 >
@@ -42,7 +47,7 @@
             <!-- Tombol Cetak Terpilih -->
             @if (count($selectedStudentIds) > 0)
                 <a
-                    href="{{ route('guru.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => implode(',', $selectedStudentIds), 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
+                    href="{{ route($printRouteName, ['kelas_id' => $selectedKelasId, 'student_ids' => implode(',', $selectedStudentIds), 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                     target="_blank"
                     class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-accent-700 hover:bg-accent-800 text-white font-bold text-sm shadow-xs transition cursor-pointer"
                 >
@@ -205,7 +210,7 @@
                             </td>
                             <td class="py-3 px-4 text-center">
                                 <a
-                                    href="{{ route('guru.cetak.kartu-peserta.print', ['kelas_id' => $selectedKelasId, 'student_ids' => $student->id, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
+                                    href="{{ route($printRouteName, ['kelas_id' => $selectedKelasId, 'student_ids' => $student->id, 'show_password' => $showPassword ? 1 : 0, 'show_nomor_induk' => $showNomorInduk ? 1 : 0]) }}"
                                     target="_blank"
                                     class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-300 transition cursor-pointer"
                                     title="Cetak kartu untuk {{ $student->name }}"

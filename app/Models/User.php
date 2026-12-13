@@ -15,6 +15,15 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const AGAMA_OPTIONS = [
+        'Islam',
+        'Kristen',
+        'Katolik',
+        'Hindu',
+        'Buddha',
+        'Konghucu',
+    ];
+
     protected $fillable = [
         'name',
         'email',
@@ -22,11 +31,47 @@ class User extends Authenticatable
         'nomor_induk',
         'nomor_peserta',
         'kelas_id',
+        'agama',
         'telepon',
         'foto',
         'is_active',
         'password',
     ];
+
+    public static function normalizeAgama(?string $raw): ?string
+    {
+        $val = strtolower(trim((string) $raw));
+        if ($val === '') {
+            return null;
+        }
+
+        $clean = str_replace(['-', '_'], ' ', preg_replace('/\s+/', ' ', $val) ?? $val);
+
+        return match ($clean) {
+            'islam', 'muslim', 'pai' => 'Islam',
+            'kristen', 'kristen protestan', 'protestan', 'pak' => 'Kristen',
+            'katolik', 'katholik', 'kristen katolik' => 'Katolik',
+            'hindu' => 'Hindu',
+            'buddha', 'budha' => 'Buddha',
+            'konghucu', 'khonghucu', 'kong hu cu' => 'Konghucu',
+            default => null,
+        };
+    }
+
+    public function matchesAgama(?string $targetAgama): bool
+    {
+        $target = trim((string) $targetAgama);
+        if ($target === '') {
+            return true;
+        }
+
+        $studentAgama = trim((string) ($this->agama ?? ''));
+        if ($studentAgama === '') {
+            return false;
+        }
+
+        return strcasecmp($studentAgama, $target) === 0;
+    }
 
     protected $hidden = [
         'password',
@@ -60,6 +105,11 @@ class User extends Authenticatable
     public function isSiswa(): bool
     {
         return $this->role === 'siswa';
+    }
+
+    public function isPengawas(): bool
+    {
+        return $this->role === 'pengawas';
     }
 
     /**
@@ -101,6 +151,15 @@ class User extends Authenticatable
                 'student_password.reset',
                 'documents.print',
                 'announcements.broadcast',
+            ],
+            'pengawas' => [
+                'exams.monitor',
+                'tokens.manage',
+                'attempts.unlock',
+                'student_password.reset',
+                'announcements.broadcast',
+                'documents.print',
+                'cards.print',
             ],
             'siswa' => [
                 'exams.take',

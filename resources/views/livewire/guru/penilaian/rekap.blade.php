@@ -7,7 +7,18 @@
         </div>
 
         @if ($selectedUjian)
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                <a
+                    href="{{ route('guru.penilaian.analisis', ['ujian' => $selectedUjian->id]) }}"
+                    wire:navigate
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-700 text-white text-xs font-semibold hover:bg-accent-800 transition cursor-pointer shadow-xs"
+                    title="Lihat Tingkat Kesukaran, Daya Pembeda & Matriks 0/1"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                    </svg>
+                    <span>Analisis 0 &amp; 1</span>
+                </a>
                 <a
                     href="{{ route('guru.penilaian.export-pdf', ['ujian' => $selectedUjian->id, 'kelas_id' => $filterKelasId]) }}"
                     target="_blank"

@@ -1,0 +1,227 @@
+{
+    "root_group": {
+        "checks": {
+            "login status 200": {
+                "name": "login status 200",
+                "path": "::login status 200",
+                "id": "a9f04e9f501317c68a9f824e04811bea",
+                "passes": 700,
+                "fails": 0
+            },
+            "user returned in login": {
+                "name": "user returned in login",
+                "path": "::user returned in login",
+                "id": "59c78ccebc09a415c0abf0e6d82b3817",
+                "passes": 700,
+                "fails": 0
+            },
+            "start exam status 200": {
+                "name": "start exam status 200",
+                "path": "::start exam status 200",
+                "id": "1963b226c9cf4a6056d84a76c4845cc5",
+                "passes": 700,
+                "fails": 0
+            },
+            "attempt id received": {
+                "name": "attempt id received",
+                "path": "::attempt id received",
+                "id": "d02c76ad951975dfa03f70e8f570add4",
+                "passes": 700,
+                "fails": 0
+            },
+            "autosave status 200": {
+                "id": "c41a7e5fe33a864e414bdd6f92983b34",
+                "passes": 3500,
+                "fails": 0,
+                "name": "autosave status 200",
+                "path": "::autosave status 200"
+            },
+            "finish exam status 200": {
+                "fails": 0,
+                "name": "finish exam status 200",
+                "path": "::finish exam status 200",
+                "id": "e335687d63c5470b5f65508f8a57ceff",
+                "passes": 700
+            },
+            "final score returned": {
+                "path": "::final score returned",
+                "id": "f286db60d3725464e8f690e3f908ce04",
+                "passes": 700,
+                "fails": 0,
+                "name": "final score returned"
+            }
+        },
+        "name": "",
+        "path": "",
+        "id": "d41d8cd98f00b204e9800998ecf8427e",
+        "groups": {}
+    },
+    "metrics": {
+        "simulation_errors": {
+            "passes": 0,
+            "fails": 0,
+            "thresholds": {
+                "rate<0.05": false
+            },
+            "value": 0
+        },
+        "http_req_connecting": {
+            "med": 0,
+            "max": 12.21236,
+            "p(90)": 0.21047800000000005,
+            "p(95)": 0.25947130000000007,
+            "avg": 0.038000784821428525,
+            "min": 0
+        },
+        "answers_saved": {
+            "count": 3500,
+            "rate": 17.18660786048766
+        },
+        "data_received": {
+            "count": 12226920,
+            "rate": 60039.79410901536
+        },
+        "http_req_blocked": {
+            "min": 0.002756,
+            "med": 0.0071035000000000004,
+            "max": 12.378421,
+            "p(90)": 0.3249539,
+            "p(95)": 0.39237744999999996,
+            "avg": 0.06169783178571435
+        },
+        "start_exam_latency": {
+            "avg": 47.184285714285714,
+            "min": 28,
+            "med": 38,
+            "max": 434,
+            "p(90)": 58,
+            "p(95)": 84.04999999999995
+        },
+        "http_req_failed": {
+            "passes": 0,
+            "fails": 5600,
+            "thresholds": {
+                "rate<0.05": false
+            },
+            "value": 0
+        },
+        "http_req_tls_handshaking": {
+            "p(95)": 0,
+            "avg": 0,
+            "min": 0,
+            "med": 0,
+            "max": 0,
+            "p(90)": 0
+        },
+        "http_req_receiving": {
+            "max": 2.73366,
+            "p(90)": 0.31088800000000005,
+            "p(95)": 0.40386500000000003,
+            "avg": 0.20201803339285745,
+            "min": 0.030738,
+            "med": 0.164268
+        },
+        "http_req_waiting": {
+            "p(90)": 77.5370008,
+            "p(95)": 88.15878850000001,
+            "avg": 43.45734719571426,
+            "min": 15.596135,
+            "med": 25.6083475,
+            "max": 858.144434
+        },
+        "vus": {
+            "value": 3,
+            "min": 3,
+            "max": 700
+        },
+        "iteration_duration": {
+            "p(95)": 5001.18089475,
+            "avg": 4705.4986125601445,
+            "min": 2021.922766,
+            "med": 5000.601223,
+            "max": 6891.122989,
+            "p(90)": 5001.110949
+        },
+        "checks": {
+            "passes": 7700,
+            "fails": 0,
+            "value": 1
+        },
+        "answer_save_latency": {
+            "p(95)": 36,
+            "avg": 26.018857142857144,
+            "min": 16,
+            "med": 22,
+            "max": 744,
+            "p(90)": 30,
+            "thresholds": {
+                "p(95)<2500": false
+            }
+        },
+        "students_logged_in": {
+            "count": 700,
+            "rate": 3.437321572097532
+        },
+        "http_reqs": {
+            "count": 5600,
+            "rate": 27.498572576780255
+        },
+        "finish_exam_latency": {
+            "min": 57,
+            "med": 81,
+            "max": 858,
+            "p(90)": 127.10000000000002,
+            "p(95)": 180.29999999999973,
+            "avg": 100.06428571428572
+        },
+        "http_req_sending": {
+            "avg": 0.05762393285714284,
+            "min": 0.010489,
+            "med": 0.053496,
+            "max": 8.365226,
+            "p(90)": 0.081234,
+            "p(95)": 0.09425950000000001
+        },
+        "http_req_duration": {
+            "avg": 43.71698916196438,
+            "min": 15.838429,
+            "med": 25.865485999999997,
+            "max": 858.335643,
+            "p(90)": 77.7822233,
+            "p(95)": 88.51080850000001
+        },
+        "vus_max": {
+            "min": 700,
+            "max": 700,
+            "value": 700
+        },
+        "data_sent": {
+            "count": 2263474,
+            "rate": 11114.697154402698
+        },
+        "iterations": {
+            "count": 21996,
+            "rate": 108.01046471408186
+        },
+        "http_req_duration{expected_response:true}": {
+            "avg": 43.71698916196438,
+            "min": 15.838429,
+            "med": 25.865485999999997,
+            "max": 858.335643,
+            "p(90)": 77.7822233,
+            "p(95)": 88.51080850000001
+        },
+        "exams_completed": {
+            "rate": 3.437321572097532,
+            "count": 700
+        },
+        "login_latency": {
+            "min": 69,
+            "med": 74,
+            "max": 117,
+            "p(90)": 78,
+            "p(95)": 80.04999999999995,
+            "avg": 74.90142857142857
+        }
+    }
+}

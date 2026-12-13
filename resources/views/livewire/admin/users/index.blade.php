@@ -57,6 +57,7 @@
                 <option value="">Semua Role</option>
                 <option value="admin">Admin</option>
                 <option value="guru">Guru</option>
+                <option value="pengawas">Pengawas Ujian</option>
                 <option value="siswa">Siswa</option>
             </x-searchable-select>
         </div>
@@ -68,6 +69,17 @@
                 <option value="">Semua Kelas</option>
                 @foreach ($kelasList as $k)
                     <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                @endforeach
+            </x-searchable-select>
+        </div>
+        <div class="w-full md:w-44">
+            <x-searchable-select
+                wire:model.live="filterAgama"
+                placeholder="Semua Agama"
+            >
+                <option value="">Semua Agama</option>
+                @foreach (\App\Models\User::AGAMA_OPTIONS as $ag)
+                    <option value="{{ $ag }}">{{ $ag }}</option>
                 @endforeach
             </x-searchable-select>
         </div>
@@ -126,6 +138,10 @@
                                     <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-accent-100 text-accent-800">
                                         GURU
                                     </span>
+                                @elseif ($u->role === 'pengawas')
+                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
+                                        PENGAWAS
+                                    </span>
                                 @else
                                     <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-800">
                                         SISWA
@@ -134,9 +150,14 @@
                             </td>
                             <td class="px-5 py-3.5">
                                 @if ($u->kelas)
-                                    <span class="text-xs font-medium text-neutral-800">{{ $u->kelas->nama }}</span>
+                                    <span class="text-xs font-medium text-neutral-800 block">{{ $u->kelas->nama }}</span>
                                 @else
                                     <span class="text-neutral-400">-</span>
+                                @endif
+                                @if ($u->agama)
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                        {{ $u->agama }}
+                                    </span>
                                 @endif
                             </td>
                             <td class="px-5 py-3.5 text-center">
@@ -318,6 +339,7 @@
                             >
                                 <option value="siswa">Siswa</option>
                                 <option value="guru">Guru</option>
+                                <option value="pengawas">Pengawas Ujian</option>
                                 <option value="admin">Administrator</option>
                             </x-searchable-select>
                         </div>
@@ -337,10 +359,10 @@
                     </div>
 
                     @if ($role === 'siswa')
-                        <div class="grid grid-cols-2 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                             <div>
                                 <label for="nomor_peserta" class="block text-sm font-medium text-neutral-700 mb-1">
-                                    Nomor Peserta Ujian <span class="text-xs text-neutral-400 font-normal">(Opsional)</span>
+                                    Nomor Peserta <span class="text-xs text-neutral-400 font-normal">(Opsional)</span>
                                 </label>
                                 <input
                                     type="text"
@@ -350,7 +372,6 @@
                                     class="w-full px-3 py-2 rounded-md border text-sm @error('nomor_peserta') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
                                 />
                                 @error('nomor_peserta') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
-                                <p class="text-[11px] text-neutral-400 mt-0.5">Dapat diset fleksibel dan dicetak di kartu.</p>
                             </div>
                             <div>
                                 <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
@@ -359,13 +380,29 @@
                                 <x-searchable-select
                                     id="kelas_id"
                                     wire:model="kelas_id"
-                                    placeholder="-- Pilih Kelas Siswa --"
+                                    placeholder="-- Pilih Kelas --"
                                 >
-                                    <option value="">-- Pilih Kelas Siswa --</option>
+                                    <option value="">-- Pilih Kelas --</option>
                                     @foreach ($kelasList as $k)
                                         <option value="{{ $k->id }}">{{ $k->nama }}</option>
                                     @endforeach
                                 </x-searchable-select>
+                            </div>
+                            <div>
+                                <label for="agama" class="block text-sm font-medium text-neutral-700 mb-1">
+                                    Agama Siswa
+                                </label>
+                                <select
+                                    id="agama"
+                                    wire:model="agama"
+                                    class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                                >
+                                    <option value="">-- Pilih Agama --</option>
+                                    @foreach (\App\Models\User::AGAMA_OPTIONS as $ag)
+                                        <option value="{{ $ag }}">{{ $ag }}</option>
+                                    @endforeach
+                                </select>
+                                @error('agama') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                             </div>
                         </div>
                     @endif

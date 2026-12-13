@@ -23,6 +23,8 @@ use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Auth\Login;
 use App\Livewire\Guru\Cetak\KartuPeserta as GuruCetakKartuPeserta;
 use App\Livewire\Guru\Dashboard as GuruDashboard;
+use App\Livewire\Guru\Penilaian\AnalisisSoal;
+use App\Livewire\Guru\Penilaian\BukuNilai;
 use App\Livewire\Guru\Penilaian\KoreksiAttempt;
 use App\Livewire\Guru\Penilaian\KoreksiList;
 use App\Livewire\Guru\Penilaian\Rekap as PenilaianRekap;
@@ -32,6 +34,9 @@ use App\Livewire\Guru\Soal\PaketDetail as SoalPaketDetail;
 use App\Livewire\Guru\Ujian\Editor as UjianEditor;
 use App\Livewire\Guru\Ujian\Index as UjianIndex;
 use App\Livewire\Guru\Ujian\Monitoring as UjianMonitoring;
+use App\Livewire\Pengawas\Dashboard as PengawasDashboard;
+use App\Livewire\Pengawas\KartuPeserta as PengawasKartuPeserta;
+use App\Livewire\Pengawas\Monitoring as PengawasMonitoring;
 use App\Livewire\Profile\Index as ProfileIndex;
 use App\Livewire\Siswa\Dashboard as SiswaDashboard;
 use App\Livewire\Siswa\Nilai\Index as SiswaNilaiIndex;
@@ -81,6 +86,7 @@ Route::middleware('auth')->group(function () {
         return match ($user->role) {
             'admin' => redirect()->route('admin.dashboard'),
             'guru' => redirect()->route('guru.dashboard'),
+            'pengawas' => redirect()->route('pengawas.dashboard'),
             default => redirect()->route('siswa.dashboard'),
         };
     })->name('dashboard');
@@ -137,6 +143,22 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/nilai', PenilaianRekap::class)->name('penilaian.rekap');
     Route::get('/nilai/{ujian}/export', [NilaiExportController::class, 'export'])->name('penilaian.export')->middleware('throttle:exports');
     Route::get('/nilai/{ujian}/export-pdf', [NilaiExportController::class, 'exportPdf'])->name('penilaian.export-pdf')->middleware('throttle:exports');
+    Route::get('/analisis-soal', AnalisisSoal::class)->name('penilaian.analisis');
+    Route::get('/analisis-soal/{ujian}/export', [NilaiExportController::class, 'exportAnalisis'])->name('penilaian.analisis.export')->middleware('throttle:exports');
+    Route::get('/buku-nilai', BukuNilai::class)->name('penilaian.buku-nilai');
+    Route::get('/buku-nilai/{gradebook}/export-ebantu', [NilaiExportController::class, 'exportEbantu'])->name('penilaian.buku-nilai.export-ebantu')->middleware('throttle:exports');
+    Route::get('/buku-nilai/{gradebook}/export-erapor', [NilaiExportController::class, 'exportErapor'])->name('penilaian.buku-nilai.export-erapor')->middleware('throttle:exports');
+});
+
+// Area Pengawas Ujian
+Route::middleware(['auth', 'role:pengawas'])->prefix('pengawas')->name('pengawas.')->group(function () {
+    Route::get('/dashboard', PengawasDashboard::class)->name('dashboard');
+    Route::get('/profile', ProfileIndex::class)->name('profile');
+    Route::get('/ujian/{ujian}/monitoring', PengawasMonitoring::class)->name('ujian.monitoring');
+    Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
+    Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
+    Route::get('/cetak/kartu-peserta', PengawasKartuPeserta::class)->name('cetak.kartu-peserta');
+    Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('cetak.kartu-peserta.print');
 });
 
 // Area Siswa

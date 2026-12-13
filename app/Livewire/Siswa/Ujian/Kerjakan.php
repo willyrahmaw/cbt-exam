@@ -62,6 +62,30 @@ class Kerjakan extends Component
 
     public ?int $activeMatchLeftId = null;
 
+    // State khusus Wacana Terpadu Multisoal
+    public ?array $currentWacana = null;
+
+    public array $wacanaSiblingNavs = [];
+
+    // State khusus PG Kategori, Klasifikasi, & Matrik Benar/Salah
+    public array $currentCategories = [];
+
+    public array $matrixSelections = [];
+
+    public ?int $activeClassifyOpsiId = null;
+
+    // State khusus Mengurutkan
+    public array $orderItems = [];
+
+    // State khusus Menjodohkan Banyak Pasangan
+    public array $multiMatchLeftItems = [];
+
+    public array $multiMatchRightItems = [];
+
+    public array $multiMatchSelections = [];
+
+    public ?int $activeMultiMatchLeftId = null;
+
     // Jawaban saat ini
     public array $selectedOpsiIds = [];
 
@@ -213,7 +237,9 @@ class Kerjakan extends Component
     protected function buildAnswerSignature(array $selectedOpsiIds, string $jawabanTeks, bool $isRagu): string
     {
         $ids = array_values(array_map('intval', $selectedOpsiIds));
-        sort($ids);
+        if ($this->currentTipe !== 'mengurutkan') {
+            sort($ids);
+        }
 
         return json_encode([$ids, trim($jawabanTeks), $isRagu]) ?: '';
     }
@@ -232,6 +258,16 @@ class Kerjakan extends Component
         $this->matchLeftItems = [];
         $this->matchRightItems = [];
         $this->selectedPairs = [];
+        $this->currentWacana = null;
+        $this->wacanaSiblingNavs = [];
+        $this->currentCategories = [];
+        $this->matrixSelections = [];
+        $this->activeClassifyOpsiId = null;
+        $this->orderItems = [];
+        $this->multiMatchLeftItems = [];
+        $this->multiMatchRightItems = [];
+        $this->multiMatchSelections = [];
+        $this->activeMultiMatchLeftId = null;
 
         $payload = $this->resolveQuestionPayload($soalId);
         $savedAnswer = ExamAnswer::where('exam_attempt_id', $this->attemptId)
@@ -246,9 +282,19 @@ class Kerjakan extends Component
         $this->currentPertanyaan = $payload['pertanyaan'];
         $this->currentGambar = $payload['gambar'];
         $this->currentPoin = $payload['poin'];
+        $this->currentWacana = $payload['wacana'] ?? null;
+        $this->currentCategories = array_values((array) ($payload['categories'] ?? []));
+
+        if ($this->currentWacana) {
+            $this->wacanaSiblingNavs = $this->computeWacanaSiblingNavs((int) $this->currentWacana['id']);
+        }
 
         if ($this->currentTipe === 'penjodohan' && is_array($payload['matching'])) {
             $this->applyMatchingOptions($soalId, $payload['matching']);
+        } elseif ($this->currentTipe === 'penjodohan_banyak' && is_array($payload['multi_matching'] ?? null)) {
+            $this->applyMultiMatchingOptions($soalId, $payload['multi_matching']);
+        } elseif ($this->currentTipe === 'mengurutkan') {
+            $this->applyOrderingOptions($soalId, $payload['opsis'], (array) ($savedAnswer?->selected_opsi_ids ?? []));
         } else {
             $this->applyChoiceOptions($soalId, $payload['opsis'], $payload['acak_opsi']);
         }
@@ -320,6 +366,19 @@ class Kerjakan extends Component
             }, (array) ($payload['matching']['right'] ?? []));
         }
 
+        if (is_array($payload['multi_matching'] ?? null)) {
+            $payload['multi_matching']['left'] = array_map(function (array $item) use ($dynamicService, $params): array {
+                $item['teks'] = $dynamicService->renderText((string) ($item['teks'] ?? ''), $params);
+
+                return $item;
+            }, (array) ($payload['multi_matching']['left'] ?? []));
+            $payload['multi_matching']['right'] = array_map(function (array $item) use ($dynamicService, $params): array {
+                $item['teks'] = $dynamicService->renderText((string) ($item['teks'] ?? ''), $params);
+
+                return $item;
+            }, (array) ($payload['multi_matching']['right'] ?? []));
+        }
+
         return $payload;
     }
 
@@ -336,11 +395,14 @@ class Kerjakan extends Component
                 'tipe' => (string) $soalData['tipe'],
                 'is_dynamic' => (bool) ($soalData['is_dynamic'] ?? false),
                 'param_config' => is_array($soalData['param_config'] ?? null) ? $soalData['param_config'] : null,
+                'categories' => array_values((array) ($soalData['categories'] ?? [])),
+                'wacana' => $soalData['wacana'] ?? null,
                 'pertanyaan' => (string) $soalData['pertanyaan'],
                 'gambar' => $soalData['gambar'] ?? null,
                 'poin' => (float) $soalData['poin'],
                 'opsis' => array_values((array) ($soalData['opsis'] ?? [])),
                 'matching' => $soalData['matching'] ?? null,
+                'multi_matching' => $soalData['multi_matching'] ?? null,
                 'acak_opsi' => (bool) ($bundle['ujian']['acak_opsi'] ?? false),
             ];
         }
@@ -355,12 +417,14 @@ class Kerjakan extends Component
     {
         // Fallback apabila soal tidak ditemukan di bundle cache
         $ujian = $this->getUjianModel();
-        $soal = Soal::with('opsis')->findOrFail($soalId);
+        $soal = Soal::with(['opsis', 'wacana'])->findOrFail($soalId);
         $pivot = $ujian->soals()->where('soal_id', $soalId)->first()?->pivot;
 
         $opsis = [];
         $left = [];
         $right = [];
+        $multiLeft = [];
+        $multiRight = [];
 
         foreach ($soal->opsis as $o) {
             $opsis[] = [
@@ -385,6 +449,21 @@ class Kerjakan extends Component
                         'teks' => (string) $o->pair_teks,
                     ];
                 }
+            } elseif ($soal->tipe === 'penjodohan_banyak') {
+                if ($o->is_benar) {
+                    $multiLeft[] = [
+                        'id' => (int) $o->id,
+                        'label' => (string) (count($multiLeft) + 1),
+                        'teks' => (string) $o->teks,
+                        'gambar' => $o->media_path ?? $o->gambar ?? null,
+                    ];
+                } else {
+                    $multiRight[] = [
+                        'opsi_id' => (int) $o->id,
+                        'teks' => (string) $o->teks,
+                        'gambar' => $o->media_path ?? $o->gambar ?? null,
+                    ];
+                }
             }
         }
 
@@ -392,11 +471,19 @@ class Kerjakan extends Component
             'tipe' => (string) $soal->tipe,
             'is_dynamic' => (bool) $soal->is_dynamic,
             'param_config' => is_array($soal->param_config) ? $soal->param_config : null,
+            'categories' => array_values(array_filter(array_map('strval', (array) ($soal->param_config['categories'] ?? [])))),
+            'wacana' => $soal->wacana ? [
+                'id' => (int) $soal->wacana->id,
+                'judul' => (string) $soal->wacana->judul,
+                'konten' => (string) $soal->wacana->konten,
+                'gambar' => $soal->wacana->media_path,
+            ] : null,
             'pertanyaan' => (string) $soal->pertanyaan,
             'gambar' => $soal->media_path ?? $soal->gambar ?? null,
             'poin' => (float) ($pivot->poin_override ?? $soal->poin),
             'opsis' => $opsis,
             'matching' => $soal->tipe === 'penjodohan' ? ['left' => $left, 'right' => $right] : null,
+            'multi_matching' => $soal->tipe === 'penjodohan_banyak' ? ['left' => $multiLeft, 'right' => $multiRight] : null,
             'acak_opsi' => (bool) $ujian->acak_opsi,
         ];
     }
@@ -459,6 +546,17 @@ class Kerjakan extends Component
         if ($this->currentTipe === 'penjodohan') {
             $this->selectedPairs = $this->hydrateMatchingSelection($soalId, $this->jawabanTeks);
             $this->activeMatchLeftId = $this->findNextUnpairedLeftId();
+        } elseif (in_array($this->currentTipe, ['matrik_benar_salah', 'pg_kategori', 'klasifikasi'], true)) {
+            $decoded = json_decode($this->jawabanTeks, true);
+            $this->matrixSelections = [];
+            if (is_array($decoded)) {
+                foreach ($decoded as $k => $v) {
+                    $this->matrixSelections[(int) $k] = (string) $v;
+                }
+            }
+        } elseif ($this->currentTipe === 'penjodohan_banyak') {
+            $this->multiMatchSelections = $this->hydrateMultiMatchingSelection($soalId, $this->jawabanTeks);
+            $this->activeMultiMatchLeftId = isset($this->multiMatchLeftItems[0]['id']) ? (int) $this->multiMatchLeftItems[0]['id'] : null;
         }
 
         $this->loadedAnswerSignature = $this->buildAnswerSignature(
@@ -466,6 +564,293 @@ class Kerjakan extends Component
             $this->jawabanTeks,
             $this->isRagu
         );
+    }
+
+    /**
+     * @return array<int, array{index: int, no: int, soal_id: int}>
+     */
+    private function computeWacanaSiblingNavs(int $wacanaId): array
+    {
+        $bundle = ExamQuestionCache::getBundle($this->ujianId);
+        $soals = $bundle['soals'] ?? [];
+        $siblings = [];
+
+        foreach ($this->navigationList as $nav) {
+            $sid = (int) $nav['soal_id'];
+            if ((int) ($soals[$sid]['wacana']['id'] ?? 0) === $wacanaId) {
+                $siblings[] = [
+                    'index' => (int) $nav['index'],
+                    'no' => (int) $nav['no'],
+                    'soal_id' => $sid,
+                ];
+            }
+        }
+
+        return $siblings;
+    }
+
+    /**
+     * @param  array<int, array<string, mixed>>  $opsis
+     * @param  array<int, mixed>  $savedIds
+     */
+    private function applyOrderingOptions(int $soalId, array $opsis, array $savedIds): void
+    {
+        $savedInts = array_values(array_map('intval', $savedIds));
+        if ($savedInts !== []) {
+            $byId = collect($opsis)->keyBy(fn ($o) => (int) $o['id']);
+            $ordered = [];
+            foreach ($savedInts as $id) {
+                if ($byId->has($id)) {
+                    $ordered[] = $byId->get($id);
+                }
+            }
+            foreach ($opsis as $op) {
+                if (! in_array((int) $op['id'], $savedInts, true)) {
+                    $ordered[] = $op;
+                }
+            }
+            $this->orderItems = $ordered;
+            $this->currentOpsis = $ordered;
+
+            return;
+        }
+
+        $shuffled = collect($opsis)
+            ->sortBy(fn ($o) => md5($this->attemptId.'_order_'.$soalId.'_'.$o['id']))
+            ->values()
+            ->all();
+
+        $this->orderItems = $shuffled;
+        $this->currentOpsis = $shuffled;
+    }
+
+    /**
+     * @param  array<string, mixed>  $multiMatchingData
+     */
+    private function applyMultiMatchingOptions(int $soalId, array $multiMatchingData): void
+    {
+        $this->multiMatchLeftItems = $multiMatchingData['left'] ?? [];
+
+        $rightShuffled = collect($multiMatchingData['right'] ?? [])
+            ->sortBy(fn ($r) => md5($this->attemptId.'_mmatch_'.$soalId.'_'.$r['opsi_id']))
+            ->values();
+
+        $labels = range('A', 'Z');
+        $this->multiMatchRightItems = $rightShuffled->map(fn ($r, $idx) => [
+            'token' => $this->rightTokenFor($soalId, (int) $r['opsi_id']),
+            'code' => $labels[$idx] ?? chr(65 + $idx),
+            'teks' => (string) $r['teks'],
+        ])->all();
+
+        $this->currentOpsis = [];
+    }
+
+    public function setMatrixChoice(int $opsiId, string $value): void
+    {
+        if (! $this->currentSoalId || ! in_array($this->currentTipe, ['matrik_benar_salah', 'pg_kategori', 'klasifikasi'], true)) {
+            return;
+        }
+
+        $this->matrixSelections[$opsiId] = $value;
+        $this->activeClassifyOpsiId = null;
+
+        $normalized = [];
+        foreach ($this->matrixSelections as $k => $v) {
+            if (trim((string) $v) !== '') {
+                $normalized[(string) $k] = trim((string) $v);
+            }
+        }
+
+        $this->jawabanTeks = $normalized !== [] ? (json_encode($normalized) ?: '') : '';
+        $this->saveCurrentAnswer();
+    }
+
+    public function selectClassifyItem(int $opsiId): void
+    {
+        $this->activeClassifyOpsiId = ($this->activeClassifyOpsiId === $opsiId) ? null : $opsiId;
+    }
+
+    public function assignClassifyItemToCategory(string $category): void
+    {
+        if (! $this->activeClassifyOpsiId || $this->currentTipe !== 'klasifikasi') {
+            return;
+        }
+
+        $this->setMatrixChoice($this->activeClassifyOpsiId, $category);
+    }
+
+    public function clearClassifyItem(int $opsiId): void
+    {
+        if (! $this->currentSoalId || $this->currentTipe !== 'klasifikasi') {
+            return;
+        }
+
+        unset($this->matrixSelections[$opsiId]);
+        $normalized = [];
+        foreach ($this->matrixSelections as $k => $v) {
+            if (trim((string) $v) !== '') {
+                $normalized[(string) $k] = trim((string) $v);
+            }
+        }
+        $this->jawabanTeks = $normalized !== [] ? (json_encode($normalized) ?: '') : '';
+        $this->saveCurrentAnswer();
+    }
+
+    public function moveOrderUp(int $position): void
+    {
+        if ($this->currentTipe !== 'mengurutkan' || $position <= 0 || ! isset($this->orderItems[$position])) {
+            return;
+        }
+
+        $tmp = $this->orderItems[$position - 1];
+        $this->orderItems[$position - 1] = $this->orderItems[$position];
+        $this->orderItems[$position] = $tmp;
+
+        $this->persistCurrentOrderItems();
+    }
+
+    public function moveOrderDown(int $position): void
+    {
+        if ($this->currentTipe !== 'mengurutkan' || ! isset($this->orderItems[$position + 1])) {
+            return;
+        }
+
+        $tmp = $this->orderItems[$position + 1];
+        $this->orderItems[$position + 1] = $this->orderItems[$position];
+        $this->orderItems[$position] = $tmp;
+
+        $this->persistCurrentOrderItems();
+    }
+
+    public function reorderItems(array $orderedIds): void
+    {
+        if ($this->currentTipe !== 'mengurutkan' || $this->orderItems === []) {
+            return;
+        }
+
+        $byId = collect($this->orderItems)->keyBy(fn ($item) => (int) $item['id']);
+        $next = [];
+        foreach ($orderedIds as $id) {
+            $intId = (int) $id;
+            if ($byId->has($intId)) {
+                $next[] = $byId->get($intId);
+                $byId->forget($intId);
+            }
+        }
+        foreach ($byId as $remaining) {
+            $next[] = $remaining;
+        }
+
+        $this->orderItems = $next;
+        $this->persistCurrentOrderItems();
+    }
+
+    public function confirmCurrentOrder(): void
+    {
+        if ($this->currentTipe === 'mengurutkan') {
+            $this->persistCurrentOrderItems();
+        }
+    }
+
+    private function persistCurrentOrderItems(): void
+    {
+        $this->currentOpsis = $this->orderItems;
+        $this->selectedOpsiIds = array_values(array_map(fn ($item) => (int) $item['id'], $this->orderItems));
+        $this->saveCurrentAnswer();
+    }
+
+    public function selectMultiMatchLeft(int $leftId): void
+    {
+        $this->activeMultiMatchLeftId = $leftId;
+    }
+
+    public function toggleMultiMatchRight(string $rightToken): void
+    {
+        if (! $this->activeMultiMatchLeftId) {
+            $this->activeMultiMatchLeftId = isset($this->multiMatchLeftItems[0]['id']) ? (int) $this->multiMatchLeftItems[0]['id'] : null;
+        }
+        if (! $this->activeMultiMatchLeftId) {
+            return;
+        }
+        $this->toggleMultiMatchPair($this->activeMultiMatchLeftId, $rightToken);
+    }
+
+    public function toggleMultiMatchPair(int $leftId, string $rightToken): void
+    {
+        if (! $this->currentSoalId || $this->currentTipe !== 'penjodohan_banyak') {
+            return;
+        }
+
+        $currentTokens = (array) ($this->multiMatchSelections[$leftId] ?? []);
+        if (in_array($rightToken, $currentTokens, true)) {
+            $currentTokens = array_values(array_filter($currentTokens, fn (string $t) => $t !== $rightToken));
+        } else {
+            $currentTokens[] = $rightToken;
+        }
+
+        if ($currentTokens === []) {
+            unset($this->multiMatchSelections[$leftId]);
+        } else {
+            $this->multiMatchSelections[$leftId] = $currentTokens;
+        }
+
+        $this->jawabanTeks = $this->serializeMultiMatchingJawabanTeks((int) $this->currentSoalId);
+        $this->saveCurrentAnswer();
+    }
+
+    private function serializeMultiMatchingJawabanTeks(int $soalId): string
+    {
+        if ($this->multiMatchSelections === []) {
+            return '';
+        }
+
+        $payload = $this->resolveQuestionPayload($soalId);
+        $rightItems = $payload['multi_matching']['right'] ?? [];
+
+        $tokenToOpsiId = [];
+        foreach ($rightItems as $r) {
+            $opsiId = (int) $r['opsi_id'];
+            $tokenToOpsiId[$this->rightTokenFor($soalId, $opsiId)] = $opsiId;
+        }
+
+        $resolved = [];
+        foreach ($this->multiMatchSelections as $leftId => $tokens) {
+            $ids = [];
+            foreach ((array) $tokens as $tok) {
+                if (isset($tokenToOpsiId[$tok])) {
+                    $ids[] = $tokenToOpsiId[$tok];
+                }
+            }
+            $ids = array_values(array_unique($ids));
+            if ($ids !== []) {
+                $resolved[(string) $leftId] = $ids;
+            }
+        }
+
+        return $resolved === [] ? '' : (json_encode($resolved) ?: '');
+    }
+
+    private function hydrateMultiMatchingSelection(int $soalId, string $savedJawabanTeks): array
+    {
+        $decoded = json_decode($savedJawabanTeks, true);
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $selections = [];
+        foreach ($decoded as $leftId => $rightIds) {
+            $tokens = [];
+            foreach ((array) $rightIds as $rid) {
+                if ((int) $rid > 0) {
+                    $tokens[] = $this->rightTokenFor($soalId, (int) $rid);
+                }
+            }
+            if ((int) $leftId > 0 && $tokens !== []) {
+                $selections[(int) $leftId] = $tokens;
+            }
+        }
+
+        return $selections;
     }
 
     public function saveCurrentAnswer(): void

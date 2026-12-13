@@ -135,12 +135,9 @@
                             wire:model.live="tipe"
                             placeholder="Pilih Tipe Soal"
                         >
-                            <option value="pilihan_ganda">Pilihan Ganda (Single Choice)</option>
-                            <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks (Multi Choice)</option>
-                            <option value="benar_salah">Benar / Salah</option>
-                            <option value="isian_singkat">Isian Singkat</option>
-                            <option value="penjodohan">Penjodohan (Matching Pairs)</option>
-                            <option value="essay">Essay (Koreksi Manual)</option>
+                            @foreach (\App\Models\Soal::typeLabels() as $typeKey => $typeLabel)
+                                <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
+                            @endforeach
                         </x-searchable-select>
                     </div>
 
@@ -150,7 +147,7 @@
                         </label>
                         <x-searchable-select
                             id="kategori_soal_id"
-                            wire:model="kategori_soal_id"
+                            wire:model.live="kategori_soal_id"
                             placeholder="-- Tanpa Kategori / Umum --"
                         >
                             <option value="">-- Tanpa Kategori / Umum --</option>
@@ -169,6 +166,53 @@
                         placeholder="Atau ketik nama topik baru (misal: Hukum Newton, Stoikiometri)..."
                         class="w-full px-3 py-1.5 rounded-md border border-neutral-300 text-xs text-neutral-900 focus:outline-none focus:border-primary"
                     />
+                </div>
+
+                <!-- Wacana Terpadu Multisoal (Opsional) -->
+                <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 space-y-2.5">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <label for="wacana_id" class="block text-xs font-bold uppercase tracking-wider text-sky-900 dark:text-sky-200">
+                            Wacana Terpadu Multisoal (Opsional)
+                        </label>
+                        <button
+                            type="button"
+                            wire:click="openWacanaModal"
+                            class="px-2.5 py-1 rounded bg-sky-50 dark:bg-sky-950/60 hover:bg-sky-100 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800 text-xs font-semibold cursor-pointer transition"
+                        >
+                            + Buat Wacana Baru
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">
+                        <div class="{{ $wacana_id ? 'sm:col-span-9' : 'sm:col-span-12' }}">
+                            <select
+                                id="wacana_id"
+                                wire:model.live="wacana_id"
+                                class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white focus:outline-none focus:ring-1 focus:ring-primary"
+                            >
+                                <option value="">-- Soal Mandiri (Tanpa Wacana Induk) --</option>
+                                @foreach ($wacanas as $w)
+                                    <option value="{{ $w->id }}">{{ $w->judul }} ({{ $w->soals()->count() }} soal)</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        @if ($wacana_id)
+                            <div class="sm:col-span-3">
+                                <input
+                                    type="number"
+                                    min="1"
+                                    wire:model="wacana_urutan"
+                                    title="Urutan soal di dalam wacana"
+                                    placeholder="Urutan"
+                                    class="w-full px-2.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                />
+                            </div>
+                        @endif
+                    </div>
+                    @if ($selectedWacana)
+                        <p class="text-[11px] text-sky-800 dark:text-sky-300 bg-sky-50/70 dark:bg-sky-950/30 px-2.5 py-1.5 rounded border border-sky-200/80 dark:border-sky-800">
+                            Terhubung ke wacana <strong>{{ $selectedWacana->judul }}</strong> (Urutan #{{ $wacana_urutan ?: 1 }}). Saat ujian, panel wacana akan ditampilkan terpadu dengan butir soal ini.
+                        </p>
+                    @endif
                 </div>
             </div>
 
@@ -1157,6 +1201,387 @@
                         @endforeach
                     </div>
                 </div>
+            @elseif ($tipe === 'matrik_benar_salah')
+                <!-- Editor Matrik Benar / Salah -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
+                                Matrik Benar / Salah (Multi-Pernyataan)
+                            </h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">
+                                Siswa wajib menentukan nilai Benar atau Salah pada seluruh baris pernyataan (Skor All-or-Nothing).
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            wire:click="addMatrixRow"
+                            class="px-2.5 py-1.5 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 text-primary dark:text-primary-300 border border-primary-200 dark:border-primary-800 rounded text-xs font-semibold cursor-pointer transition"
+                        >
+                            + Tambah Pernyataan
+                        </button>
+                    </div>
+
+                    @error('soalConfig')
+                        <div class="p-2.5 rounded bg-danger-50 border border-danger-200 text-xs text-danger-700 font-medium">{{ $message }}</div>
+                    @enderror
+
+                    <div class="space-y-2.5">
+                        @foreach ($opsis as $index => $op)
+                            <div wire:key="matrix-row-{{ $index }}" class="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50/50 dark:bg-neutral-800/40">
+                                <span class="w-6 h-6 rounded-md bg-neutral-200 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs font-bold flex items-center justify-center shrink-0">
+                                    {{ $index + 1 }}
+                                </span>
+                                <input
+                                    type="text"
+                                    dir="auto"
+                                    wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                    placeholder="Tulis teks pernyataan baris #{{ $index + 1 }}..."
+                                    class="flex-1 px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white"
+                                />
+                                <div class="inline-flex rounded-lg p-0.5 bg-neutral-200 dark:bg-neutral-700 shrink-0 text-xs font-bold">
+                                    <button
+                                        type="button"
+                                        wire:click="setMatrixRowTruth({{ $index }}, true)"
+                                        class="px-3 py-1.5 rounded-md cursor-pointer transition {{ !empty($op['is_benar']) ? 'bg-success-600 text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-300' }}"
+                                    >
+                                        Benar
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:click="setMatrixRowTruth({{ $index }}, false)"
+                                        class="px-3 py-1.5 rounded-md cursor-pointer transition {{ empty($op['is_benar']) ? 'bg-danger-600 text-white shadow-2xs' : 'text-neutral-600 dark:text-neutral-300' }}"
+                                    >
+                                        Salah
+                                    </button>
+                                </div>
+                                @if (count($opsis) > 2)
+                                    <button
+                                        type="button"
+                                        wire:click="removeMatrixRow({{ $index }})"
+                                        class="p-1.5 text-neutral-400 hover:text-danger cursor-pointer shrink-0"
+                                        title="Hapus Baris"
+                                    >&times;</button>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @elseif ($tipe === 'mengurutkan')
+                <!-- Editor Mengurutkan (Sequencing) -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
+                                Mengurutkan Langkah / Kronologi (Urutan Benar)
+                            </h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">
+                                Susun item dari urutan ke-1 hingga terakhir sebagai kunci. Saat ujian, urutan diacak otomatis per siswa.
+                            </p>
+                        </div>
+                        <button
+                            type="button"
+                            wire:click="addOrderItem"
+                            class="px-2.5 py-1.5 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 text-primary dark:text-primary-300 border border-primary-200 dark:border-primary-800 rounded text-xs font-semibold cursor-pointer transition"
+                        >
+                            + Tambah Item Urutan
+                        </button>
+                    </div>
+
+                    @error('soalConfig')
+                        <div class="p-2.5 rounded bg-danger-50 border border-danger-200 text-xs text-danger-700 font-medium">{{ $message }}</div>
+                    @enderror
+
+                    <div class="space-y-2.5">
+                        @foreach ($opsis as $index => $op)
+                            <div wire:key="order-item-{{ $index }}" class="flex items-center gap-2 p-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50/60 dark:bg-neutral-800/40">
+                                <span class="w-7 h-7 rounded-lg bg-primary text-white text-xs font-black flex items-center justify-center shrink-0">
+                                    #{{ $index + 1 }}
+                                </span>
+                                <input
+                                    type="text"
+                                    dir="auto"
+                                    wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                    placeholder="Item urutan ke-{{ $index + 1 }}..."
+                                    class="flex-1 px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white"
+                                />
+                                <div class="flex items-center gap-1 shrink-0">
+                                    <button
+                                        type="button"
+                                        wire:click="moveOrderItemUp({{ $index }})"
+                                        @disabled($index === 0)
+                                        class="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 text-xs font-bold hover:bg-neutral-100 disabled:opacity-30 cursor-pointer"
+                                        title="Geser ke Atas"
+                                    >&uarr;</button>
+                                    <button
+                                        type="button"
+                                        wire:click="moveOrderItemDown({{ $index }})"
+                                        @disabled($index === count($opsis) - 1)
+                                        class="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 text-xs font-bold hover:bg-neutral-100 disabled:opacity-30 cursor-pointer"
+                                        title="Geser ke Bawah"
+                                    >&darr;</button>
+                                    @if (count($opsis) > 2)
+                                        <button
+                                            type="button"
+                                            wire:click="removeOrderItem({{ $index }})"
+                                            class="px-2 py-1 text-neutral-400 hover:text-danger font-bold cursor-pointer"
+                                            title="Hapus Item"
+                                        >&times;</button>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @elseif (in_array($tipe, ['pg_kategori', 'klasifikasi'], true))
+                <!-- Editor Pilihan Ganda Kategori / Tarik & Letakkan Klasifikasi -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <div>
+                            <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
+                                {{ $tipe === 'klasifikasi' ? 'Tarik & Letakkan Klasifikasi (Wadah & Kartu Item)' : 'Pilihan Ganda Kategori (Tabel Multi-Kategori)' }}
+                            </h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">
+                                {{ $tipe === 'klasifikasi' ? 'Tentukan nama wadah/kelompok kategori lalu isi daftar kartu item beserta kelompok benarnya.' : 'Tentukan 2–5 nama kolom kategori (misal: Sesuai / Tidak Sesuai), lalu isi pernyataan dan kunci kategorinya.' }}
+                            </p>
+                        </div>
+                    </div>
+
+                    @error('soalConfig')
+                        <div class="p-2.5 rounded bg-danger-50 border border-danger-200 text-xs text-danger-700 font-medium">{{ $message }}</div>
+                    @enderror
+
+                    <!-- Pengaturan Kolom Kategori / Wadah -->
+                    <div class="p-3 rounded-lg bg-neutral-50 dark:bg-neutral-800/50 border border-neutral-200 dark:border-neutral-700 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                                {{ $tipe === 'klasifikasi' ? 'Daftar Wadah / Kelompok' : 'Daftar Kolom Kategori' }} ({{ count($categories) }}/5)
+                            </span>
+                            @if (count($categories) < 5)
+                                <button
+                                    type="button"
+                                    wire:click="addCategoryColumn"
+                                    class="text-xs font-semibold text-primary hover:underline cursor-pointer"
+                                >
+                                    + Tambah {{ $tipe === 'klasifikasi' ? 'Wadah' : 'Kolom' }}
+                                </button>
+                            @endif
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                            @foreach ($categories as $cIdx => $catName)
+                                <div wire:key="cat-col-{{ $cIdx }}" class="flex items-center gap-1.5">
+                                    <input
+                                        type="text"
+                                        wire:model.live.debounce.300ms="categories.{{ $cIdx }}"
+                                        placeholder="Nama Kategori {{ $cIdx + 1 }}"
+                                        class="flex-1 px-2.5 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs font-semibold bg-white dark:bg-neutral-900"
+                                    />
+                                    @if (count($categories) > 2)
+                                        <button
+                                            type="button"
+                                            wire:click="removeCategoryColumn({{ $cIdx }})"
+                                            class="text-neutral-400 hover:text-danger font-bold px-1 cursor-pointer"
+                                        >&times;</button>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- Daftar Pernyataan / Kartu Item -->
+                    <div class="space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                                {{ $tipe === 'klasifikasi' ? 'Daftar Kartu Item' : 'Daftar Pernyataan' }}
+                            </span>
+                            <button
+                                type="button"
+                                wire:click="addCategoryRow"
+                                class="px-2.5 py-1 bg-primary-50 dark:bg-primary-950/60 hover:bg-primary-100 text-primary dark:text-primary-300 border border-primary-200 dark:border-primary-800 rounded text-xs font-semibold cursor-pointer"
+                            >
+                                + Tambah {{ $tipe === 'klasifikasi' ? 'Kartu' : 'Pernyataan' }}
+                            </button>
+                        </div>
+
+                        @foreach ($opsis as $index => $op)
+                            <div wire:key="cat-row-{{ $index }}" class="flex flex-col sm:flex-row sm:items-center gap-2.5 p-3 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+                                <span class="w-6 h-6 rounded bg-neutral-100 dark:bg-neutral-800 text-xs font-bold flex items-center justify-center shrink-0">
+                                    {{ $index + 1 }}
+                                </span>
+                                <input
+                                    type="text"
+                                    dir="auto"
+                                    wire:model.live.debounce.300ms="opsis.{{ $index }}.teks"
+                                    placeholder="{{ $tipe === 'klasifikasi' ? 'Teks kartu item...' : 'Teks pernyataan...' }}"
+                                    class="flex-1 px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-800"
+                                />
+                                <select
+                                    wire:model.live="opsis.{{ $index }}.pair_teks"
+                                    class="sm:w-44 px-2.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-xs font-semibold bg-neutral-50 dark:bg-neutral-800"
+                                >
+                                    @foreach ($categories as $catOption)
+                                        @if (trim($catOption) !== '')
+                                            <option value="{{ trim($catOption) }}">Kunci: {{ trim($catOption) }}</option>
+                                        @endif
+                                    @endforeach
+                                </select>
+                                @if (count($opsis) > 2)
+                                    <button
+                                        type="button"
+                                        wire:click="removeCategoryRow({{ $index }})"
+                                        class="text-neutral-400 hover:text-danger font-bold px-1.5 cursor-pointer"
+                                    >&times;</button>
+                                @endif
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @elseif ($tipe === 'penjodohan_banyak')
+                <!-- Editor Menjodohkan Banyak Pasangan -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-5">
+                    <div class="border-b border-neutral-100 dark:border-neutral-800 pb-3">
+                        <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white">
+                            Menjodohkan Banyak Pasangan (Many-to-Many)
+                        </h3>
+                        <p class="text-xs text-neutral-500 mt-0.5">
+                            Satu premis kiri dapat dipasangkan dengan satu atau lebih pilihan kanan (dan pilihan kanan boleh dipakai berulang atau menjadi pengecoh).
+                        </p>
+                    </div>
+
+                    @error('soalConfig')
+                        <div class="p-2.5 rounded bg-danger-50 border border-danger-200 text-xs text-danger-700 font-medium">{{ $message }}</div>
+                    @enderror
+
+                    <!-- Kolom Kanan (Pool Pilihan) -->
+                    <div class="p-3.5 rounded-lg bg-emerald-50/40 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-800 space-y-2.5">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
+                                1. Pool Pilihan Kolom Kanan
+                            </span>
+                            <button
+                                type="button"
+                                wire:click="addMultiRight"
+                                class="px-2.5 py-1 bg-white dark:bg-neutral-900 border border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300 rounded text-xs font-semibold cursor-pointer"
+                            >
+                                + Tambah Pilihan Kanan
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                            @foreach ($multiRights as $rIdx => $rItem)
+                                <div wire:key="multi-right-{{ $rIdx }}" class="flex items-center gap-2">
+                                    <span class="px-2 py-1 rounded bg-emerald-600 text-white text-[11px] font-bold shrink-0">
+                                        {{ $rItem['label'] }}
+                                    </span>
+                                    <input
+                                        type="text"
+                                        wire:model.live.debounce.300ms="multiRights.{{ $rIdx }}.teks"
+                                        placeholder="Teks pilihan {{ $rItem['label'] }}..."
+                                        class="flex-1 px-2.5 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-xs bg-white dark:bg-neutral-900"
+                                    />
+                                    @if (count($multiRights) > 2)
+                                        <button
+                                            type="button"
+                                            wire:click="removeMultiRight({{ $rIdx }})"
+                                            class="text-neutral-400 hover:text-danger font-bold px-1 cursor-pointer"
+                                        >&times;</button>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    </div>
+
+                    <!-- Premis Kolom Kiri + Multi Target Checkboxes -->
+                    <div class="space-y-3">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold uppercase tracking-wider text-indigo-800 dark:text-indigo-300">
+                                2. Premis Kolom Kiri &amp; Kunci Pasangannya (Bisa Pilih &gt; 1)
+                            </span>
+                            <button
+                                type="button"
+                                wire:click="addMultiLeft"
+                                class="px-2.5 py-1 bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800 text-indigo-700 dark:text-indigo-300 rounded text-xs font-semibold cursor-pointer"
+                            >
+                                + Tambah Premis Kiri
+                            </button>
+                        </div>
+
+                        @foreach ($multiLefts as $lIdx => $lItem)
+                            <div wire:key="multi-left-{{ $lIdx }}" class="p-3 rounded-lg border border-indigo-200 dark:border-indigo-800 bg-indigo-50/30 dark:bg-indigo-950/20 space-y-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="px-2 py-1 rounded bg-indigo-600 text-white text-[11px] font-bold shrink-0">
+                                        {{ $lItem['label'] }}
+                                    </span>
+                                    <input
+                                        type="text"
+                                        wire:model.live.debounce.300ms="multiLefts.{{ $lIdx }}.teks"
+                                        placeholder="Teks premis kiri {{ $lItem['label'] }}..."
+                                        class="flex-1 px-3 py-1.5 rounded border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-900"
+                                    />
+                                    @if (count($multiLefts) > 2)
+                                        <button
+                                            type="button"
+                                            wire:click="removeMultiLeft({{ $lIdx }})"
+                                            class="text-neutral-400 hover:text-danger font-bold px-1.5 cursor-pointer"
+                                        >&times;</button>
+                                    @endif
+                                </div>
+
+                                <div class="flex flex-wrap items-center gap-1.5 pl-1">
+                                    <span class="text-[11px] font-semibold text-neutral-500 mr-1">Pasangan Benar:</span>
+                                    @foreach ($multiRights as $rOption)
+                                        @php
+                                            $isChecked = in_array($rOption['label'], (array) ($lItem['targets'] ?? []), true);
+                                        @endphp
+                                        <button
+                                            type="button"
+                                            wire:click="toggleMultiLeftTarget({{ $lIdx }}, '{{ $rOption['label'] }}')"
+                                            class="px-2.5 py-1 rounded-md text-xs font-semibold border cursor-pointer transition {{ $isChecked ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' : 'bg-white dark:bg-neutral-900 text-neutral-700 dark:text-neutral-300 border-neutral-300 dark:border-neutral-700 hover:border-indigo-400' }}"
+                                        >
+                                            {{ $isChecked ? '✓ ' : '' }}{{ $rOption['label'] }}: {{ \Illuminate\Support\Str::limit($rOption['teks'] ?: '(kosong)', 24) }}
+                                        </button>
+                                    @endforeach
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                </div>
+            @elseif ($tipe === 'isian_angka')
+                <!-- Kunci Jawaban Isian Angka Toleransi -->
+                <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-5 shadow-xs space-y-4">
+                    <h3 class="text-sm font-bold uppercase tracking-wider text-neutral-900 dark:text-white border-b border-neutral-100 dark:border-neutral-800 pb-2">
+                        Kunci Isian Angka dengan Toleransi
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label for="kunci_jawaban_angka" class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                                Angka Kunci (Titik / Koma Desimal) <span class="text-danger">*</span>
+                            </label>
+                            <input
+                                type="text"
+                                id="kunci_jawaban_angka"
+                                wire:model.live.debounce.300ms="kunci_jawaban_singkat"
+                                placeholder="Contoh: 3.14 atau 125 atau @{{a * b}}"
+                                class="w-full px-3.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm font-mono bg-white dark:bg-neutral-800"
+                            />
+                            @error('kunci_jawaban_singkat') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label for="numericTolerance" class="block text-xs font-medium text-neutral-700 dark:text-neutral-300 mb-1">
+                                Batas Toleransi Kesalahan (&plusmn;)
+                            </label>
+                            <input
+                                type="number"
+                                step="any"
+                                min="0"
+                                id="numericTolerance"
+                                wire:model.live.debounce.300ms="numericTolerance"
+                                placeholder="0.01"
+                                class="w-full px-3.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm font-mono bg-white dark:bg-neutral-800"
+                            />
+                            <p class="mt-1 text-[11px] text-neutral-500">Misal kunci <code>3.14</code> &plusmn; <code>0.02</code> menerima <code>3.12</code> s.d. <code>3.16</code>.</p>
+                        </div>
+                    </div>
+                </div>
             @elseif ($tipe === 'isian_singkat')
                 <!-- Kunci Jawaban Isian Singkat -->
                 <div class="bg-white border border-neutral-200 rounded-lg p-5 shadow-xs space-y-4">
@@ -1245,6 +1670,20 @@
                         $renderedKunci = $hasPreviewParams ? $dynPreviewService->renderText($kunci_jawaban_singkat, $previewParams) : $kunci_jawaban_singkat;
                         $renderedPembahasan = $hasPreviewParams ? $dynPreviewService->renderText($pembahasan, $previewParams) : $pembahasan;
                     @endphp
+
+                    @if ($selectedWacana)
+                        <div class="p-3.5 rounded-lg bg-sky-50/70 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800 space-y-1.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-[11px] font-bold uppercase tracking-wider text-sky-800 dark:text-sky-200">
+                                    Wacana Terpadu &bull; {{ $selectedWacana->judul }}
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded bg-sky-200/80 text-sky-900">Urutan #{{ $wacana_urutan ?: 1 }}</span>
+                            </div>
+                            <div class="text-xs text-neutral-700 dark:text-neutral-200 leading-relaxed max-h-36 overflow-y-auto">
+                                {!! nl2br(e($selectedWacana->konten)) !!}
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($is_dynamic)
                         <div class="p-3 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 space-y-2">
@@ -1393,6 +1832,61 @@
                                 @endif
                             @endforeach
                         </div>
+                    @elseif ($tipe === 'matrik_benar_salah')
+                        <div class="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
+                            <span class="font-bold uppercase tracking-wider text-neutral-400 block mb-1">Preview Matrik Benar / Salah:</span>
+                            @foreach ($opsis as $index => $op)
+                                <div class="flex items-center justify-between gap-2 p-2 rounded border border-neutral-200 dark:border-neutral-700">
+                                    <span class="flex-1">{{ $index + 1 }}. {{ $op['teks'] ?: '(Pernyataan kosong)' }}</span>
+                                    <span class="px-2 py-0.5 rounded font-bold text-[10px] uppercase {{ !empty($op['is_benar']) ? 'bg-success-100 text-success-800' : 'bg-danger-100 text-danger-800' }}">
+                                        {{ !empty($op['is_benar']) ? 'Benar' : 'Salah' }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif ($tipe === 'mengurutkan')
+                        <div class="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
+                            <span class="font-bold uppercase tracking-wider text-neutral-400 block mb-1">Preview Urutan Benar:</span>
+                            @foreach ($opsis as $index => $op)
+                                <div class="flex items-center gap-2 p-2 rounded border border-neutral-200 dark:border-neutral-700">
+                                    <span class="w-5 h-5 rounded bg-primary text-white text-[10px] font-bold flex items-center justify-center shrink-0">{{ $index + 1 }}</span>
+                                    <span>{{ $op['teks'] ?: '(Item kosong)' }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif (in_array($tipe, ['pg_kategori', 'klasifikasi'], true))
+                        <div class="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
+                            <span class="font-bold uppercase tracking-wider text-neutral-400 block mb-1">
+                                {{ $tipe === 'klasifikasi' ? 'Preview Kelompok Klasifikasi:' : 'Preview PG Kategori:' }}
+                            </span>
+                            @foreach ($opsis as $index => $op)
+                                <div class="flex items-center justify-between gap-2 p-2 rounded border border-neutral-200 dark:border-neutral-700">
+                                    <span>{{ $index + 1 }}. {{ $op['teks'] ?: '(Kosong)' }}</span>
+                                    <span class="px-2 py-0.5 rounded bg-primary-100 text-primary-800 font-bold text-[10px]">
+                                        {{ $op['pair_teks'] ?: '-' }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif ($tipe === 'penjodohan_banyak')
+                        <div class="space-y-1.5 pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs">
+                            <span class="font-bold uppercase tracking-wider text-neutral-400 block mb-1">Preview Pasangan Banyak:</span>
+                            @foreach ($multiLefts as $lItem)
+                                <div class="p-2 rounded border border-indigo-200 bg-indigo-50/40 flex flex-wrap items-center justify-between gap-2">
+                                    <span class="font-medium">{{ $lItem['label'] }}. {{ $lItem['teks'] ?: '(Premis kosong)' }}</span>
+                                    <span class="text-[11px] font-bold text-indigo-700">
+                                        &rarr; {{ implode(', ', (array) ($lItem['targets'] ?? [])) ?: '-' }}
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+                    @elseif ($tipe === 'isian_angka')
+                        <div class="pt-2 border-t border-neutral-100 text-xs">
+                            <span class="font-bold text-neutral-700">Kunci Isian Angka:</span>
+                            <div class="mt-1 p-2 bg-neutral-100 rounded text-neutral-800 font-mono">
+                                {{ $renderedKunci ?: '(Belum ditentukan)' }} &nbsp;(&plusmn; {{ $numericTolerance }})
+                            </div>
+                        </div>
                     @elseif ($tipe === 'isian_singkat')
                         <div class="pt-2 border-t border-neutral-100 text-xs">
                             <span class="font-bold text-neutral-700">Kunci Jawaban Singkat:</span>
@@ -1430,4 +1924,52 @@
         </div>
 
     </div>
+
+    <!-- Modal Cepat Buat Wacana Terpadu Multisoal -->
+    @if ($isWacanaModalOpen)
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/60 flex items-center justify-center p-4">
+            <div class="bg-white dark:bg-neutral-900 w-full max-w-2xl rounded-xl shadow-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+                <div class="px-6 py-4 bg-neutral-900 text-white flex items-center justify-between">
+                    <h3 class="font-bold text-base">Buat Wacana Terpadu Multisoal Baru</h3>
+                    <button type="button" wire:click="closeWacanaModal" class="text-neutral-400 hover:text-white cursor-pointer">&times;</button>
+                </div>
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Judul Wacana / Teks Stimulus <span class="text-danger">*</span></label>
+                        <input
+                            type="text"
+                            wire:model="newWacanaJudul"
+                            placeholder="Contoh: Wacana Teks Laporan Hasil Observasi - Energi Terbarukan"
+                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-800"
+                        />
+                        @error('newWacanaJudul') <p class="text-xs text-danger-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Isi Wacana / Paragraf Bacaan (Mendukung KaTeX $...$) <span class="text-danger">*</span></label>
+                        <textarea
+                            wire:model="newWacanaKonten"
+                            rows="7"
+                            placeholder="Tuliskan bacaan lengkap, kasus, grafik/tabel teks yang digunakan bersama oleh beberapa butir soal..."
+                            class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 text-sm bg-white dark:bg-neutral-800"
+                        ></textarea>
+                        @error('newWacanaKonten') <p class="text-xs text-danger-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Gambar / Infografis Pendukung Wacana (Opsional)</label>
+                        <input
+                            type="file"
+                            wire:model="newWacanaMediaFile"
+                            accept="image/*"
+                            class="block w-full text-xs text-neutral-500 border border-neutral-300 rounded p-1.5"
+                        />
+                        @error('newWacanaMediaFile') <p class="text-xs text-danger-600 mt-1">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+                <div class="px-6 py-3.5 bg-neutral-50 dark:bg-neutral-800/60 border-t border-neutral-200 dark:border-neutral-800 flex items-center justify-end gap-2">
+                    <button type="button" wire:click="closeWacanaModal" class="px-4 py-2 rounded border border-neutral-300 text-xs font-medium cursor-pointer">Batal</button>
+                    <button type="button" wire:click="saveQuickWacana" class="px-4 py-2 rounded bg-primary hover:bg-primary-700 text-white text-xs font-semibold cursor-pointer">Simpan &amp; Gunakan Wacana</button>
+                </div>
+            </div>
+        </div>
+    @endif
 </div>

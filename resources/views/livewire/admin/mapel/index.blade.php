@@ -63,7 +63,12 @@
                                 {{ $mapel->kode }}
                             </td>
                             <td class="px-5 py-3.5 font-semibold text-neutral-900">
-                                {{ $mapel->nama }}
+                                <div>{{ $mapel->nama }}</div>
+                                @if ($mapel->agama)
+                                    <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                                        Khusus Agama: {{ $mapel->agama }}
+                                    </span>
+                                @endif
                             </td>
                             <td class="px-5 py-3.5">
                                 <span class="inline-flex items-center space-x-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-accent-50 text-accent-700">
@@ -169,6 +174,25 @@
                             class="w-full px-3 py-2 rounded-md border text-sm @error('nama') border-danger-500 focus:ring-danger-500 @else border-neutral-300 focus:border-primary focus:ring-primary @enderror text-neutral-900 focus:outline-none focus:ring-1"
                         />
                         @error('nama')
+                            <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="agama" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Khusus Agama <span class="text-xs text-neutral-400 font-normal">(Opsional — khusus mapel agama)</span>
+                        </label>
+                        <select
+                            id="agama"
+                            wire:model="agama"
+                            class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 bg-white focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary"
+                        >
+                            <option value="">Semua Siswa (Mapel Umum)</option>
+                            @foreach (\App\Models\User::AGAMA_OPTIONS as $ag)
+                                <option value="{{ $ag }}">Khusus Siswa {{ $ag }}</option>
+                            @endforeach
+                        </select>
+                        @error('agama')
                             <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
                         @enderror
                     </div>

@@ -50,6 +50,16 @@
             </button>
             <button
                 type="button"
+                wire:click="openCreateWacanaModal"
+                class="inline-flex items-center space-x-1.5 px-3 py-2 bg-sky-50 border border-sky-300 hover:bg-sky-100 text-sky-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+            >
+                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                </svg>
+                <span>+ Buat Wacana</span>
+            </button>
+            <button
+                type="button"
                 wire:click="openCreatePaketModal"
                 class="inline-flex items-center space-x-2 px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition shadow-xs cursor-pointer"
             >
@@ -61,8 +71,8 @@
         </div>
     </div>
 
-    <!-- Tab Navigasi: Paket Bank Soal vs Semua Butir Soal -->
-    <div class="flex items-center space-x-2 border-b border-neutral-200 mb-6">
+    <!-- Tab Navigasi: Paket Bank Soal vs Wacana Terpadu vs Semua Butir Soal -->
+    <div class="flex flex-wrap items-center gap-2 border-b border-neutral-200 mb-6">
         <button
             type="button"
             wire:click="setTab('paket')"
@@ -74,6 +84,20 @@
             <span>Paket Bank Soal (UTS, UAS, Harian)</span>
             <span class="ml-1.5 px-2 py-0.5 rounded-full text-xs {{ $activeTab === 'paket' ? 'bg-primary-100 text-primary-800' : 'bg-neutral-100 text-neutral-600' }}">
                 {{ $pakets->total() }}
+            </span>
+        </button>
+
+        <button
+            type="button"
+            wire:click="setTab('wacana')"
+            class="px-4 py-2.5 text-sm font-semibold border-b-2 transition flex items-center space-x-2 cursor-pointer {{ $activeTab === 'wacana' ? 'border-primary text-primary' : 'border-transparent text-neutral-500 hover:text-neutral-700' }}"
+        >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+            </svg>
+            <span>Wacana Terpadu Multisoal</span>
+            <span class="ml-1.5 px-2 py-0.5 rounded-full text-xs {{ $activeTab === 'wacana' ? 'bg-sky-100 text-sky-800' : 'bg-neutral-100 text-neutral-600' }}">
+                {{ $wacanas->total() }}
             </span>
         </button>
 
@@ -129,10 +153,12 @@
 
                     <div class="relative p-5">
                         <div class="flex items-center justify-between mb-3">
-                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
-                                <span class="w-1.5 h-1.5 rounded-full bg-primary-600"></span>
-                                {{ $p->mataPelajaran->nama ?? 'Umum' }}
-                            </span>
+                            <div class="flex flex-wrap items-center gap-1.5">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-100 text-primary-800 border border-primary-200">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-primary-600"></span>
+                                    {{ $p->mataPelajaran->nama ?? 'Umum' }}
+                                </span>
+                            </div>
                             <div class="flex items-center space-x-1">
                                 <button
                                     type="button"
@@ -225,8 +251,105 @@
         <div class="mt-6">
             {{ $pakets->links() }}
         </div>
+    @elseif ($activeTab === 'wacana')
+        <!-- TAB 2: DAFTAR WACANA TERPADU MULTISOAL -->
+        <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
+            <div class="flex-1">
+                <input
+                    type="text"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Cari judul atau isi bacaan wacana..."
+                    class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary text-neutral-900 placeholder-neutral-400"
+                />
+            </div>
+            <div class="w-full md:w-56">
+                <x-searchable-select
+                    wire:model.live="filterMapelId"
+                    placeholder="Semua Mata Pelajaran"
+                >
+                    <option value="">Semua Mata Pelajaran</option>
+                    @foreach ($mapels as $m)
+                        <option value="{{ $m->id }}">{{ $m->nama }} ({{ $m->kode }})</option>
+                    @endforeach
+                </x-searchable-select>
+            </div>
+            <button
+                type="button"
+                wire:click="openCreateWacanaModal"
+                class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-sm font-semibold cursor-pointer shrink-0"
+            >
+                + Wacana Baru
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            @forelse ($wacanas as $w)
+                <div wire:key="wacana-card-{{ $w->id }}" class="bg-white dark:bg-neutral-900 border border-sky-200 dark:border-sky-800 rounded-2xl p-5 shadow-xs space-y-3">
+                    <div class="flex flex-wrap items-start justify-between gap-3">
+                        <div class="space-y-1 flex-1 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded text-xs font-bold bg-sky-100 text-sky-800">
+                                    {{ $w->mataPelajaran->nama ?? 'Umum' }}
+                                </span>
+                                @if ($w->kategoriSoal)
+                                    <span class="px-2 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-700">
+                                        {{ $w->kategoriSoal->nama }}
+                                    </span>
+                                @endif
+                                <span class="px-2 py-0.5 rounded text-xs font-bold bg-emerald-100 text-emerald-800">
+                                    {{ $w->soals_count }} Soal Anak Terkait
+                                </span>
+                            </div>
+                            <h3 class="text-base font-bold text-neutral-900 dark:text-white">{{ $w->judul }}</h3>
+                        </div>
+                        <div class="flex items-center gap-2 shrink-0">
+                            <a
+                                href="{{ route('guru.soal.create', ['wacana_id' => $w->id]) }}"
+                                class="px-3 py-1.5 rounded bg-primary hover:bg-primary-700 text-white text-xs font-semibold transition"
+                            >
+                                + Tambah Soal Anak
+                            </a>
+                            <button
+                                type="button"
+                                wire:click="openEditWacanaModal({{ $w->id }})"
+                                class="px-2.5 py-1.5 rounded border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                            >
+                                Edit
+                            </button>
+                            <button
+                                type="button"
+                                wire:click="deleteWacana({{ $w->id }})"
+                                wire:confirm="Hapus wacana ini? Soal anak di dalamnya tidak ikut terhapus dan akan menjadi soal mandiri."
+                                class="px-2.5 py-1.5 rounded border border-red-200 text-xs font-semibold text-danger hover:bg-red-50 cursor-pointer"
+                            >
+                                Hapus
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-3 leading-relaxed">
+                        {{ $w->konten }}
+                    </p>
+                </div>
+            @empty
+                <div class="bg-white border border-neutral-200 rounded-lg p-12 text-center space-y-2">
+                    <p class="text-sm font-semibold text-neutral-700">Belum ada Wacana Terpadu Multisoal.</p>
+                    <p class="text-xs text-neutral-500">Buat 1 wacana bacaan/stimulus untuk menaungi beberapa butir soal sekaligus (AKM / Multisoal).</p>
+                    <button
+                        type="button"
+                        wire:click="openCreateWacanaModal"
+                        class="mt-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-xs font-semibold cursor-pointer"
+                    >
+                        + Buat Wacana Pertama
+                    </button>
+                </div>
+            @endforelse
+        </div>
+
+        <div class="mt-6">
+            {{ $wacanas->links() }}
+        </div>
     @else
-        <!-- TAB 2: SEMUA BUTIR SOAL (GLOBAL) -->
+        <!-- TAB 3: SEMUA BUTIR SOAL (GLOBAL) -->
         <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
             <div class="flex-1">
                 <input
@@ -264,12 +387,9 @@
                     placeholder="Semua Tipe Soal"
                 >
                     <option value="">Semua Tipe Soal</option>
-                    <option value="pilihan_ganda">Pilihan Ganda</option>
-                    <option value="pilihan_ganda_kompleks">Pilihan Ganda Kompleks</option>
-                    <option value="benar_salah">Benar / Salah</option>
-                    <option value="isian_singkat">Isian Singkat</option>
-                    <option value="penjodohan">Penjodohan</option>
-                    <option value="essay">Essay</option>
+                    @foreach (\App\Models\Soal::typeLabels() as $typeKey => $typeLabel)
+                        <option value="{{ $typeKey }}">{{ $typeLabel }}</option>
+                    @endforeach
                 </x-searchable-select>
             </div>
         </div>
@@ -293,8 +413,13 @@
                                         </a>
                                     @endif
                                     <span class="px-2 py-0.5 rounded text-xs font-medium bg-neutral-50 text-neutral-600 border border-neutral-200">
-                                        {{ str_replace('_', ' ', strtoupper($s->tipe)) }} &bull; {{ $s->poin }} poin
+                                        {{ \App\Models\Soal::typeLabel($s->tipe) }} &bull; {{ $s->poin }} poin
                                     </span>
+                                    @if ($s->wacana)
+                                        <span class="px-2 py-0.5 rounded text-xs font-semibold bg-sky-100 text-sky-800 border border-sky-200">
+                                            Wacana: {{ \Illuminate\Support\Str::limit($s->wacana->judul, 30) }}
+                                        </span>
+                                    @endif
                                 </div>
 
                                 <div class="text-neutral-800 text-sm leading-relaxed katex-render break-words">
@@ -491,6 +616,85 @@
                     >
                         <span wire:loading.remove wire:target="processImport">Mulai Import</span>
                         <span wire:loading wire:target="processImport">Memproses...</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Modal Buat / Edit Wacana Terpadu -->
+    @if ($isWacanaModalOpen)
+        <div class="fixed inset-0 z-50 overflow-y-auto bg-neutral-900/50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full p-6" @click.away="$wire.closeWacanaModal()">
+                <div class="flex items-center justify-between pb-3 border-b border-neutral-200">
+                    <h3 class="text-lg font-bold text-neutral-900">
+                        {{ $editingWacanaId ? 'Edit Wacana Terpadu Multisoal' : 'Buat Wacana Terpadu Multisoal' }}
+                    </h3>
+                    <button wire:click="closeWacanaModal" class="text-neutral-400 hover:text-neutral-600 cursor-pointer">&times;</button>
+                </div>
+
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 mb-1">Judul Wacana / Teks Stimulus <span class="text-danger">*</span></label>
+                        <input
+                            type="text"
+                            wire:model="wacanaJudul"
+                            placeholder="Contoh: Artikel Dampak Mikroplastik di Perairan"
+                            class="w-full px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:border-primary"
+                        />
+                        @error('wacanaJudul') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-700 mb-1">Mata Pelajaran <span class="text-danger">*</span></label>
+                            <x-searchable-select wire:model="wacanaMapelId" placeholder="Pilih Mapel">
+                                <option value="">Pilih Mapel</option>
+                                @foreach ($mapels as $m)
+                                    <option value="{{ $m->id }}">{{ $m->nama }}</option>
+                                @endforeach
+                            </x-searchable-select>
+                            @error('wacanaMapelId') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-neutral-700 mb-1">Paket Bank Soal (Opsional)</label>
+                            <x-searchable-select wire:model="wacanaKategoriId" placeholder="Tanpa Paket">
+                                <option value="">Tanpa Paket</option>
+                                @foreach ($kategoris as $k)
+                                    <option value="{{ $k->id }}">{{ $k->nama }}</option>
+                                @endforeach
+                            </x-searchable-select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 mb-1">Isi Bacaan / Stimulus (Mendukung KaTeX $...$) <span class="text-danger">*</span></label>
+                        <textarea
+                            wire:model="wacanaKonten"
+                            rows="7"
+                            placeholder="Tuliskan bacaan lengkap wacana terpadu..."
+                            class="w-full px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:border-primary"
+                        ></textarea>
+                        @error('wacanaKonten') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 mb-1">Gambar / Infografis Pendukung (Opsional)</label>
+                        @if ($existingWacanaMediaPath && !$wacanaMediaFile)
+                            <div class="flex items-center gap-3 p-2 bg-neutral-50 border rounded mb-2">
+                                <img src="{{ Storage::url($existingWacanaMediaPath) }}" class="h-14 w-auto rounded object-contain" alt="Media Wacana">
+                                <button type="button" wire:click="removeWacanaMedia" class="text-xs text-danger hover:underline cursor-pointer">Hapus Gambar</button>
+                            </div>
+                        @endif
+                        <input type="file" wire:model="wacanaMediaFile" accept="image/*" class="w-full text-xs border border-neutral-300 rounded p-1.5" />
+                        @error('wacanaMediaFile') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="mt-6 flex items-center justify-end space-x-3 pt-3 border-t border-neutral-200">
+                    <button type="button" wire:click="closeWacanaModal" class="px-4 py-2 border border-neutral-300 rounded text-xs font-medium text-neutral-700 cursor-pointer">Batal</button>
+                    <button type="button" wire:click="saveWacana" class="px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded text-xs font-medium cursor-pointer">
+                        {{ $editingWacanaId ? 'Simpan Perubahan' : 'Simpan Wacana' }}
                     </button>
                 </div>
             </div>

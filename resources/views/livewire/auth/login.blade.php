@@ -161,7 +161,7 @@
                                 </svg>
                             </a>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 {{ $featuredPengawas ? 'lg:grid-cols-4' : 'lg:grid-cols-3' }} gap-2">
                             @if($featuredAdmin)
                                 <button
                                     type="button"
@@ -196,6 +196,25 @@
                                         <span class="text-[9px] font-medium bg-blue-200 text-blue-900 px-1.5 py-0.2 rounded-full">Klik</span>
                                     </div>
                                     <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredGuru->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
+                            @if($featuredPengawas)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredPengawas->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-amber-50 hover:bg-amber-100 border border-amber-200 rounded-lg transition group cursor-pointer shadow-xs focus:ring-2 focus:ring-amber-400"
+                                    title="Klik untuk login langsung sebagai Pengawas Ujian"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1">
+                                            <span>🛡️</span> Pengawas
+                                        </span>
+                                        <span class="text-[9px] font-medium bg-amber-200 text-amber-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredPengawas->email }}</div>
                                     <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
                                 </button>
                             @endif
@@ -300,6 +319,15 @@
 
                         <button
                             type="button"
+                            wire:click="$set('userRoleFilter', 'pengawas')"
+                            class="px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 {{ $userRoleFilter === 'pengawas' ? 'bg-amber-600 text-white shadow-xs' : 'text-neutral-600 hover:text-amber-700' }}"
+                        >
+                            <span>🛡️ Pengawas</span>
+                            <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $userRoleFilter === 'pengawas' ? 'bg-amber-700 text-white' : 'bg-neutral-200/60 text-neutral-600' }}">{{ $roleCounts['pengawas'] }}</span>
+                        </button>
+
+                        <button
+                            type="button"
                             wire:click="$set('userRoleFilter', 'siswa')"
                             class="px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 {{ $userRoleFilter === 'siswa' ? 'bg-emerald-600 text-white shadow-xs' : 'text-neutral-600 hover:text-emerald-700' }}"
                         >
@@ -386,6 +414,10 @@
                                                     <span class="inline-flex items-center text-neutral-600 font-medium">
                                                         {{ $u->mataPelajarans->first()?->nama ?? 'Guru Mata Pelajaran' }}
                                                     </span>
+                                                @elseif($u->role === 'pengawas')
+                                                    <span class="inline-flex items-center text-amber-700 font-medium">
+                                                        Pengawas Ruang Ujian
+                                                    </span>
                                                 @else
                                                     <span class="text-purple-600 font-medium">Super Administrator</span>
                                                 @endif
@@ -403,6 +435,10 @@
                                     @elseif($u->role === 'guru')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-blue-100 text-blue-800 border border-blue-200">
                                             <span>👨‍🏫</span> Guru
+                                        </span>
+                                    @elseif($u->role === 'pengawas')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
+                                            <span>🛡️</span> Pengawas
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">

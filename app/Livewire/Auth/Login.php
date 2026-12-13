@@ -115,6 +115,7 @@ class Login extends Component
         return match ($user->role) {
             'admin' => redirect()->intended(route('admin.dashboard')),
             'guru' => redirect()->intended(route('guru.dashboard')),
+            'pengawas' => redirect()->intended(route('pengawas.dashboard')),
             default => redirect()->intended(route('siswa.dashboard')),
         };
     }
@@ -222,6 +223,7 @@ class Login extends Component
         return match ($user->role) {
             'admin' => redirect()->intended(route('admin.dashboard')),
             'guru' => redirect()->intended(route('guru.dashboard')),
+            'pengawas' => redirect()->intended(route('pengawas.dashboard')),
             default => redirect()->intended(route('siswa.dashboard')),
         };
     }
@@ -239,7 +241,7 @@ class Login extends Component
 
         $searchTerm = trim($this->userSearch);
         if ($searchTerm !== '') {
-            $term = '%' . $searchTerm . '%';
+            $term = '%'.$searchTerm.'%';
             $usersQuery->where(function ($q) use ($term) {
                 $q->where('name', 'like', $term)
                     ->orWhere('email', 'like', $term)
@@ -252,7 +254,7 @@ class Login extends Component
         }
 
         $users = $usersQuery
-            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'guru' THEN 2 ELSE 3 END")
+            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'guru' THEN 2 WHEN 'pengawas' THEN 3 ELSE 4 END")
             ->orderBy('id', 'asc')
             ->paginate($this->perPage, ['*'], 'usersPage');
 
@@ -260,11 +262,13 @@ class Login extends Component
             'all' => User::where('is_active', true)->count(),
             'admin' => User::where('is_active', true)->where('role', 'admin')->count(),
             'guru' => User::where('is_active', true)->where('role', 'guru')->count(),
+            'pengawas' => User::where('is_active', true)->where('role', 'pengawas')->count(),
             'siswa' => User::where('is_active', true)->where('role', 'siswa')->count(),
         ];
 
         $featuredAdmin = User::where('role', 'admin')->where('is_active', true)->first();
         $featuredGuru = User::where('role', 'guru')->where('is_active', true)->with('mataPelajarans')->first();
+        $featuredPengawas = User::where('role', 'pengawas')->where('is_active', true)->first();
         $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
 
         return view('livewire.auth.login', [
@@ -272,6 +276,7 @@ class Login extends Component
             'roleCounts' => $roleCounts,
             'featuredAdmin' => $featuredAdmin,
             'featuredGuru' => $featuredGuru,
+            'featuredPengawas' => $featuredPengawas,
             'featuredSiswa' => $featuredSiswa,
         ]);
     }

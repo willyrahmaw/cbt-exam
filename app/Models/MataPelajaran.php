@@ -19,9 +19,26 @@ class MataPelajaran extends Model
     protected $fillable = [
         'kode',
         'nama',
+        'agama',
         'deskripsi',
         'is_active',
     ];
+
+    public static function detectAgamaFromNameOrCode(?string $kode, ?string $nama): ?string
+    {
+        $cleanKode = strtoupper(trim((string) $kode));
+        $cleanNama = strtolower(trim((string) $nama));
+
+        return match (true) {
+            $cleanKode === 'PAI' || $cleanKode === 'ARB' || str_contains($cleanNama, 'agama islam') => 'Islam',
+            $cleanKode === 'PAK' || str_contains($cleanNama, 'agama kristen') || str_contains($cleanNama, 'kristen protestan') => 'Kristen',
+            $cleanKode === 'PAKAT' || str_contains($cleanNama, 'agama katolik') || str_contains($cleanNama, 'agama katholik') => 'Katolik',
+            $cleanKode === 'PAH' || str_contains($cleanNama, 'agama hindu') => 'Hindu',
+            $cleanKode === 'PAB' || str_contains($cleanNama, 'agama buddha') || str_contains($cleanNama, 'agama budha') => 'Buddha',
+            $cleanKode === 'PAKH' || str_contains($cleanNama, 'agama konghucu') || str_contains($cleanNama, 'agama khonghucu') => 'Konghucu',
+            default => null,
+        };
+    }
 
     protected $casts = [
         'is_active' => 'boolean',

@@ -338,6 +338,10 @@ class Monitoring extends Component
             ->where('is_active', true)
             ->whereIn('kelas_id', $targetKelasIds);
 
+        if ($this->ujian->is_mapel_agama && ! empty($this->ujian->target_agama)) {
+            $baseQuery->where('agama', $this->ujian->target_agama);
+        }
+
         if ($this->filterKelasId) {
             $baseQuery->where('kelas_id', $this->filterKelasId);
         }

@@ -19,7 +19,11 @@ class Soal extends Model
         'guru_id',
         'mata_pelajaran_id',
         'kategori_soal_id',
+        'wacana_id',
+        'wacana_urutan',
         'tipe',
+        'is_mapel_agama',
+        'agama',
         'is_dynamic',
         'param_config',
         'pertanyaan',
@@ -32,10 +36,40 @@ class Soal extends Model
     protected function casts(): array
     {
         return [
+            'wacana_urutan' => 'integer',
+            'is_mapel_agama' => 'boolean',
             'is_dynamic' => 'boolean',
             'param_config' => 'array',
             'poin' => 'float',
         ];
+    }
+
+    /**
+     * Daftar seluruh tipe butir soal yang didukung sistem beserta label Indonesia.
+     *
+     * @return array<string, string>
+     */
+    public static function typeLabels(): array
+    {
+        return [
+            'pilihan_ganda' => 'Pilihan Ganda',
+            'pilihan_ganda_kompleks' => 'Kotak Centang (MCMA)',
+            'benar_salah' => 'Benar / Salah',
+            'matrik_benar_salah' => 'Matrik Benar / Salah',
+            'isian_singkat' => 'Isian Singkat',
+            'isian_angka' => 'Isian Angka Toleransi',
+            'penjodohan' => 'Menjodohkan',
+            'penjodohan_banyak' => 'Menjodohkan Banyak Pasangan',
+            'mengurutkan' => 'Mengurutkan',
+            'pg_kategori' => 'Pilihan Ganda Kategori',
+            'klasifikasi' => 'Tarik & Letakkan Klasifikasi',
+            'essay' => 'Paragraf / Essay',
+        ];
+    }
+
+    public static function typeLabel(string $tipe): string
+    {
+        return self::typeLabels()[$tipe] ?? strtoupper(str_replace('_', ' ', $tipe));
     }
 
     protected static function booted(): void
@@ -74,9 +108,44 @@ class Soal extends Model
         return $this->tipe === 'penjodohan';
     }
 
+    public function isMatrikBenarSalah(): bool
+    {
+        return $this->tipe === 'matrik_benar_salah';
+    }
+
+    public function isMengurutkan(): bool
+    {
+        return $this->tipe === 'mengurutkan';
+    }
+
+    public function isPgKategori(): bool
+    {
+        return $this->tipe === 'pg_kategori';
+    }
+
+    public function isIsianAngka(): bool
+    {
+        return $this->tipe === 'isian_angka';
+    }
+
+    public function isPenjodohanBanyak(): bool
+    {
+        return $this->tipe === 'penjodohan_banyak';
+    }
+
+    public function isKlasifikasi(): bool
+    {
+        return $this->tipe === 'klasifikasi';
+    }
+
     public function isDynamic(): bool
     {
         return (bool) $this->is_dynamic;
+    }
+
+    public function wacana(): BelongsTo
+    {
+        return $this->belongsTo(Wacana::class, 'wacana_id');
     }
 
     public function guru(): BelongsTo

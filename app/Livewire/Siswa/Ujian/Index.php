@@ -48,6 +48,20 @@ class Index extends Component
             ->where('is_active', true)
             ->findOrFail($ujianId);
 
+        if ($ujian->is_mapel_agama && ! empty($ujian->target_agama) && ! $user->matchesAgama($ujian->target_agama)) {
+            $msg = empty(trim((string) ($user->agama ?? '')))
+                ? 'Data agama akun Anda belum diatur oleh Admin/Operator. Hubungi panitia sebelum mengikuti ujian agama.'
+                : "Ujian ini khusus untuk peserta beragama {$ujian->target_agama}.";
+
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Tidak Memenuhi Kriteria Agama',
+                'message' => $msg,
+            ]);
+
+            return;
+        }
+
         $now = Carbon::now();
         if ($now->isBefore($ujian->waktu_mulai)) {
             $this->dispatch('swal:alert', [
@@ -192,7 +206,31 @@ class Index extends Component
     {
         $soals = $ujian->soals()->with('opsis')->get();
         if ($ujian->acak_soal) {
-            $soals = $soals->shuffle();
+            // Kelompokkan soal yang berbagi Wacana Terpadu agar tetap berurutan dalam satu blok saat ujian diacak
+            $blocks = [];
+            $wacanaBlockIndex = [];
+
+            foreach ($soals as $soal) {
+                if ($soal->wacana_id) {
+                    $wKey = 'w_'.$soal->wacana_id;
+                    if (! isset($wacanaBlockIndex[$wKey])) {
+                        $wacanaBlockIndex[$wKey] = count($blocks);
+                        $blocks[] = collect();
+                    }
+                    $blocks[$wacanaBlockIndex[$wKey]]->push($soal);
+                } else {
+                    $blocks[] = collect([$soal]);
+                }
+            }
+
+            foreach ($blocks as $idx => $block) {
+                if ($block->count() > 1) {
+                    $blocks[$idx] = $block->sortBy(fn ($s) => sprintf('%06d_%09d', (int) ($s->wacana_urutan ?? 999999), (int) $s->id))->values();
+                }
+            }
+
+            shuffle($blocks);
+            $soals = collect($blocks)->flatten(1);
         }
 
         $dynamicService = app(DynamicQuestionService::class);
@@ -248,13 +286,22 @@ class Index extends Component
         $user->loadMissing('kelas');
         $now = Carbon::now();
 
-        // Ambil semua ujian yang ditugaskan ke kelas siswa ini (beserta jumlah soal via withCount untuk mencegah N+1)
+        // Ambil semua ujian yang ditugaskan ke kelas siswa ini & sesuai agama siswa
         $allUjians = Ujian::with(['mataPelajaran', 'guru'])
             ->withCount('soals')
             ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
             ->where('is_active', true)
+            ->visibleForStudent($user)
             ->orderBy('waktu_mulai', 'asc')
             ->get();
+
+        $missingAgamaForExam = empty(trim((string) ($user->agama ?? '')))
+            && $user->kelas_id
+            && Ujian::whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
+                ->where('is_active', true)
+                ->where('is_mapel_agama', true)
+                ->whereNotNull('target_agama')
+                ->exists();
 
         // Ambil riwayat attempts siswa
         $studentAttempts = ExamAttempt::where('user_id', $user->id)
@@ -282,6 +329,6 @@ class Index extends Component
             }
         }
 
-        return view('livewire.siswa.ujian.index', compact('tersedia', 'mendatang', 'riwayat'));
+        return view('livewire.siswa.ujian.index', compact('tersedia', 'mendatang', 'riwayat', 'missingAgamaForExam'));
     }
 }

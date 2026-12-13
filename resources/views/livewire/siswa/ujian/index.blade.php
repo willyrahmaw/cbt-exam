@@ -37,13 +37,24 @@
             <h1 class="text-2xl font-bold text-neutral-900 dark:text-white tracking-tight">Daftar Ujian & Tes</h1>
             <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">Pilih ujian aktif dan masukkan token yang diberikan pengawas untuk mulai mengerjakan.</p>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if (Auth::user()->agama)
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-800 dark:text-emerald-200 text-xs font-semibold border border-emerald-200 dark:border-emerald-800">
+                    Agama: {{ Auth::user()->agama }}
+                </span>
+            @endif
             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 text-xs font-semibold border border-neutral-200 dark:border-neutral-700">
                 <span class="w-2 h-2 rounded-full bg-success"></span>
                 Kelas: {{ Auth::user()->kelas->nama ?? 'Tanpa Kelas' }}
             </span>
         </div>
     </div>
+
+    @if (!empty($missingAgamaForExam))
+        <div class="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200 font-medium">
+            <strong>Perhatian:</strong> Kelas Anda memiliki jadwal <strong>Ujian Agama</strong> aktif, namun data agama pada akun Anda belum diisi. Silakan hubungi Admin/Operator atau Pengawas ujian agar ujian agama Anda tampil.
+        </div>
+    @endif
 
     <!-- Tab Pilihan -->
     <div class="flex border-b border-neutral-200 dark:border-neutral-800 gap-2">

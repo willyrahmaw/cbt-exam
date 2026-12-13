@@ -1163,6 +1163,10 @@ html[data-navbar-mode="docked"] .cbt-navbar {
     background: linear-gradient(135deg, #16a34a 0%, #059669 100%);
     box-shadow: 0 8px 18px -6px rgba(22, 163, 74, 0.42);
 }
+.cbt-role-pengawas .cbt-nav-item-active {
+    background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+    box-shadow: 0 8px 18px -6px rgba(217, 119, 6, 0.42);
+}
 
 /* Soft Interactive Card Utility */
 .cbt-card-lift {
@@ -1185,6 +1189,9 @@ main.cbt-fluid-main.cbt-page-guru {
 }
 main.cbt-fluid-main.cbt-page-siswa {
     --cbt-card-bar: linear-gradient(90deg, rgba(22, 163, 74, 0.75) 0%, rgba(16, 185, 129, 0.5) 55%, rgba(14, 165, 233, 0.25) 100%);
+}
+main.cbt-fluid-main.cbt-page-pengawas {
+    --cbt-card-bar: linear-gradient(90deg, rgba(217, 119, 6, 0.75) 0%, rgba(245, 158, 11, 0.5) 55%, rgba(37, 99, 235, 0.25) 100%);
 }
 
 /* Dynamic-radius panel / hero / filter / table / form cards */
@@ -1263,6 +1270,10 @@ main.cbt-fluid-main.cbt-page-guru {
 main.cbt-fluid-main.cbt-page-siswa {
     --cbt-table-accent: #16a34a;
     --cbt-table-row-hover: rgba(240, 253, 244, 0.78);
+}
+main.cbt-fluid-main.cbt-page-pengawas {
+    --cbt-table-accent: #d97706;
+    --cbt-table-row-hover: rgba(255, 251, 235, 0.78);
 }
 
 /* Pastikan garis aksen 3px di bagian atas card tabel selalu terlihat rapi */

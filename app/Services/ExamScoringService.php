@@ -2,7 +2,9 @@
 
 namespace App\Services;
 
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\Soal;
 use Carbon\Carbon;
 
 class ExamScoringService
@@ -159,10 +161,76 @@ class ExamScoringService
                         }
                     }
 
-                    $score = $totalPairs > 0
-                        ? round($maxPoin * ($correctPairs / $totalPairs), 2)
-                        : 0.0;
                     $isCorrect = ($totalPairs > 0 && $correctPairs === $totalPairs);
+                    $score = $isCorrect ? $maxPoin : 0.0;
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
+                case 'matrik_benar_salah':
+                    $isCorrect = $this->gradeMatrixTrueFalse($soal, $answer->jawaban_teks);
+                    $score = $isCorrect ? $maxPoin : 0.0;
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
+                case 'mengurutkan':
+                    $correctOrder = $soal->opsis->sortBy('urutan')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
+                    $selectedOrder = array_values(array_map('intval', (array) ($answer->selected_opsi_ids ?? [])));
+                    $isCorrect = $correctOrder !== [] && $correctOrder === $selectedOrder;
+                    $score = $isCorrect ? $maxPoin : 0.0;
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
+                case 'pg_kategori':
+                case 'klasifikasi':
+                    $isCorrect = $this->gradeMappedLabels($soal, $answer->jawaban_teks);
+                    $score = $isCorrect ? $maxPoin : 0.0;
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
+                case 'isian_angka':
+                    $isCorrect = $this->gradeNumericTolerance($soal, $answer);
+                    $score = $isCorrect ? $maxPoin : 0.0;
+
+                    $answer->update([
+                        'is_correct' => $isCorrect,
+                        'score_obtained' => $score,
+                        'is_graded' => true,
+                        'graded_at' => Carbon::now(),
+                    ]);
+                    $totalAutoScore += $score;
+                    break;
+
+                case 'penjodohan_banyak':
+                    $isCorrect = $this->gradeMultiMatching($soal, $answer->jawaban_teks);
+                    $score = $isCorrect ? $maxPoin : 0.0;
 
                     $answer->update([
                         'is_correct' => $isCorrect,
@@ -216,5 +284,178 @@ class ExamScoringService
         $clean = str_replace([' ', '　', '。'], '', $clean);
 
         return mb_strtolower($clean, 'UTF-8');
+    }
+
+    /**
+     * Penilaian Matrik Benar / Salah (All-or-Nothing).
+     */
+    private function gradeMatrixTrueFalse(Soal $soal, ?string $jawabanTeks): bool
+    {
+        if ($soal->opsis->isEmpty()) {
+            return false;
+        }
+
+        $submitted = json_decode((string) ($jawabanTeks ?? ''), true);
+        if (! is_array($submitted)) {
+            return false;
+        }
+
+        foreach ($soal->opsis as $op) {
+            $key = (string) $op->id;
+            if (! array_key_exists($key, $submitted)) {
+                return false;
+            }
+
+            $parsed = $this->parseMatrixBool($submitted[$key]);
+            if ($parsed === null || $parsed !== (bool) $op->is_benar) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function parseMatrixBool(mixed $value): ?bool
+    {
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value)) {
+            return $value === 1 ? true : ($value === 0 ? false : null);
+        }
+
+        $norm = strtolower(trim((string) $value));
+
+        return match ($norm) {
+            'benar', 'true', '1', 'b' => true,
+            'salah', 'false', '0', 's' => false,
+            default => null,
+        };
+    }
+
+    /**
+     * Penilaian Pilihan Ganda Kategori & Tarik-Letakkan Klasifikasi (All-or-Nothing).
+     */
+    private function gradeMappedLabels(Soal $soal, ?string $jawabanTeks): bool
+    {
+        if ($soal->opsis->isEmpty()) {
+            return false;
+        }
+
+        $submitted = json_decode((string) ($jawabanTeks ?? ''), true);
+        if (! is_array($submitted)) {
+            return false;
+        }
+
+        foreach ($soal->opsis as $op) {
+            $expected = mb_strtolower(trim((string) $op->pair_teks), 'UTF-8');
+            if ($expected === '') {
+                return false;
+            }
+
+            $chosen = mb_strtolower(trim((string) ($submitted[(string) $op->id] ?? '')), 'UTF-8');
+            if ($chosen !== $expected) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * Penilaian Isian Angka dengan Toleransi ± (mendukung titik, koma desimal, dan soal dinamis).
+     */
+    private function gradeNumericTolerance(Soal $soal, ExamAnswer $answer): bool
+    {
+        $rawExpected = (string) ($soal->kunci_jawaban_singkat ?? '');
+        if ($soal->isDynamic()) {
+            $expectedFromAnswer = trim((string) ($answer->expected_answer ?? ''));
+            if ($expectedFromAnswer !== '') {
+                $rawExpected = $expectedFromAnswer;
+            } elseif ($rawExpected !== '') {
+                $rawExpected = app(DynamicQuestionService::class)->renderText(
+                    $rawExpected,
+                    (array) ($answer->rendered_params ?? [])
+                );
+            }
+        }
+
+        $expectedNum = $this->parseLocaleNumber($rawExpected);
+        $studentNum = $this->parseLocaleNumber((string) ($answer->jawaban_teks ?? ''));
+
+        if ($expectedNum === null || $studentNum === null) {
+            return false;
+        }
+
+        $tolerance = max(0.0, (float) str_replace(',', '.', (string) ($soal->param_config['tolerance'] ?? 0.01)));
+
+        return abs($studentNum - $expectedNum) <= ($tolerance + 1e-9);
+    }
+
+    private function parseLocaleNumber(string $raw): ?float
+    {
+        $normalized = str_replace([',', ' '], ['.', ''], trim($raw));
+        if ($normalized === '' || ! preg_match('/^[+-]?(?:\d+\.?\d*|\.\d+)$/', $normalized)) {
+            return null;
+        }
+
+        return (float) $normalized;
+    }
+
+    /**
+     * Penilaian Menjodohkan Banyak Pasangan (All-or-Nothing pada seluruh premis kiri).
+     */
+    private function gradeMultiMatching(Soal $soal, ?string $jawabanTeks): bool
+    {
+        $leftOpsis = $soal->opsis->where('is_benar', true)->values();
+        $rightOpsis = $soal->opsis->where('is_benar', false)->values();
+        if ($leftOpsis->isEmpty() || $rightOpsis->isEmpty()) {
+            return false;
+        }
+
+        $submitted = json_decode((string) ($jawabanTeks ?? ''), true);
+        if (! is_array($submitted)) {
+            return false;
+        }
+
+        $rightByLabel = [];
+        $validRightIds = [];
+        foreach ($rightOpsis as $rightOp) {
+            $rightByLabel[strtoupper(trim((string) $rightOp->label))] = (int) $rightOp->id;
+            $validRightIds[(int) $rightOp->id] = true;
+        }
+
+        foreach ($leftOpsis as $leftOp) {
+            $expectedLabels = json_decode((string) $leftOp->pair_teks, true);
+            if (! is_array($expectedLabels) || $expectedLabels === []) {
+                return false;
+            }
+
+            $expectedIds = [];
+            foreach ($expectedLabels as $lbl) {
+                $normLabel = strtoupper(trim((string) $lbl));
+                if (isset($rightByLabel[$normLabel])) {
+                    $expectedIds[] = $rightByLabel[$normLabel];
+                }
+            }
+            $expectedIds = array_values(array_unique($expectedIds));
+            sort($expectedIds);
+
+            if ($expectedIds === []) {
+                return false;
+            }
+
+            $gotIds = array_values(array_unique(array_filter(
+                array_map('intval', (array) ($submitted[(string) $leftOp->id] ?? [])),
+                fn (int $id) => isset($validRightIds[$id])
+            )));
+            sort($gotIds);
+
+            if ($expectedIds !== $gotIds) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }

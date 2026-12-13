@@ -9,6 +9,7 @@ use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
+use App\Models\User;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
@@ -51,6 +52,10 @@ class Editor extends Component
 
     public bool $is_active = true;
 
+    public bool $is_mapel_agama = false;
+
+    public string $target_agama = '';
+
     public array $selectedKelasIds = [];
 
     // Soal yang dipilih: array urutan ID soal [soal_id_1, soal_id_2, ...]
@@ -83,6 +88,50 @@ class Editor extends Component
         }
     }
 
+    public function selectAllFromWacana(int $wacanaId): void
+    {
+        $guruId = Auth::id();
+        $soalIds = Soal::where('guru_id', $guruId)
+            ->where('wacana_id', $wacanaId)
+            ->orderBy('wacana_urutan')
+            ->orderBy('id')
+            ->pluck('id')
+            ->toArray();
+
+        foreach ($soalIds as $id) {
+            if (! in_array($id, $this->selectedSoalIds)) {
+                $this->selectedSoalIds[] = $id;
+            }
+        }
+    }
+
+    public function updatedMataPelajaranId($value): void
+    {
+        $this->syncTargetAgamaFromMapel($value ? (int) $value : null);
+    }
+
+    private function syncTargetAgamaFromMapel(?int $mapelId): void
+    {
+        if (! $mapelId) {
+            $this->is_mapel_agama = false;
+            $this->target_agama = '';
+
+            return;
+        }
+
+        $mapel = MataPelajaran::find($mapelId);
+        $resolvedAgama = $mapel?->agama
+            ?: ($mapel ? MataPelajaran::detectAgamaFromNameOrCode($mapel->kode, $mapel->nama) : null);
+
+        if ($resolvedAgama !== null && $resolvedAgama !== '') {
+            $this->is_mapel_agama = true;
+            $this->target_agama = $resolvedAgama;
+        } else {
+            $this->is_mapel_agama = false;
+            $this->target_agama = '';
+        }
+    }
+
     public function mount(?Ujian $ujian, ExamTokenService $tokenService): void
     {
         if ($ujian && $ujian->exists) {
@@ -101,6 +150,11 @@ class Editor extends Component
             $this->tampilkan_nilai = (bool) $ujian->tampilkan_nilai;
             $this->is_anti_cheat = (bool) ($ujian->is_anti_cheat ?? true);
             $this->is_active = (bool) $ujian->is_active;
+            $this->is_mapel_agama = (bool) $ujian->is_mapel_agama || $this->target_agama !== '';
+            if ($this->target_agama === '' && $this->mata_pelajaran_id) {
+                $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
+            }
+            $this->target_agama = (string) ($ujian->target_agama ?? '');
 
             $this->selectedKelasIds = $ujian->kelas()->pluck('kelas.id')->toArray();
 
@@ -125,6 +179,7 @@ class Editor extends Component
                 ->get();
             if ($assignedMapels->count() === 1) {
                 $this->mata_pelajaran_id = $assignedMapels->first()->id;
+                $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
             }
         }
     }
@@ -230,6 +285,7 @@ class Editor extends Component
             'token' => ['required', 'string', 'min:4', 'max:10'],
             'selectedKelasIds' => ['required', 'array', 'min:1'],
             'selectedSoalIds' => ['required', 'array', 'min:1'],
+            'target_agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
         ], [
             'judul.required' => 'Judul ujian wajib diisi.',
             'mata_pelajaran_id.required' => 'Pilih mata pelajaran untuk ujian ini.',
@@ -240,7 +296,14 @@ class Editor extends Component
             'selectedSoalIds.min' => 'Pilih minimal satu butir soal untuk ujian ini.',
         ]);
 
-        DB::transaction(function () use ($guruId) {
+        $selectedMapel = $this->mata_pelajaran_id ? MataPelajaran::find($this->mata_pelajaran_id) : null;
+        $autoMapelAgama = $selectedMapel?->agama
+            ?: ($selectedMapel ? MataPelajaran::detectAgamaFromNameOrCode($selectedMapel->kode, $selectedMapel->nama) : null);
+        $effectiveTargetAgama = $autoMapelAgama ?: (trim($this->target_agama) !== '' ? trim($this->target_agama) : null);
+        $this->is_mapel_agama = $effectiveTargetAgama !== null;
+        $this->target_agama = $effectiveTargetAgama ?? '';
+
+        DB::transaction(function () use ($guruId, $effectiveTargetAgama) {
             $data = [
                 'guru_id' => $guruId,
                 'mata_pelajaran_id' => $this->mata_pelajaran_id,
@@ -256,6 +319,8 @@ class Editor extends Component
                 'tampilkan_nilai' => $this->tampilkan_nilai,
                 'is_anti_cheat' => $this->is_anti_cheat,
                 'is_active' => $this->is_active,
+                'is_mapel_agama' => $effectiveTargetAgama !== null,
+                'target_agama' => $effectiveTargetAgama,
             ];
 
             if ($this->ujianId) {
@@ -315,14 +380,19 @@ class Editor extends Component
 
         if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
             $this->mata_pelajaran_id = $assignedMapels->first()->id;
+            $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
         }
+
+        $selectedMapel = $mapels->firstWhere('id', (int) $this->mata_pelajaran_id);
+        $selectedMapelAgama = $selectedMapel?->agama
+            ?: ($selectedMapel ? MataPelajaran::detectAgamaFromNameOrCode($selectedMapel->kode, $selectedMapel->nama) : null);
 
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
         // Ambil data soal terpilih
         $selectedSoals = empty($this->selectedSoalIds)
             ? collect()
-            : Soal::with(['kategoriSoal', 'mataPelajaran'])
+            : Soal::with(['kategoriSoal', 'mataPelajaran', 'wacana'])
                 ->whereIn('id', $this->selectedSoalIds)
                 ->get()
                 ->sortBy(function ($soal) {
@@ -340,7 +410,7 @@ class Editor extends Component
         }
 
         // Ambil daftar bank soal untuk modal pemilih soal
-        $bankSoalQuery = Soal::with(['kategoriSoal', 'mataPelajaran'])
+        $bankSoalQuery = Soal::with(['kategoriSoal', 'mataPelajaran', 'wacana'])
             ->where('guru_id', $guruId);
 
         if ($this->mata_pelajaran_id) {
@@ -367,7 +437,7 @@ class Editor extends Component
             ->get();
 
         return view('livewire.guru.ujian.editor', array_merge(
-            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris'),
+            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama'),
             ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT Guru']
         ));
     }

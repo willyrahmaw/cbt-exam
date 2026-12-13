@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Services\ExamQuestionCache;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,8 @@ class Ujian extends Model
         'tampilkan_nilai',
         'is_anti_cheat',
         'is_active',
+        'is_mapel_agama',
+        'target_agama',
     ];
 
     protected function casts(): array
@@ -45,7 +48,23 @@ class Ujian extends Model
             'tampilkan_nilai' => 'boolean',
             'is_anti_cheat' => 'boolean',
             'is_active' => 'boolean',
+            'is_mapel_agama' => 'boolean',
         ];
+    }
+
+    public function scopeVisibleForStudent(Builder $query, User $student): Builder
+    {
+        $studentAgama = User::normalizeAgama($student->agama) ?? trim((string) ($student->agama ?? ''));
+
+        return $query->where(function (Builder $q) use ($studentAgama): void {
+            $q->where('is_mapel_agama', false)
+                ->orWhereNull('target_agama')
+                ->orWhere('target_agama', '');
+
+            if ($studentAgama !== '') {
+                $q->orWhere('target_agama', $studentAgama);
+            }
+        });
     }
 
     protected static function booted(): void

@@ -17,8 +17,11 @@ class DokumenUjianController extends Controller
      */
     public function beritaAcara(Request $request, Ujian $ujian)
     {
-        // Otorisasi: Admin atau Guru pemilik ujian
+        // Otorisasi: Admin, Pengawas, atau Guru pemilik ujian
         $user = $request->user();
+        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
+            abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
+        }
         if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
@@ -27,7 +30,10 @@ class DokumenUjianController extends Controller
 
         // Ambil data statistik peserta
         $kelasIds = $ujian->kelas->pluck('id')->toArray();
-        $totalSiswaTerdaftar = User::where('role', 'siswa')->whereIn('kelas_id', $kelasIds)->count();
+        $totalSiswaTerdaftar = User::where('role', 'siswa')
+            ->whereIn('kelas_id', $kelasIds)
+            ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
+            ->count();
 
         $attempts = ExamAttempt::with('user.kelas')
             ->where('ujian_id', $ujian->id)
@@ -45,9 +51,11 @@ class DokumenUjianController extends Controller
         $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
         $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
-        $returnUrl = $user->role === 'admin'
-            ? route('admin.monitoring')
-            : route('guru.ujian.monitoring', $ujian);
+        $returnUrl = match ($user->role) {
+            'admin' => route('admin.monitoring'),
+            'pengawas' => route('pengawas.ujian.monitoring', $ujian),
+            default => route('guru.ujian.monitoring', $ujian),
+        };
 
         return view('print.berita-acara', compact(
             'ujian',
@@ -71,6 +79,9 @@ class DokumenUjianController extends Controller
     public function daftarHadir(Request $request, Ujian $ujian)
     {
         $user = $request->user();
+        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
+            abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
+        }
         if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
@@ -83,6 +94,7 @@ class DokumenUjianController extends Controller
         $query = User::with(['kelas', 'attempts' => fn ($q) => $q->where('ujian_id', $ujian->id)->latest()])
             ->where('role', 'siswa')
             ->whereIn('kelas_id', $selectedKelasId ? [$selectedKelasId] : $kelasIds)
+            ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
             ->orderBy('kelas_id')
             ->orderBy('name');
 
@@ -95,9 +107,11 @@ class DokumenUjianController extends Controller
         $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
         $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
-        $returnUrl = $user->role === 'admin'
-            ? route('admin.monitoring')
-            : route('guru.ujian.monitoring', $ujian);
+        $returnUrl = match ($user->role) {
+            'admin' => route('admin.monitoring'),
+            'pengawas' => route('pengawas.ujian.monitoring', $ujian),
+            default => route('guru.ujian.monitoring', $ujian),
+        };
 
         return view('print.daftar-hadir', compact(
             'ujian',
@@ -131,7 +145,7 @@ class DokumenUjianController extends Controller
             'mataPelajaran',
             'guru',
             'kelas',
-            'soals' => fn ($q) => $q->with('opsi')->orderBy('ujian_soal.urutan'),
+            'soals' => fn ($q) => $q->with(['opsi', 'wacana'])->orderBy('ujian_soal.urutan'),
         ]);
 
         // Render sampel deterministik di memori untuk naskah cetak jika terdapat soal dinamis
@@ -180,9 +194,11 @@ class DokumenUjianController extends Controller
         $semester = CbtSetting::get('semester', 'Ganjil');
         $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
-        $returnUrl = $user->role === 'admin'
-            ? route('admin.monitoring')
-            : route('guru.ujian.monitoring', $ujian);
+        $returnUrl = match ($user->role) {
+            'admin' => route('admin.monitoring'),
+            'pengawas' => route('pengawas.ujian.monitoring', $ujian),
+            default => route('guru.ujian.monitoring', $ujian),
+        };
 
         return view('print.naskah-soal', compact(
             'ujian',

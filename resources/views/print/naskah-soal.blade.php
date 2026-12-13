@@ -354,10 +354,27 @@
                  'text-size-lg': fontSize === 'lg'
              }">
 
+            @php $lastPrintedWacanaId = null; @endphp
             @forelse($ujian->soals as $index => $soal)
                 @php
                     $poinSoal = $soal->pivot->poin_override ?? $soal->poin;
                 @endphp
+                @if($soal->wacana && $soal->wacana->id !== $lastPrintedWacanaId)
+                    @php $lastPrintedWacanaId = $soal->wacana->id; @endphp
+                    <div class="soal-item p-3.5 mb-3 border-2 border-neutral-800 bg-neutral-50 print:bg-white">
+                        <div class="text-xs font-bold uppercase tracking-wider text-neutral-800 border-b border-neutral-400 pb-1 mb-2">
+                            WACANA TERPADU: {{ $soal->wacana->judul }}
+                        </div>
+                        @if($soal->wacana->media_path)
+                            <div class="my-2 flex justify-center">
+                                <img src="{{ asset('storage/' . $soal->wacana->media_path) }}" alt="Gambar Wacana" class="max-h-52 max-w-full object-contain">
+                            </div>
+                        @endif
+                        <div class="text-xs sm:text-sm math-content text-justify leading-relaxed">
+                            {!! nl2br(e($soal->wacana->konten)) !!}
+                        </div>
+                    </div>
+                @endif
                 <div class="soal-item pb-3 mb-4 border-b border-neutral-300 print:border-neutral-400">
                     
                     <!-- Header Nomor & Bobot Soal -->
@@ -374,6 +391,8 @@
                                 <span class="text-xs italic font-semibold text-neutral-700">(Isian Singkat)</span>
                             @elseif($soal->isEssay())
                                 <span class="text-xs italic font-semibold text-neutral-700">(Uraian / Essay)</span>
+                            @elseif($soal->tipe !== 'pilihan_ganda')
+                                <span class="text-xs italic font-semibold text-neutral-700">({{ \App\Models\Soal::typeLabel($soal->tipe) }})</span>
                             @endif
                         </div>
                         <div class="el-poin shrink-0 {{ $showPoin ? '' : 'hidden' }}" x-show="showPoin" :style="showPoin ? 'display: block;' : 'display: none;'">
@@ -543,6 +562,109 @@
                                  :style="showKunci ? 'display: block;' : 'display: none;'">
                                 <span class="text-success-800 font-bold print:text-black">[KUNCI JAWABAN]:</span>
                                 <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }}</span>
+                            </div>
+                        </div>
+
+                    {{-- 4B. MATRIK BENAR / SALAH --}}
+                    @elseif($soal->isMatrikBenarSalah())
+                        <div class="mt-2 ml-4">
+                            <table class="w-full text-xs border border-neutral-400 print:border-black border-collapse">
+                                <thead>
+                                    <tr class="bg-neutral-100 print:bg-neutral-200 font-bold">
+                                        <th class="border border-neutral-400 print:border-black px-2 py-1 text-left">Pernyataan</th>
+                                        <th class="border border-neutral-400 print:border-black px-2 py-1 text-center w-16">Benar</th>
+                                        <th class="border border-neutral-400 print:border-black px-2 py-1 text-center w-16">Salah</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    @foreach($soal->opsi as $op)
+                                        <tr>
+                                            <td class="border border-neutral-400 print:border-black px-2 py-1 math-content">{{ $loop->iteration }}. {!! nl2br(e($op->teks)) !!}</td>
+                                            <td class="border border-neutral-400 print:border-black px-2 py-1 text-center font-bold">
+                                                @if($op->is_benar)
+                                                    <span class="el-kunci {{ $showKunci ? 'inline-block' : 'hidden' }}" x-show="showKunci" :style="showKunci ? 'display: inline-block;' : 'display: none;'">✓</span>
+                                                @endif
+                                            </td>
+                                            <td class="border border-neutral-400 print:border-black px-2 py-1 text-center font-bold">
+                                                @if(!$op->is_benar)
+                                                    <span class="el-kunci {{ $showKunci ? 'inline-block' : 'hidden' }}" x-show="showKunci" :style="showKunci ? 'display: inline-block;' : 'display: none;'">✓</span>
+                                                @endif
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+
+                    {{-- 4C. PG KATEGORI & KLASIFIKASI --}}
+                    @elseif($soal->isPgKategori() || $soal->isKlasifikasi())
+                        @php $cats = array_values((array) ($soal->param_config['categories'] ?? [])); @endphp
+                        <div class="mt-2 ml-4 space-y-1.5 text-xs">
+                            <div class="font-semibold text-neutral-700">Kategori: {{ implode(' / ', $cats) }}</div>
+                            @foreach($soal->opsi as $op)
+                                <div class="flex items-start justify-between gap-2 border-b border-dotted border-neutral-300 pb-1">
+                                    <span class="math-content">{{ $loop->iteration }}. {!! nl2br(e($op->teks)) !!}</span>
+                                    <span class="el-kunci font-bold text-success-700 print:text-black shrink-0 {{ $showKunci ? 'inline-block' : 'hidden' }}" x-show="showKunci" :style="showKunci ? 'display: inline-block;' : 'display: none;'">
+                                        [{{ $op->pair_teks }}]
+                                    </span>
+                                </div>
+                            @endforeach
+                        </div>
+
+                    {{-- 4D. MENGURUTKAN --}}
+                    @elseif($soal->isMengurutkan())
+                        @php
+                            $shuffledItems = $soal->opsi->sortBy(fn ($o) => md5($ujian->id.'_order_'.$soal->id.'_'.$o->id))->values();
+                        @endphp
+                        <div class="mt-2 ml-4 space-y-1 text-xs">
+                            @foreach($shuffledItems as $op)
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold">(....)</span>
+                                    <span class="math-content">{!! nl2br(e($op->teks)) !!}</span>
+                                </div>
+                            @endforeach
+                            <div class="el-kunci mt-1.5 p-2 bg-success-50 border border-success-300 rounded font-semibold print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}" x-show="showKunci" :style="showKunci ? 'display: block;' : 'display: none;'">
+                                <span class="font-bold">[KUNCI URUTAN]:</span>
+                                {{ $soal->opsi->sortBy('urutan')->pluck('teks')->implode(' → ') }}
+                            </div>
+                        </div>
+
+                    {{-- 4E. MENJODOHKAN BANYAK PASANGAN --}}
+                    @elseif($soal->isPenjodohanBanyak())
+                        @php
+                            $mLefts = $soal->opsi->where('is_benar', true)->values();
+                            $mRights = $soal->opsi->where('is_benar', false)->values();
+                        @endphp
+                        <div class="mt-2 ml-4 space-y-1.5 text-xs">
+                            @foreach($mLefts as $op)
+                                <div class="flex items-start gap-2">
+                                    <span class="font-bold">{{ $op->label }}.</span>
+                                    <span class="math-content">{{ $op->teks }}</span>
+                                    <span class="el-kunci font-bold text-success-700 {{ $showKunci ? 'inline-block' : 'hidden' }}" x-show="showKunci" :style="showKunci ? 'display: inline-block;' : 'display: none;'">
+                                        [→ {{ implode(', ', (array) json_decode((string) $op->pair_teks, true)) }}]
+                                    </span>
+                                </div>
+                            @endforeach
+                            <div class="pt-1 text-neutral-700">
+                                <strong>Pilihan:</strong> {{ $mRights->map(fn ($r) => $r->label.'. '.$r->teks)->implode(' | ') }}
+                            </div>
+                        </div>
+
+                    {{-- 4F. ISIAN ANGKA TOLERANSI --}}
+                    @elseif($soal->isIsianAngka())
+                        @php $tol = $soal->param_config['tolerance'] ?? 0.01; @endphp
+                        <div class="mt-2 ml-4">
+                            <div class="el-non-kunci text-neutral-700 text-xs {{ $showKunci ? 'hidden' : 'flex' }} items-end gap-2"
+                                 x-show="!showKunci"
+                                 :style="showKunci ? 'display: none;' : 'display: flex;'">
+                                <span class="font-bold shrink-0">Jawaban (Angka):</span>
+                                <span class="flex-1 border-b border-dotted border-neutral-800 h-4"></span>
+                            </div>
+                            <div class="el-kunci p-2 bg-success-50 border border-success-300 rounded text-xs font-semibold text-neutral-900 print:bg-neutral-100 print:border-neutral-400 {{ $showKunci ? 'block' : 'hidden' }}"
+                                 x-show="showKunci"
+                                 :style="showKunci ? 'display: block;' : 'display: none;'">
+                                <span class="text-success-800 font-bold print:text-black">[KUNCI ANGKA]:</span>
+                                <span class="font-mono text-neutral-800 ml-1">{{ $soal->kunci_jawaban_singkat ?? '-' }} (± {{ $tol }})</span>
                             </div>
                         </div>
 

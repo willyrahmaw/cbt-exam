@@ -1,0 +1,292 @@
+<?php
+
+namespace App\Livewire\Pengawas;
+
+use App\Models\ExamAttempt;
+use App\Models\Ujian;
+use App\Models\UjianPengumuman;
+use App\Models\User;
+use App\Services\ExamTokenService;
+use App\Services\ProctorService;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+#[Layout('layouts.pengawas')]
+class Monitoring extends Component
+{
+    use WithPagination;
+
+    public Ujian $ujian;
+
+    public string $search = '';
+
+    public ?int $filterKelasId = null;
+
+    public string $filterStatus = '';
+
+    // Modal Log Aktivitas
+    public bool $isLogModalOpen = false;
+
+    public ?ExamAttempt $selectedAttempt = null;
+
+    /** @var array<int, array<string, mixed>> */
+    public array $activeLogs = [];
+
+    // Modal Broadcast Pengumuman
+    public bool $isBroadcastModalOpen = false;
+
+    public string $broadcastPesan = '';
+
+    public string $broadcastTipe = 'info';
+
+    public function mount(Ujian $ujian): void
+    {
+        $this->ensureAuthorizedProctor();
+        $this->ujian = $ujian;
+    }
+
+    public function updatingSearch(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKelasId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function openBroadcastModal(): void
+    {
+        $this->ensureAuthorizedProctor();
+        $this->broadcastPesan = '';
+        $this->broadcastTipe = 'info';
+        $this->isBroadcastModalOpen = true;
+    }
+
+    public function closeBroadcastModal(): void
+    {
+        $this->isBroadcastModalOpen = false;
+        $this->broadcastPesan = '';
+    }
+
+    public function sendBroadcast(ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+
+        $this->validate([
+            'broadcastPesan' => 'required|string|min:3|max:500',
+            'broadcastTipe' => 'required|in:info,warning,danger',
+        ], [
+            'broadcastPesan.required' => 'Pesan pengumuman wajib diisi.',
+            'broadcastPesan.min' => 'Pesan pengumuman minimal 3 karakter.',
+        ]);
+
+        $proctor->broadcastAnnouncement($this->ujian, (int) Auth::id(), $this->broadcastPesan, $this->broadcastTipe);
+        $this->isBroadcastModalOpen = false;
+        $this->broadcastPesan = '';
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pengumuman Terkirim!',
+            'message' => 'Pemberitahuan berhasil disiarkan ke layar peserta ujian.',
+        ]);
+    }
+
+    public function disableAnnouncement(int $id, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $proctor->disableAnnouncement($this->ujian, $id);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pengumuman Dinonaktifkan',
+            'message' => 'Pengumuman telah ditarik dari layar peserta.',
+        ]);
+    }
+
+    public function resetPasswordSiswa(int $userId, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $student = User::where('id', $userId)->where('role', 'siswa')->firstOrFail();
+        $result = $proctor->resetStudentPassword($student);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Password Berhasil Direset',
+            'message' => "Password untuk {$result['student_name']} telah direset menjadi: '{$result['new_password']}'.",
+        ]);
+    }
+
+    public function regenerateToken(ExamTokenService $tokenService): void
+    {
+        $this->ensureAuthorizedProctor();
+
+        $newToken = $tokenService->regenerateForUjian($this->ujian);
+        $this->ujian->refresh();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Token Diperbarui',
+            'message' => "Token baru '{$newToken}' berhasil dibuat untuk ruang ujian.",
+        ]);
+    }
+
+    public function openLogs(int $attemptId, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::with('user')
+            ->where('ujian_id', $this->ujian->id)
+            ->findOrFail($attemptId);
+
+        $this->selectedAttempt = $attempt;
+        $this->activeLogs = $proctor->getAttemptLogs($attempt);
+        $this->isLogModalOpen = true;
+    }
+
+    public function closeLogModal(): void
+    {
+        $this->isLogModalOpen = false;
+        $this->selectedAttempt = null;
+        $this->activeLogs = [];
+    }
+
+    public function allowResume(int $attemptId, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $result = $proctor->allowResume($attempt, 'Pengawas Ruang');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Siswa Diizinkan Lanjut',
+            'message' => "Siswa {$result['student_name']} berhasil diizinkan melanjutkan ujian (Izin ke-{$result['unlocked_times']}).",
+        ]);
+    }
+
+    public function resetAttempt(int $attemptId, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $studentName = $proctor->resetAttempt($attempt);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Ujian Siswa Direset',
+            'message' => "Data pengerjaan {$studentName} telah direset agar dapat memulai ujian kembali.",
+        ]);
+    }
+
+    public function allowResumeAllViolated(ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $count = $proctor->allowResumeAllViolated($this->ujian, 'Pengawas Ruang');
+
+        if ($count === 0) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Siswa Terkunci',
+                'message' => 'Saat ini tidak ada siswa yang berstatus terkena pelanggaran.',
+            ]);
+
+            return;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Izin Massal Berhasil!',
+            'message' => "Sebanyak {$count} siswa terkunci telah diizinkan melanjutkan ujian kembali.",
+        ]);
+    }
+
+    protected function ensureAuthorizedProctor(): void
+    {
+        $user = Auth::user();
+        abort_if(! $user || ! in_array($user->role, ['pengawas', 'admin'], true), 403);
+    }
+
+    public function render()
+    {
+        $this->ensureAuthorizedProctor();
+        $this->ujian->loadMissing(['mataPelajaran', 'kelas', 'guru:id,name']);
+        $kelasList = $this->ujian->kelas;
+        $targetKelasIds = $kelasList->pluck('id')->toArray();
+
+        $baseQuery = User::query()
+            ->where('role', 'siswa')
+            ->where('is_active', true)
+            ->whereIn('kelas_id', $targetKelasIds);
+
+        if ($this->ujian->is_mapel_agama && ! empty($this->ujian->target_agama)) {
+            $baseQuery->where('agama', $this->ujian->target_agama);
+        }
+
+        if ($this->filterKelasId) {
+            $baseQuery->where('kelas_id', $this->filterKelasId);
+        }
+
+        if ($this->search) {
+            $baseQuery->where(function ($q): void {
+                $q->where('name', 'like', '%'.$this->search.'%')
+                    ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
+                    ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
+            });
+        }
+
+        $totalStudents = (clone $baseQuery)->count();
+        $latestAttempts = ExamAttempt::query()
+            ->select('user_id', 'status')
+            ->where('ujian_id', $this->ujian->id)
+            ->whereIn('user_id', (clone $baseQuery)->select('users.id'))
+            ->orderByDesc('id')
+            ->get()
+            ->unique('user_id');
+
+        $stats = [
+            'total' => $totalStudents,
+            'belum_mulai' => max(0, $totalStudents - $latestAttempts->count()),
+            'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
+            'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
+            'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
+        ];
+
+        $studentsQuery = clone $baseQuery;
+        if ($this->filterStatus === 'belum_mulai') {
+            $attemptedIds = $latestAttempts->pluck('user_id')->all();
+            if (! empty($attemptedIds)) {
+                $studentsQuery->whereNotIn('id', $attemptedIds);
+            }
+        } elseif ($this->filterStatus === 'berlangsung') {
+            $matchingIds = $latestAttempts->where('status', 'berlangsung')->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+        } elseif ($this->filterStatus === 'dilanggar') {
+            $matchingIds = $latestAttempts->where('status', 'dilanggar')->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+        } elseif ($this->filterStatus === 'selesai') {
+            $matchingIds = $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+        }
+
+        $students = $studentsQuery
+            ->with(['kelas', 'attempts' => fn ($q) => $q->where('ujian_id', $this->ujian->id)->latest('id')])
+            ->orderBy('kelas_id')
+            ->orderBy('name')
+            ->paginate(15);
+
+        $announcements = UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get();
+
+        return view('livewire.pengawas.monitoring', [
+            'students' => $students,
+            'stats' => $stats,
+            'kelasList' => $kelasList,
+            'announcements' => $announcements,
+            'title' => 'Pengawasan Ujian: '.$this->ujian->judul.' - CBT Pengawas',
+        ]);
+    }
+}

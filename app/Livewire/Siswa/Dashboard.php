@@ -43,6 +43,7 @@ class Dashboard extends Component
                 ->withCount('soals')
                 ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $kelasId))
                 ->where('is_active', true)
+                ->visibleForStudent($siswa)
                 ->orderBy('waktu_mulai', 'asc')
                 ->get()
             : collect();

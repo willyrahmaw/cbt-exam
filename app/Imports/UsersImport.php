@@ -47,6 +47,10 @@ class UsersImport implements ToCollection, WithHeadingRow
 
             $kelas = trim((string) ($row['kelas'] ?? $row['class'] ?? $row['rombel'] ?? ''));
 
+            $rawAgama = trim((string) ($row['agama'] ?? $row['religion'] ?? $row['kepercayaan'] ?? ''));
+            $normalizedAgama = User::normalizeAgama($rawAgama);
+            $agamaInvalid = ($rawAgama !== '' && $normalizedAgama === null);
+
             $telepon = trim((string) ($row['telepon'] ?? $row['phone'] ?? $row['no_hp'] ?? $row['hp'] ?? ''));
             if (is_numeric($telepon) && (str_contains($telepon, '.') || stripos($telepon, 'e') !== false)) {
                 $telepon = sprintf('%.0f', (float) $telepon);
@@ -84,6 +88,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_induk' => $nomorInduk ?: null,
                 'nomor_peserta' => $nomorPeserta ?: null,
                 'kelas' => $kelas,
+                'agama' => $normalizedAgama,
                 'telepon' => $telepon ?: null,
                 'password' => $password,
             ];
@@ -91,9 +96,10 @@ class UsersImport implements ToCollection, WithHeadingRow
             $validator = Validator::make($data, [
                 'nama' => ['required', 'string', 'max:255'],
                 'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-                'role' => ['required', 'in:admin,guru,siswa'],
+                'role' => ['required', 'in:admin,guru,pengawas,siswa'],
                 'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk'],
                 'nomor_peserta' => ['nullable', 'string', 'max:50', 'unique:users,nomor_peserta'],
+                'agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
                 'telepon' => ['nullable', 'string', 'max:25'],
                 'password' => ['nullable', 'string', 'min:4'],
             ], [
@@ -101,17 +107,21 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'email.required' => 'Email wajib diisi.',
                 'email.email' => 'Format email tidak valid.',
                 'email.unique' => 'Email :input sudah terdaftar.',
-                'role.in' => 'Role harus admin, guru, atau siswa.',
+                'role.in' => 'Role harus admin, guru, pengawas, atau siswa.',
                 'nomor_induk.unique' => 'Nomor Induk :input sudah terdaftar.',
                 'nomor_peserta.unique' => 'Nomor Peserta :input sudah terdaftar.',
                 'password.min' => 'Kata sandi minimal 4 karakter.',
             ]);
 
-            if ($validator->fails()) {
+            if ($validator->fails() || $agamaInvalid) {
+                $rowErrors = $validator->errors()->all();
+                if ($agamaInvalid) {
+                    $rowErrors[] = "Agama '{$rawAgama}' tidak dikenali. Pilihan valid: ".implode(', ', User::AGAMA_OPTIONS).'.';
+                }
                 $this->errors[] = [
                     'row' => $rowIndex,
                     'name' => $data['nama'] ?: '(Tanpa Nama)',
-                    'errors' => $validator->errors()->all(),
+                    'errors' => $rowErrors,
                 ];
                 $rowIndex++;
 
@@ -136,6 +146,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_induk' => $data['nomor_induk'],
                 'nomor_peserta' => $data['nomor_peserta'],
                 'kelas_id' => $kelasId,
+                'agama' => $data['agama'],
                 'telepon' => $data['telepon'],
                 'password' => Hash::make($data['password']),
                 'is_active' => true,

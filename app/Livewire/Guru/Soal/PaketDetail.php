@@ -125,7 +125,7 @@ class PaketDetail extends Component
     #[Title('Detail Paket Bank Soal - CBT Guru')]
     public function render()
     {
-        $soals = Soal::with('opsis')
+        $soals = Soal::with(['opsis', 'wacana'])
             ->where('kategori_soal_id', $this->paket->id)
             ->where('guru_id', Auth::id())
             ->when($this->filterTipe, fn ($q) => $q->where('tipe', $this->filterTipe))

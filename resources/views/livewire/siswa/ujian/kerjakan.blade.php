@@ -470,7 +470,7 @@
                         <div class="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 pt-0.5">
                             <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
                                 <span class="exam-question-type text-[10px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap">
-                                    {{ str_replace('_', ' ', $currentTipe) }}
+                                    {{ \App\Models\Soal::typeLabel($currentTipe) }}
                                 </span>
                                 <span class="exam-point-label text-[10px] sm:text-xs font-semibold px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-lg bg-neutral-50 dark:bg-neutral-800/80 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 whitespace-nowrap">
                                     <strong class="text-neutral-900 dark:text-white">{{ number_format($currentPoin, 1) }}</strong> Poin
@@ -551,6 +551,62 @@
                                     <span class="font-mono text-[10px] opacity-75">{{ $activePengumuman->created_at->format('H:i') }} WIB</span>
                                 </div>
                                 <p class="mt-0.5 leading-relaxed">{{ $activePengumuman->pesan }}</p>
+                            </div>
+                        </div>
+                    @endif
+
+                    <!-- PANEL WACANA TERPADU MULTISOAL (JIKA SOAL MEMILIKI WACANA INDUK) -->
+                    @if ($currentWacana)
+                        <div
+                            x-data="{ openWacana: true }"
+                            wire:key="wacana-panel-{{ $currentWacana['id'] }}-{{ $currentQuestionIndex }}"
+                            x-init="$nextTick(() => { if (window.renderKatex) window.renderKatex($el); })"
+                            class="rounded-2xl border-2 border-sky-200 dark:border-sky-800/80 bg-sky-50/60 dark:bg-sky-950/30 overflow-hidden shadow-2xs"
+                        >
+                            <div class="px-4 py-3 bg-sky-100/80 dark:bg-sky-900/50 border-b border-sky-200 dark:border-sky-800 flex flex-wrap items-center justify-between gap-2">
+                                <div class="flex items-center gap-2 min-w-0">
+                                    <span class="px-2 py-0.5 rounded-md bg-sky-600 text-white text-[10px] font-black uppercase tracking-wider shrink-0">
+                                        Wacana Terpadu
+                                    </span>
+                                    <h3 class="text-xs sm:text-sm font-bold text-sky-950 dark:text-sky-100 truncate">
+                                        {{ $currentWacana['judul'] }}
+                                    </h3>
+                                </div>
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    @if (count($wacanaSiblingNavs) > 1)
+                                        <span class="text-[11px] font-semibold text-sky-800 dark:text-sky-300 hidden sm:inline">Soal terkait:</span>
+                                        @foreach ($wacanaSiblingNavs as $sib)
+                                            <button
+                                                type="button"
+                                                wire:click="goToQuestion({{ $sib['index'] }})"
+                                                class="px-2 py-0.5 rounded-md text-[11px] font-bold transition cursor-pointer {{ $sib['index'] === $currentQuestionIndex ? 'bg-sky-700 text-white shadow-2xs' : 'bg-white dark:bg-neutral-900 text-sky-800 dark:text-sky-200 border border-sky-300 dark:border-sky-700 hover:bg-sky-100' }}"
+                                            >
+                                                No. {{ $sib['no'] }}
+                                            </button>
+                                        @endforeach
+                                    @endif
+                                    <button
+                                        type="button"
+                                        @click="openWacana = !openWacana"
+                                        class="px-2 py-0.5 rounded-md bg-white/80 dark:bg-neutral-900/80 border border-sky-300 dark:border-sky-700 text-[11px] font-bold text-sky-800 dark:text-sky-200 cursor-pointer"
+                                        x-text="openWacana ? 'Tutup Bacaan ▲' : 'Buka Bacaan ▼'"
+                                    ></button>
+                                </div>
+                            </div>
+                            <div x-show="openWacana" class="p-4 sm:p-5 space-y-3 max-h-72 overflow-y-auto">
+                                @if (!empty($currentWacana['gambar']))
+                                    <div class="max-w-lg mx-auto">
+                                        <img
+                                            src="{{ asset('storage/' . $currentWacana['gambar']) }}"
+                                            alt="Gambar Wacana"
+                                            @click="openImageZoom('{{ asset('storage/' . $currentWacana['gambar']) }}', '{{ addslashes($currentWacana['judul']) }}')"
+                                            class="max-h-56 w-auto mx-auto object-contain rounded-xl border border-sky-200 dark:border-sky-700 bg-white p-1 cursor-zoom-in"
+                                        >
+                                    </div>
+                                @endif
+                                <div dir="auto" class="text-sm sm:text-base text-neutral-800 dark:text-neutral-100 leading-relaxed math-content">
+                                    {!! nl2br(e($currentWacana['konten'])) !!}
+                                </div>
                             </div>
                         </div>
                     @endif
@@ -1067,6 +1123,359 @@
                                     </div>
                                 </div>
                             </div>
+                        @elseif ($currentTipe === 'matrik_benar_salah')
+                            <!-- Matrik Benar / Salah -->
+                            <div class="space-y-3">
+                                <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 text-sky-900 dark:text-sky-200 text-xs font-semibold">
+                                    Matrik Benar / Salah: Tentukan apakah setiap pernyataan di bawah ini bernilai <strong>Benar</strong> atau <strong>Salah</strong>.
+                                </div>
+                                <div class="overflow-hidden rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+                                    <div class="hidden sm:grid sm:grid-cols-12 bg-neutral-100 dark:bg-neutral-800 px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300 border-b border-neutral-200 dark:border-neutral-700">
+                                        <div class="col-span-8">Pernyataan</div>
+                                        <div class="col-span-2 text-center">Benar</div>
+                                        <div class="col-span-2 text-center">Salah</div>
+                                    </div>
+                                    <div class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                        @foreach ($currentOpsis as $mIdx => $opsi)
+                                            @php
+                                                $oid = (int) $opsi['id'];
+                                                $chosen = $matrixSelections[$oid] ?? null;
+                                            @endphp
+                                            <div wire:key="matrix-bs-{{ $oid }}" class="p-3.5 sm:px-4 sm:py-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+                                                <div dir="auto" class="sm:col-span-8 flex items-start gap-2.5 text-sm sm:text-base math-content text-neutral-900 dark:text-neutral-100">
+                                                    <span class="font-bold text-neutral-500 shrink-0">{{ $mIdx + 1 }}.</span>
+                                                    <div class="flex-1">{!! nl2br(e($opsi['teks'])) !!}</div>
+                                                </div>
+                                                <div class="sm:col-span-2 flex sm:justify-center">
+                                                    <button
+                                                        type="button"
+                                                        wire:click="setMatrixChoice({{ $oid }}, 'benar')"
+                                                        class="w-full sm:w-auto px-4 py-2 rounded-xl border-2 text-xs font-black uppercase tracking-wide cursor-pointer transition {{ $chosen === 'benar' ? 'border-success-600 bg-success-600 text-white shadow-xs' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-success-400' }}"
+                                                    >
+                                                        ✓ Benar
+                                                    </button>
+                                                </div>
+                                                <div class="sm:col-span-2 flex sm:justify-center">
+                                                    <button
+                                                        type="button"
+                                                        wire:click="setMatrixChoice({{ $oid }}, 'salah')"
+                                                        class="w-full sm:w-auto px-4 py-2 rounded-xl border-2 text-xs font-black uppercase tracking-wide cursor-pointer transition {{ $chosen === 'salah' ? 'border-danger-600 bg-danger-600 text-white shadow-xs' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 hover:border-danger-400' }}"
+                                                    >
+                                                        ✕ Salah
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
+
+                        @elseif ($currentTipe === 'pg_kategori')
+                            <!-- Pilihan Ganda Kategori -->
+                            <div class="space-y-3">
+                                <div class="p-3 rounded-xl bg-violet-50 dark:bg-violet-950/40 border border-violet-200 dark:border-violet-800 text-violet-900 dark:text-violet-200 text-xs font-semibold">
+                                    Pilihan Ganda Kategori: Pilih kategori yang sesuai untuk setiap pernyataan berikut.
+                                </div>
+                                <div class="overflow-x-auto rounded-2xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900">
+                                    <table class="w-full text-left border-collapse">
+                                        <thead>
+                                            <tr class="bg-neutral-100 dark:bg-neutral-800 border-b border-neutral-200 dark:border-neutral-700 text-xs font-bold uppercase tracking-wider text-neutral-600 dark:text-neutral-300">
+                                                <th class="px-4 py-3">Pernyataan</th>
+                                                @foreach ($currentCategories as $catName)
+                                                    <th class="px-3 py-3 text-center whitespace-nowrap">{{ $catName }}</th>
+                                                @endforeach
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                            @foreach ($currentOpsis as $cIdx => $opsi)
+                                                @php
+                                                    $oid = (int) $opsi['id'];
+                                                    $chosen = $matrixSelections[$oid] ?? null;
+                                                @endphp
+                                                <tr wire:key="pg-kat-{{ $oid }}">
+                                                    <td class="px-4 py-3 text-sm sm:text-base math-content text-neutral-900 dark:text-neutral-100">
+                                                        <span class="font-bold text-neutral-500 mr-1.5">{{ $cIdx + 1 }}.</span>
+                                                        <span>{!! nl2br(e($opsi['teks'])) !!}</span>
+                                                    </td>
+                                                    @foreach ($currentCategories as $catName)
+                                                        <td class="px-3 py-3 text-center">
+                                                            <button
+                                                                type="button"
+                                                                wire:click="setMatrixChoice({{ $oid }}, '{{ addslashes($catName) }}')"
+                                                                class="px-3 py-1.5 rounded-xl border-2 text-xs font-bold cursor-pointer transition {{ $chosen === $catName ? 'border-primary bg-primary text-white shadow-xs' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:border-primary/60' }}"
+                                                            >
+                                                                {{ $chosen === $catName ? '● ' : '○ ' }}{{ $catName }}
+                                                            </button>
+                                                        </td>
+                                                    @endforeach
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                        @elseif ($currentTipe === 'mengurutkan')
+                            <!-- Mengurutkan (Drag & Drop + Tombol Naik/Turun) -->
+                            <div
+                                class="space-y-3"
+                                x-data="{
+                                    draggingId: null,
+                                    reorderDrop(targetId) {
+                                        if (!this.draggingId || this.draggingId === targetId) return;
+                                        const ids = Array.from($el.querySelectorAll('[data-order-id]')).map(el => parseInt(el.dataset.orderId, 10));
+                                        const fromIdx = ids.indexOf(this.draggingId);
+                                        const toIdx = ids.indexOf(targetId);
+                                        if (fromIdx === -1 || toIdx === -1) return;
+                                        const [moved] = ids.splice(fromIdx, 1);
+                                        ids.splice(toIdx, 0, moved);
+                                        this.draggingId = null;
+                                        $wire.reorderItems(ids);
+                                    }
+                                }"
+                            >
+                                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
+                                    <span>Mengurutkan: Seret (drag &amp; drop) kartu atau gunakan tombol panah &uarr; &darr; untuk menyusun urutan yang benar.</span>
+                                    @if (empty($selectedOpsiIds))
+                                        <button
+                                            type="button"
+                                            wire:click="confirmCurrentOrder"
+                                            class="px-2.5 py-1 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold cursor-pointer"
+                                        >
+                                            Simpan Urutan Ini
+                                        </button>
+                                    @endif
+                                </div>
+
+                                <div class="space-y-2.5">
+                                    @foreach ($orderItems as $pos => $item)
+                                        @php $oid = (int) $item['id']; @endphp
+                                        <div
+                                            wire:key="order-row-{{ $oid }}-{{ $pos }}"
+                                            data-order-id="{{ $oid }}"
+                                            draggable="true"
+                                            @dragstart="draggingId = {{ $oid }}"
+                                            @dragover.prevent
+                                            @drop.prevent="reorderDrop({{ $oid }})"
+                                            class="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl border-2 border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-primary/60 flex items-center gap-3 cursor-grab active:cursor-grabbing transition shadow-2xs"
+                                        >
+                                            <div class="w-8 h-8 rounded-xl bg-primary text-white font-black text-xs flex items-center justify-center shrink-0">
+                                                {{ $pos + 1 }}
+                                            </div>
+                                            <div dir="auto" class="flex-1 text-sm sm:text-base math-content text-neutral-900 dark:text-neutral-100">
+                                                {!! nl2br(e($item['teks'])) !!}
+                                            </div>
+                                            <div class="flex items-center gap-1.5 shrink-0">
+                                                <button
+                                                    type="button"
+                                                    wire:click="moveOrderUp({{ $pos }})"
+                                                    @disabled($pos === 0)
+                                                    class="w-8 h-8 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 disabled:opacity-30 font-bold cursor-pointer"
+                                                    title="Naik"
+                                                >&uarr;</button>
+                                                <button
+                                                    type="button"
+                                                    wire:click="moveOrderDown({{ $pos }})"
+                                                    @disabled($pos === count($orderItems) - 1)
+                                                    class="w-8 h-8 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 disabled:opacity-30 font-bold cursor-pointer"
+                                                    title="Turun"
+                                                >&darr;</button>
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                        @elseif ($currentTipe === 'isian_angka')
+                            <!-- Isian Angka Toleransi -->
+                            <div class="space-y-2.5">
+                                <label for="input-isian-angka" class="block text-xs font-bold uppercase tracking-wider text-neutral-700 dark:text-neutral-300">
+                                    Masukkan Jawaban Angka Numerik:
+                                </label>
+                                <input
+                                    id="input-isian-angka"
+                                    type="text"
+                                    inputmode="decimal"
+                                    wire:model.live.debounce.500ms="jawabanTeks"
+                                    @input="if (!isOnline) bufferOfflineAnswer([], $event.target.value)"
+                                    placeholder="Ketik angka saja, contoh: 12.5 atau 12,5 atau -4..."
+                                    class="exam-input-text w-full px-4 py-3.5 rounded-xl sm:rounded-2xl border-2 border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:outline-none focus:border-primary text-lg font-mono font-bold"
+                                >
+                                <p class="text-xs text-neutral-500">
+                                    Gunakan tanda titik (<code>.</code>) atau koma (<code>,</code>) untuk bilangan desimal (tanpa satuan huruf).
+                                </p>
+                            </div>
+
+                        @elseif ($currentTipe === 'klasifikasi')
+                            <!-- Tarik dan Letakkan Klasifikasi (Drag & Drop + Tap Fallback) -->
+                            @php
+                                $unassignedCards = [];
+                                $bucketCards = [];
+                                foreach ($currentCategories as $catName) {
+                                    $bucketCards[$catName] = [];
+                                }
+                                foreach ($currentOpsis as $op) {
+                                    $oid = (int) $op['id'];
+                                    $assignedCat = $matrixSelections[$oid] ?? null;
+                                    if ($assignedCat !== null && isset($bucketCards[$assignedCat])) {
+                                        $bucketCards[$assignedCat][] = $op;
+                                    } else {
+                                        $unassignedCards[] = $op;
+                                    }
+                                }
+                            @endphp
+                            <div class="space-y-4" x-data="{ dragCardId: null }">
+                                <div class="p-3 rounded-xl bg-teal-50 dark:bg-teal-950/40 border border-teal-200 dark:border-teal-800 text-teal-900 dark:text-teal-200 text-xs font-semibold">
+                                    Klasifikasi: Seret (drag &amp; drop) kartu ke kotak kategori yang sesuai, atau klik kartu lalu klik kotak kategori tujuan.
+                                </div>
+
+                                <!-- Pool Kartu Belum Dikelompokkan -->
+                                <div class="p-4 rounded-2xl border-2 border-dashed border-neutral-300 dark:border-neutral-700 bg-neutral-50/70 dark:bg-neutral-800/40 space-y-2.5">
+                                    <span class="text-xs font-bold uppercase tracking-wider text-neutral-500 block">
+                                        Kartu Belum Ditempatkan ({{ count($unassignedCards) }})
+                                    </span>
+                                    <div class="flex flex-wrap gap-2">
+                                        @forelse ($unassignedCards as $card)
+                                            @php
+                                                $cid = (int) $card['id'];
+                                                $isCardActive = ($activeClassifyOpsiId === $cid);
+                                            @endphp
+                                            <button
+                                                type="button"
+                                                wire:key="unassigned-card-{{ $cid }}"
+                                                draggable="true"
+                                                @dragstart="dragCardId = {{ $cid }}"
+                                                wire:click="selectClassifyItem({{ $cid }})"
+                                                class="px-3.5 py-2 rounded-xl border-2 text-xs sm:text-sm font-semibold cursor-grab active:cursor-grabbing transition math-content {{ $isCardActive ? 'border-primary bg-primary text-white shadow-sm ring-2 ring-primary/40' : 'border-neutral-300 dark:border-neutral-600 bg-white dark:bg-neutral-900 text-neutral-900 dark:text-neutral-100 hover:border-primary' }}"
+                                            >
+                                                {{ $card['teks'] }}
+                                            </button>
+                                        @empty
+                                            <span class="text-xs text-neutral-400 italic">Semua kartu sudah dimasukkan ke kotak kategori.</span>
+                                        @endforelse
+                                    </div>
+                                </div>
+
+                                <!-- Wadah Kategori (Drop Zones) -->
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                                    @foreach ($currentCategories as $catName)
+                                        <div
+                                            wire:key="classify-bucket-{{ md5($catName) }}"
+                                            @dragover.prevent
+                                            @drop.prevent="if (dragCardId) { $wire.setMatrixChoice(dragCardId, '{{ addslashes($catName) }}'); dragCardId = null; }"
+                                            wire:click="assignClassifyItemToCategory('{{ addslashes($catName) }}')"
+                                            class="p-4 rounded-2xl border-2 min-h-[130px] flex flex-col gap-2.5 transition {{ $activeClassifyOpsiId ? 'border-primary/70 bg-primary-50/30 dark:bg-primary-950/20 cursor-pointer hover:bg-primary-50/60' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900' }}"
+                                        >
+                                            <div class="flex items-center justify-between border-b border-neutral-200/80 dark:border-neutral-700 pb-2">
+                                                <span class="text-xs sm:text-sm font-black uppercase tracking-wide text-neutral-800 dark:text-white">{{ $catName }}</span>
+                                                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300">
+                                                    {{ count($bucketCards[$catName] ?? []) }}
+                                                </span>
+                                            </div>
+                                            <div class="flex flex-wrap gap-2">
+                                                @foreach ($bucketCards[$catName] ?? [] as $placed)
+                                                    @php $pid = (int) $placed['id']; @endphp
+                                                    <div
+                                                        wire:key="placed-card-{{ $pid }}"
+                                                        draggable="true"
+                                                        @dragstart.stop="dragCardId = {{ $pid }}"
+                                                        @click.stop
+                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary-50 dark:bg-primary-950/60 border border-primary-300 dark:border-primary-700 text-xs font-semibold text-primary-900 dark:text-primary-100 math-content"
+                                                    >
+                                                        <span>{{ $placed['teks'] }}</span>
+                                                        <button
+                                                            type="button"
+                                                            wire:click.stop="clearClassifyItem({{ $pid }})"
+                                                            class="ml-1 text-primary-600 hover:text-danger font-black cursor-pointer"
+                                                            title="Keluarkan dari kategori ini"
+                                                        >&times;</button>
+                                                    </div>
+                                                @endforeach
+                                            </div>
+                                        </div>
+                                    @endforeach
+                                </div>
+                            </div>
+
+                        @elseif ($currentTipe === 'penjodohan_banyak')
+                            <!-- Menjodohkan Banyak Pasangan (Many-to-Many) -->
+                            @php
+                                $multiRightByToken = collect($multiMatchRightItems)->keyBy('token');
+                            @endphp
+                            <div class="space-y-4">
+                                <div class="p-3 sm:p-3.5 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800/60 text-indigo-900 dark:text-indigo-200 text-xs font-semibold">
+                                    Menjodohkan Banyak Pasangan: Klik premis di <strong>Kolom Kiri</strong>, lalu klik <strong>satu atau lebih</strong> pilihan di <strong>Kolom Kanan</strong> untuk menandai pasangannya.
+                                </div>
+
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 items-start">
+                                    <!-- Kolom Kiri -->
+                                    <div class="space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 px-1">
+                                            Kolom Kiri &bull; Pilih Premis Aktif
+                                        </div>
+                                        @foreach ($multiMatchLeftItems as $leftItem)
+                                            @php
+                                                $lid = (int) $leftItem['id'];
+                                                $isActive = ($activeMultiMatchLeftId === $lid);
+                                                $chosenTokens = (array) ($multiMatchSelections[$lid] ?? []);
+                                            @endphp
+                                            <div
+                                                wire:key="mm-left-{{ $lid }}"
+                                                wire:click="selectMultiMatchLeft({{ $lid }})"
+                                                class="p-3.5 rounded-xl border-2 cursor-pointer transition space-y-2 {{ $isActive ? 'border-primary bg-primary-50/50 dark:bg-primary-950/30 ring-2 ring-primary/30' : ($chosenTokens !== [] ? 'border-indigo-300 bg-indigo-50/30 dark:border-indigo-700' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900') }}"
+                                            >
+                                                <div class="flex items-start gap-2.5">
+                                                    <span class="w-7 h-7 rounded-lg flex items-center justify-center font-black text-xs shrink-0 {{ $isActive ? 'bg-primary text-white' : 'bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300' }}">
+                                                        {{ $leftItem['label'] }}
+                                                    </span>
+                                                    <div dir="auto" class="flex-1 text-sm sm:text-base math-content pt-0.5">{!! nl2br(e($leftItem['teks'])) !!}</div>
+                                                </div>
+                                                @if ($chosenTokens !== [])
+                                                    <div class="flex flex-wrap gap-1.5 pt-1 border-t border-neutral-200/70 dark:border-neutral-700" @click.stop>
+                                                        @foreach ($chosenTokens as $tok)
+                                                            @php $rInfo = $multiRightByToken->get($tok); @endphp
+                                                            @if ($rInfo)
+                                                                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-100 dark:bg-indigo-900 text-indigo-800 dark:text-indigo-200 text-xs font-bold">
+                                                                    <span>{{ $rInfo['code'] }}. {{ \Illuminate\Support\Str::limit($rInfo['teks'], 20) }}</span>
+                                                                    <button
+                                                                        type="button"
+                                                                        wire:click="toggleMultiMatchPair({{ $lid }}, '{{ $tok }}')"
+                                                                        class="ml-0.5 hover:text-danger font-black cursor-pointer"
+                                                                    >&times;</button>
+                                                                </span>
+                                                            @endif
+                                                        @endforeach
+                                                    </div>
+                                                @endif
+                                            </div>
+                                        @endforeach
+                                    </div>
+
+                                    <!-- Kolom Kanan (Toggleable Checklist untuk Premis Aktif) -->
+                                    <div class="space-y-2.5">
+                                        <div class="text-[11px] font-bold uppercase tracking-wider text-neutral-500 px-1">
+                                            Kolom Kanan &bull; Klik untuk Pasangkan ke #{{ collect($multiMatchLeftItems)->firstWhere('id', $activeMultiMatchLeftId)['label'] ?? '1' }}
+                                        </div>
+                                        @foreach ($multiMatchRightItems as $rItem)
+                                            @php
+                                                $tok = $rItem['token'];
+                                                $activeTokens = (array) ($multiMatchSelections[$activeMultiMatchLeftId] ?? []);
+                                                $isCheckedForActive = in_array($tok, $activeTokens, true);
+                                            @endphp
+                                            <div
+                                                wire:key="mm-right-{{ $tok }}"
+                                                wire:click="toggleMultiMatchRight('{{ $tok }}')"
+                                                class="p-3.5 rounded-xl border-2 cursor-pointer transition flex items-start gap-3 {{ $isCheckedForActive ? 'border-primary bg-primary-50/70 dark:bg-primary-950/40 ring-1 ring-primary/40' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:border-primary/50' }}"
+                                            >
+                                                <div class="w-7 h-7 rounded-lg border-2 flex items-center justify-center font-black text-xs shrink-0 {{ $isCheckedForActive ? 'border-primary bg-primary text-white' : 'border-neutral-300 dark:border-neutral-600 bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300' }}">
+                                                    {{ $isCheckedForActive ? '✓' : $rItem['code'] }}
+                                                </div>
+                                                <div dir="auto" class="flex-1 text-sm sm:text-base math-content pt-0.5">{!! nl2br(e($rItem['teks'])) !!}</div>
+                                            </div>
+                                        @endforeach
+                                    </div>
+                                </div>
+                            </div>
                         @endif
                     </div>
 
@@ -1076,7 +1485,7 @@
                             <span class="w-2 h-2 rounded-full bg-success-500 shrink-0"></span>
                             <span>Autosave aktif • Tersimpan otomatis</span>
                         </span>
-                        <span wire:loading wire:target="selectSingleOpsi,toggleComplexOpsi,selectMatchRight,setMatchPairFromDropdown,clearMatchPair,saveTextAnswer,toggleRagu" class="text-warning-500 font-bold flex items-center gap-1">
+                        <span wire:loading wire:target="selectSingleOpsi,toggleComplexOpsi,selectMatchRight,setMatchPairFromDropdown,clearMatchPair,setMatrixChoice,assignClassifyItemToCategory,clearClassifyItem,moveOrderUp,moveOrderDown,reorderItems,confirmCurrentOrder,toggleMultiMatchRight,toggleMultiMatchPair,saveTextAnswer,toggleRagu" class="text-warning-500 font-bold flex items-center gap-1">
                             <svg class="w-3.5 h-3.5 animate-spin" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>

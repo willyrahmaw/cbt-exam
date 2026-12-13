@@ -18,7 +18,16 @@ class KategoriSoal extends Model
         'guru_id',
         'nama',
         'deskripsi',
+        'is_mapel_agama',
+        'agama',
     ];
+
+    protected function casts(): array
+    {
+        return [
+            'is_mapel_agama' => 'boolean',
+        ];
+    }
 
     public function mataPelajaran(): BelongsTo
     {
