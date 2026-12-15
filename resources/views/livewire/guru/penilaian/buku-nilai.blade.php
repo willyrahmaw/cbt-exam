@@ -287,7 +287,17 @@
                             $sid = $row['siswa_id'];
                             $calc = $row['calc'];
                         @endphp
-                        <tr wire:key="gb-row-{{ $sid }}" class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
+                        <tr
+                            wire:key="gb-row-{{ $sid }}"
+                            x-data="cbtGradebookRow(@js($calc['slots']), {
+                                nontes_prkt: @js($calc['sas_nontes_prkt']),
+                                nontes_rp: @js($calc['sas_nontes_rp']),
+                                tes_ttls: @js($calc['sas_tes_ttls']),
+                                tes_rp: @js($calc['sas_tes_rp']),
+                            })"
+                            x-effect="syncFromWire($wire.entries?.[{{ $sid }}])"
+                            class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40"
+                        >
                             <td class="px-2 py-1.5 border border-neutral-200 dark:border-neutral-800 text-center font-semibold sticky left-0 z-10 bg-white dark:bg-neutral-900">{{ $row['no'] }}</td>
                             <td class="px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 sticky left-9 z-10 bg-white dark:bg-neutral-900">
                                 <div class="font-semibold text-neutral-900 dark:text-white truncate max-w-[195px]">{{ $row['name'] }}</div>
@@ -303,7 +313,7 @@
                                         min="0"
                                         max="100"
                                         wire:model="entries.{{ $sid }}.sumatifs.{{ $s }}.ttls"
-                                        @input="dirty = true"
+                                        @input="dirty = true; setSlot({{ $s }}, 'ttls', $event.target.value)"
                                         class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600"
                                     >
                                 </td>
@@ -314,7 +324,7 @@
                                         min="0"
                                         max="100"
                                         wire:model="entries.{{ $sid }}.sumatifs.{{ $s }}.rp"
-                                        @input="dirty = true"
+                                        @input="dirty = true; setSlot({{ $s }}, 'rp', $event.target.value)"
                                         class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600"
                                     >
                                 </td>
@@ -325,41 +335,41 @@
                                         min="0"
                                         max="100"
                                         wire:model="entries.{{ $sid }}.sumatifs.{{ $s }}.tgs"
-                                        @input="dirty = true"
+                                        @input="dirty = true; setSlot({{ $s }}, 'tgs', $event.target.value)"
                                         class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600"
                                     >
                                 </td>
-                                <td class="px-1.5 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-neutral-50 dark:bg-neutral-800/50 text-neutral-800 dark:text-neutral-200">
+                                <td class="px-1.5 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-neutral-50 dark:bg-neutral-800/50 text-neutral-800 dark:text-neutral-200" x-text="fmt(nas({{ $s }}), 1)">
                                     {{ $slot['nas'] !== null ? number_format($slot['nas'], 1) : '' }}
                                 </td>
                             @endforeach
 
                             <!-- NR (AS) -->
-                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-warning-50/50 dark:bg-warning-950/20">
+                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-warning-50/50 dark:bg-warning-950/20" x-text="fmt(nrAs(), 2)">
                                 {{ $calc['nr_as'] !== null ? number_format($calc['nr_as'], 2) : '' }}
                             </td>
 
                             <!-- SAS Non-Tes & Tes -->
                             <td class="p-0.5 border border-neutral-200 dark:border-neutral-800">
-                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_nontes_prkt" @input="dirty = true" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
+                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_nontes_prkt" @input="dirty = true; setSas('nontes_prkt', $event.target.value)" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
                             </td>
                             <td class="p-0.5 border border-neutral-200 dark:border-neutral-800">
-                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_nontes_rp" @input="dirty = true" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
+                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_nontes_rp" @input="dirty = true; setSas('nontes_rp', $event.target.value)" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
                             </td>
                             <td class="p-0.5 border border-neutral-200 dark:border-neutral-800 {{ $calc['sas_tes_source'] === 'cbt' ? 'bg-accent-50/60 dark:bg-accent-950/20' : '' }}">
-                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_tes_ttls" @input="dirty = true" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
+                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_tes_ttls" @input="dirty = true; setSas('tes_ttls', $event.target.value)" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
                             </td>
                             <td class="p-0.5 border border-neutral-200 dark:border-neutral-800">
-                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_tes_rp" @input="dirty = true" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
+                                <input type="number" step="0.01" min="0" max="100" wire:model="entries.{{ $sid }}.sas_tes_rp" @input="dirty = true; setSas('tes_rp', $event.target.value)" class="w-full px-1 py-1 text-center text-[11px] bg-transparent focus:bg-white dark:focus:bg-neutral-800 rounded focus:outline-none focus:ring-1 focus:ring-accent-600">
                             </td>
 
                             <!-- NA (SAS) -->
-                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-accent-50/50 dark:bg-accent-950/20">
+                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center font-bold bg-accent-50/50 dark:bg-accent-950/20" x-text="fmt(naSas(), 2)">
                                 {{ $calc['na_sas'] !== null ? number_format($calc['na_sas'], 2) : '' }}
                             </td>
 
                             <!-- N RAPOR -->
-                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center text-xs font-black bg-success-50 dark:bg-success-950/40 text-success-800 dark:text-success-300">
+                            <td class="px-2 py-1 border border-neutral-200 dark:border-neutral-800 text-center text-xs font-black bg-success-50 dark:bg-success-950/40 text-success-800 dark:text-success-300" x-text="nilaiRapor() ?? ''">
                                 {{ $calc['nilai_rapor'] !== null ? $calc['nilai_rapor'] : '' }}
                             </td>
                         </tr>
@@ -530,3 +540,96 @@
         </div>
     @endif
 </div>
+
+<script>
+    window.cbtGradebookRow = window.cbtGradebookRow || function (initialSlots, initialSas) {
+        const parseScore = (val) => {
+            if (val === null || val === undefined || val === '') return null;
+            const n = Number(val);
+            if (!Number.isFinite(n)) return null;
+            return Math.min(100, Math.max(0, Math.round(n * 100) / 100));
+        };
+
+        const round2 = (n) => Math.round(n * 100) / 100;
+
+        return {
+            slots: initialSlots || {},
+            sas: initialSas || {},
+
+            setSlot(s, field, val) {
+                if (!this.slots[s]) this.slots[s] = {};
+                this.slots[s][field] = parseScore(val);
+            },
+
+            setSas(field, val) {
+                this.sas[field] = parseScore(val);
+            },
+
+            syncFromWire(entry) {
+                if (!entry) return;
+                if (entry.sumatifs) {
+                    for (let i = 1; i <= 8; i++) {
+                        const raw = entry.sumatifs[i] || entry.sumatifs[String(i)];
+                        if (raw) {
+                            this.slots[i] = {
+                                ...(this.slots[i] || {}),
+                                ttls: parseScore(raw.ttls),
+                                rp: parseScore(raw.rp),
+                                tgs: parseScore(raw.tgs),
+                            };
+                        }
+                    }
+                }
+                this.sas = {
+                    nontes_prkt: parseScore(entry.sas_nontes_prkt),
+                    nontes_rp: parseScore(entry.sas_nontes_rp),
+                    tes_ttls: parseScore(entry.sas_tes_ttls),
+                    tes_rp: parseScore(entry.sas_tes_rp),
+                };
+            },
+
+            nas(s) {
+                const slot = this.slots[s] || {};
+                const ttls = parseScore(slot.ttls);
+                const rp = parseScore(slot.rp);
+                const tgs = parseScore(slot.tgs);
+                const effTes = rp !== null ? rp : ttls;
+                if (effTes !== null && tgs !== null) return round2((effTes * 6 + tgs * 4) / 10);
+                if (effTes !== null) return round2(effTes);
+                if (tgs !== null) return round2(tgs);
+                return null;
+            },
+
+            nrAs() {
+                const vals = [];
+                for (let i = 1; i <= 8; i++) {
+                    const v = this.nas(i);
+                    if (v !== null) vals.push(v);
+                }
+                if (vals.length === 0) return null;
+                return round2(vals.reduce((a, b) => a + b, 0) / vals.length);
+            },
+
+            naSas() {
+                const nonTesEff = parseScore(this.sas.nontes_rp) ?? parseScore(this.sas.nontes_prkt);
+                const tesEff = parseScore(this.sas.tes_rp) ?? parseScore(this.sas.tes_ttls);
+                if (nonTesEff !== null && tesEff !== null) return round2((nonTesEff + tesEff) / 2);
+                if (nonTesEff !== null) return round2(nonTesEff);
+                if (tesEff !== null) return round2(tesEff);
+                return null;
+            },
+
+            nilaiRapor() {
+                const nr = this.nrAs();
+                const ns = this.naSas();
+                if (nr === null || ns === null) return null;
+                return Math.round((nr * 3 + ns) / 4);
+            },
+
+            fmt(val, decimals) {
+                if (val === null || val === undefined) return '';
+                return Number(val).toFixed(decimals);
+            },
+        };
+    };
+</script>

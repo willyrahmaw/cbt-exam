@@ -47,6 +47,12 @@ export interface ExamQuestion {
     } | null;
 }
 
+export interface ExamAnnouncement {
+    id: number;
+    pesan: string;
+    tipe: string;
+}
+
 export interface ExamPageProps {
     attempt: {
         id: number;
@@ -70,11 +76,13 @@ export interface ExamPageProps {
     };
     questions: ExamQuestion[];
     initialAnswers: Record<number, import('../lib/examApi').ClientAnswerState>;
+    pengumuman: ExamAnnouncement | null;
     endpoints: {
         saveAnswer: string;
         syncOffline: string;
         violation: string;
         activity: string;
+        announcement: string;
         submit: string;
         exitUrl: string;
     };

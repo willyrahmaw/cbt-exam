@@ -341,7 +341,7 @@
     "src": "node_modules/katex/dist/fonts/KaTeX_Typewriter-Regular.woff2"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CPQDqjU4.css",
+    "file": "assets/app-BGiuSC30.css",
     "name": "app",
     "names": [
       "app.css"
@@ -359,7 +359,7 @@
     ]
   },
   "resources/js/inertia.tsx": {
-    "file": "assets/inertia-jINh54Ci.js",
+    "file": "assets/inertia-CDX9S9p_.js",
     "name": "inertia",
     "src": "resources/js/inertia.tsx",
     "isEntry": true,

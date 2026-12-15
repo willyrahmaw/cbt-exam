@@ -179,6 +179,7 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::post('/ujian/{attempt}/api/sync', [ExamRoomController::class, 'syncOffline'])->name('ujian.api.sync');
     Route::post('/ujian/{attempt}/api/violation', [ExamRoomController::class, 'recordViolation'])->name('ujian.api.violation');
     Route::post('/ujian/{attempt}/api/activity', [ExamRoomController::class, 'logActivity'])->name('ujian.api.activity');
+    Route::get('/ujian/{attempt}/api/announcement', [ExamRoomController::class, 'announcement'])->name('ujian.api.announcement');
     Route::post('/ujian/{attempt}/api/submit', [ExamRoomController::class, 'submit'])->name('ujian.api.submit');
     Route::get('/riwayat-nilai', SiswaNilaiIndex::class)->name('riwayat-nilai.index');
     Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');

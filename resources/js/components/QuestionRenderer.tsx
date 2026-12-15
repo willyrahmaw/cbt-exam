@@ -1,16 +1,8 @@
-import { useState } from 'react';
-import { ArrowDown, ArrowUp, Check, RotateCcw, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Check, RotateCcw } from 'lucide-react';
 import { KatexText } from './KatexText';
+import { MatchingQuestion } from './MatchingQuestion';
 import type { ClientAnswerState } from '../lib/examApi';
 import type { ExamQuestion } from '../types/exam';
-
-const PAIR_COLORS = [
-    'bg-teal-100 text-teal-800 border-teal-300 dark:bg-teal-950/70 dark:text-teal-300 dark:border-teal-700',
-    'bg-blue-100 text-blue-800 border-blue-300 dark:bg-blue-950/70 dark:text-blue-300 dark:border-blue-700',
-    'bg-indigo-100 text-indigo-800 border-indigo-300 dark:bg-indigo-950/70 dark:text-indigo-300 dark:border-indigo-700',
-    'bg-amber-100 text-amber-800 border-amber-300 dark:bg-amber-950/70 dark:text-amber-300 dark:border-amber-700',
-    'bg-rose-100 text-rose-800 border-rose-300 dark:bg-rose-950/70 dark:text-rose-300 dark:border-rose-700',
-];
 
 interface QuestionRendererProps {
     question: ExamQuestion;
@@ -27,12 +19,6 @@ export function QuestionRenderer({
     onUpdateAnswer,
     onZoomImage,
 }: QuestionRendererProps) {
-    const [activeMatchLeftId, setActiveMatchLeftId] = useState<number | null>(
-        question.matching?.left[0]?.id ?? null,
-    );
-    const [activeMultiLeftId, setActiveMultiLeftId] = useState<number | null>(
-        question.multi_matching?.left[0]?.id ?? null,
-    );
 
     const tipe = question.tipe;
 
@@ -352,248 +338,30 @@ export function QuestionRenderer({
     }
 
     if (tipe === 'penjodohan' && question.matching) {
-        const { left, right } = question.matching;
-        const rightByToken = new Map(right.map((r) => [r.token, r]));
-        const leftColorMap = new Map(
-            left.map((item, idx) => [item.id, PAIR_COLORS[idx % PAIR_COLORS.length]]),
-        );
-
-        const assignPair = (leftId: number, token: string) => {
-            const next = { ...answer.selected_pairs };
-            for (const [k, v] of Object.entries(next)) {
-                if (v === token) delete next[k];
-            }
-            if (token) {
-                next[String(leftId)] = token;
-            } else {
-                delete next[String(leftId)];
-            }
-            onUpdateAnswer({ selected_pairs: next }, true);
-
-            const nextUnpaired = left.find((l) => l.id !== leftId && !next[String(l.id)]);
-            if (nextUnpaired) setActiveMatchLeftId(nextUnpaired.id);
-        };
-
         return (
-            <div className="space-y-4">
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                    Klik item di kolom kiri, lalu klik pasangannya di kolom kanan (atau pilih lewat dropdown):
-                </p>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                            Pernyataan (Kiri)
-                        </div>
-                        {left.map((item) => {
-                            const pairedToken = answer.selected_pairs[String(item.id)];
-                            const pairedRight = pairedToken ? rightByToken.get(pairedToken) : undefined;
-                            const isActive = activeMatchLeftId === item.id;
-                            const colorCls = leftColorMap.get(item.id) ?? PAIR_COLORS[0];
-
-                            return (
-                                <div
-                                    key={item.id}
-                                    onClick={() => setActiveMatchLeftId(item.id)}
-                                    className={`p-3 rounded-xl border-2 transition-all cursor-pointer space-y-2 ${
-                                        isActive
-                                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50'
-                                    }`}
-                                >
-                                    <div className="flex items-start gap-2.5">
-                                        <span className="w-6 h-6 rounded-md bg-neutral-100 dark:bg-neutral-700 font-bold text-xs flex items-center justify-center shrink-0">
-                                            {item.label}
-                                        </span>
-                                        <div className={`flex-1 min-w-0 ${fontSizeClass}`}>
-                                            <KatexText text={item.teks} />
-                                        </div>
-                                        {pairedRight && (
-                                            <button
-                                                type="button"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    assignPair(item.id, '');
-                                                }}
-                                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-bold shrink-0 ${colorCls}`}
-                                                title="Hapus pasangan"
-                                            >
-                                                {pairedRight.code}
-                                                <X className="w-3 h-3" />
-                                            </button>
-                                        )}
-                                    </div>
-                                    <select
-                                        value={pairedToken ?? ''}
-                                        onClick={(e) => e.stopPropagation()}
-                                        onChange={(e) => assignPair(item.id, e.target.value)}
-                                        className="w-full text-xs px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900"
-                                    >
-                                        <option value="">-- Pilih Pasangan --</option>
-                                        {right.map((r) => (
-                                            <option key={r.token} value={r.token}>
-                                                {r.code}. {r.teks}
-                                            </option>
-                                        ))}
-                                    </select>
-                                </div>
-                            );
-                        })}
-                    </div>
-
-                    <div className="space-y-2">
-                        <div className="text-xs font-bold uppercase tracking-wider text-neutral-500">
-                            Pilihan Pasangan (Kanan)
-                        </div>
-                        {right.map((r) => {
-                            const pairedLeftEntry = Object.entries(answer.selected_pairs).find(
-                                ([, tok]) => tok === r.token,
-                            );
-                            const pairedLeftId = pairedLeftEntry ? Number(pairedLeftEntry[0]) : null;
-                            const pairedLeft = pairedLeftId
-                                ? left.find((l) => l.id === pairedLeftId)
-                                : undefined;
-                            const colorCls = pairedLeftId
-                                ? leftColorMap.get(pairedLeftId) ?? PAIR_COLORS[0]
-                                : '';
-
-                            return (
-                                <button
-                                    key={r.token}
-                                    type="button"
-                                    onClick={() => {
-                                        if (activeMatchLeftId) {
-                                            assignPair(activeMatchLeftId, r.token);
-                                        }
-                                    }}
-                                    className={`w-full flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                        pairedLeft
-                                            ? colorCls
-                                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50 hover:border-blue-400'
-                                    }`}
-                                >
-                                    <span className="w-6 h-6 rounded-md bg-neutral-100 dark:bg-neutral-700 text-neutral-800 dark:text-neutral-200 font-bold text-xs flex items-center justify-center shrink-0">
-                                        {r.code}
-                                    </span>
-                                    <div className={`flex-1 min-w-0 ${fontSizeClass}`}>
-                                        <KatexText text={r.teks} />
-                                    </div>
-                                    {pairedLeft && (
-                                        <span className="text-xs font-bold px-2 py-0.5 rounded bg-white/70 dark:bg-black/30 shrink-0">
-                                            ← {pairedLeft.label}
-                                        </span>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            </div>
+            <MatchingQuestion
+                mode="single"
+                left={question.matching.left}
+                right={question.matching.right}
+                selectedPairs={answer.selected_pairs}
+                fontSizeClass={fontSizeClass}
+                onChange={(selected_pairs) => onUpdateAnswer({ selected_pairs }, true)}
+                onZoomImage={onZoomImage}
+            />
         );
     }
 
     if (tipe === 'penjodohan_banyak' && question.multi_matching) {
-        const { left, right } = question.multi_matching;
-        const rightByToken = new Map(right.map((r) => [r.token, r]));
-
-        const toggleMulti = (leftId: number, token: string) => {
-            const current = answer.multi_match_selections[String(leftId)] ?? [];
-            const exists = current.includes(token);
-            const nextList = exists ? current.filter((t) => t !== token) : [...current, token];
-            const next = { ...answer.multi_match_selections };
-            if (nextList.length > 0) {
-                next[String(leftId)] = nextList;
-            } else {
-                delete next[String(leftId)];
-            }
-            onUpdateAnswer({ multi_match_selections: next }, true);
-        };
-
         return (
-            <div className="space-y-4">
-                <p className="text-xs font-medium text-blue-600 dark:text-blue-400">
-                    Pilih item di kiri, lalu centang satu atau lebih pasangan di kanan:
-                </p>
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                        {left.map((item) => {
-                            const selectedTokens = answer.multi_match_selections[String(item.id)] ?? [];
-                            const isActive = activeMultiLeftId === item.id;
-                            return (
-                                <button
-                                    key={item.id}
-                                    type="button"
-                                    onClick={() => setActiveMultiLeftId(item.id)}
-                                    className={`w-full p-3 rounded-xl border-2 text-left transition-all cursor-pointer space-y-2 ${
-                                        isActive
-                                            ? 'border-blue-600 bg-blue-50/70 dark:bg-blue-950/30'
-                                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50'
-                                    }`}
-                                >
-                                    <div className="flex items-start gap-2.5">
-                                        <span className="w-6 h-6 rounded-md bg-neutral-100 dark:bg-neutral-700 font-bold text-xs flex items-center justify-center shrink-0">
-                                            {item.label}
-                                        </span>
-                                        <div className={`flex-1 min-w-0 ${fontSizeClass}`}>
-                                            <KatexText text={item.teks} />
-                                        </div>
-                                    </div>
-                                    {selectedTokens.length > 0 && (
-                                        <div className="flex flex-wrap gap-1">
-                                            {selectedTokens.map((tok) => {
-                                                const r = rightByToken.get(tok);
-                                                return (
-                                                    <span
-                                                        key={tok}
-                                                        className="px-2 py-0.5 rounded bg-blue-600 text-white text-xs font-bold"
-                                                    >
-                                                        {r?.code ?? tok}
-                                                    </span>
-                                                );
-                                            })}
-                                        </div>
-                                    )}
-                                </button>
-                            );
-                        })}
-                    </div>
-
-                    <div className="space-y-2">
-                        {right.map((r) => {
-                            const activeList = activeMultiLeftId
-                                ? answer.multi_match_selections[String(activeMultiLeftId)] ?? []
-                                : [];
-                            const isChecked = activeList.includes(r.token);
-                            return (
-                                <button
-                                    key={r.token}
-                                    type="button"
-                                    onClick={() => {
-                                        if (activeMultiLeftId) toggleMulti(activeMultiLeftId, r.token);
-                                    }}
-                                    className={`w-full flex items-start gap-2.5 p-3 rounded-xl border-2 text-left transition-all cursor-pointer ${
-                                        isChecked
-                                            ? 'border-blue-600 bg-blue-50/80 dark:bg-blue-950/40'
-                                            : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50 hover:border-blue-400'
-                                    }`}
-                                >
-                                    <span
-                                        className={`w-6 h-6 rounded-md border flex items-center justify-center text-xs font-bold shrink-0 ${
-                                            isChecked
-                                                ? 'bg-blue-600 border-blue-600 text-white'
-                                                : 'bg-neutral-100 dark:bg-neutral-700 border-neutral-300 dark:border-neutral-600'
-                                        }`}
-                                    >
-                                        {isChecked ? <Check className="w-3.5 h-3.5" /> : r.code}
-                                    </span>
-                                    <div className={`flex-1 min-w-0 ${fontSizeClass}`}>
-                                        <KatexText text={r.teks} />
-                                    </div>
-                                </button>
-                            );
-                        })}
-                    </div>
-                </div>
-            </div>
+            <MatchingQuestion
+                mode="multi"
+                left={question.multi_matching.left}
+                right={question.multi_matching.right}
+                multiSelections={answer.multi_match_selections}
+                fontSizeClass={fontSizeClass}
+                onChange={(multi_match_selections) => onUpdateAnswer({ multi_match_selections }, true)}
+                onZoomImage={onZoomImage}
+            />
         );
     }
 

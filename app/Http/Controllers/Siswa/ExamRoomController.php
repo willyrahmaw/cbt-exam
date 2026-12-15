@@ -254,6 +254,17 @@ class ExamRoomController extends Controller
         return response()->json(['logged' => true]);
     }
 
+    public function announcement(Request $request, ExamAttempt $attempt): JsonResponse
+    {
+        if ($attempt->user_id !== $request->user()->id) {
+            abort(403, 'Anda tidak memiliki akses ke sesi ujian ini.');
+        }
+
+        return response()->json([
+            'pengumuman' => $this->examRoomService->getActivePengumumanPayload($attempt->ujian_id),
+        ]);
+    }
+
     public function submit(Request $request, ExamAttempt $attempt): JsonResponse
     {
         if ($attempt->user_id !== $request->user()->id) {

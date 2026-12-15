@@ -10,6 +10,7 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\SoalOpsi;
 use App\Models\Ujian;
+use App\Models\UjianPengumuman;
 use App\Models\User;
 use App\Models\Wacana;
 use Carbon\Carbon;
@@ -284,5 +285,31 @@ class InertiaExamRoomTest extends TestCase
             'user_id' => $this->siswa->id,
             'status' => 'berlangsung',
         ]);
+    }
+
+    public function test_announcement_is_included_in_props_and_poll_endpoint(): void
+    {
+        $fixture = $this->createExamAttemptFixture(false);
+
+        UjianPengumuman::create([
+            'ujian_id' => $fixture['ujian']->id,
+            'guru_id' => $this->guru->id,
+            'pesan' => 'Soal nomor 2 bonus untuk semua peserta.',
+            'tipe' => 'warning',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($this->siswa)
+            ->get(route('siswa.ujian.kerjakan', $fixture['attempt']))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('pengumuman.pesan', 'Soal nomor 2 bonus untuk semua peserta.')
+                ->where('pengumuman.tipe', 'warning')
+            );
+
+        $this->actingAs($this->siswa)
+            ->getJson(route('siswa.ujian.api.announcement', $fixture['attempt']))
+            ->assertOk()
+            ->assertJsonPath('pengumuman.pesan', 'Soal nomor 2 bonus untuk semua peserta.');
     }
 }

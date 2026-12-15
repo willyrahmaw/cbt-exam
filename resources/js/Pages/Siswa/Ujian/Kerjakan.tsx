@@ -9,9 +9,12 @@ import {
     ChevronDown,
     ChevronUp,
     Clock,
+    Eraser,
     Flag,
     Grid,
+    Keyboard,
     Maximize,
+    Megaphone,
     Moon,
     Send,
     Shield,
@@ -30,7 +33,7 @@ import {
     type ClientAnswerState,
     type ViolationResponse,
 } from '../../../lib/examApi';
-import type { ExamPageProps } from '../../../types/exam';
+import type { ExamAnnouncement, ExamPageProps } from '../../../types/exam';
 
 function formatTimer(sec: number): string {
     if (sec <= 0) return '00:00:00';
@@ -74,6 +77,7 @@ export default function Kerjakan({
     student,
     questions,
     initialAnswers,
+    pengumuman: initialPengumuman,
     endpoints,
 }: ExamPageProps) {
     const [currentIdx, setCurrentIdx] = useState(0);
@@ -93,6 +97,10 @@ export default function Kerjakan({
     const [mobileNavOpen, setMobileNavOpen] = useState(false);
     const [wacanaOpen, setWacanaOpen] = useState(true);
     const [submitModalOpen, setSubmitModalOpen] = useState(false);
+    const [shortcutModalOpen, setShortcutModalOpen] = useState(false);
+    const [navFilter, setNavFilter] = useState<'all' | 'unanswered' | 'ragu'>('all');
+    const [announcement, setAnnouncement] = useState<ExamAnnouncement | null>(initialPengumuman);
+    const [announcementDismissedId, setAnnouncementDismissedId] = useState<number | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [zoomImage, setZoomImage] = useState<{ src: string; title: string } | null>(null);
     const [violationAlert, setViolationAlert] = useState<{
@@ -151,6 +159,15 @@ export default function Kerjakan({
         if (!wacanaId) return [];
         return questions.filter((q) => q.wacana?.id === wacanaId);
     }, [questions, currentQuestion]);
+
+    const filteredQuestions = useMemo(() => {
+        if (navFilter === 'all') return questions;
+        return questions.filter((q) => {
+            const ans = answers[q.soal_id];
+            if (navFilter === 'ragu') return Boolean(ans?.is_ragu);
+            return !isAnswered(ans);
+        });
+    }, [questions, answers, navFilter]);
 
     const flushOfflineQueue = useCallback(async () => {
         const queue = readOfflineQueue(attempt.id);
@@ -282,7 +299,7 @@ export default function Kerjakan({
 
     const { needsFullscreenPrompt, requestFullscreen, disarmAndExitFullscreen } = useExamAntiCheat({
         enabled: ujian.is_anti_cheat,
-        modalOpen: submitModalOpen || Boolean(violationAlert) || Boolean(zoomImage),
+        modalOpen: submitModalOpen || shortcutModalOpen || Boolean(violationAlert) || Boolean(zoomImage),
         onViolation: (type, desc) => {
             void handleViolation(type, desc);
         },
@@ -367,6 +384,112 @@ export default function Kerjakan({
             void flushOfflineQueue();
         }
     }, [flushOfflineQueue]);
+
+    // Poll Pengumuman Pengawas every 45 seconds
+    useEffect(() => {
+        const poll = async () => {
+            if (!navigator.onLine) return;
+            try {
+                const res = await fetch(endpoints.announcement, {
+                    credentials: 'same-origin',
+                    headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                });
+                if (!res.ok) return;
+                const data = (await res.json()) as { pengumuman: ExamAnnouncement | null };
+                setAnnouncement((prev) => {
+                    if (data.pengumuman && prev?.id !== data.pengumuman.id) {
+                        setAnnouncementDismissedId(null);
+                    }
+                    return data.pengumuman;
+                });
+            } catch {
+                // Ignore transient network errors
+            }
+        };
+        const timer = window.setInterval(() => void poll(), 45000);
+        return () => window.clearInterval(timer);
+    }, [endpoints.announcement]);
+
+    // Keyboard shortcuts (ignored when typing or when modals are open)
+    useEffect(() => {
+        const onKeyDown = (e: KeyboardEvent) => {
+            const target = e.target as HTMLElement | null;
+            const isTyping =
+                target &&
+                (target.tagName === 'INPUT' ||
+                    target.tagName === 'TEXTAREA' ||
+                    target.tagName === 'SELECT' ||
+                    target.isContentEditable);
+
+            if (e.key === '?' && !isTyping) {
+                e.preventDefault();
+                setShortcutModalOpen((v) => !v);
+                return;
+            }
+            if (e.key === 'Escape' && shortcutModalOpen) {
+                setShortcutModalOpen(false);
+                return;
+            }
+
+            if (isTyping || submitModalOpen || shortcutModalOpen || Boolean(violationAlert) || Boolean(zoomImage)) {
+                return;
+            }
+
+            if (e.key === 'ArrowRight' || e.key === 'n' || e.key === 'N') {
+                e.preventDefault();
+                setCurrentIdx((i) => Math.min(questions.length - 1, i + 1));
+            } else if (e.key === 'ArrowLeft' || e.key === 'p' || e.key === 'P') {
+                e.preventDefault();
+                setCurrentIdx((i) => Math.max(0, i - 1));
+            } else if (e.key === 'r' || e.key === 'R') {
+                if (currentQuestion) {
+                    e.preventDefault();
+                    handleUpdateAnswer({ is_ragu: !currentAnswer.is_ragu }, true);
+                }
+            } else if (
+                currentQuestion &&
+                (currentQuestion.tipe === 'pilihan_ganda' || currentQuestion.tipe === 'benar_salah')
+            ) {
+                const upper = e.key.toUpperCase();
+                let optIdx = -1;
+                if (['A', 'B', 'C', 'D', 'E'].includes(upper)) {
+                    optIdx = upper.charCodeAt(0) - 65;
+                } else if (['1', '2', '3', '4', '5'].includes(e.key)) {
+                    optIdx = Number(e.key) - 1;
+                }
+                const opt = currentQuestion.opsis[optIdx];
+                if (opt) {
+                    e.preventDefault();
+                    handleUpdateAnswer({ selected_opsi_ids: [opt.id] }, true);
+                }
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [
+        currentAnswer.is_ragu,
+        currentQuestion,
+        handleUpdateAnswer,
+        questions.length,
+        shortcutModalOpen,
+        submitModalOpen,
+        violationAlert,
+        zoomImage,
+    ]);
+
+    const clearCurrentAnswer = () => {
+        if (!currentQuestion) return;
+        handleUpdateAnswer(
+            {
+                selected_opsi_ids: [],
+                jawaban_teks: '',
+                selected_pairs: {},
+                multi_match_selections: {},
+                matrix_selections: {},
+            },
+            true,
+        );
+    };
 
     const toggleDarkMode = () => {
         const next = !isDark;
@@ -462,6 +585,15 @@ export default function Kerjakan({
 
                             <button
                                 type="button"
+                                onClick={() => setShortcutModalOpen(true)}
+                                className="hidden lg:inline-flex p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer"
+                                title="Shortcut Keyboard (?)"
+                            >
+                                <Keyboard className="w-4 h-4" />
+                            </button>
+
+                            <button
+                                type="button"
                                 onClick={toggleDarkMode}
                                 className="p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 cursor-pointer"
                                 title="Ubah Tema"
@@ -485,6 +617,35 @@ export default function Kerjakan({
                 <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                     {/* Question Panel */}
                     <section className="lg:col-span-8 xl:col-span-9 space-y-4">
+                        {/* Pengumuman Pengawas Banner */}
+                        {announcement && announcement.id !== announcementDismissedId && (
+                            <div
+                                className={`p-3.5 rounded-2xl border flex items-start gap-3 text-xs sm:text-sm ${
+                                    announcement.tipe === 'danger'
+                                        ? 'bg-rose-50 dark:bg-rose-950/40 border-rose-300 dark:border-rose-800 text-rose-900 dark:text-rose-100'
+                                        : announcement.tipe === 'warning'
+                                          ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-100'
+                                          : 'bg-blue-50 dark:bg-blue-950/40 border-blue-300 dark:border-blue-800 text-blue-900 dark:text-blue-100'
+                                }`}
+                            >
+                                <Megaphone className="w-4 h-4 shrink-0 mt-0.5" />
+                                <div className="flex-1 min-w-0">
+                                    <div className="font-bold uppercase tracking-wider text-[11px]">
+                                        Pengumuman Pengawas
+                                    </div>
+                                    <p className="mt-0.5 leading-relaxed">{announcement.pesan}</p>
+                                </div>
+                                <button
+                                    type="button"
+                                    onClick={() => setAnnouncementDismissedId(announcement.id)}
+                                    className="p-1 rounded-lg opacity-70 hover:opacity-100 cursor-pointer"
+                                    title="Tutup pengumuman"
+                                >
+                                    <X className="w-4 h-4" />
+                                </button>
+                            </div>
+                        )}
+
                         {currentQuestion && (
                             <>
                                 {/* Wacana Panel */}
@@ -567,20 +728,34 @@ export default function Kerjakan({
                                             </span>
                                         </div>
 
-                                        <button
-                                            type="button"
-                                            onClick={() =>
-                                                handleUpdateAnswer({ is_ragu: !currentAnswer.is_ragu }, true)
-                                            }
-                                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
-                                                currentAnswer.is_ragu
-                                                    ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
-                                                    : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-amber-400'
-                                            }`}
-                                        >
-                                            <Flag className="w-3.5 h-3.5" />
-                                            {currentAnswer.is_ragu ? 'Ditandai Ragu' : 'Ragu-ragu'}
-                                        </button>
+                                        <div className="flex items-center gap-2">
+                                            {isAnswered(currentAnswer) && (
+                                                <button
+                                                    type="button"
+                                                    onClick={clearCurrentAnswer}
+                                                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-600 dark:text-neutral-300 hover:text-rose-600 hover:border-rose-300 transition-all cursor-pointer"
+                                                    title="Kosongkan jawaban soal ini"
+                                                >
+                                                    <Eraser className="w-3.5 h-3.5" />
+                                                    Kosongkan
+                                                </button>
+                                            )}
+
+                                            <button
+                                                type="button"
+                                                onClick={() =>
+                                                    handleUpdateAnswer({ is_ragu: !currentAnswer.is_ragu }, true)
+                                                }
+                                                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                                                    currentAnswer.is_ragu
+                                                        ? 'bg-amber-500 text-white border-amber-600 shadow-xs'
+                                                        : 'bg-white dark:bg-neutral-800 text-neutral-700 dark:text-neutral-300 border-neutral-200 dark:border-neutral-700 hover:border-amber-400'
+                                                }`}
+                                            >
+                                                <Flag className="w-3.5 h-3.5" />
+                                                {currentAnswer.is_ragu ? 'Ditandai Ragu' : 'Ragu-ragu'}
+                                            </button>
+                                        </div>
                                     </div>
 
                                     <div className="p-4 sm:p-6 space-y-5">
@@ -678,8 +853,31 @@ export default function Kerjakan({
                                 </div>
                             </div>
 
+                            <div className="flex items-center gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold">
+                                {(
+                                    [
+                                        { key: 'all', label: `Semua (${stats.total})` },
+                                        { key: 'unanswered', label: `Kosong (${stats.unanswered})` },
+                                        { key: 'ragu', label: `Ragu (${stats.ragu})` },
+                                    ] as const
+                                ).map((tab) => (
+                                    <button
+                                        key={tab.key}
+                                        type="button"
+                                        onClick={() => setNavFilter(tab.key)}
+                                        className={`flex-1 py-1.5 rounded-lg transition cursor-pointer ${
+                                            navFilter === tab.key
+                                                ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs'
+                                                : 'text-neutral-500 dark:text-neutral-400 hover:text-neutral-800 dark:hover:text-neutral-200'
+                                        }`}
+                                    >
+                                        {tab.label}
+                                    </button>
+                                ))}
+                            </div>
+
                             <div className="grid grid-cols-5 gap-2 max-h-80 overflow-y-auto p-0.5">
-                                {questions.map((q) => {
+                                {filteredQuestions.map((q) => {
                                     const ans = answers[q.soal_id];
                                     const answered = isAnswered(ans);
                                     const ragu = Boolean(ans?.is_ragu);
@@ -735,8 +933,30 @@ export default function Kerjakan({
                                 <X className="w-5 h-5" />
                             </button>
                         </div>
+                        <div className="flex items-center gap-1 p-1 rounded-xl bg-neutral-100 dark:bg-neutral-800 text-xs font-semibold">
+                            {(
+                                [
+                                    { key: 'all', label: `Semua (${stats.total})` },
+                                    { key: 'unanswered', label: `Kosong (${stats.unanswered})` },
+                                    { key: 'ragu', label: `Ragu (${stats.ragu})` },
+                                ] as const
+                            ).map((tab) => (
+                                <button
+                                    key={tab.key}
+                                    type="button"
+                                    onClick={() => setNavFilter(tab.key)}
+                                    className={`flex-1 py-1.5 rounded-lg transition cursor-pointer ${
+                                        navFilter === tab.key
+                                            ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs'
+                                            : 'text-neutral-500 dark:text-neutral-400'
+                                    }`}
+                                >
+                                    {tab.label}
+                                </button>
+                            ))}
+                        </div>
                         <div className="grid grid-cols-5 gap-2">
-                            {questions.map((q) => {
+                            {filteredQuestions.map((q) => {
                                 const ans = answers[q.soal_id];
                                 const answered = isAnswered(ans);
                                 const ragu = Boolean(ans?.is_ragu);
@@ -868,6 +1088,49 @@ export default function Kerjakan({
                                 {isSubmitting ? 'Mengumpulkan...' : 'Ya, Kumpulkan Sekarang'}
                             </button>
                         </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Keyboard Shortcuts Modal */}
+            {shortcutModalOpen && (
+                <div
+                    className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+                    onClick={() => setShortcutModalOpen(false)}
+                >
+                    <div
+                        className="max-w-md w-full rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 space-y-4 shadow-2xl"
+                        onClick={(e) => e.stopPropagation()}
+                    >
+                        <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <Keyboard className="w-5 h-5 text-blue-600" />
+                                <h2 className="text-base font-bold">Shortcut Keyboard</h2>
+                            </div>
+                            <button
+                                type="button"
+                                onClick={() => setShortcutModalOpen(false)}
+                                className="p-1.5 rounded-lg hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                            >
+                                <X className="w-4 h-4" />
+                            </button>
+                        </div>
+                        <dl className="divide-y divide-neutral-100 dark:divide-neutral-800 text-xs sm:text-sm">
+                            {[
+                                ['← atau P', 'Soal sebelumnya'],
+                                ['→ atau N', 'Soal selanjutnya'],
+                                ['A – E atau 1 – 5', 'Pilih opsi Pilihan Ganda / Benar-Salah'],
+                                ['R', 'Tandai / batal tandai Ragu-ragu'],
+                                ['?', 'Tampilkan bantuan shortcut'],
+                            ].map(([key, desc]) => (
+                                <div key={key} className="py-2.5 flex items-center justify-between gap-4">
+                                    <dt className="font-mono font-bold px-2 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800 text-xs">
+                                        {key}
+                                    </dt>
+                                    <dd className="text-neutral-600 dark:text-neutral-300 text-right">{desc}</dd>
+                                </div>
+                            ))}
+                        </dl>
                     </div>
                 </div>
             )}

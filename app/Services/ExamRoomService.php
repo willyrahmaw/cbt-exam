@@ -330,7 +330,25 @@ class ExamRoomService
             'student' => $this->formatStudentMeta($attempt),
             'questions' => $bundleData['questions'],
             'initialAnswers' => $bundleData['initialAnswers'],
+            'pengumuman' => $this->getActivePengumumanPayload($attempt->ujian_id),
             'endpoints' => $this->buildEndpointUrls($attempt),
+        ];
+    }
+
+    /**
+     * @return array{id: int, pesan: string, tipe: string}|null
+     */
+    public function getActivePengumumanPayload(int $ujianId): ?array
+    {
+        $pengumuman = ExamQuestionCache::getActivePengumuman($ujianId);
+        if (! $pengumuman) {
+            return null;
+        }
+
+        return [
+            'id' => (int) $pengumuman->id,
+            'pesan' => (string) $pengumuman->pesan,
+            'tipe' => (string) ($pengumuman->tipe ?? 'info'),
         ];
     }
 
@@ -388,6 +406,7 @@ class ExamRoomService
             'violation' => route('siswa.ujian.api.violation', $attempt),
             'activity' => route('siswa.ujian.api.activity', $attempt),
             'submit' => route('siswa.ujian.api.submit', $attempt),
+            'announcement' => route('siswa.ujian.api.announcement', $attempt),
             'exitUrl' => route('siswa.ujian.index'),
         ];
     }
