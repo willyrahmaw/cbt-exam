@@ -155,6 +155,15 @@
             </select>
         </div>
 
+        <button
+            type="button"
+            x-data
+            @click="window.cbtOpenBulkExtraTimeModal($wire, @js($ujian->judul . ($filterKelasId ? ' (Kelas Terpilih)' : ' (Semua Peserta Aktif)')))"
+            class="px-4 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
+        >
+            + Waktu Semua
+        </button>
+
         @if ($stats['dilanggar'] > 0)
             <button
                 type="button"

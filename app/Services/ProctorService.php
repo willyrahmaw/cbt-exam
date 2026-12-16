@@ -142,6 +142,28 @@ class ProctorService
     }
 
     /**
+     * Tambahkan waktu pengerjaan ujian secara massal untuk seluruh peserta aktif (berlangsung/dilanggar/waktu_habis).
+     */
+    public function addExtraTimeAll(Ujian $ujian, int $minutes, string $actorLabel = 'Pengawas/Proktor', ?int $kelasId = null): int
+    {
+        $minutes = max(1, min(1440, $minutes));
+
+        $attempts = ExamAttempt::with(['user', 'ujian'])
+            ->where('ujian_id', $ujian->id)
+            ->whereIn('status', ['berlangsung', 'dilanggar', 'waktu_habis'])
+            ->when($kelasId, function ($query) use ($kelasId): void {
+                $query->whereHas('user', fn ($q) => $q->where('kelas_id', $kelasId));
+            })
+            ->get();
+
+        foreach ($attempts as $attempt) {
+            $this->addExtraTime($attempt, $minutes, $actorLabel);
+        }
+
+        return $attempts->count();
+    }
+
+    /**
      * Koreksi atau reset total tambahan waktu pengerjaan ujian (0 s.d. 1440 menit).
      *
      * @return array{student_name: string, total_extra_minutes: int}

@@ -119,6 +119,32 @@ class Index extends Component
         ]);
     }
 
+    public function addExtraTimeAll(int $minutes, ProctorService $proctor): void
+    {
+        if (! $this->selectedUjianId) {
+            return;
+        }
+
+        $ujian = Ujian::findOrFail($this->selectedUjianId);
+        $count = $proctor->addExtraTimeAll($ujian, $minutes, 'Administrator');
+
+        if ($count === 0) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Peserta Aktif',
+                'message' => 'Tidak ada peserta yang sedang mengerjakan, terkunci, atau baru habis waktu.',
+            ]);
+
+            return;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tambahan Waktu Massal Berhasil',
+            'message' => "Berhasil menambah {$minutes} menit untuk {$count} peserta ujian.",
+        ]);
+    }
+
     public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
     {
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);

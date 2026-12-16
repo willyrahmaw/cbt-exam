@@ -240,6 +240,30 @@ class Monitoring extends Component
         ]);
     }
 
+    public function addExtraTimeAll(int $minutes, ProctorService $proctor): void
+    {
+        $this->authorize('manage', $this->ujian);
+
+        $kelasId = $this->filterKelasId ? (int) $this->filterKelasId : null;
+        $count = $proctor->addExtraTimeAll($this->ujian, $minutes, 'Guru Pengampu', $kelasId);
+
+        if ($count === 0) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Peserta Aktif',
+                'message' => 'Tidak ada peserta yang sedang mengerjakan, terkunci, atau baru habis waktu.',
+            ]);
+
+            return;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tambahan Waktu Massal Berhasil',
+            'message' => "Berhasil menambah {$minutes} menit untuk {$count} peserta ujian.",
+        ]);
+    }
+
     public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
     {
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);

@@ -1,6 +1,7 @@
 services:
   db:
     image: mysql:8.0
+    pull_policy: if_not_present
     restart: unless-stopped
     cpus: 1.50
     mem_limit: 2048m
@@ -23,10 +24,11 @@ services:
       retries: 15
 
   app:
-    build:
-      context: .
-      target: app
+    image: cbtv2_200k-app:latest
+    pull_policy: never
     restart: unless-stopped
+    entrypoint: []
+    command: ["sh", "-c", "php artisan optimize:clear && php artisan config:cache && php-fpm"]
     cpus: 2.00
     mem_limit: 1536m
     depends_on:
@@ -53,9 +55,8 @@ services:
       - ./tests/k6/data:/app/tests/k6/data
 
   web:
-    build:
-      context: .
-      target: web
+    image: cbtv2_200k-web:latest
+    pull_policy: never
     restart: unless-stopped
     cpus: 0.50
     mem_limit: 512m
@@ -66,6 +67,7 @@ services:
 
   k6:
     image: grafana/k6:latest
+    pull_policy: if_not_present
     profiles: ["loadtest"]
     depends_on:
       - web

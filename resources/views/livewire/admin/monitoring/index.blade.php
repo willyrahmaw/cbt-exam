@@ -244,6 +244,14 @@
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
+                        <button
+                            type="button"
+                            x-data
+                            @click="window.cbtOpenBulkExtraTimeModal($wire, @js($selectedUjian->judul . ' (Semua Peserta Aktif)'))"
+                            class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        >
+                            + Waktu Semua
+                        </button>
                         @if ($violatedInSelected > 0)
                             <button
                                 type="button"
