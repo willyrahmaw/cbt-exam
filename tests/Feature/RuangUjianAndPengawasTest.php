@@ -148,6 +148,17 @@ class RuangUjianAndPengawasTest extends TestCase
         $this->assertNotNull($remaining);
         $this->assertGreaterThan(800, $remaining);
 
+        // 1b. Koreksi & Reset tambahan waktu (setExtraTime)
+        Livewire::test(PengawasMonitoring::class, ['ujian' => $ujian])
+            ->call('setExtraTime', $attempt->id, 25)
+            ->assertDispatched('swal:alert');
+        $this->assertEquals(25, $attempt->fresh()->extra_minutes);
+
+        Livewire::test(PengawasMonitoring::class, ['ujian' => $ujian])
+            ->call('setExtraTime', $attempt->id, 0)
+            ->assertDispatched('swal:alert');
+        $this->assertEquals(0, $attempt->fresh()->extra_minutes);
+
         // 2. Reset melanjutkan waktu berjalan (allowResume)
         $attempt->update(['status' => 'dilanggar', 'finished_at' => now()]);
         Livewire::test(PengawasMonitoring::class, ['ujian' => $ujian])
@@ -155,6 +166,12 @@ class RuangUjianAndPengawasTest extends TestCase
             ->assertDispatched('swal:alert');
 
         $this->assertEquals('berlangsung', $attempt->fresh()->status);
+
+        // 2b. Paksa Selesai (forceFinish)
+        Livewire::test(PengawasMonitoring::class, ['ujian' => $ujian])
+            ->call('forceFinish', $attempt->id)
+            ->assertDispatched('swal:alert');
+        $this->assertEquals('selesai', $attempt->fresh()->status);
 
         // 3. Reset mengulang dari awal dengan waktu utuh (resetAttempt)
         Livewire::test(PengawasMonitoring::class, ['ujian' => $ujian])

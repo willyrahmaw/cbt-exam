@@ -8,6 +8,7 @@ use App\Models\UjianPengumuman;
 use App\Models\UjianRuang;
 use App\Models\UjianRuangSiswa;
 use App\Models\User;
+use App\Services\ExamScoringService;
 use App\Services\ExamTokenService;
 use App\Services\ProctorService;
 use Illuminate\Support\Facades\Auth;
@@ -199,6 +200,32 @@ class Monitoring extends Component
             'type' => 'success',
             'title' => 'Tambahan Waktu Diberikan',
             'message' => "Berhasil menambah {$result['added_minutes']} menit untuk {$result['student_name']} (Total tambahan: {$result['total_extra_minutes']} menit).",
+        ]);
+    }
+
+    public function setExtraTime(int $attemptId, int $totalMinutes, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $result = $proctor->setExtraTime($attempt, $totalMinutes, 'Pengawas Ruang');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => $result['total_extra_minutes'] === 0 ? 'Tambahan Waktu Direset' : 'Tambahan Waktu Dikoreksi',
+            'message' => "Tambahan waktu {$result['student_name']} kini {$result['total_extra_minutes']} menit.",
+        ]);
+    }
+
+    public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $result = $proctor->forceFinish($attempt, $scoring, 'Pengawas Ruang');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Ujian Dipaksa Selesai',
+            'message' => "Ujian {$result['student_name']} telah diselesaikan & dinilai (Skor: {$result['score_total']}).",
         ]);
     }
 

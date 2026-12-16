@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -44,6 +45,12 @@ class EnsureRole
 
         if (! in_array($user->role, $allowedRoles, true)) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses area ini.');
+        }
+
+        if ($user instanceof User && $user->role === 'siswa' && $user->active_session_id === $request->session()->getId()) {
+            if ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinute())) {
+                $user->forceFill(['last_seen_at' => now()])->saveQuietly();
+            }
         }
 
         return $next($request);

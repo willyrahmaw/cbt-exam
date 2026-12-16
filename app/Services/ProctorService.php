@@ -38,6 +38,8 @@ class ProctorService
             'needs_grading' => false,
         ]);
 
+        $attempt->user?->clearActiveSession();
+
         $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
             ->where('event_type', 'proctor_unlocked')
             ->count() + 1;
@@ -87,6 +89,7 @@ class ProctorService
     {
         $attempt->loadMissing('user');
         $studentName = $attempt->user->name ?? 'Siswa';
+        $attempt->user?->clearActiveSession();
         $attempt->delete();
 
         return $studentName;
@@ -99,15 +102,15 @@ class ProctorService
      */
     public function addExtraTime(ExamAttempt $attempt, int $minutes, string $actorLabel = 'Pengawas/Proktor'): array
     {
-        $minutes = max(1, min(180, $minutes));
+        $minutes = max(1, min(1440, $minutes));
         $attempt->loadMissing(['user', 'ujian']);
 
-        $newExtra = max(0, (int) ($attempt->extra_minutes ?? 0)) + $minutes;
+        $newExtra = min(1440, max(0, (int) ($attempt->extra_minutes ?? 0)) + $minutes);
         $updates = [
             'extra_minutes' => $newExtra,
         ];
 
-        if (in_array($attempt->status, ['waktu_habis', 'dilanggar'], true)) {
+        if ($attempt->status === 'waktu_habis') {
             $updates['status'] = 'berlangsung';
             $updates['finished_at'] = null;
             $updates['device_id'] = null;
@@ -139,6 +142,83 @@ class ProctorService
     }
 
     /**
+     * Koreksi atau reset total tambahan waktu pengerjaan ujian (0 s.d. 1440 menit).
+     *
+     * @return array{student_name: string, total_extra_minutes: int}
+     */
+    public function setExtraTime(ExamAttempt $attempt, int $totalMinutes, string $actorLabel = 'Pengawas/Proktor'): array
+    {
+        $totalMinutes = max(0, min(1440, $totalMinutes));
+        $attempt->loadMissing(['user', 'ujian']);
+
+        $prevExtra = max(0, (int) ($attempt->extra_minutes ?? 0));
+        $updates = ['extra_minutes' => $totalMinutes];
+
+        if ($totalMinutes > $prevExtra && $attempt->status === 'waktu_habis') {
+            $updates['status'] = 'berlangsung';
+            $updates['finished_at'] = null;
+            $updates['device_id'] = null;
+            $updates['needs_grading'] = false;
+        }
+
+        $attempt->update($updates);
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'extra_time_updated',
+            'description' => $totalMinutes === 0
+                ? "{$actorLabel} mereset tambahan waktu ke 0 menit (sebelumnya {$prevExtra} menit)."
+                : "{$actorLabel} mengoreksi tambahan waktu dari {$prevExtra} menjadi {$totalMinutes} menit.",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'updated_by' => Auth::user()?->name,
+                'updated_role' => Auth::user()?->role,
+                'prev_extra_minutes' => $prevExtra,
+                'total_extra_minutes' => $totalMinutes,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        return [
+            'student_name' => $attempt->user->name ?? 'Siswa',
+            'total_extra_minutes' => $totalMinutes,
+        ];
+    }
+
+    /**
+     * Paksa selesai & nilai ujian peserta berdasarkan jawaban tersimpan.
+     *
+     * @return array{student_name: string, score_total: float}
+     */
+    public function forceFinish(ExamAttempt $attempt, ExamScoringService $scoringService, string $actorLabel = 'Pengawas/Proktor'): array
+    {
+        $attempt->loadMissing(['user', 'ujian']);
+        $prevStatus = $attempt->status;
+
+        $scoringService->gradeAttempt($attempt, 'selesai');
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'proctor_force_finished',
+            'description' => "{$actorLabel} memaksa selesai ujian peserta (status sebelumnya: {$prevStatus}).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'forced_by' => Auth::user()?->name,
+                'forced_role' => Auth::user()?->role,
+                'prev_status' => $prevStatus,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        return [
+            'student_name' => $attempt->user->name ?? 'Siswa',
+            'score_total' => (float) ($attempt->fresh()->score_total ?? 0),
+        ];
+    }
+
+    /**
      * Reset password akun siswa ke NISN/Nomor Induk atau default.
      *
      * @return array{student_name: string, new_password: string}
@@ -151,6 +231,7 @@ class ProctorService
         $student->update([
             'password' => Hash::make($newPassword),
         ]);
+        $student->clearActiveSession();
 
         return [
             'student_name' => $student->name,

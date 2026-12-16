@@ -128,13 +128,45 @@ class Login extends Component
             return null;
         }
 
+        if ($this->rejectIfStudentAlreadyLoggedIn($user)) {
+            return null;
+        }
+
         $this->login = $user->email ?? $user->nomor_induk ?? $user->nomor_peserta ?? '';
         $this->password = 'password';
 
         Auth::login($user, $this->remember);
         session()->regenerate();
+        $this->recordStudentActiveSession($user);
 
         return $this->redirectForRole($user);
+    }
+
+    private function rejectIfStudentAlreadyLoggedIn(User $user): bool
+    {
+        if ($user->role === 'siswa' && $user->hasActiveOtherSession(session()->getId())) {
+            $msg = 'Akun siswa ini masih aktif login di perangkat atau browser lain. Silakan logout terlebih dahulu sebelum login kembali.';
+            $this->dispatch('swal:alert', [
+                'type' => 'warning',
+                'title' => 'Akun Sedang Aktif di Perangkat Lain',
+                'message' => $msg,
+            ]);
+            $this->addError('login', $msg);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private function recordStudentActiveSession(User $user): void
+    {
+        if ($user->role === 'siswa') {
+            $user->forceFill([
+                'active_session_id' => session()->getId(),
+                'last_seen_at' => now(),
+            ])->saveQuietly();
+        }
     }
 
     private function redirectForRole(User $user): mixed
@@ -209,6 +241,10 @@ class Login extends Component
             return;
         }
 
+        if ($this->rejectIfStudentAlreadyLoggedIn($user)) {
+            return;
+        }
+
         $credentials = [
             'email' => $user->email,
             'password' => $this->password,
@@ -249,6 +285,7 @@ class Login extends Component
 
         RateLimiter::clear($throttleKey);
         session()->regenerate();
+        $this->recordStudentActiveSession($user);
 
         // Redirect sesuai role
         return $this->redirectForRole($user);

@@ -3,9 +3,12 @@
 namespace App\Providers;
 
 use App\Models\CbtSetting;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Auth\Events\Logout;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\ServiceProvider;
@@ -27,6 +30,12 @@ class AppServiceProvider extends ServiceProvider
     {
         app()->setLocale('id');
         Carbon::setLocale('id');
+
+        Event::listen(Logout::class, function (Logout $event): void {
+            if ($event->user instanceof User) {
+                $event->user->clearActiveSession();
+            }
+        });
 
         try {
             $timezone = CbtSetting::get('timezone', config('app.timezone', 'Asia/Jakarta'));

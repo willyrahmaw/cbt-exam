@@ -369,11 +369,40 @@
                                                 <button
                                                     type="button"
                                                     x-data
+                                                    @click="window.cbtOpenExtraTimeModal($wire, {{ $att->id }}, @js($att->user->name ?? 'Siswa'), {{ (int) ($att->extra_minutes ?? 0) }})"
+                                                    class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Tambah atau koreksi waktu pengerjaan (menit)"
+                                                >
+                                                    + Waktu{{ ($att->extra_minutes ?? 0) > 0 ? ' (+'.$att->extra_minutes.'m)' : '' }}
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    x-data
                                                     @click="
                                                         window.swalConfirm({
-                                                            title: 'Reset Sesi Siswa?',
-                                                            message: 'Sesi siswa {{ addslashes($att->user->name ?? 'Siswa') }} akan direset sehingga siswa dapat memulai ulang.',
-                                                            confirmText: 'Ya, Reset',
+                                                            title: 'Paksa Selesai Ujian?',
+                                                            message: 'Ujian {{ addslashes($att->user->name ?? 'Siswa') }} akan diselesaikan sekarang dan dinilai berdasarkan jawaban tersimpan.',
+                                                            confirmText: 'Ya, Paksa Selesai',
+                                                            danger: true
+                                                        }).then(confirmed => {
+                                                            if (confirmed) {
+                                                                $wire.forceFinish({{ $att->id }});
+                                                            }
+                                                        })
+                                                    "
+                                                    class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Paksa selesaikan & nilai ujian sekarang"
+                                                >
+                                                    Paksa Selesai
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    x-data
+                                                    @click="
+                                                        window.swalConfirm({
+                                                            title: 'Reset Mengulang dari Awal?',
+                                                            message: 'Seluruh lembar pengerjaan siswa {{ addslashes($att->user->name ?? 'Siswa') }} akan dihapus agar siswa mengulang dari awal dengan waktu utuh.',
+                                                            confirmText: 'Ya, Reset Ulang',
                                                             danger: true
                                                         }).then(confirmed => {
                                                             if (confirmed) {
@@ -382,8 +411,9 @@
                                                         })
                                                     "
                                                     class="px-2 py-1 rounded bg-warning-600 hover:bg-warning-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Reset mengulang dari awal dengan waktu utuh"
                                                 >
-                                                    Reset Sesi
+                                                    Reset Ulang
                                                 </button>
                                             @else
                                                 <button
@@ -408,12 +438,34 @@
                                                 <button
                                                     type="button"
                                                     x-data
-                                                    @click="Swal.fire({ title: 'Tambah Waktu Ujian', text: 'Masukkan tambahan waktu (menit) untuk {{ addslashes($att->user->name ?? 'Siswa') }}:', input: 'number', inputValue: 10, inputAttributes: { min: 1, max: 180 }, showCancelButton: true, confirmButtonText: 'Tambah Waktu', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed && r.value > 0) $wire.addExtraTime({{ $att->id }}, parseInt(r.value, 10)); })"
+                                                    @click="window.cbtOpenExtraTimeModal($wire, {{ $att->id }}, @js($att->user->name ?? 'Siswa'), {{ (int) ($att->extra_minutes ?? 0) }})"
                                                     class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
-                                                    title="Tambah waktu pengerjaan (menit)"
+                                                    title="Tambah atau koreksi waktu pengerjaan (menit)"
                                                 >
                                                     + Waktu{{ ($att->extra_minutes ?? 0) > 0 ? ' (+'.$att->extra_minutes.'m)' : '' }}
                                                 </button>
+                                                @if (in_array($att->status, ['berlangsung', 'dilanggar', 'waktu_habis'], true))
+                                                    <button
+                                                        type="button"
+                                                        x-data
+                                                        @click="
+                                                            window.swalConfirm({
+                                                                title: 'Paksa Selesai Ujian?',
+                                                                message: 'Ujian {{ addslashes($att->user->name ?? 'Siswa') }} akan diselesaikan sekarang dan dinilai berdasarkan jawaban tersimpan.',
+                                                                confirmText: 'Ya, Paksa Selesai',
+                                                                danger: true
+                                                            }).then(confirmed => {
+                                                                if (confirmed) {
+                                                                    $wire.forceFinish({{ $att->id }});
+                                                                }
+                                                            })
+                                                        "
+                                                        class="px-2 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                        title="Paksa selesaikan & nilai ujian sekarang"
+                                                    >
+                                                        Paksa Selesai
+                                                    </button>
+                                                @endif
                                                 <button
                                                     type="button"
                                                     x-data
@@ -467,4 +519,5 @@
             </div>
         </div>
     @endif
+    @include('livewire.partials.extra-time-modal-script')
 </div>

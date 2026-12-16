@@ -220,12 +220,22 @@
                                         @endif
                                         <button
                                             type="button"
-                                            @click="Swal.fire({ title: 'Tambah Waktu Ujian', text: 'Masukkan tambahan waktu (menit) untuk {{ addslashes($student->name) }}:', input: 'number', inputValue: 10, inputAttributes: { min: 1, max: 180 }, showCancelButton: true, confirmButtonText: 'Tambah Waktu', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed && r.value > 0) $wire.addExtraTime({{ $attempt->id }}, parseInt(r.value, 10)); })"
+                                            @click="window.cbtOpenExtraTimeModal($wire, {{ $attempt->id }}, @js($student->name), {{ (int) ($attempt->extra_minutes ?? 0) }})"
                                             class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer"
-                                            title="Tambah waktu pengerjaan (menit)"
+                                            title="Tambah atau koreksi waktu pengerjaan (menit)"
                                         >
                                             + Waktu
                                         </button>
+                                        @if (in_array($attempt->status, ['berlangsung', 'dilanggar', 'waktu_habis'], true))
+                                            <button
+                                                type="button"
+                                                @click="Swal.fire({ title: 'Paksa Selesai Ujian?', text: 'Ujian {{ addslashes($student->name) }} akan diselesaikan sekarang dan dinilai berdasarkan jawaban tersimpan.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Paksa Selesai', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.forceFinish({{ $attempt->id }}); })"
+                                                class="px-2.5 py-1 rounded bg-rose-600 hover:bg-rose-700 text-white font-bold cursor-pointer"
+                                                title="Paksa selesaikan & nilai ujian sekarang"
+                                            >
+                                                Paksa Selesai
+                                            </button>
+                                        @endif
                                         <button type="button" wire:click="openLogs({{ $attempt->id }})" class="px-2.5 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 font-semibold cursor-pointer">
                                             Log
                                         </button>
@@ -318,4 +328,5 @@
             </div>
         </div>
     @endif
+    @include('livewire.partials.extra-time-modal-script')
 </div>

@@ -7,6 +7,7 @@ use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\ExamScoringService;
 use App\Services\ProctorService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -103,6 +104,30 @@ class Index extends Component
             'type' => 'success',
             'title' => 'Tambahan Waktu Diberikan',
             'message' => "Berhasil menambah {$result['added_minutes']} menit untuk {$result['student_name']} (Total tambahan: {$result['total_extra_minutes']} menit).",
+        ]);
+    }
+
+    public function setExtraTime(int $attemptId, int $totalMinutes, ProctorService $proctor): void
+    {
+        $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
+        $result = $proctor->setExtraTime($attempt, $totalMinutes, 'Administrator');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => $result['total_extra_minutes'] === 0 ? 'Tambahan Waktu Direset' : 'Tambahan Waktu Dikoreksi',
+            'message' => "Tambahan waktu {$result['student_name']} kini {$result['total_extra_minutes']} menit.",
+        ]);
+    }
+
+    public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $result = $proctor->forceFinish($attempt, $scoring, 'Administrator');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Ujian Dipaksa Selesai',
+            'message' => "Ujian {$result['student_name']} telah diselesaikan & dinilai oleh Admin (Skor: {$result['score_total']}).",
         ]);
     }
 

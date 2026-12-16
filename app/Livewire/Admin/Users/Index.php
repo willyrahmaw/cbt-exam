@@ -281,6 +281,18 @@ class Index extends Component
         ]);
     }
 
+    public function resetLoginSession(int $id): void
+    {
+        $user = User::findOrFail($id);
+        $user->clearActiveSession();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Sesi Login Direset',
+            'message' => "Kunci sesi login {$user->name} berhasil dilepas. Siswa kini dapat login kembali.",
+        ]);
+    }
+
     public function resetPassword(int $id): void
     {
         $user = User::findOrFail($id);

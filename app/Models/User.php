@@ -9,6 +9,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class User extends Authenticatable
 {
@@ -37,6 +39,8 @@ class User extends Authenticatable
         'parent_access_code',
         'foto',
         'is_active',
+        'active_session_id',
+        'last_seen_at',
         'password',
     ];
 
@@ -89,6 +93,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'last_seen_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
         ];
@@ -270,5 +275,32 @@ class User extends Authenticatable
     public function isPengawasRuang(): bool
     {
         return $this->role === 'pengawas' || ($this->role === 'guru' && $this->ujianRuangTugas()->exists());
+    }
+
+    public function hasActiveOtherSession(string $currentSessionId): bool
+    {
+        if (empty($this->active_session_id) || $this->active_session_id === $currentSessionId) {
+            return false;
+        }
+
+        $lifetimeMinutes = max(1, (int) config('session.lifetime', 120));
+        $cutoff = now()->subMinutes($lifetimeMinutes);
+
+        if (config('session.driver') === 'database' && Schema::hasTable(config('session.table', 'sessions'))) {
+            return DB::table(config('session.table', 'sessions'))
+                ->where('id', $this->active_session_id)
+                ->where('last_activity', '>=', $cutoff->timestamp)
+                ->exists();
+        }
+
+        return $this->last_seen_at !== null && $this->last_seen_at->gt($cutoff);
+    }
+
+    public function clearActiveSession(): void
+    {
+        $this->forceFill([
+            'active_session_id' => null,
+            'last_seen_at' => null,
+        ])->saveQuietly();
     }
 }
