@@ -3,11 +3,11 @@
 namespace App\Livewire\Admin\Settings;
 
 use App\Models\CbtSetting;
-use App\Models\MataPelajaran;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 
 class Index extends Component
@@ -37,10 +37,12 @@ class Index extends Component
 
     public string $headmaster_nip = '';
 
+    /** @var TemporaryUploadedFile|null */
     public $school_logo = null;
 
     public ?string $current_school_logo = null;
 
+    /** @var TemporaryUploadedFile|null */
     public $dinas_logo = null;
 
     public ?string $current_dinas_logo = null;
@@ -65,17 +67,6 @@ class Index extends Component
     public bool $allow_late_submit = false;
 
     public bool $show_score_after_exam = true;
-
-    // Modul Muatan Lokal & Bahasa Asing (On / Off)
-    public bool $mulok_jawa_enabled = true;
-
-    public bool $mulok_arab_enabled = true;
-
-    public bool $mulok_prancis_enabled = true;
-
-    public bool $mulok_jerman_enabled = true;
-
-    public bool $mulok_jepang_enabled = true;
 
     public function mount(): void
     {
@@ -102,12 +93,6 @@ class Index extends Component
         $this->token_lifetime_minutes = (int) CbtSetting::get('token_lifetime_minutes', 120);
         $this->allow_late_submit = (bool) CbtSetting::get('allow_late_submit', false);
         $this->show_score_after_exam = (bool) CbtSetting::get('show_score_after_exam', true);
-
-        $this->mulok_jawa_enabled = (bool) MataPelajaran::isModuleEnabled('JAW');
-        $this->mulok_arab_enabled = (bool) MataPelajaran::isModuleEnabled('ARB');
-        $this->mulok_prancis_enabled = (bool) MataPelajaran::isModuleEnabled('FRA');
-        $this->mulok_jerman_enabled = (bool) MataPelajaran::isModuleEnabled('DEU');
-        $this->mulok_jepang_enabled = (bool) MataPelajaran::isModuleEnabled('JPN');
     }
 
     public function saveSettings(): void
@@ -193,22 +178,6 @@ class Index extends Component
         CbtSetting::set('token_lifetime_minutes', $this->token_lifetime_minutes, 'exam', 'integer');
         CbtSetting::set('allow_late_submit', $this->allow_late_submit, 'exam', 'boolean');
         CbtSetting::set('show_score_after_exam', $this->show_score_after_exam, 'exam', 'boolean');
-
-        // Simpan Status Modul Muatan Lokal & Bahasa Asing
-        CbtSetting::set('mulok_jawa_enabled', $this->mulok_jawa_enabled, 'mulok', 'boolean');
-        MataPelajaran::where('kode', 'JAW')->update(['is_active' => $this->mulok_jawa_enabled]);
-
-        CbtSetting::set('mulok_arab_enabled', $this->mulok_arab_enabled, 'mulok', 'boolean');
-        MataPelajaran::where('kode', 'ARB')->update(['is_active' => $this->mulok_arab_enabled]);
-
-        CbtSetting::set('mulok_prancis_enabled', $this->mulok_prancis_enabled, 'mulok', 'boolean');
-        MataPelajaran::where('kode', 'FRA')->update(['is_active' => $this->mulok_prancis_enabled]);
-
-        CbtSetting::set('mulok_jerman_enabled', $this->mulok_jerman_enabled, 'mulok', 'boolean');
-        MataPelajaran::where('kode', 'DEU')->update(['is_active' => $this->mulok_jerman_enabled]);
-
-        CbtSetting::set('mulok_jepang_enabled', $this->mulok_jepang_enabled, 'mulok', 'boolean');
-        MataPelajaran::where('kode', 'JPN')->update(['is_active' => $this->mulok_jepang_enabled]);
 
         $this->dispatch('swal:alert', [
             'type' => 'success',

@@ -140,13 +140,6 @@ class AdminMulokTest extends TestCase
 
         Livewire::actingAs($admin)
             ->test(SettingsIndex::class)
-            ->set('mulok_jawa_enabled', false)
-            ->set('mulok_jepang_enabled', false)
-            ->call('saveSettings')
-            ->assertDispatched('swal:alert');
-
-        $this->assertFalse(MataPelajaran::isModuleEnabled('JAW'));
-        $this->assertFalse(MataPelajaran::isModuleEnabled('JPN'));
-        $this->assertTrue(MataPelajaran::isModuleEnabled('DEU'));
+            ->assertDontSee('Modul Muatan Lokal & Bahasa Asing Pilihan');
     }
 }
