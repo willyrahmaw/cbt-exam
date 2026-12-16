@@ -340,8 +340,8 @@ class AcademicPortalController extends Controller
             'reports' => $reports,
             'activeTab' => 'rapor-karakter',
             'printLeftRole' => 'Waka Kesiswaan',
-            'printLeftName' => CbtSetting::get('waka_kesiswaan_name') ?: 'Waka Kesiswaan',
-            'printLeftNip' => CbtSetting::get('waka_kesiswaan_nip') ?: '-',
+            'printLeftName' => User::where('role', 'waka_akademik')->where('is_active', true)->value('name') ?: 'Waka Kesiswaan',
+            'printLeftNip' => User::where('role', 'waka_akademik')->where('is_active', true)->value('nomor_induk') ?: '-',
         ]);
     }
 

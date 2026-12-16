@@ -280,58 +280,6 @@
                 </div>
 
                 <div>
-                    <label for="waka_kesiswaan_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        Nama Waka Kesiswaan
-                    </label>
-                    <input
-                        type="text"
-                        id="waka_kesiswaan_name"
-                        wire:model="waka_kesiswaan_name"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
-                        placeholder="Nama dan gelar Waka Kesiswaan"
-                    />
-                </div>
-
-                <div>
-                    <label for="waka_kesiswaan_nip" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        NIP Waka Kesiswaan
-                    </label>
-                    <input
-                        type="text"
-                        id="waka_kesiswaan_nip"
-                        wire:model="waka_kesiswaan_nip"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
-                        placeholder="Contoh: 197505052005011002"
-                    />
-                </div>
-
-                <div>
-                    <label for="pengawas_pembina_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        Nama Pengawas Pembina
-                    </label>
-                    <input
-                        type="text"
-                        id="pengawas_pembina_name"
-                        wire:model="pengawas_pembina_name"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
-                        placeholder="Nama dan gelar Pengawas Pembina"
-                    />
-                </div>
-
-                <div>
-                    <label for="pengawas_pembina_nip" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        NIP Pengawas Pembina
-                    </label>
-                    <input
-                        type="text"
-                        id="pengawas_pembina_nip"
-                        wire:model="pengawas_pembina_nip"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
-                        placeholder="Contoh: 196803121995121001"
-                    />
-                </div>
-
-                <div>
                     <label for="school_address" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                         Alamat Lengkap Sekolah
                     </label>

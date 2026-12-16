@@ -126,18 +126,9 @@ class AcademicPortalsSeeder extends Seeder
                 }
             });
 
-        // 3b. Lengkapi NIP Kepala Sekolah, Waka Kesiswaan, & Pengawas Pembina jika belum diisi
-        $defaultOfficials = [
-            'headmaster_nip' => '197001011997021001',
-            'waka_kesiswaan_name' => 'Raden Wijaya, M.Pd.',
-            'waka_kesiswaan_nip' => '197505052005011002',
-            'pengawas_pembina_name' => 'Prof. Empu Tantular, M.Pd.',
-            'pengawas_pembina_nip' => '196803121995121001',
-        ];
-        foreach ($defaultOfficials as $key => $val) {
-            if (trim((string) CbtSetting::get($key, '')) === '') {
-                CbtSetting::set($key, $val, 'school', 'string');
-            }
+        // 3b. Lengkapi NIP Kepala Sekolah jika belum diisi
+        if (trim((string) CbtSetting::get('headmaster_nip', '')) === '') {
+            CbtSetting::set('headmaster_nip', '197001011997021001', 'school', 'string');
         }
 
         // 4. Generate Rapor Karakter untuk semua ExamAttempt yang sudah selesai/dilanggar

@@ -177,17 +177,22 @@ class ExecutivePortalController extends Controller
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']);
         $kelasId = $request->integer('kelas_id') ?: null;
 
+        $wakaUser = User::where('role', 'waka_akademik')->where('is_active', true)->first(['name', 'nomor_induk']);
+        $pembinaUser = $request->user()->role === 'pengawas_pembina'
+            ? $request->user()
+            : User::where('role', 'pengawas_pembina')->where('is_active', true)->first(['name', 'nomor_induk']);
+
         return view('portal.pengawas-pembina.rapor-karakter', [
             ...$context,
             'kelasList' => $kelasList,
             'selectedKelasId' => $kelasId,
             'reports' => $this->summaryService->getCharacterReports($kelasId, 100),
             'printLeftRole' => 'Waka Kesiswaan',
-            'printLeftName' => CbtSetting::get('waka_kesiswaan_name') ?: 'Waka Kesiswaan',
-            'printLeftNip' => CbtSetting::get('waka_kesiswaan_nip') ?: '-',
+            'printLeftName' => $wakaUser?->name ?: 'Waka Kesiswaan',
+            'printLeftNip' => $wakaUser?->nomor_induk ?: '-',
             'printRightRole' => 'Pengawas Pembina',
-            'printRightName' => CbtSetting::get('pengawas_pembina_name') ?: $request->user()->name,
-            'printRightNip' => CbtSetting::get('pengawas_pembina_nip') ?: ($request->user()->nomor_induk ?: '-'),
+            'printRightName' => $pembinaUser?->name ?: 'Pengawas Pembina',
+            'printRightNip' => $pembinaUser?->nomor_induk ?: '-',
         ]);
     }
 
@@ -212,12 +217,16 @@ class ExecutivePortalController extends Controller
     {
         abort_unless(in_array($user->role, ['pengawas_pembina', 'admin'], true), 403);
 
+        $pembinaUser = $user->role === 'pengawas_pembina'
+            ? $user
+            : User::where('role', 'pengawas_pembina')->where('is_active', true)->first(['name', 'nomor_induk']);
+
         return [
             'portalTitle' => 'Pengawas Pembina (Dinas Pendidikan)',
             'portalSubtitle' => $user->name.' • Executive Summary & Pembinaan',
             'printLeftRole' => 'Pengawas Pembina',
-            'printLeftName' => CbtSetting::get('pengawas_pembina_name') ?: $user->name,
-            'printLeftNip' => CbtSetting::get('pengawas_pembina_nip') ?: ($user->nomor_induk ?: '-'),
+            'printLeftName' => $pembinaUser?->name ?: $user->name,
+            'printLeftNip' => $pembinaUser?->nomor_induk ?: '-',
             'printRightRole' => 'Kepala Sekolah',
             'printRightName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
             'printRightNip' => CbtSetting::get('headmaster_nip') ?: '-',

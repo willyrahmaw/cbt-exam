@@ -37,14 +37,6 @@ class Index extends Component
 
     public string $headmaster_nip = '';
 
-    public string $waka_kesiswaan_name = '';
-
-    public string $waka_kesiswaan_nip = '';
-
-    public string $pengawas_pembina_name = '';
-
-    public string $pengawas_pembina_nip = '';
-
     public $school_logo = null;
 
     public ?string $current_school_logo = null;
@@ -98,10 +90,6 @@ class Index extends Component
         $this->semester = CbtSetting::get('semester', 'Ganjil');
         $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
         $this->headmaster_nip = CbtSetting::get('headmaster_nip', '');
-        $this->waka_kesiswaan_name = CbtSetting::get('waka_kesiswaan_name', '');
-        $this->waka_kesiswaan_nip = CbtSetting::get('waka_kesiswaan_nip', '');
-        $this->pengawas_pembina_name = CbtSetting::get('pengawas_pembina_name', '');
-        $this->pengawas_pembina_nip = CbtSetting::get('pengawas_pembina_nip', '');
         $this->current_school_logo = CbtSetting::get('school_logo') ?: null;
         $this->current_dinas_logo = CbtSetting::get('dinas_logo') ?: null;
         $this->timezone = CbtSetting::get('timezone', 'Asia/Jakarta');
@@ -136,10 +124,6 @@ class Index extends Component
             'semester' => ['required', 'string', 'in:Ganjil,Genap'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
             'headmaster_nip' => ['nullable', 'string', 'max:50'],
-            'waka_kesiswaan_name' => ['nullable', 'string', 'max:255'],
-            'waka_kesiswaan_nip' => ['nullable', 'string', 'max:50'],
-            'pengawas_pembina_name' => ['nullable', 'string', 'max:255'],
-            'pengawas_pembina_nip' => ['nullable', 'string', 'max:50'],
             'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'dinas_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'timezone' => ['required', 'string', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
@@ -195,10 +179,6 @@ class Index extends Component
         CbtSetting::set('semester', $this->semester, 'school', 'string');
         CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
         CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
-        CbtSetting::set('waka_kesiswaan_name', $this->waka_kesiswaan_name, 'school', 'string');
-        CbtSetting::set('waka_kesiswaan_nip', $this->waka_kesiswaan_nip, 'school', 'string');
-        CbtSetting::set('pengawas_pembina_name', $this->pengawas_pembina_name, 'school', 'string');
-        CbtSetting::set('pengawas_pembina_nip', $this->pengawas_pembina_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
         CbtSetting::set('default_password', $this->default_password, 'auth', 'string');
 
