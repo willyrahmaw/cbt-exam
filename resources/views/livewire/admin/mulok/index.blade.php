@@ -21,8 +21,7 @@
         <div class="flex items-center gap-2.5 shrink-0">
             <button
                 type="button"
-                wire:click="enableAll"
-                wire:confirm="Apakah Anda yakin ingin mengaktifkan seluruh modul muatan lokal & bahasa?"
+                @click="Swal.fire({ title: 'Aktifkan Semua Modul?', text: 'Apakah Anda yakin ingin mengaktifkan seluruh modul muatan lokal & bahasa?', icon: 'question', showCancelButton: true, confirmButtonText: 'Ya, Aktifkan', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.enableAll(); })"
                 class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs font-bold transition shadow-2xs cursor-pointer"
             >
                 <svg class="w-4 h-4 text-success-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -32,8 +31,7 @@
             </button>
             <button
                 type="button"
-                wire:click="disableAll"
-                wire:confirm="Apakah Anda yakin ingin menonaktifkan seluruh modul muatan lokal & bahasa?"
+                @click="Swal.fire({ title: 'Nonaktifkan Semua Modul?', text: 'Apakah Anda yakin ingin menonaktifkan seluruh modul muatan lokal & bahasa?', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Nonaktifkan', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.disableAll(); })"
                 class="inline-flex items-center gap-2 px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-800 dark:text-neutral-200 text-xs font-bold transition shadow-2xs cursor-pointer"
             >
                 <svg class="w-4 h-4 text-danger-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
