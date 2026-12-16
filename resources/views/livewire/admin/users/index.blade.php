@@ -94,7 +94,8 @@
                         <th class="px-4 py-3.5 w-12 text-center">No</th>
                         <th class="px-4 py-3.5">Nama</th>
                         <th class="px-4 py-3.5">NIS</th>
-                        <th class="px-4 py-3.5">NISN / NIP</th>
+                        <th class="px-4 py-3.5">NISN</th>
+                        <th class="px-4 py-3.5">NIP</th>
                         <th class="px-4 py-3.5">No. Peserta</th>
                         <th class="px-4 py-3.5">Email</th>
                         <th class="px-4 py-3.5">Role</th>
@@ -135,10 +136,13 @@
                                 </div>
                             </td>
                             <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
-                                {{ $u->nis ?: '-' }}
+                                {{ $u->role === 'siswa' && $u->nis ? $u->nis : '-' }}
                             </td>
                             <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
-                                {{ $u->nomor_induk ?: '-' }}
+                                {{ $u->role === 'siswa' && $u->nomor_induk ? $u->nomor_induk : '-' }}
+                            </td>
+                            <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
+                                {{ $u->role !== 'siswa' && $u->nomor_induk ? $u->nomor_induk : '-' }}
                             </td>
                             <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">
                                 @if ($u->nomor_peserta)
@@ -224,7 +228,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="11" class="px-5 py-10 text-center text-neutral-500">
+                            <td colspan="12" class="px-5 py-10 text-center text-neutral-500">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
@@ -356,13 +360,13 @@
                         </div>
                         <div>
                             <label for="nomor_induk" class="block text-sm font-medium text-neutral-700 mb-1">
-                                Nomor Induk (NIP/NISN)
+                                {{ $role === 'siswa' ? 'NISN (Nomor Induk Siswa Nasional)' : 'NIP / NUPTK (Pegawai)' }}
                             </label>
                             <input
                                 type="text"
                                 id="nomor_induk"
                                 wire:model="nomor_induk"
-                                placeholder="NISN atau NIP"
+                                placeholder="{{ $role === 'siswa' ? 'Contoh: 0107787196' : 'Contoh: 198001012009031001' }}"
                                 class="w-full px-3 py-2 rounded-md border text-sm border-neutral-300 text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary"
                             />
                             @error('nomor_induk') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
