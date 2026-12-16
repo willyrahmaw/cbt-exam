@@ -40,31 +40,31 @@
 
         <form method="GET" action="{{ route("{$routePrefix}.nilai-ijazah") }}" class="flex flex-wrap items-end gap-3">
             <input type="hidden" name="mode" value="{{ $mode }}">
-            <div>
+            <div class="w-44">
                 <label class="block text-xs font-semibold text-neutral-500 mb-1">Kelas</label>
-                <select name="kelas_id" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                <x-searchable-select name="kelas_id" placeholder="Pilih Kelas" buttonClass="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm flex items-center justify-between text-left cursor-pointer">
                     @foreach ($kelasList as $k)
                         <option value="{{ $k->id }}" @selected($selectedKelas->id === $k->id)>{{ $k->nama }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
             @if ($mode === 'detail')
-                <div>
+                <div class="w-60">
                     <label class="block text-xs font-semibold text-neutral-500 mb-1">Mata Pelajaran</label>
-                    <select name="mapel_id" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                    <x-searchable-select name="mapel_id" placeholder="Pilih Mapel" buttonClass="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm flex items-center justify-between text-left cursor-pointer">
                         @foreach ($mapels as $m)
                             <option value="{{ $m->id }}" @selected($selectedMapelId === $m->id)>{{ $m->nama }}</option>
                         @endforeach
-                    </select>
+                    </x-searchable-select>
                 </div>
             @endif
-            <div>
+            <div class="w-36">
                 <label class="block text-xs font-semibold text-neutral-500 mb-1">Tahun Pelajaran</label>
-                <select name="tahun_pelajaran" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                <x-searchable-select name="tahun_pelajaran" placeholder="Pilih Tahun" buttonClass="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm flex items-center justify-between text-left cursor-pointer">
                     @foreach ($tahunPelajaranOptions as $yearOption)
                         <option value="{{ $yearOption }}" @selected($tahunPelajaran === $yearOption)>{{ $yearOption }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Tampilkan</button>
         </form>
@@ -87,11 +87,11 @@
                         <input type="hidden" name="kelas_id" value="{{ $selectedKelas->id }}">
                         <input type="hidden" name="mata_pelajaran_id" value="{{ $selectedMapelId }}">
                         <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
-                        <select name="ujian_id" class="px-2.5 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs">
+                        <x-searchable-select name="ujian_id" placeholder="Pilih Ujian CBT" containerClass="relative w-56" buttonClass="w-full px-2.5 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs flex items-center justify-between text-left cursor-pointer">
                             @foreach ($ujians as $uj)
                                 <option value="{{ $uj->id }}">{{ $uj->judul }}</option>
                             @endforeach
-                        </select>
+                        </x-searchable-select>
                         <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer">
                             Tarik UT dari CBT
                         </button>

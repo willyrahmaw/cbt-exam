@@ -52,28 +52,32 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             @if (! empty($ujianRuangs) && $ujianRuangs->isNotEmpty())
-                <select
+                <x-searchable-select
                     onchange="const u = new URL(window.location.href); if (this.value) { u.searchParams.set('ruang_id', this.value); } else { u.searchParams.delete('ruang_id'); } window.location.href = u.toString();"
-                    class="px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 cursor-pointer"
-                    title="Pilih Ruang Ujian"
+                    placeholder="-- Semua Ruang --"
+                    searchPlaceholder="Cari ruang..."
+                    containerClass="relative w-52"
+                    buttonClass="w-full px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 flex items-center justify-between text-left cursor-pointer"
                 >
                     <option value="">-- Semua Ruang --</option>
                     @foreach ($ujianRuangs as $ur)
                         <option value="{{ $ur->id }}" @selected($selectedRuang?->id === $ur->id)>{{ $ur->ruangUjian?->nama }} ({{ $ur->sesi }})</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             @endif
             @if ($pengawasList->isNotEmpty())
-                <select
+                <x-searchable-select
                     onchange="const u = new URL(window.location.href); if (this.value) { u.searchParams.set('pengawas_id', this.value); } else { u.searchParams.delete('pengawas_id'); } window.location.href = u.toString();"
-                    class="px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 cursor-pointer"
-                    title="Pilih Pengawas Ruang Ujian"
+                    placeholder="-- Pilih Pengawas Ruang --"
+                    searchPlaceholder="Cari pengawas..."
+                    containerClass="relative w-56"
+                    buttonClass="w-full px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 flex items-center justify-between text-left cursor-pointer"
                 >
                     <option value="">-- Pilih Pengawas Ruang --</option>
                     @foreach ($pengawasList as $p)
                         <option value="{{ $p->id }}" @selected($selectedPengawas?->id === $p->id)>{{ $p->name }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             @endif
             <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary-700 cursor-pointer shadow-xs flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>

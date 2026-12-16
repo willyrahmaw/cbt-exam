@@ -31,11 +31,16 @@
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
             @if (! empty($assignedRuangs) && $assignedRuangs->count() > 1)
-                <select wire:model.live="ruangId" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold">
+                <x-searchable-select
+                    wire:model.live="ruangId"
+                    placeholder="Pilih Ruang Tugas"
+                    containerClass="relative w-56"
+                    buttonClass="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold flex items-center justify-between text-left cursor-pointer"
+                >
                     @foreach ($assignedRuangs as $ar)
                         <option value="{{ $ar->id }}">{{ $ar->ruangUjian?->nama }} ({{ $ar->sesi }})</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             @endif
             @php
                 $printParams = ! empty($activeRuang) ? ['ujian' => $ujian, 'ruang_id' => $activeRuang->id] : $ujian;

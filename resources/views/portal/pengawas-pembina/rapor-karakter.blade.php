@@ -3,14 +3,14 @@
 @section('content')
     <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-end justify-between gap-4">
         <form method="GET" action="{{ route('portal.pengawas-pembina.rapor-karakter') }}" class="flex flex-wrap items-end gap-3">
-            <div>
+            <div class="w-48">
                 <label class="block text-xs font-semibold text-neutral-500 mb-1">Filter Kelas</label>
-                <select name="kelas_id" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                <x-searchable-select name="kelas_id" placeholder="Semua Kelas" buttonClass="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm flex items-center justify-between text-left cursor-pointer">
                     <option value="">Semua Kelas</option>
                     @foreach ($kelasList as $k)
                         <option value="{{ $k->id }}" @selected($selectedKelasId === $k->id)>{{ $k->nama }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Tampilkan</button>
         </form>

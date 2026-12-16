@@ -107,41 +107,41 @@
                         </span>
                     @endif
                 </label>
-                <select
+                <x-searchable-select
                     wire:model.live="mataPelajaranId"
-                    @disabled($isMapelLocked)
-                    class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 {{ $isMapelLocked ? 'bg-neutral-100 dark:bg-neutral-800/60 text-neutral-600 dark:text-neutral-300 cursor-not-allowed' : 'bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100' }}"
+                    :disabled="$isMapelLocked"
+                    placeholder="Pilih Mapel"
                 >
                     @foreach ($mapels as $m)
                         <option value="{{ $m->id }}">{{ $m->nama }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Kelas</label>
-                <select wire:model.live="kelasId" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100">
+                <x-searchable-select wire:model.live="kelasId" placeholder="Pilih Kelas">
                     @foreach ($kelasList as $k)
                         <option value="{{ $k->id }}">{{ $k->nama }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Semester</label>
-                <select wire:model.live="semester" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100">
+                <x-searchable-select wire:model.live="semester" placeholder="Pilih Semester">
                     <option value="1(Ganjil)">1 (Ganjil)</option>
                     <option value="2(Genap)">2 (Genap)</option>
-                </select>
+                </x-searchable-select>
             </div>
 
             <div>
                 <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Tahun Pelajaran</label>
-                <select wire:model.live="tahunPelajaran" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100">
+                <x-searchable-select wire:model.live="tahunPelajaran" placeholder="Pilih Tahun">
                     @foreach ($tahunPelajaranOptions as $yearOption)
                         <option value="{{ $yearOption }}">{{ $yearOption }}</option>
                     @endforeach
-                </select>
+                </x-searchable-select>
             </div>
         </div>
 

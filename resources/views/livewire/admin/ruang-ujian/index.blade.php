@@ -88,29 +88,29 @@
             <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
                 <div class="md:col-span-4">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pilih Paket Ujian</label>
-                    <select wire:model.live="selectedUjianId" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                    <x-searchable-select wire:model.live="selectedUjianId" placeholder="Pilih Paket Ujian">
                         @foreach ($ujians as $uj)
                             <option value="{{ $uj->id }}">{{ $uj->judul }} ({{ $uj->mataPelajaran?->nama ?? '-' }})</option>
                         @endforeach
-                    </select>
+                    </x-searchable-select>
                 </div>
                 <div class="md:col-span-3">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Ruang / Lab</label>
-                    <select wire:model="plotRuangId" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                    <x-searchable-select wire:model="plotRuangId" placeholder="-- Pilih Ruang --">
                         <option value="">-- Pilih Ruang --</option>
                         @foreach ($ruangList->where('is_active', true) as $ruang)
                             <option value="{{ $ruang->id }}">{{ $ruang->kode }} — {{ $ruang->nama }} (Kap: {{ $ruang->kapasitas }})</option>
                         @endforeach
-                    </select>
+                    </x-searchable-select>
                 </div>
                 <div class="md:col-span-3">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pengawas Ruang (Pengawas / Guru)</label>
-                    <select wire:model="plotPengawasId" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                    <x-searchable-select wire:model="plotPengawasId" placeholder="-- Pilih Pengawas / Guru --">
                         <option value="">-- Pilih Pengawas / Guru --</option>
                         @foreach ($pengawasCandidates as $cand)
                             <option value="{{ $cand->id }}">[{{ strtoupper($cand->role) }}] {{ $cand->name }}</option>
                         @endforeach
-                    </select>
+                    </x-searchable-select>
                 </div>
                 <div class="md:col-span-2 flex gap-2">
                     <div class="flex-1">
@@ -158,10 +158,11 @@
                                         {{ $plot->ruangUjian?->kode }} — {{ $plot->ruangUjian?->nama }}
                                     </td>
                                     <td class="px-4 py-3">{{ $plot->sesi }}</td>
-                                    <td class="px-4 py-3">
-                                        <select
+                                    <td class="px-4 py-3 min-w-[240px]">
+                                        <x-searchable-select
                                             wire:change="updatePengawas({{ $plot->id }}, $event.target.value)"
-                                            class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs"
+                                            placeholder="-- Belum Ditugaskan --"
+                                            buttonClass="w-full px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs flex items-center justify-between text-left cursor-pointer"
                                         >
                                             <option value="">-- Belum Ditugaskan --</option>
                                             @foreach ($pengawasCandidates as $cand)
@@ -169,7 +170,7 @@
                                                     [{{ strtoupper($cand->role) }}] {{ $cand->name }}
                                                 </option>
                                             @endforeach
-                                        </select>
+                                        </x-searchable-select>
                                     </td>
                                     <td class="px-4 py-3 text-center font-bold">
                                         {{ $plot->siswa_allocations_count }} / {{ $plot->ruangUjian?->kapasitas ?? '-' }}
