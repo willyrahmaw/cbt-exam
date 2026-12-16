@@ -185,7 +185,20 @@ class Monitoring extends Component
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Ujian Siswa Direset',
-            'message' => "Data pengerjaan {$studentName} telah direset agar dapat memulai ujian kembali.",
+            'message' => "Data pengerjaan {$studentName} telah direset agar dapat memulai ujian kembali dari awal dengan waktu utuh.",
+        ]);
+    }
+
+    public function addExtraTime(int $attemptId, int $minutes, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $result = $proctor->addExtraTime($attempt, $minutes, 'Pengawas Ruang');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tambahan Waktu Diberikan',
+            'message' => "Berhasil menambah {$result['added_minutes']} menit untuk {$result['student_name']} (Total tambahan: {$result['total_extra_minutes']} menit).",
         ]);
     }
 

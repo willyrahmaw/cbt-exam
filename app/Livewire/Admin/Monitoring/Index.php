@@ -7,6 +7,7 @@ use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\ProctorService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -69,68 +70,39 @@ class Index extends Component
         $this->selectedUjianId = null;
     }
 
-    public function allowResume(int $attemptId): void
+    public function allowResume(int $attemptId, ProctorService $proctor): void
     {
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
-
-        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
-        $elapsedSeconds = $attempt->started_at
-            ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
-            : 0;
-
-        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
-            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
-        }
-
-        $prevStatus = $attempt->status;
-
-        $attempt->update([
-            'status' => 'berlangsung',
-            'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
-            'finished_at' => null,
-            'device_id' => null,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-            'needs_grading' => false,
-        ]);
-
-        $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
-            ->where('event_type', 'proctor_unlocked')
-            ->count() + 1;
-
-        ExamActivityLog::create([
-            'exam_attempt_id' => $attempt->id,
-            'event_type' => 'proctor_unlocked',
-            'description' => "Administrator/Proktor mengizinkan siswa melanjutkan ujian kembali (Izin ke-{$unlockedCount}, status sebelumnya: {$prevStatus}).",
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-            'payload' => [
-                'unlocked_by' => Auth::user()?->name,
-                'unlocked_at' => Carbon::now()->toIso8601String(),
-                'unlocked_times' => $unlockedCount,
-                'prev_status' => $prevStatus,
-            ],
-            'created_at' => Carbon::now(),
-        ]);
+        $result = $proctor->allowResume($attempt, 'Administrator');
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Siswa Diizinkan Lanjut',
-            'message' => "Siswa {$attempt->user->name} berhasil diizinkan kembali oleh Admin (Izin ke-{$unlockedCount}). Seluruh lembar jawaban tersimpan aman.",
+            'message' => "Siswa {$result['student_name']} berhasil diizinkan kembali oleh Admin dengan sisa waktu berjalan (Izin ke-{$result['unlocked_times']}).",
         ]);
     }
 
-    public function resetAttempt(int $attemptId): void
+    public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
         $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
-        $studentName = $attempt->user->name ?? 'Siswa';
-
-        $attempt->delete();
+        $studentName = $proctor->resetAttempt($attempt);
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Ujian Siswa Direset',
-            'message' => "Seluruh data pengerjaan {$studentName} telah direset oleh Admin. Siswa kini dapat memulai ujian kembali dari awal.",
+            'message' => "Seluruh data pengerjaan {$studentName} telah direset oleh Admin. Siswa kini dapat memulai ujian kembali dari awal dengan waktu utuh.",
+        ]);
+    }
+
+    public function addExtraTime(int $attemptId, int $minutes, ProctorService $proctor): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $result = $proctor->addExtraTime($attempt, $minutes, 'Administrator');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tambahan Waktu Diberikan',
+            'message' => "Berhasil menambah {$result['added_minutes']} menit untuk {$result['student_name']} (Total tambahan: {$result['total_extra_minutes']} menit).",
         ]);
     }
 

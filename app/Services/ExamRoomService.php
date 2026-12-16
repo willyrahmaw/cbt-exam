@@ -302,9 +302,11 @@ class ExamRoomService
     public function computeRemainingSeconds(ExamAttempt $attempt): ?int
     {
         $ujian = $attempt->ujian;
-        $maxEndTime = $attempt->started_at->copy()->addMinutes($ujian->durasi_menit);
-        if ($ujian->waktu_selesai->isBefore($maxEndTime)) {
-            $maxEndTime = $ujian->waktu_selesai;
+        $extraMinutes = max(0, (int) ($attempt->extra_minutes ?? 0));
+        $maxEndTime = $attempt->started_at->copy()->addMinutes($ujian->durasi_menit + $extraMinutes);
+        $effectiveScheduleEnd = $ujian->waktu_selesai->copy()->addMinutes($extraMinutes);
+        if ($effectiveScheduleEnd->isBefore($maxEndTime)) {
+            $maxEndTime = $effectiveScheduleEnd;
         }
 
         $now = Carbon::now();

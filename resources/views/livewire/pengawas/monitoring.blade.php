@@ -208,16 +208,34 @@
                             <td class="px-5 py-3.5 text-right whitespace-nowrap">
                                 <div class="inline-flex flex-wrap justify-end gap-1.5">
                                     @if ($attempt)
-                                        @if (in_array($attempt->status, ['dilanggar', 'waktu_habis', 'berlangsung'], true))
-                                            <button type="button" wire:click="allowResume({{ $attempt->id }})" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer">
-                                                Izinkan Lanjut
+                                        @if (($attempt->extra_minutes ?? 0) > 0)
+                                            <span class="px-2 py-1 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold text-[10px]">
+                                                +{{ $attempt->extra_minutes }} mnt
+                                            </span>
+                                        @endif
+                                        @if (in_array($attempt->status, ['dilanggar', 'waktu_habis', 'berlangsung', 'selesai'], true))
+                                            <button type="button" wire:click="allowResume({{ $attempt->id }})" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer" title="Reset & lanjutkan dengan sisa waktu berjalan">
+                                                Reset Lanjut
                                             </button>
                                         @endif
+                                        <button
+                                            type="button"
+                                            @click="Swal.fire({ title: 'Tambah Waktu Ujian', text: 'Masukkan tambahan waktu (menit) untuk {{ addslashes($student->name) }}:', input: 'number', inputValue: 10, inputAttributes: { min: 1, max: 180 }, showCancelButton: true, confirmButtonText: 'Tambah Waktu', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed && r.value > 0) $wire.addExtraTime({{ $attempt->id }}, parseInt(r.value, 10)); })"
+                                            class="px-2.5 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer"
+                                            title="Tambah waktu pengerjaan (menit)"
+                                        >
+                                            + Waktu
+                                        </button>
                                         <button type="button" wire:click="openLogs({{ $attempt->id }})" class="px-2.5 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 font-semibold cursor-pointer">
                                             Log
                                         </button>
-                                        <button type="button" wire:click="resetAttempt({{ $attempt->id }})" wire:confirm="Reset ujian siswa {{ $student->name }}? Jawaban sebelumnya akan terhapus." class="px-2.5 py-1 rounded border border-danger-300 text-danger-600 hover:bg-danger-50 font-semibold cursor-pointer">
-                                            Reset Ujian
+                                        <button
+                                            type="button"
+                                            @click="Swal.fire({ title: 'Reset Mengulang dari Awal?', text: 'Seluruh jawaban {{ addslashes($student->name) }} akan dihapus dan waktu kembali utuh.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Ulang Awal', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.resetAttempt({{ $attempt->id }}); })"
+                                            class="px-2.5 py-1 rounded border border-danger-300 text-danger-600 hover:bg-danger-50 font-semibold cursor-pointer"
+                                            title="Reset mengulang dari awal dengan waktu utuh"
+                                        >
+                                            Reset Ulang
                                         </button>
                                     @endif
                                     <button type="button" wire:click="resetPasswordSiswa({{ $student->id }})" class="px-2.5 py-1 rounded border border-amber-300 text-amber-700 hover:bg-amber-50 font-semibold cursor-pointer">

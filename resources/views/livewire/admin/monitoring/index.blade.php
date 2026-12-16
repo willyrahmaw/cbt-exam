@@ -401,17 +401,27 @@
                                                         })
                                                     "
                                                     class="px-2 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Reset melanjutkan ujian dengan sisa waktu berjalan"
                                                 >
-                                                    Buka Sesi
+                                                    Reset Lanjut
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    x-data
+                                                    @click="Swal.fire({ title: 'Tambah Waktu Ujian', text: 'Masukkan tambahan waktu (menit) untuk {{ addslashes($att->user->name ?? 'Siswa') }}:', input: 'number', inputValue: 10, inputAttributes: { min: 1, max: 180 }, showCancelButton: true, confirmButtonText: 'Tambah Waktu', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed && r.value > 0) $wire.addExtraTime({{ $att->id }}, parseInt(r.value, 10)); })"
+                                                    class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Tambah waktu pengerjaan (menit)"
+                                                >
+                                                    + Waktu{{ ($att->extra_minutes ?? 0) > 0 ? ' (+'.$att->extra_minutes.'m)' : '' }}
                                                 </button>
                                                 <button
                                                     type="button"
                                                     x-data
                                                     @click="
                                                         window.swalConfirm({
-                                                            title: 'Izinkan Ujian Ulang (Remedial)?',
-                                                            message: 'Seluruh lembar pengerjaan siswa {{ addslashes($att->user->name ?? 'Siswa') }} akan dihapus agar siswa dapat ujian ulang dari awal.',
-                                                            confirmText: 'Ya, Ujian Ulang',
+                                                            title: 'Reset Mengulang dari Awal?',
+                                                            message: 'Seluruh lembar pengerjaan siswa {{ addslashes($att->user->name ?? 'Siswa') }} akan dihapus agar siswa mengulang dari awal dengan waktu utuh.',
+                                                            confirmText: 'Ya, Reset Ulang',
                                                             danger: true
                                                         }).then(confirmed => {
                                                             if (confirmed) {
@@ -420,8 +430,9 @@
                                                         })
                                                     "
                                                     class="px-2 py-1 rounded bg-neutral-100 hover:bg-danger-50 text-neutral-700 hover:text-danger-700 font-semibold text-[10px] transition cursor-pointer border border-neutral-300"
+                                                    title="Reset mengulang dari awal dengan waktu utuh"
                                                 >
-                                                    Ujian Ulang
+                                                    Reset Ulang
                                                 </button>
                                             @endif
                                         </div>

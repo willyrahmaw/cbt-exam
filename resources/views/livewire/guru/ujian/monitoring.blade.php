@@ -521,21 +521,31 @@
                                                         }
                                                     })
                                                 "
-                                                title="Buka Kembali Lembar Jawaban Siswa (Izinkan Lanjut)"
+                                                title="Reset melanjutkan ujian dengan sisa waktu berjalan"
                                                 class="px-2 py-1 rounded bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
                                             >
-                                                Buka Sesi
+                                                Reset Lanjut
                                             </button>
 
-                                            <!-- Tombol Reset Total / Ujian Ulang dari Awal (Remedial) -->
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="Swal.fire({ title: 'Tambah Waktu Ujian', text: 'Masukkan tambahan waktu (menit) untuk {{ addslashes($student->name) }}:', input: 'number', inputValue: 10, inputAttributes: { min: 1, max: 180 }, showCancelButton: true, confirmButtonText: 'Tambah Waktu', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed && r.value > 0) $wire.addExtraTime({{ $attempt->id }}, parseInt(r.value, 10)); })"
+                                                title="Tambah waktu pengerjaan (menit)"
+                                                class="px-2 py-1 rounded bg-sky-600 hover:bg-sky-700 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+                                            >
+                                                + Waktu{{ ($attempt->extra_minutes ?? 0) > 0 ? ' (+'.$attempt->extra_minutes.'m)' : '' }}
+                                            </button>
+
+                                            <!-- Tombol Reset Total / Ujian Ulang dari Awal (Waktu Utuh) -->
                                             <button
                                                 type="button"
                                                 x-data
                                                 @click="
                                                     window.swalConfirm({
-                                                        title: 'Izinkan Ujian Ulang dari Awal?',
-                                                        message: 'Seluruh lembar pengerjaan siswa {{ addslashes($student->name) }} akan dihapus sehingga siswa dapat mengerjakan ujian ulang dari awal (Remedial).',
-                                                        confirmText: 'Ya, Ujian Ulang',
+                                                        title: 'Reset Mengulang dari Awal?',
+                                                        message: 'Seluruh lembar pengerjaan siswa {{ addslashes($student->name) }} akan dihapus sehingga siswa mengulang dari awal dengan waktu utuh.',
+                                                        confirmText: 'Ya, Reset Ulang',
                                                         danger: true
                                                     }).then(confirmed => {
                                                         if (confirmed) {
@@ -543,10 +553,10 @@
                                                         }
                                                     })
                                                 "
-                                                title="Izinkan Ujian Ulang dari Awal (Remedial)"
+                                                title="Reset mengulang dari awal dengan waktu utuh"
                                                 class="px-2 py-1 rounded bg-neutral-100 hover:bg-danger-50 text-neutral-700 hover:text-danger-700 text-xs font-medium transition cursor-pointer border border-neutral-300"
                                             >
-                                                Ujian Ulang
+                                                Reset Ulang
                                             </button>
                                         @endif
 

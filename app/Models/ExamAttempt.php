@@ -29,6 +29,7 @@ class ExamAttempt extends Model
         'score_total',
         'needs_grading',
         'violation_count',
+        'extra_minutes',
     ];
 
     protected function casts(): array
@@ -41,6 +42,7 @@ class ExamAttempt extends Model
             'score_total' => 'float',
             'needs_grading' => 'boolean',
             'violation_count' => 'integer',
+            'extra_minutes' => 'integer',
         ];
     }
 

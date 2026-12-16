@@ -9,6 +9,7 @@ use App\Models\UjianPengumuman;
 use App\Models\User;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
+use App\Services\ProctorService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
@@ -182,76 +183,45 @@ class Monitoring extends Component
         $this->activeLogs = [];
     }
 
-    public function allowResume(int $attemptId): void
+    public function allowResume(int $attemptId, ProctorService $proctor): void
     {
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
-        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
-        $elapsedSeconds = $attempt->started_at
-            ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
-            : 0;
-
-        // Jika durasi terpakai sudah melebihi batas atau menyisakan kurang dari 5 menit,
-        // sisakan minimal 10 menit pengerjaan agar siswa yang selesai/waktu habis sempat memeriksa kembali jawabannya.
-        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
-            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
-        }
-
-        $prevStatus = $attempt->status;
-
-        // Buka kunci attempt: status kembali 'berlangsung', reset device_id agar siswa bisa masuk dari browsernya
-        // Catatan: violation_count TIDAK DI-RESET ke 0 agar riwayat total pelanggaran siswa tetap utuh dan tercatat di monitoring & berita acara
-        $attempt->update([
-            'status' => 'berlangsung',
-            'started_at' => Carbon::now()->subSeconds($elapsedSeconds),
-            'finished_at' => null,
-            'device_id' => null,
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-            'needs_grading' => false,
-        ]);
-
-        $unlockedCount = ExamActivityLog::where('exam_attempt_id', $attempt->id)
-            ->where('event_type', 'proctor_unlocked')
-            ->count() + 1;
-
-        ExamActivityLog::create([
-            'exam_attempt_id' => $attempt->id,
-            'event_type' => 'proctor_unlocked',
-            'description' => "Pengawas/guru mengizinkan siswa melanjutkan ujian kembali (Izin ke-{$unlockedCount}, status sebelumnya: {$prevStatus}).",
-            'ip_address' => request()->ip(),
-            'user_agent' => request()->userAgent(),
-            'payload' => [
-                'unlocked_by' => Auth::user()?->name,
-                'unlocked_at' => Carbon::now()->toIso8601String(),
-                'unlocked_times' => $unlockedCount,
-                'prev_status' => $prevStatus,
-            ],
-            'created_at' => Carbon::now(),
-        ]);
+        $result = $proctor->allowResume($attempt, 'Guru Pengampu');
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Siswa Diizinkan Lanjut',
-            'message' => "Siswa {$attempt->user->name} berhasil diizinkan kembali (Izin ke-{$unlockedCount}). Seluruh lembar jawaban tersimpan aman dan siswa dapat langsung melanjutkan ujian menggunakan token di papan tulis.",
+            'message' => "Siswa {$result['student_name']} berhasil diizinkan melanjutkan ujian dengan sisa waktu berjalan (Izin ke-{$result['unlocked_times']}).",
         ]);
     }
 
-    public function resetAttempt(int $attemptId): void
+    public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
-        $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
-        $studentName = $attempt->user->name ?? 'Siswa';
-
-        // Hapus attempt sehingga siswa dapat memulai ulang dari awal
-        $attempt->delete();
+        $studentName = $proctor->resetAttempt($attempt);
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Ujian Siswa Direset',
-            'message' => "Seluruh data pengerjaan {$studentName} telah direset. Siswa kini dapat memulai ujian kembali dari awal dengan memasukkan token aktif.",
+            'message' => "Seluruh data pengerjaan {$studentName} telah direset. Siswa kini dapat memulai ujian kembali dari awal dengan waktu utuh.",
+        ]);
+    }
+
+    public function addExtraTime(int $attemptId, int $minutes, ProctorService $proctor): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $this->authorize('manage', $attempt->ujian);
+
+        $result = $proctor->addExtraTime($attempt, $minutes, 'Guru Pengampu');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tambahan Waktu Diberikan',
+            'message' => "Berhasil menambah {$result['added_minutes']} menit untuk {$result['student_name']} (Total tambahan: {$result['total_extra_minutes']} menit).",
         ]);
     }
 

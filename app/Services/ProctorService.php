@@ -22,14 +22,9 @@ class ProctorService
     {
         $attempt->loadMissing(['user', 'ujian']);
 
-        $totalDurationSeconds = $attempt->ujian->durasi_menit * 60;
         $elapsedSeconds = $attempt->started_at
             ? $attempt->started_at->diffInSeconds($attempt->finished_at ?? Carbon::now())
             : 0;
-
-        if ($elapsedSeconds >= ($totalDurationSeconds - 300)) {
-            $elapsedSeconds = max(0, $totalDurationSeconds - 600);
-        }
 
         $prevStatus = $attempt->status;
 
@@ -95,6 +90,52 @@ class ProctorService
         $attempt->delete();
 
         return $studentName;
+    }
+
+    /**
+     * Tambah ekstra waktu pengerjaan ujian (dalam menit) untuk satu peserta.
+     *
+     * @return array{student_name: string, added_minutes: int, total_extra_minutes: int}
+     */
+    public function addExtraTime(ExamAttempt $attempt, int $minutes, string $actorLabel = 'Pengawas/Proktor'): array
+    {
+        $minutes = max(1, min(180, $minutes));
+        $attempt->loadMissing(['user', 'ujian']);
+
+        $newExtra = max(0, (int) ($attempt->extra_minutes ?? 0)) + $minutes;
+        $updates = [
+            'extra_minutes' => $newExtra,
+        ];
+
+        if (in_array($attempt->status, ['waktu_habis', 'dilanggar'], true)) {
+            $updates['status'] = 'berlangsung';
+            $updates['finished_at'] = null;
+            $updates['device_id'] = null;
+            $updates['needs_grading'] = false;
+        }
+
+        $attempt->update($updates);
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'extra_time_granted',
+            'description' => "{$actorLabel} menambahkan waktu {$minutes} menit (total tambahan: {$newExtra} menit).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'granted_by' => Auth::user()?->name,
+                'granted_role' => Auth::user()?->role,
+                'added_minutes' => $minutes,
+                'total_extra_minutes' => $newExtra,
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        return [
+            'student_name' => $attempt->user->name ?? 'Siswa',
+            'added_minutes' => $minutes,
+            'total_extra_minutes' => $newExtra,
+        ];
     }
 
     /**
