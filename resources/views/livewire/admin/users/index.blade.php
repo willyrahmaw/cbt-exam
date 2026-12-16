@@ -91,35 +91,42 @@
             <table class="w-full text-left text-sm text-neutral-700 dark:text-neutral-200">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 font-semibold border-b border-neutral-200 dark:border-neutral-800 text-xs uppercase tracking-wider whitespace-nowrap">
                     <tr>
+                        <th class="px-3 py-3.5 w-10 text-center"></th>
                         <th class="px-4 py-3.5 w-12 text-center">No</th>
                         <th class="px-4 py-3.5">Nama</th>
                         <th class="px-4 py-3.5">NIS</th>
                         <th class="px-4 py-3.5">NISN</th>
                         <th class="px-4 py-3.5">NIP</th>
-                        <th class="px-4 py-3.5">No. Peserta</th>
-                        <th class="px-4 py-3.5">Email</th>
-                        <th class="px-4 py-3.5">Role</th>
-                        <th class="px-4 py-3.5">Kelas</th>
-                        <th class="px-4 py-3.5">Agama</th>
                         <th class="px-4 py-3.5 text-center w-28">Status</th>
                         <th class="px-4 py-3.5 text-right w-36">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
-                    @forelse ($users as $index => $u)
-                        @php
-                            $roleBadge = match ($u->role) {
-                                'admin' => ['label' => 'ADMIN', 'class' => 'bg-primary-100 text-primary-800 dark:bg-primary-950/50 dark:text-primary-300'],
-                                'guru' => ['label' => 'GURU', 'class' => 'bg-accent-100 text-accent-800 dark:bg-accent-950/50 dark:text-accent-300'],
-                                'pengawas' => ['label' => 'PENGAWAS', 'class' => 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'],
-                                'wali_kelas' => ['label' => 'WALI KELAS', 'class' => 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300'],
-                                'waka_akademik' => ['label' => 'WAKA AKADEMIK', 'class' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'],
-                                'kepala_sekolah' => ['label' => 'KEPALA SEKOLAH', 'class' => 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300'],
-                                'pengawas_pembina' => ['label' => 'PENGAWAS PEMBINA', 'class' => 'bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'],
-                                default => ['label' => 'SISWA', 'class' => 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200'],
-                            };
-                        @endphp
+                @forelse ($users as $index => $u)
+                    @php
+                        $roleBadge = match ($u->role) {
+                            'admin' => ['label' => 'ADMIN', 'class' => 'bg-primary-100 text-primary-800 dark:bg-primary-950/50 dark:text-primary-300'],
+                            'guru' => ['label' => 'GURU', 'class' => 'bg-accent-100 text-accent-800 dark:bg-accent-950/50 dark:text-accent-300'],
+                            'pengawas' => ['label' => 'PENGAWAS', 'class' => 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'],
+                            'wali_kelas' => ['label' => 'WALI KELAS', 'class' => 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300'],
+                            'waka_akademik' => ['label' => 'WAKA AKADEMIK', 'class' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'],
+                            'kepala_sekolah' => ['label' => 'KEPALA SEKOLAH', 'class' => 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300'],
+                            'pengawas_pembina' => ['label' => 'PENGAWAS PEMBINA', 'class' => 'bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'],
+                            default => ['label' => 'SISWA', 'class' => 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200'],
+                        };
+                    @endphp
+                    <tbody x-data="{ open: false }" wire:key="user-row-{{ $u->id }}" class="divide-y divide-neutral-200 dark:divide-neutral-800 border-b border-neutral-200 dark:border-neutral-800">
                         <tr class="hover:bg-neutral-50/75 dark:hover:bg-neutral-800/40 transition-colors">
+                            <td class="px-3 py-3.5 text-center">
+                                <button
+                                    type="button"
+                                    @click="open = !open"
+                                    class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-black transition cursor-pointer"
+                                    :class="open ? 'bg-rose-600 text-white' : 'bg-emerald-600 text-white'"
+                                    :title="open ? 'Tutup Detail' : 'Lihat Detail (No. Peserta, Email, Role, Kelas, Agama)'"
+                                >
+                                    <span x-text="open ? '−' : '+'">+</span>
+                                </button>
+                            </td>
                             <td class="px-4 py-3.5 font-medium text-neutral-500 dark:text-neutral-400 text-center">
                                 {{ $users->firstItem() + $index }}
                             </td>
@@ -143,37 +150,6 @@
                             </td>
                             <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
                                 {{ $u->role !== 'siswa' && $u->nomor_induk ? $u->nomor_induk : '-' }}
-                            </td>
-                            <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">
-                                @if ($u->nomor_peserta)
-                                    <span class="px-2 py-0.5 rounded bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300 font-bold">{{ $u->nomor_peserta }}</span>
-                                @else
-                                    <span class="text-neutral-400">-</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3.5 text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
-                                {{ $u->email }}
-                            </td>
-                            <td class="px-4 py-3.5 whitespace-nowrap">
-                                <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold {{ $roleBadge['class'] }}">
-                                    {{ $roleBadge['label'] }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-3.5 whitespace-nowrap">
-                                @if ($u->kelas)
-                                    <span class="text-xs font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas->nama }}</span>
-                                @else
-                                    <span class="text-neutral-400">-</span>
-                                @endif
-                            </td>
-                            <td class="px-4 py-3.5 whitespace-nowrap">
-                                @if ($u->agama)
-                                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
-                                        {{ $u->agama }}
-                                    </span>
-                                @else
-                                    <span class="text-neutral-400">-</span>
-                                @endif
                             </td>
                             <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 <button
@@ -226,14 +202,54 @@
                                 @endif
                             </td>
                         </tr>
-                    @empty
+                        <tr x-show="open" x-cloak class="bg-neutral-50/70 dark:bg-neutral-800/30">
+                            <td colspan="8" class="px-6 py-3.5">
+                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-xs">
+                                    <div>
+                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">No. Peserta</span>
+                                        @if ($u->nomor_peserta)
+                                            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300 font-mono font-bold">{{ $u->nomor_peserta }}</span>
+                                        @else
+                                            <span class="mt-1 block text-neutral-400">-</span>
+                                        @endif
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Email</span>
+                                        <span class="mt-1 block text-neutral-700 dark:text-neutral-200 break-all">{{ $u->email }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Role</span>
+                                        <span class="inline-block mt-1 px-2.5 py-0.5 rounded text-[11px] font-semibold {{ $roleBadge['class'] }}">
+                                            {{ $roleBadge['label'] }}
+                                        </span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Kelas</span>
+                                        <span class="mt-1 block font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas?->nama ?: '-' }}</span>
+                                    </div>
+                                    <div>
+                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Agama</span>
+                                        @if ($u->agama)
+                                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                                                {{ $u->agama }}
+                                            </span>
+                                        @else
+                                            <span class="mt-1 block text-neutral-400">-</span>
+                                        @endif
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                    </tbody>
+                @empty
+                    <tbody>
                         <tr>
-                            <td colspan="12" class="px-5 py-10 text-center text-neutral-500">
+                            <td colspan="8" class="px-5 py-10 text-center text-neutral-500">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
-                    @endforelse
-                </tbody>
+                    </tbody>
+                @endforelse
             </table>
         </div>
 
