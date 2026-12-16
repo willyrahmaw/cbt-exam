@@ -38,7 +38,7 @@ class AppServiceProvider extends ServiceProvider
             // Abaikan jika database belum siap / saat proses migrasi awal
         }
 
-        view()->composer(['layouts.admin', 'layouts.guru', 'layouts.pengawas', 'layouts.siswa', 'print.*'], function ($view) {
+        view()->composer(['layouts.admin', 'layouts.guru', 'layouts.pengawas', 'layouts.siswa', 'layouts.portal', 'print.*'], function ($view) {
             try {
                 $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
                 $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');

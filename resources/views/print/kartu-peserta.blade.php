@@ -9,9 +9,17 @@
     <style>
         @media print {
             .no-print { display: none !important; }
-            body { font-size: 10pt; background: #fff !important; color: #000 !important; }
-            @page { size: A4 portrait; margin: 1cm; }
-            .kartu-item { page-break-inside: avoid; }
+            html, body {
+                font-size: 10pt;
+                background: #fff !important;
+                color: #000 !important;
+                padding: 0 !important;
+                margin: 0 !important;
+                print-color-adjust: exact;
+                -webkit-print-color-adjust: exact;
+            }
+            @page { size: A4 portrait; margin: 0.8cm; }
+            .kartu-item { break-inside: avoid; page-break-inside: avoid; }
         }
     </style>
 </head>
@@ -80,9 +88,9 @@
     <!-- Container Grid Kartu A4 (2 Kolom) -->
     <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-4 print:grid-cols-2 print:gap-3">
         @forelse ($students as $student)
-            <div class="kartu-item bg-white border-2 border-neutral-800 rounded-xl p-4 shadow-sm print:shadow-none flex flex-col justify-between h-[6.8cm] relative overflow-hidden">
+            <div class="kartu-item bg-white border-2 border-neutral-800 rounded-xl p-3.5 shadow-sm print:shadow-none flex flex-col justify-between min-h-[6.8cm] relative overflow-hidden">
                 <!-- Header Kartu -->
-                <div class="border-b-2 border-neutral-800 pb-2 flex items-center justify-between gap-2">
+                <div class="border-b-2 border-neutral-800 pb-1.5 flex items-center justify-between gap-2">
                     <div class="flex items-center gap-2 min-w-0">
                         @if (!empty($schoolLogo))
                             <img src="{{ asset('storage/' . $schoolLogo) }}" alt="Logo Sekolah" class="w-8 h-8 object-contain shrink-0">
@@ -103,46 +111,46 @@
                     </span>
                 </div>
 
-                <!-- Konten Identitas Siswa -->
-                <div class="grid grid-cols-4 gap-3 items-center py-1">
+                <!-- Konten Identitas Siswa + QR Code -->
+                <div class="flex items-center gap-2.5 py-1.5">
                     <!-- Foto / Avatar Siswa -->
-                    <div class="col-span-1 flex flex-col items-center">
+                    <div class="shrink-0 flex flex-col items-center">
                         @if ($student->foto)
-                            <img src="{{ asset('storage/' . $student->foto) }}" alt="Foto" class="w-16 h-20 object-cover rounded-lg border border-neutral-400">
+                            <img src="{{ asset('storage/' . $student->foto) }}" alt="Foto" class="w-14 h-[72px] object-cover rounded-lg border border-neutral-400">
                         @else
-                            <div class="w-16 h-20 bg-neutral-100 border border-neutral-300 rounded-lg flex flex-col items-center justify-center text-neutral-500 font-bold text-lg">
+                            <div class="w-14 h-[72px] bg-neutral-100 border border-neutral-300 rounded-lg flex flex-col items-center justify-center text-neutral-500 font-bold text-base">
                                 {{ strtoupper(substr($student->name, 0, 2)) }}
-                                <span class="text-[8px] font-normal text-neutral-400 mt-1">FOTO</span>
+                                <span class="text-[7.5px] font-normal text-neutral-400 mt-0.5">FOTO</span>
                             </div>
                         @endif
                     </div>
 
                     <!-- Detail Teks -->
-                    <div class="col-span-3 text-[11px] space-y-1">
-                        <div class="flex">
-                            <span class="w-20 font-bold text-neutral-600">No. Peserta</span>
-                            <span class="w-2">:</span>
-                            <span class="font-mono font-black text-neutral-900">{{ $student->nomor_peserta ?? '-' }}</span>
+                    <div class="flex-1 min-w-0 text-[10.5px] space-y-0.5 leading-snug">
+                        <div class="flex items-baseline">
+                            <span class="w-[66px] shrink-0 font-bold text-neutral-600">No. Peserta</span>
+                            <span class="w-2 shrink-0">:</span>
+                            <span class="font-mono font-black text-neutral-900 truncate">{{ $student->nomor_peserta ?? '-' }}</span>
                         </div>
-                        <div class="flex no-induk-row {{ $showNomorInduk ? '' : 'hidden' }}">
-                            <span class="w-20 font-bold text-neutral-600">No. Induk</span>
-                            <span class="w-2">:</span>
-                            <span class="font-mono font-bold text-neutral-900">{{ $student->nomor_induk ?? '-' }}</span>
+                        <div class="flex items-baseline no-induk-row {{ $showNomorInduk ? '' : 'hidden' }}">
+                            <span class="w-[66px] shrink-0 font-bold text-neutral-600">No. Induk</span>
+                            <span class="w-2 shrink-0">:</span>
+                            <span class="font-mono font-bold text-neutral-900 truncate">{{ $student->nomor_induk ?? '-' }}</span>
                         </div>
-                        <div class="flex">
-                            <span class="w-20 font-bold text-neutral-600">Nama</span>
-                            <span class="w-2">:</span>
-                            <span class="font-black text-neutral-900 truncate max-w-[160px]">{{ $student->name }}</span>
+                        <div class="flex items-baseline">
+                            <span class="w-[66px] shrink-0 font-bold text-neutral-600">Nama</span>
+                            <span class="w-2 shrink-0">:</span>
+                            <span class="font-black text-neutral-900 truncate">{{ $student->name }}</span>
                         </div>
-                        <div class="flex">
-                            <span class="w-20 font-bold text-neutral-600">Username</span>
-                            <span class="w-2">:</span>
-                            <span class="font-mono font-bold text-primary">{{ $student->nomor_induk ?: $student->email }}</span>
+                        <div class="flex items-baseline">
+                            <span class="w-[66px] shrink-0 font-bold text-neutral-600">Username</span>
+                            <span class="w-2 shrink-0">:</span>
+                            <span class="font-mono font-bold text-primary truncate">{{ $student->nomor_induk ?: $student->email }}</span>
                         </div>
-                        <div class="flex">
-                            <span class="w-20 font-bold text-neutral-600">Password</span>
-                            <span class="w-2">:</span>
-                            <span class="password-plain font-mono text-neutral-900 font-bold {{ $showPassword ? '' : 'hidden' }}">
+                        <div class="flex items-baseline">
+                            <span class="w-[66px] shrink-0 font-bold text-neutral-600">Password</span>
+                            <span class="w-2 shrink-0">:</span>
+                            <span class="password-plain font-mono text-neutral-900 font-bold truncate {{ $showPassword ? '' : 'hidden' }}">
                                 {{ $student->nomor_induk ?? 'password123' }}
                             </span>
                             <span class="password-masked font-mono text-neutral-400 font-bold {{ $showPassword ? 'hidden' : '' }}">
@@ -150,18 +158,30 @@
                             </span>
                         </div>
                     </div>
+
+                    <!-- QR Code Login -->
+                    @if (! empty($qrCodes[$student->id] ?? null))
+                        <div class="shrink-0 flex flex-col items-center">
+                            <img
+                                src="{{ $qrCodes[$student->id] }}"
+                                alt="QR Login {{ $student->name }}"
+                                class="w-[70px] h-[70px] border border-neutral-300 rounded-lg bg-white p-0.5"
+                            >
+                            <span class="text-[7px] font-black text-neutral-600 uppercase tracking-wider mt-0.5">Scan Login</span>
+                        </div>
+                    @endif
                 </div>
 
-                <!-- Footer Tanda Tangan & Ketentuan -->
-                <div class="border-t border-neutral-300 pt-1.5 flex items-end justify-between text-[9px]">
-                    <div class="text-neutral-500 leading-tight">
-                        <p>* Simpan kartu ini selama ujian.</p>
-                        <p>* Dilarang membuka tab lain saat CBT.</p>
+                <!-- Footer Ketentuan & Tanda Tangan -->
+                <div class="border-t border-neutral-300 pt-1.5 flex items-end justify-between gap-2 text-[8.5px]">
+                    <div class="text-neutral-500 leading-tight flex-1 min-w-0">
+                        <p>* Simpan kartu ini selama ujian berlangsung.</p>
+                        <p>* Scan QR di kanan untuk isi username &amp; password otomatis.</p>
                     </div>
-                    <div class="text-center font-semibold max-w-[170px]">
-                        <span class="text-[8.5px] text-neutral-600 uppercase font-bold block truncate leading-tight">{{ $schoolName ?? 'Panitia CBT' }}</span>
-                        <div class="h-4"></div>
-                        <span class="font-bold underline text-[9.5px]">Tanda Tangan Panitia</span>
+                    <div class="text-center font-semibold max-w-[155px] shrink-0">
+                        <span class="text-[8px] text-neutral-600 uppercase font-bold block truncate leading-tight">{{ $schoolName ?? 'Panitia CBT' }}</span>
+                        <div class="h-3.5"></div>
+                        <span class="font-bold underline text-[9px]">Tanda Tangan Panitia</span>
                     </div>
                 </div>
             </div>

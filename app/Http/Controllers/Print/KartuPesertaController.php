@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\CbtSetting;
 use App\Models\Kelas;
 use App\Models\User;
+use App\Support\QrCodeHelper;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Crypt;
 
 class KartuPesertaController extends Controller
 {
@@ -36,6 +39,7 @@ class KartuPesertaController extends Controller
         }
 
         $students = $query->orderBy('name')->get();
+        $qrCodes = $this->buildStudentQrCodes($students);
         $selectedKelas = $kelasList->firstWhere('id', $selectedKelasId);
 
         $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
@@ -53,6 +57,7 @@ class KartuPesertaController extends Controller
             'selectedKelasId',
             'selectedKelas',
             'students',
+            'qrCodes',
             'showPassword',
             'showNomorInduk',
             'schoolName',
@@ -74,6 +79,7 @@ class KartuPesertaController extends Controller
 
         $user->load('kelas');
         $students = collect([$user]);
+        $qrCodes = $this->buildStudentQrCodes($students);
         $selectedKelas = $user->kelas;
         $selectedKelasId = $user->kelas_id;
         $kelasList = $selectedKelas ? collect([$selectedKelas]) : collect();
@@ -89,6 +95,7 @@ class KartuPesertaController extends Controller
             'selectedKelasId',
             'selectedKelas',
             'students',
+            'qrCodes',
             'showPassword',
             'showNomorInduk',
             'schoolName',
@@ -96,5 +103,27 @@ class KartuPesertaController extends Controller
             'schoolLogo',
             'returnUrl'
         ));
+    }
+
+    /**
+     * @param  Collection<int, User>  $students
+     * @return array<int, string>
+     */
+    private function buildStudentQrCodes(Collection $students): array
+    {
+        $qrCodes = [];
+
+        foreach ($students as $student) {
+            $username = (string) ($student->nomor_induk ?: $student->email);
+            $password = (string) ($student->nomor_induk ?? 'password123');
+            $token = Crypt::encryptString((string) json_encode([
+                'u' => $username,
+                'p' => $password,
+            ]));
+
+            $qrCodes[(int) $student->id] = QrCodeHelper::toSvgDataUri(route('login', ['qr' => $token]));
+        }
+
+        return $qrCodes;
     }
 }

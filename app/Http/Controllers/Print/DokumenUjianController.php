@@ -6,9 +6,12 @@ use App\Http\Controllers\Controller;
 use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
+use App\Models\UjianRuang;
+use App\Models\UjianRuangSiswa;
 use App\Models\User;
 use App\Services\DynamicQuestionService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 class DokumenUjianController extends Controller
 {
@@ -17,26 +20,35 @@ class DokumenUjianController extends Controller
      */
     public function beritaAcara(Request $request, Ujian $ujian)
     {
-        // Otorisasi: Admin, Pengawas, atau Guru pemilik ujian
+        // Otorisasi: Admin, Pengawas, Guru pemilik ujian, atau Guru yang ditugaskan mengawas ruang
         $user = $request->user();
         if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
-        if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
+        $isAssignedGuru = $user->role === 'guru'
+            && UjianRuang::where('ujian_id', $ujian->id)->where('pengawas_id', $user->id)->exists();
+        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
 
         $ujian->load(['mataPelajaran', 'guru', 'kelas']);
+        $pengawasContext = $this->resolvePengawasContext($request, $ujian);
+        $selectedRuang = $pengawasContext['selectedRuang'];
+        $ruangSiswaIds = $selectedRuang
+            ? UjianRuangSiswa::where('ujian_ruang_id', $selectedRuang->id)->pluck('siswa_id')->all()
+            : null;
 
         // Ambil data statistik peserta
         $kelasIds = $ujian->kelas->pluck('id')->toArray();
         $totalSiswaTerdaftar = User::where('role', 'siswa')
             ->whereIn('kelas_id', $kelasIds)
+            ->when($ruangSiswaIds !== null, fn ($q) => $q->whereIn('id', $ruangSiswaIds ?: [0]))
             ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
             ->count();
 
         $attempts = ExamAttempt::with('user.kelas')
             ->where('ujian_id', $ujian->id)
+            ->when($ruangSiswaIds !== null, fn ($q) => $q->whereIn('user_id', $ruangSiswaIds ?: [0]))
             ->get();
 
         $jumlahHadir = $attempts->whereIn('status', ['berlangsung', 'selesai', 'waktu_habis', 'dilanggar'])->unique('user_id')->count();
@@ -54,7 +66,9 @@ class DokumenUjianController extends Controller
         $returnUrl = match ($user->role) {
             'admin' => route('admin.monitoring'),
             'pengawas' => route('pengawas.ujian.monitoring', $ujian),
-            default => route('guru.ujian.monitoring', $ujian),
+            default => $isAssignedGuru
+                ? route('pengawas.ujian.monitoring', $ujian)
+                : route('guru.ujian.monitoring', $ujian),
         };
 
         return view('print.berita-acara', compact(
@@ -70,7 +84,7 @@ class DokumenUjianController extends Controller
             'headmasterName',
             'schoolLogo',
             'returnUrl'
-        ));
+        ) + $pengawasContext);
     }
 
     /**
@@ -82,18 +96,26 @@ class DokumenUjianController extends Controller
         if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
-        if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
+        $isAssignedGuru = $user->role === 'guru'
+            && UjianRuang::where('ujian_id', $ujian->id)->where('pengawas_id', $user->id)->exists();
+        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
 
         $ujian->load(['mataPelajaran', 'guru', 'kelas']);
         $kelasIds = $ujian->kelas->pluck('id')->toArray();
+        $pengawasContext = $this->resolvePengawasContext($request, $ujian);
+        $selectedRuang = $pengawasContext['selectedRuang'];
+        $ruangSiswaIds = $selectedRuang
+            ? UjianRuangSiswa::where('ujian_ruang_id', $selectedRuang->id)->pluck('siswa_id')->all()
+            : null;
 
         // Ambil filter kelas jika ada
         $selectedKelasId = $request->query('kelas_id');
         $query = User::with(['kelas', 'attempts' => fn ($q) => $q->where('ujian_id', $ujian->id)->latest()])
             ->where('role', 'siswa')
             ->whereIn('kelas_id', $selectedKelasId ? [$selectedKelasId] : $kelasIds)
+            ->when($ruangSiswaIds !== null, fn ($q) => $q->whereIn('id', $ruangSiswaIds ?: [0]))
             ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
             ->orderBy('kelas_id')
             ->orderBy('name');
@@ -110,7 +132,9 @@ class DokumenUjianController extends Controller
         $returnUrl = match ($user->role) {
             'admin' => route('admin.monitoring'),
             'pengawas' => route('pengawas.ujian.monitoring', $ujian),
-            default => route('guru.ujian.monitoring', $ujian),
+            default => $isAssignedGuru
+                ? route('pengawas.ujian.monitoring', $ujian)
+                : route('guru.ujian.monitoring', $ujian),
         };
 
         return view('print.daftar-hadir', compact(
@@ -124,7 +148,58 @@ class DokumenUjianController extends Controller
             'headmasterName',
             'schoolLogo',
             'returnUrl'
-        ));
+        ) + $pengawasContext);
+    }
+
+    /**
+     * @return array{pengawasList: Collection<int, User>, selectedPengawas: User|null, ujianRuangs: Collection<int, UjianRuang>, selectedRuang: UjianRuang|null}
+     */
+    private function resolvePengawasContext(Request $request, ?Ujian $ujian = null): array
+    {
+        $user = $request->user();
+        $pengawasList = User::whereIn('role', ['pengawas', 'guru'])
+            ->where('is_active', true)
+            ->orderByRaw("CASE role WHEN 'pengawas' THEN 1 ELSE 2 END")
+            ->orderBy('name')
+            ->get(['id', 'name', 'role', 'nomor_induk']);
+
+        $ujianRuangs = $ujian
+            ? UjianRuang::with(['ruangUjian:id,kode,nama,jenis', 'pengawas:id,name,role,nomor_induk'])
+                ->where('ujian_id', $ujian->id)
+                ->when($user && $user->role !== 'admin' && ($user->role === 'pengawas' || $ujian->guru_id !== $user->id), fn ($q) => $q->where('pengawas_id', $user->id))
+                ->orderBy('sesi')
+                ->orderBy('id')
+                ->get()
+            : collect();
+
+        $requestedRuangId = (int) $request->query('ruang_id', 0);
+        if ($requestedRuangId > 0) {
+            $selectedRuang = $ujianRuangs->firstWhere('id', $requestedRuangId);
+        } elseif ($ujianRuangs->count() === 1 || ($user && $user->role !== 'admin')) {
+            $selectedRuang = $ujianRuangs->first();
+        } else {
+            $selectedRuang = null;
+        }
+
+        $requestedPengawasId = (int) $request->query('pengawas_id', 0);
+        if ($requestedPengawasId > 0) {
+            $selectedPengawas = $pengawasList->firstWhere('id', $requestedPengawasId);
+        } elseif ($selectedRuang?->pengawas) {
+            $selectedPengawas = $selectedRuang->pengawas;
+        } elseif ($user && $user->role === 'pengawas') {
+            $selectedPengawas = $user;
+        } elseif ($pengawasList->where('role', 'pengawas')->count() === 1) {
+            $selectedPengawas = $pengawasList->firstWhere('role', 'pengawas');
+        } else {
+            $selectedPengawas = null;
+        }
+
+        return [
+            'pengawasList' => $pengawasList,
+            'selectedPengawas' => $selectedPengawas,
+            'ujianRuangs' => $ujianRuangs,
+            'selectedRuang' => $selectedRuang,
+        ];
     }
 
     /**

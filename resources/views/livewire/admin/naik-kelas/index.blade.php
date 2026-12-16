@@ -71,12 +71,10 @@
                         placeholder="-- Pilih Kelas Tujuan --"
                     >
                         <option value="">-- Pilih Kelas Tujuan --</option>
-                        @foreach ($kelasList as $k)
-                            @if ($k->id !== (int) $kelasAsalId)
-                                <option value="{{ $k->id }}">
-                                    {{ $k->nama }} (Tingkat {{ $k->tingkat }})
-                                </option>
-                            @endif
+                        @foreach ($kelasTujuanList as $k)
+                            <option value="{{ $k->id }}">
+                                {{ $k->nama }} (Tingkat {{ $k->tingkat }})
+                            </option>
                         @endforeach
                     </x-searchable-select>
                 @else

@@ -227,20 +227,7 @@
             </div>
 
             <!-- Kop Instansi Sekolah -->
-            <div class="border-b-4 border-double border-neutral-900 pb-2.5 flex items-center justify-center gap-4">
-                @if (!empty($schoolLogo))
-                    <img src="{{ asset('storage/' . $schoolLogo) }}" alt="Logo Sekolah" class="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0">
-                @endif
-                <div class="text-center flex-1 space-y-0.5">
-                    <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-neutral-800">
-                        PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)
-                    </p>
-                    <h2 class="text-xl sm:text-2xl font-bold uppercase tracking-wider text-neutral-900">{{ $schoolName }}</h2>
-                    @if($schoolAddress)
-                        <p class="text-xs text-neutral-700 italic">Alamat: {{ $schoolAddress }}</p>
-                    @endif
-                </div>
-            </div>
+            @include('print._kop-surat', ['subtitle' => 'PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)'])
 
             <!-- Judul Naskah Ujian -->
             <div class="text-center my-3">

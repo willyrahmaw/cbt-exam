@@ -2,16 +2,16 @@
     <!-- Header Halaman & Aksi -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-bold text-neutral-900">Manajemen Data Pengguna</h1>
-            <p class="text-sm text-neutral-500 mt-1">Kelola akun Administrator, Guru Pengampu, dan Siswa Peserta Ujian.</p>
+            <h1 class="text-2xl font-bold text-neutral-900 dark:text-white">Manajemen Data Pengguna</h1>
+            <p class="text-sm text-neutral-500 dark:text-neutral-400 mt-1">Kelola akun Administrator, Guru Pengampu, dan Siswa Peserta Ujian.</p>
         </div>
         <div class="flex items-center space-x-3 shrink-0">
             <a
                 href="{{ route('admin.cetak.kartu-peserta') }}"
-                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
                 title="Kelola & Cetak Kartu Peserta Ujian Siswa (A4)"
             >
-                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-neutral-500 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
                 </svg>
                 <span>Cetak Kartu</span>
@@ -19,9 +19,9 @@
             <button
                 type="button"
                 wire:click="openImportModal"
-                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                class="inline-flex items-center space-x-2 px-3.5 py-2.5 bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-neutral-700 dark:text-neutral-200 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
             >
-                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 text-neutral-500 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                 </svg>
                 <span>Import Excel/CSV</span>
@@ -40,13 +40,13 @@
     </div>
 
     <!-- Filter & Pencarian -->
-    <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
+    <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
         <div class="flex-1">
             <input
                 type="text"
                 wire:model.live.debounce.300ms="search"
                 placeholder="Cari nama, email, nomor induk, atau no peserta..."
-                class="w-full px-3.5 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-neutral-900 placeholder-neutral-400"
+                class="w-full px-3.5 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary text-neutral-900 dark:text-white placeholder-neutral-400"
             />
         </div>
         <div class="w-full md:w-44">
@@ -86,81 +86,92 @@
     </div>
 
     <!-- Tabel Pengguna -->
-    <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden shadow-xs">
+    <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden shadow-xs">
         <div class="overflow-x-auto">
-            <table class="w-full text-left text-sm text-neutral-700">
-                <thead class="bg-neutral-50 text-neutral-600 font-semibold border-b border-neutral-200 text-xs uppercase tracking-wider">
+            <table class="w-full text-left text-sm text-neutral-700 dark:text-neutral-200">
+                <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 font-semibold border-b border-neutral-200 dark:border-neutral-800 text-xs uppercase tracking-wider whitespace-nowrap">
                     <tr>
-                        <th class="px-5 py-3.5 w-16">No</th>
-                        <th class="px-5 py-3.5">Nama & Nomor Induk</th>
-                        <th class="px-5 py-3.5">Email</th>
-                        <th class="px-5 py-3.5">Role</th>
-                        <th class="px-5 py-3.5">Kelas</th>
-                        <th class="px-5 py-3.5 text-center w-28">Status</th>
-                        <th class="px-5 py-3.5 text-right w-36">Aksi</th>
+                        <th class="px-4 py-3.5 w-12 text-center">No</th>
+                        <th class="px-4 py-3.5">Nama</th>
+                        <th class="px-4 py-3.5">NIS</th>
+                        <th class="px-4 py-3.5">NISN / NIP</th>
+                        <th class="px-4 py-3.5">No. Peserta</th>
+                        <th class="px-4 py-3.5">Email</th>
+                        <th class="px-4 py-3.5">Role</th>
+                        <th class="px-4 py-3.5">Kelas</th>
+                        <th class="px-4 py-3.5">Agama</th>
+                        <th class="px-4 py-3.5 text-center w-28">Status</th>
+                        <th class="px-4 py-3.5 text-right w-36">Aksi</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-neutral-200">
+                <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                     @forelse ($users as $index => $u)
-                        <tr class="hover:bg-neutral-50/75 transition-colors">
-                            <td class="px-5 py-3.5 font-medium text-neutral-500">
+                        @php
+                            $roleBadge = match ($u->role) {
+                                'admin' => ['label' => 'ADMIN', 'class' => 'bg-primary-100 text-primary-800 dark:bg-primary-950/50 dark:text-primary-300'],
+                                'guru' => ['label' => 'GURU', 'class' => 'bg-accent-100 text-accent-800 dark:bg-accent-950/50 dark:text-accent-300'],
+                                'pengawas' => ['label' => 'PENGAWAS', 'class' => 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300'],
+                                'wali_kelas' => ['label' => 'WALI KELAS', 'class' => 'bg-sky-100 text-sky-800 dark:bg-sky-950/50 dark:text-sky-300'],
+                                'waka_akademik' => ['label' => 'WAKA AKADEMIK', 'class' => 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300'],
+                                'kepala_sekolah' => ['label' => 'KEPALA SEKOLAH', 'class' => 'bg-purple-100 text-purple-800 dark:bg-purple-950/50 dark:text-purple-300'],
+                                'pengawas_pembina' => ['label' => 'PENGAWAS PEMBINA', 'class' => 'bg-teal-100 text-teal-800 dark:bg-teal-950/50 dark:text-teal-300'],
+                                default => ['label' => 'SISWA', 'class' => 'bg-neutral-100 text-neutral-800 dark:bg-neutral-800 dark:text-neutral-200'],
+                            };
+                        @endphp
+                        <tr class="hover:bg-neutral-50/75 dark:hover:bg-neutral-800/40 transition-colors">
+                            <td class="px-4 py-3.5 font-medium text-neutral-500 dark:text-neutral-400 text-center">
                                 {{ $users->firstItem() + $index }}
                             </td>
-                            <td class="px-5 py-3.5">
+                            <td class="px-4 py-3.5">
                                 <div class="flex items-center gap-3">
                                     @if ($u->foto)
-                                        <img src="{{ asset('storage/' . $u->foto) }}" alt="{{ $u->name }}" class="w-9 h-9 rounded-xl object-cover border border-neutral-300 dark:border-neutral-700 shrink-0">
+                                        <img src="{{ asset('storage/' . $u->foto) }}" alt="{{ $u->name }}" class="w-8 h-8 rounded-xl object-cover border border-neutral-300 dark:border-neutral-700 shrink-0">
                                     @else
-                                        <div class="w-9 h-9 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 font-bold text-xs flex items-center justify-center shrink-0">
+                                        <div class="w-8 h-8 rounded-xl bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-400 font-bold text-xs flex items-center justify-center shrink-0">
                                             {{ strtoupper(substr($u->name, 0, 1)) }}
                                         </div>
                                     @endif
-                                    <div>
-                                        <div class="font-semibold text-neutral-900">{{ $u->name }}</div>
-                                        <div class="flex items-center gap-2 text-xs text-neutral-500 font-mono mt-0.5">
-                                            @if ($u->nomor_peserta)
-                                                <span class="px-1.5 py-0.2 rounded bg-primary-50 text-primary font-bold">No. Peserta: {{ $u->nomor_peserta }}</span>
-                                            @endif
-                                            <span>{{ $u->nomor_induk ? 'ID: '.$u->nomor_induk : '-' }}</span>
-                                        </div>
-                                    </div>
+                                    <span class="font-semibold text-neutral-900 dark:text-white whitespace-nowrap">{{ $u->name }}</span>
                                 </div>
                             </td>
-                            <td class="px-5 py-3.5 text-neutral-600">
-                                {{ $u->email }}
+                            <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
+                                {{ $u->nis ?: '-' }}
                             </td>
-                            <td class="px-5 py-3.5">
-                                @if ($u->role === 'admin')
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-primary-100 text-primary-800">
-                                        ADMIN
-                                    </span>
-                                @elseif ($u->role === 'guru')
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-accent-100 text-accent-800">
-                                        GURU
-                                    </span>
-                                @elseif ($u->role === 'pengawas')
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-amber-100 text-amber-800">
-                                        PENGAWAS
-                                    </span>
-                                @else
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-800">
-                                        SISWA
-                                    </span>
-                                @endif
+                            <td class="px-4 py-3.5 font-mono text-xs text-neutral-700 dark:text-neutral-300 whitespace-nowrap">
+                                {{ $u->nomor_induk ?: '-' }}
                             </td>
-                            <td class="px-5 py-3.5">
-                                @if ($u->kelas)
-                                    <span class="text-xs font-medium text-neutral-800 block">{{ $u->kelas->nama }}</span>
+                            <td class="px-4 py-3.5 font-mono text-xs whitespace-nowrap">
+                                @if ($u->nomor_peserta)
+                                    <span class="px-2 py-0.5 rounded bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300 font-bold">{{ $u->nomor_peserta }}</span>
                                 @else
                                     <span class="text-neutral-400">-</span>
                                 @endif
-                                @if ($u->agama)
-                                    <span class="inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                                        {{ $u->agama }}
-                                    </span>
+                            </td>
+                            <td class="px-4 py-3.5 text-neutral-600 dark:text-neutral-300 whitespace-nowrap">
+                                {{ $u->email }}
+                            </td>
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold {{ $roleBadge['class'] }}">
+                                    {{ $roleBadge['label'] }}
+                                </span>
+                            </td>
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                @if ($u->kelas)
+                                    <span class="text-xs font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas->nama }}</span>
+                                @else
+                                    <span class="text-neutral-400">-</span>
                                 @endif
                             </td>
-                            <td class="px-5 py-3.5 text-center">
+                            <td class="px-4 py-3.5 whitespace-nowrap">
+                                @if ($u->agama)
+                                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                        {{ $u->agama }}
+                                    </span>
+                                @else
+                                    <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+                            <td class="px-4 py-3.5 text-center whitespace-nowrap">
                                 <button
                                     type="button"
                                     wire:click="toggleActive({{ $u->id }})"
@@ -213,7 +224,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="px-5 py-10 text-center text-neutral-500">
+                            <td colspan="11" class="px-5 py-10 text-center text-neutral-500">
                                 Tidak ada data pengguna yang sesuai dengan filter.
                             </td>
                         </tr>
@@ -223,7 +234,7 @@
         </div>
 
         @if ($users->hasPages())
-            <div class="px-5 py-3 border-t border-neutral-200 bg-neutral-50">
+            <div class="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-900/60">
                 {{ $users->links() }}
             </div>
         @endif
@@ -359,7 +370,20 @@
                     </div>
 
                     @if ($role === 'siswa')
-                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label for="nis" class="block text-sm font-medium text-neutral-700 mb-1">
+                                    NIS <span class="text-xs text-neutral-400 font-normal">(Nomor Induk Siswa)</span>
+                                </label>
+                                <input
+                                    type="text"
+                                    id="nis"
+                                    wire:model="nis"
+                                    placeholder="Contoh: 10354"
+                                    class="w-full px-3 py-2 rounded-md border text-sm @error('nis') border-danger-500 @else border-neutral-300 @enderror text-neutral-900 focus:outline-none focus:ring-1 focus:ring-primary font-mono"
+                                />
+                                @error('nis') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                            </div>
                             <div>
                                 <label for="nomor_peserta" class="block text-sm font-medium text-neutral-700 mb-1">
                                     Nomor Peserta <span class="text-xs text-neutral-400 font-normal">(Opsional)</span>
@@ -373,6 +397,8 @@
                                 />
                                 @error('nomor_peserta') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                             </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                             <div>
                                 <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
                                     Kelas

@@ -555,12 +555,18 @@ class BukuNilai extends Component
             ->latest('id')
             ->get();
 
+        $tahunPelajaranOptions = CbtSetting::academicYearOptions(array_merge(
+            Gradebook::query()->distinct()->pluck('tahun_pelajaran')->all(),
+            [$this->tahunPelajaran],
+        ));
+
         return view('livewire.guru.penilaian.buku-nilai', [
             'mapels' => $mapels,
             'kelasList' => $kelasList,
             'gradebook' => $gradebook,
             'bookData' => $bookData,
             'availableUjians' => $availableUjians,
+            'tahunPelajaranOptions' => $tahunPelajaranOptions,
         ]);
     }
 

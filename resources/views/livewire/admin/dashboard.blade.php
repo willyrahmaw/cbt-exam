@@ -340,7 +340,10 @@
         </div>
     </div>
 
-    <!-- 5. STATUS SPESIFIKASI SISTEM & KONFIGURASI CBT -->
+    <!-- DASHBOARD SUMMARY EKSEKUTIF & ANALITIK MUTU -->
+    @include('portal.academic._summary-analytics', ['analytics' => $analytics])
+
+    <!-- STATUS SPESIFIKASI SISTEM & KONFIGURASI CBT -->
     <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-6 shadow-sm">
         <div class="border-b border-neutral-100 dark:border-neutral-800 pb-3.5 mb-4 flex items-center justify-between">
             <h3 class="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">

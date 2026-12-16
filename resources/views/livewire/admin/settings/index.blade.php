@@ -89,6 +89,55 @@
                     </div>
                 </div>
 
+                <!-- Upload Logo Dinas Pendidikan (Kiri Kop Surat) -->
+                <div class="sm:col-span-2 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 space-y-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <label class="block text-xs font-bold text-neutral-800 dark:text-neutral-200">
+                                Logo Dinas Pendidikan / Kabupaten (Sebelah Kiri Kop)
+                            </label>
+                            <p class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                Ditampilkan pada sisi kiri Kop Surat SKL dan dokumen resmi, sementara Logo Sekolah tampil di sisi kanan.
+                            </p>
+                        </div>
+                        @if ($current_dinas_logo)
+                            <button
+                                type="button"
+                                wire:click="deleteDinasLogo"
+                                class="px-3 py-1.5 rounded-lg border border-danger-200 dark:border-danger-800 bg-danger-50 dark:bg-danger-950/40 text-xs text-danger-700 dark:text-danger-400 hover:bg-danger-100 font-semibold flex items-center gap-1.5 cursor-pointer transition shrink-0"
+                            >
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+                                <span>Hapus Logo Dinas</span>
+                            </button>
+                        @endif
+                    </div>
+
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-4">
+                        <div class="relative shrink-0">
+                            @if ($dinas_logo)
+                                <img src="{{ $dinas_logo->temporaryUrl() }}" alt="Preview Logo Dinas" class="w-20 h-20 object-contain rounded-xl border-2 border-primary bg-white p-1.5 shadow-xs">
+                            @elseif ($current_dinas_logo)
+                                <img src="{{ asset('storage/' . $current_dinas_logo) }}" alt="Logo Dinas Pendidikan" class="w-20 h-20 object-contain rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white p-1.5 shadow-xs">
+                            @else
+                                <div class="w-20 h-20 rounded-xl bg-white dark:bg-neutral-900 border border-dashed border-neutral-300 dark:border-neutral-700 flex flex-col items-center justify-center text-neutral-400">
+                                    <span class="text-[9px] font-bold uppercase text-center px-1">Logo Dinas</span>
+                                </div>
+                            @endif
+                        </div>
+
+                        <div class="flex-1 space-y-1.5">
+                            <input
+                                type="file"
+                                id="dinas_logo"
+                                wire:model="dinas_logo"
+                                accept="image/jpeg,image/png,image/webp"
+                                class="w-full text-xs text-neutral-500 dark:text-neutral-400 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-primary file:text-white hover:file:bg-primary-700 file:cursor-pointer cursor-pointer transition"
+                            />
+                            @error('dinas_logo') <p class="text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                        </div>
+                    </div>
+                </div>
+
                 <div class="sm:col-span-2">
                     <label for="school_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                         Nama Sekolah / Lembaga <span class="text-danger">*</span>
@@ -103,17 +152,89 @@
                     @error('school_name') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
                 </div>
 
+                <div class="sm:col-span-2">
+                    <label for="school_aksara_jawa" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Aksara Jawa Nama Sekolah <span class="text-neutral-400 font-normal">(Opsional, tampil di bawah nama sekolah pada Kop Surat)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="school_aksara_jawa"
+                        wire:model="school_aksara_jawa"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('school_aksara_jawa') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition"
+                        placeholder="Contoh: ꦌꦱ꧀꧈ꦌꦩ꧀꧈ꦥꦺ꧈ꦟꦼꦒꦼꦂꦆ꧒꧈ꦮꦺꦴꦤꦺꦴꦱꦂꦆ"
+                    />
+                    @error('school_aksara_jawa') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="school_phone" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Telepon Sekolah
+                    </label>
+                    <input
+                        type="text"
+                        id="school_phone"
+                        wire:model="school_phone"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: 0274391037"
+                    />
+                    @error('school_phone') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="school_fax" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Faksimile Sekolah
+                    </label>
+                    <input
+                        type="text"
+                        id="school_fax"
+                        wire:model="school_fax"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: 0274391037"
+                    />
+                    @error('school_fax') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="school_email" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Email Sekolah (Tampil di Kop: Posel)
+                    </label>
+                    <input
+                        type="email"
+                        id="school_email"
+                        wire:model="school_email"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('school_email') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition"
+                        placeholder="Contoh: info@sekolah.sch.id"
+                    />
+                    @error('school_email') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="school_website" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Website Sekolah (Tampil di Kop: Laman)
+                    </label>
+                    <input
+                        type="text"
+                        id="school_website"
+                        wire:model="school_website"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: www.sekolah.sch.id"
+                    />
+                    @error('school_website') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
                 <div>
                     <label for="academic_year" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                         Tahun Ajaran Aktif <span class="text-danger">*</span>
                     </label>
-                    <input
-                        type="text"
+                    <x-searchable-select
                         id="academic_year"
                         wire:model="academic_year"
-                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm @error('academic_year') border-danger-500 @else border-neutral-300 dark:border-neutral-700 focus:border-primary @enderror focus:outline-none transition"
-                        placeholder="Contoh: 2026/2027"
-                    />
+                        placeholder="Pilih Tahun Ajaran"
+                    >
+                        @foreach ($academicYearOptions as $yearOption)
+                            <option value="{{ $yearOption }}">{{ $yearOption }}</option>
+                        @endforeach
+                    </x-searchable-select>
                     @error('academic_year') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
                 </div>
 
@@ -142,6 +263,71 @@
                         wire:model="headmaster_name"
                         class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
                         placeholder="Nama dan gelar Kepala Sekolah"
+                    />
+                </div>
+
+                <div>
+                    <label for="headmaster_nip" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        NIP Kepala Sekolah
+                    </label>
+                    <input
+                        type="text"
+                        id="headmaster_nip"
+                        wire:model="headmaster_nip"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Contoh: 197001011997021001"
+                    />
+                </div>
+
+                <div>
+                    <label for="waka_kesiswaan_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Nama Waka Kesiswaan
+                    </label>
+                    <input
+                        type="text"
+                        id="waka_kesiswaan_name"
+                        wire:model="waka_kesiswaan_name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Nama dan gelar Waka Kesiswaan"
+                    />
+                </div>
+
+                <div>
+                    <label for="waka_kesiswaan_nip" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        NIP Waka Kesiswaan
+                    </label>
+                    <input
+                        type="text"
+                        id="waka_kesiswaan_nip"
+                        wire:model="waka_kesiswaan_nip"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Contoh: 197505052005011002"
+                    />
+                </div>
+
+                <div>
+                    <label for="pengawas_pembina_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Nama Pengawas Pembina
+                    </label>
+                    <input
+                        type="text"
+                        id="pengawas_pembina_name"
+                        wire:model="pengawas_pembina_name"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Nama dan gelar Pengawas Pembina"
+                    />
+                </div>
+
+                <div>
+                    <label for="pengawas_pembina_nip" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        NIP Pengawas Pembina
+                    </label>
+                    <input
+                        type="text"
+                        id="pengawas_pembina_nip"
+                        wire:model="pengawas_pembina_nip"
+                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm transition"
+                        placeholder="Contoh: 196803121995121001"
                     />
                 </div>
 

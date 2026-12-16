@@ -108,6 +108,15 @@
                                 <div class="text-[11px] text-neutral-500 mt-0.5">
                                     {{ $uj->mataPelajaran->nama ?? '-' }} • Pengampu: {{ $uj->guru->name ?? '-' }} • {{ $uj->waktu_mulai->format('d M Y H:i') }} ({{ $uj->durasi_menit }} mnt)
                                 </div>
+                                @if ($uj->ruangs->isNotEmpty())
+                                    <div class="flex flex-wrap gap-1.5 mt-1.5">
+                                        @foreach ($uj->ruangs as $tugasRuang)
+                                            <span class="px-2 py-0.5 rounded-md bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800 text-[10.5px] font-bold">
+                                                Tugas: {{ $tugasRuang->ruangUjian?->nama ?? '-' }} ({{ $tugasRuang->sesi }} • {{ $tugasRuang->siswa_allocations_count }} siswa)
+                                            </span>
+                                        @endforeach
+                                    </div>
+                                @endif
                             </td>
                             <td class="px-4 py-4">
                                 <div class="flex flex-wrap gap-1 max-w-[200px]">
@@ -129,16 +138,20 @@
                                 </div>
                             </td>
                             <td class="px-5 py-4 text-right whitespace-nowrap">
+                                @php
+                                    $primaryRuangId = $uj->ruangs->first()?->id;
+                                    $docParams = $primaryRuangId ? ['ujian' => $uj, 'ruang_id' => $primaryRuangId] : $uj;
+                                @endphp
                                 <div class="inline-flex flex-wrap justify-end gap-1.5">
                                     <a
-                                        href="{{ route('pengawas.ujian.monitoring', $uj) }}"
+                                        href="{{ route('pengawas.ujian.monitoring', $docParams) }}"
                                         wire:navigate
                                         class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-xs"
                                     >
                                         Monitoring Ruang
                                     </a>
                                     <a
-                                        href="{{ route('pengawas.ujian.cetak-berita-acara', $uj) }}"
+                                        href="{{ route('pengawas.ujian.cetak-berita-acara', $docParams) }}"
                                         target="_blank"
                                         class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 font-semibold transition"
                                         title="Cetak Berita Acara"
@@ -146,7 +159,7 @@
                                         Berita Acara
                                     </a>
                                     <a
-                                        href="{{ route('pengawas.ujian.cetak-daftar-hadir', $uj) }}"
+                                        href="{{ route('pengawas.ujian.cetak-daftar-hadir', $docParams) }}"
                                         target="_blank"
                                         class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 font-semibold transition"
                                         title="Cetak Daftar Hadir"

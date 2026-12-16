@@ -137,7 +137,11 @@
 
             <div>
                 <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Tahun Pelajaran</label>
-                <input type="text" wire:model.lazy="tahunPelajaran" placeholder="2026/2027" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100">
+                <select wire:model.live="tahunPelajaran" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-800 dark:text-neutral-100">
+                    @foreach ($tahunPelajaranOptions as $yearOption)
+                        <option value="{{ $yearOption }}">{{ $yearOption }}</option>
+                    @endforeach
+                </select>
             </div>
         </div>
 

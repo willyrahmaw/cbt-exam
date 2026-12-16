@@ -21,10 +21,25 @@
                 @if ($ujian->is_mapel_agama && $ujian->target_agama)
                     <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">Agama: {{ $ujian->target_agama }}</span>
                 @endif
+                @if (! empty($activeRuang))
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200">
+                        Ruang Tugas: {{ $activeRuang->ruangUjian?->nama ?? '-' }} ({{ $activeRuang->sesi }})
+                    </span>
+                @endif
             </div>
         </div>
 
         <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+            @if (! empty($assignedRuangs) && $assignedRuangs->count() > 1)
+                <select wire:model.live="ruangId" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-semibold">
+                    @foreach ($assignedRuangs as $ar)
+                        <option value="{{ $ar->id }}">{{ $ar->ruangUjian?->nama }} ({{ $ar->sesi }})</option>
+                    @endforeach
+                </select>
+            @endif
+            @php
+                $printParams = ! empty($activeRuang) ? ['ujian' => $ujian, 'ruang_id' => $activeRuang->id] : $ujian;
+            @endphp
             <button
                 type="button"
                 wire:click="openBroadcastModal"
@@ -35,7 +50,7 @@
             </button>
 
             <a
-                href="{{ route('pengawas.ujian.cetak-berita-acara', $ujian) }}"
+                href="{{ route('pengawas.ujian.cetak-berita-acara', $printParams) }}"
                 target="_blank"
                 class="px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 text-neutral-800 dark:text-neutral-200 text-xs sm:text-sm font-semibold transition shadow-xs"
             >
@@ -43,7 +58,7 @@
             </a>
 
             <a
-                href="{{ route('pengawas.ujian.cetak-daftar-hadir', $ujian) }}"
+                href="{{ route('pengawas.ujian.cetak-daftar-hadir', $printParams) }}"
                 target="_blank"
                 class="px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 text-neutral-800 dark:text-neutral-200 text-xs sm:text-sm font-semibold transition shadow-xs"
             >

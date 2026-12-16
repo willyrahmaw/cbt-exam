@@ -265,6 +265,8 @@ class ExamScoringService
             'score_total' => $scoreTotal,
             'needs_grading' => $hasEssay,
         ]);
+
+        app(CharacterReportService::class)->generateForAttempt($attempt->fresh() ?? $attempt);
     }
 
     /**

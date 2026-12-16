@@ -5,6 +5,7 @@ namespace App\Livewire\Auth;
 use App\Models\CbtSetting;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -29,6 +30,27 @@ class Login extends Component
     public string $userRoleFilter = 'all';
 
     public int $perPage = 10;
+
+    public bool $prefilledFromQr = false;
+
+    public function mount(): void
+    {
+        $qrPayload = request()->query('qr');
+        if (! is_string($qrPayload) || $qrPayload === '') {
+            return;
+        }
+
+        try {
+            $decoded = json_decode(Crypt::decryptString($qrPayload), true);
+            if (is_array($decoded) && isset($decoded['u'], $decoded['p'])) {
+                $this->login = (string) $decoded['u'];
+                $this->password = (string) $decoded['p'];
+                $this->prefilledFromQr = true;
+            }
+        } catch (\Throwable) {
+            // Abaikan token QR yang tidak valid atau rusak
+        }
+    }
 
     protected function rules(): array
     {
@@ -112,10 +134,19 @@ class Login extends Component
         Auth::login($user, $this->remember);
         session()->regenerate();
 
+        return $this->redirectForRole($user);
+    }
+
+    private function redirectForRole(User $user): mixed
+    {
         return match ($user->role) {
             'admin' => redirect()->intended(route('admin.dashboard')),
             'guru' => redirect()->intended(route('guru.dashboard')),
             'pengawas' => redirect()->intended(route('pengawas.dashboard')),
+            'wali_kelas' => redirect()->intended(route('wali-kelas.dashboard')),
+            'waka_akademik' => redirect()->intended(route('waka.dashboard')),
+            'kepala_sekolah' => redirect()->intended(route('portal.kepala-sekolah')),
+            'pengawas_pembina' => redirect()->intended(route('portal.pengawas-pembina')),
             default => redirect()->intended(route('siswa.dashboard')),
         };
     }
@@ -220,12 +251,7 @@ class Login extends Component
         session()->regenerate();
 
         // Redirect sesuai role
-        return match ($user->role) {
-            'admin' => redirect()->intended(route('admin.dashboard')),
-            'guru' => redirect()->intended(route('guru.dashboard')),
-            'pengawas' => redirect()->intended(route('pengawas.dashboard')),
-            default => redirect()->intended(route('siswa.dashboard')),
-        };
+        return $this->redirectForRole($user);
     }
 
     #[Layout('layouts.guest')]
@@ -254,19 +280,27 @@ class Login extends Component
         }
 
         $users = $usersQuery
-            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'guru' THEN 2 WHEN 'pengawas' THEN 3 ELSE 4 END")
+            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'waka_akademik' THEN 2 WHEN 'kepala_sekolah' THEN 3 WHEN 'pengawas_pembina' THEN 4 WHEN 'wali_kelas' THEN 5 WHEN 'guru' THEN 6 WHEN 'pengawas' THEN 7 ELSE 8 END")
             ->orderBy('id', 'asc')
             ->paginate($this->perPage, ['*'], 'usersPage');
 
         $roleCounts = [
             'all' => User::where('is_active', true)->count(),
             'admin' => User::where('is_active', true)->where('role', 'admin')->count(),
+            'waka_akademik' => User::where('is_active', true)->where('role', 'waka_akademik')->count(),
+            'kepala_sekolah' => User::where('is_active', true)->where('role', 'kepala_sekolah')->count(),
+            'pengawas_pembina' => User::where('is_active', true)->where('role', 'pengawas_pembina')->count(),
+            'wali_kelas' => User::where('is_active', true)->where('role', 'wali_kelas')->count(),
             'guru' => User::where('is_active', true)->where('role', 'guru')->count(),
             'pengawas' => User::where('is_active', true)->where('role', 'pengawas')->count(),
             'siswa' => User::where('is_active', true)->where('role', 'siswa')->count(),
         ];
 
         $featuredAdmin = User::where('role', 'admin')->where('is_active', true)->first();
+        $featuredWaka = User::where('role', 'waka_akademik')->where('is_active', true)->first();
+        $featuredKs = User::where('role', 'kepala_sekolah')->where('is_active', true)->first();
+        $featuredPembina = User::where('role', 'pengawas_pembina')->where('is_active', true)->first();
+        $featuredWaliKelas = User::where('role', 'wali_kelas')->where('is_active', true)->first();
         $featuredGuru = User::where('role', 'guru')->where('is_active', true)->with('mataPelajarans')->first();
         $featuredPengawas = User::where('role', 'pengawas')->where('is_active', true)->first();
         $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
@@ -275,6 +309,10 @@ class Login extends Component
             'users' => $users,
             'roleCounts' => $roleCounts,
             'featuredAdmin' => $featuredAdmin,
+            'featuredWaka' => $featuredWaka,
+            'featuredKs' => $featuredKs,
+            'featuredPembina' => $featuredPembina,
+            'featuredWaliKelas' => $featuredWaliKelas,
             'featuredGuru' => $featuredGuru,
             'featuredPengawas' => $featuredPengawas,
             'featuredSiswa' => $featuredSiswa,

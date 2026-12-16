@@ -33,7 +33,31 @@
                 <span class="text-xs text-neutral-500 font-semibold block">{{ $schoolName ?? 'CBT System' }} &bull; {{ $ujian->judul }}</span>
             </div>
         </div>
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if (! empty($ujianRuangs) && $ujianRuangs->isNotEmpty())
+                <select
+                    onchange="const u = new URL(window.location.href); if (this.value) { u.searchParams.set('ruang_id', this.value); } else { u.searchParams.delete('ruang_id'); } window.location.href = u.toString();"
+                    class="px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 cursor-pointer"
+                    title="Pilih Ruang Ujian"
+                >
+                    <option value="">-- Semua Ruang --</option>
+                    @foreach ($ujianRuangs as $ur)
+                        <option value="{{ $ur->id }}" @selected($selectedRuang?->id === $ur->id)>{{ $ur->ruangUjian?->nama }} ({{ $ur->sesi }})</option>
+                    @endforeach
+                </select>
+            @endif
+            @if ($pengawasList->isNotEmpty())
+                <select
+                    onchange="const u = new URL(window.location.href); if (this.value) { u.searchParams.set('pengawas_id', this.value); } else { u.searchParams.delete('pengawas_id'); } window.location.href = u.toString();"
+                    class="px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold bg-white text-neutral-900 cursor-pointer"
+                    title="Pilih Pengawas Ruang Ujian"
+                >
+                    <option value="">-- Pilih Pengawas Ruang --</option>
+                    @foreach ($pengawasList as $p)
+                        <option value="{{ $p->id }}" @selected($selectedPengawas?->id === $p->id)>{{ $p->name }}</option>
+                    @endforeach
+                </select>
+            @endif
             <button onclick="window.print()" class="px-4 py-2 rounded-lg bg-primary text-white font-bold text-sm hover:bg-primary-700 cursor-pointer shadow-xs flex items-center gap-1.5">
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
                 <span>Cetak Dokumen (Ctrl+P)</span>
@@ -47,22 +71,8 @@
     <!-- Lembar Dokumen Resmi A4 (Times New Roman) -->
     <div class="print-paper font-tnr max-w-4xl mx-auto bg-white p-8 sm:p-12 border border-neutral-300 shadow-md text-neutral-900 leading-relaxed">
         <!-- KOP SURAT INSTANSI RESMI -->
-        <div class="border-b-4 border-double border-neutral-900 pb-3 flex items-center justify-center gap-4">
-            @if (!empty($schoolLogo))
-                <img src="{{ asset('storage/' . $schoolLogo) }}" alt="Logo Sekolah" class="w-16 h-16 sm:w-20 sm:h-20 object-contain shrink-0">
-            @endif
-            <div class="text-center flex-1">
-                <p class="text-xs sm:text-sm font-bold uppercase tracking-widest text-neutral-800">
-                    PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)
-                </p>
-                <h1 class="text-xl sm:text-2xl font-bold uppercase tracking-wider text-neutral-900 mt-0.5">
-                    {{ $schoolName ?? 'SMA NEGERI 1 CBT UNGGULAN' }}
-                </h1>
-                <p class="text-xs text-neutral-700 italic mt-0.5">
-                    Alamat: {{ $schoolAddress ?? 'Jl. Pendidikan No. 123, Kota Pelajar' }}
-                </p>
-            </div>
-        </div>
+        <!-- KOP SURAT INSTANSI RESMI -->
+        @include('print._kop-surat', ['subtitle' => 'PANITIA PENYELENGGARA UJIAN BERBASIS KOMPUTER (CBT)'])
 
         <!-- JUDUL DOKUMEN RESMI -->
         <div class="text-center my-5">
@@ -113,6 +123,12 @@
                             <td class="py-1.5 px-3 font-bold bg-neutral-50 border-r border-neutral-900">Kelas / Rombongan Belajar</td>
                             <td class="py-1.5 px-3">{{ $ujian->kelas->pluck('nama')->join(', ') ?: '-' }}</td>
                         </tr>
+                        @if (! empty($selectedRuang))
+                            <tr class="border-b border-neutral-900">
+                                <td class="py-1.5 px-3 font-bold bg-neutral-50 border-r border-neutral-900">Ruang / Sesi Ujian</td>
+                                <td class="py-1.5 px-3 font-bold">{{ $selectedRuang->ruangUjian?->nama }} ({{ $selectedRuang->sesi }})</td>
+                            </tr>
+                        @endif
                         <tr class="border-b border-neutral-900">
                             <td class="py-1.5 px-3 font-bold bg-neutral-50 border-r border-neutral-900">Guru Pengampu / Pembuat Soal</td>
                             <td class="py-1.5 px-3">{{ $ujian->guru->name ?? '-' }}</td>
@@ -221,8 +237,8 @@
                         <p>{{ $ujian->waktu_mulai->translatedFormat('d F Y') }}</p>
                         <p class="font-bold">Pengawas Ruang Ujian,</p>
                         <div class="h-16"></div>
-                        <p class="font-bold underline">( .................................................... )</p>
-                        <p>NIP. ........................................</p>
+                        <p class="font-bold underline">{{ $selectedPengawas?->name ?? '( .................................................... )' }}</p>
+                        <p>NIP. {{ $selectedPengawas?->nomor_induk ?: '........................................' }}</p>
                     </div>
                 </div>
 
@@ -232,7 +248,7 @@
                     <p class="font-bold">Kepala {{ $schoolName ?? 'SMA Negeri 1 CBT Unggulan' }}</p>
                     <div class="h-16"></div>
                     <p class="font-bold underline">{{ $headmasterName ?? 'Dr. H. Ahmad Dahlan, M.Pd.' }}</p>
-                    <p>NIP. ........................................</p>
+                    <p>NIP. {{ \App\Models\CbtSetting::get('headmaster_nip') ?: '........................................' }}</p>
                 </div>
             </div>
         </div>

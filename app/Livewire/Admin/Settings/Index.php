@@ -17,7 +17,17 @@ class Index extends Component
     // Pengaturan Identitas Sekolah
     public string $school_name = 'SMA / SMK CBT Unggulan';
 
+    public string $school_aksara_jawa = '';
+
     public string $school_address = 'Jl. Pendidikan No. 123, Kota Pelajar';
+
+    public string $school_phone = '';
+
+    public string $school_fax = '';
+
+    public string $school_email = '';
+
+    public string $school_website = '';
 
     public string $academic_year = '2026/2027';
 
@@ -25,9 +35,23 @@ class Index extends Component
 
     public string $headmaster_name = 'Dr. H. Ahmad Dahlan, M.Pd.';
 
+    public string $headmaster_nip = '';
+
+    public string $waka_kesiswaan_name = '';
+
+    public string $waka_kesiswaan_nip = '';
+
+    public string $pengawas_pembina_name = '';
+
+    public string $pengawas_pembina_nip = '';
+
     public $school_logo = null;
 
     public ?string $current_school_logo = null;
+
+    public $dinas_logo = null;
+
+    public ?string $current_dinas_logo = null;
 
     // Zona Waktu Indonesia (WIB, WITA, WIT)
     public string $timezone = 'Asia/Jakarta';
@@ -64,11 +88,22 @@ class Index extends Component
     public function mount(): void
     {
         $this->school_name = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');
+        $this->school_aksara_jawa = CbtSetting::get('school_aksara_jawa', '');
         $this->school_address = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $this->school_phone = CbtSetting::get('school_phone', '');
+        $this->school_fax = CbtSetting::get('school_fax', '');
+        $this->school_email = CbtSetting::get('school_email', '');
+        $this->school_website = CbtSetting::get('school_website', '');
         $this->academic_year = CbtSetting::get('academic_year', '2026/2027');
         $this->semester = CbtSetting::get('semester', 'Ganjil');
         $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $this->headmaster_nip = CbtSetting::get('headmaster_nip', '');
+        $this->waka_kesiswaan_name = CbtSetting::get('waka_kesiswaan_name', '');
+        $this->waka_kesiswaan_nip = CbtSetting::get('waka_kesiswaan_nip', '');
+        $this->pengawas_pembina_name = CbtSetting::get('pengawas_pembina_name', '');
+        $this->pengawas_pembina_nip = CbtSetting::get('pengawas_pembina_nip', '');
         $this->current_school_logo = CbtSetting::get('school_logo') ?: null;
+        $this->current_dinas_logo = CbtSetting::get('dinas_logo') ?: null;
         $this->timezone = CbtSetting::get('timezone', 'Asia/Jakarta');
         $this->default_password = CbtSetting::get('default_password', 'password123');
 
@@ -91,11 +126,22 @@ class Index extends Component
     {
         $this->validate([
             'school_name' => ['required', 'string', 'max:255'],
+            'school_aksara_jawa' => ['nullable', 'string', 'max:255'],
             'school_address' => ['nullable', 'string', 'max:500'],
+            'school_phone' => ['nullable', 'string', 'max:100'],
+            'school_fax' => ['nullable', 'string', 'max:100'],
+            'school_email' => ['nullable', 'email', 'max:150'],
+            'school_website' => ['nullable', 'string', 'max:200'],
             'academic_year' => ['required', 'string', 'max:20'],
             'semester' => ['required', 'string', 'in:Ganjil,Genap'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
+            'headmaster_nip' => ['nullable', 'string', 'max:50'],
+            'waka_kesiswaan_name' => ['nullable', 'string', 'max:255'],
+            'waka_kesiswaan_nip' => ['nullable', 'string', 'max:50'],
+            'pengawas_pembina_name' => ['nullable', 'string', 'max:255'],
+            'pengawas_pembina_nip' => ['nullable', 'string', 'max:50'],
             'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+            'dinas_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
             'timezone' => ['required', 'string', 'in:Asia/Jakarta,Asia/Makassar,Asia/Jayapura'],
             'default_password' => ['required', 'string', 'min:6', 'max:50'],
             'max_violation_count' => ['required', 'integer', 'min:1', 'max:10'],
@@ -106,6 +152,9 @@ class Index extends Component
             'school_logo.image' => 'Berkas logo sekolah harus berupa gambar.',
             'school_logo.mimes' => 'Format logo harus JPG, PNG, atau WebP.',
             'school_logo.max' => 'Ukuran berkas logo maksimal 2 MB.',
+            'dinas_logo.image' => 'Berkas logo dinas pendidikan harus berupa gambar.',
+            'dinas_logo.mimes' => 'Format logo dinas harus JPG, PNG, atau WebP.',
+            'dinas_logo.max' => 'Ukuran berkas logo dinas maksimal 2 MB.',
             'timezone.required' => 'Zona waktu wajib dipilih.',
             'default_password.required' => 'Password default wajib diisi.',
             'default_password.min' => 'Password default minimal 6 karakter.',
@@ -124,11 +173,32 @@ class Index extends Component
             $this->school_logo = null;
         }
 
+        if ($this->dinas_logo) {
+            if ($this->current_dinas_logo && Storage::disk('public')->exists($this->current_dinas_logo)) {
+                Storage::disk('public')->delete($this->current_dinas_logo);
+            }
+
+            $dinasPath = $this->dinas_logo->store('settings/logos', 'public');
+            CbtSetting::set('dinas_logo', $dinasPath, 'school', 'string');
+            $this->current_dinas_logo = $dinasPath;
+            $this->dinas_logo = null;
+        }
+
         CbtSetting::set('school_name', $this->school_name, 'school', 'string');
+        CbtSetting::set('school_aksara_jawa', $this->school_aksara_jawa, 'school', 'string');
         CbtSetting::set('school_address', $this->school_address, 'school', 'text');
+        CbtSetting::set('school_phone', $this->school_phone, 'school', 'string');
+        CbtSetting::set('school_fax', $this->school_fax, 'school', 'string');
+        CbtSetting::set('school_email', $this->school_email, 'school', 'string');
+        CbtSetting::set('school_website', $this->school_website, 'school', 'string');
         CbtSetting::set('academic_year', $this->academic_year, 'school', 'string');
         CbtSetting::set('semester', $this->semester, 'school', 'string');
         CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
+        CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
+        CbtSetting::set('waka_kesiswaan_name', $this->waka_kesiswaan_name, 'school', 'string');
+        CbtSetting::set('waka_kesiswaan_nip', $this->waka_kesiswaan_nip, 'school', 'string');
+        CbtSetting::set('pengawas_pembina_name', $this->pengawas_pembina_name, 'school', 'string');
+        CbtSetting::set('pengawas_pembina_nip', $this->pengawas_pembina_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
         CbtSetting::set('default_password', $this->default_password, 'auth', 'string');
 
@@ -184,10 +254,29 @@ class Index extends Component
         ]);
     }
 
+    public function deleteDinasLogo(): void
+    {
+        if ($this->current_dinas_logo && Storage::disk('public')->exists($this->current_dinas_logo)) {
+            Storage::disk('public')->delete($this->current_dinas_logo);
+        }
+
+        CbtSetting::set('dinas_logo', '', 'school', 'string');
+        $this->current_dinas_logo = null;
+        $this->dinas_logo = null;
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Logo Dinas Dihapus',
+            'message' => 'Logo Dinas Pendidikan berhasil dihapus.',
+        ]);
+    }
+
     #[Layout('layouts.admin')]
     #[Title('Pengaturan Sistem CBT')]
     public function render()
     {
-        return view('livewire.admin.settings.index');
+        return view('livewire.admin.settings.index', [
+            'academicYearOptions' => CbtSetting::academicYearOptions([$this->academic_year]),
+        ]);
     }
 }

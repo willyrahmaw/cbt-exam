@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -49,13 +50,27 @@ class Dashboard extends Component
     public function render()
     {
         $now = Carbon::now();
+        $user = Auth::user();
+        $userId = (int) $user->id;
+        $isGuru = $user->role === 'guru';
 
-        $ujians = Ujian::with(['guru:id,name', 'mataPelajaran:id,nama,kode', 'kelas:id,nama'])
+        $ujians = Ujian::with([
+            'guru:id,name',
+            'mataPelajaran:id,nama,kode',
+            'kelas:id,nama',
+            'ruangs' => fn ($q) => $q->with('ruangUjian:id,kode,nama,jenis')->withCount('siswaAllocations')->where('pengawas_id', $userId),
+        ])
             ->withCount([
                 'attempts as active_attempts_count' => fn ($q) => $q->where('status', 'berlangsung'),
                 'attempts as violated_attempts_count' => fn ($q) => $q->where('status', 'dilanggar'),
                 'attempts as done_attempts_count' => fn ($q) => $q->whereIn('status', ['selesai', 'waktu_habis']),
             ])
+            ->where(function ($q) use ($userId, $isGuru): void {
+                $q->whereHas('ruangs', fn ($rq) => $rq->where('pengawas_id', $userId));
+                if (! $isGuru) {
+                    $q->orWhereDoesntHave('ruangs');
+                }
+            })
             ->when($this->search, function ($q): void {
                 $q->where(function ($sub): void {
                     $sub->where('judul', 'like', '%'.$this->search.'%')

@@ -63,6 +63,15 @@
                     </div>
 
                     <!-- Alert Feedback jika ada session message -->
+                    @if ($prefilledFromQr)
+                        <div class="mb-5 p-3.5 bg-primary-50 border border-primary-200 text-primary-800 text-xs sm:text-sm rounded-lg flex items-start space-x-2">
+                            <svg class="w-5 h-5 shrink-0 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                            <span>Username dan kata sandi telah diisi otomatis dari QR Kartu Peserta. Silakan klik <strong>Masuk</strong>.</span>
+                        </div>
+                    @endif
+
                     @if (session()->has('error'))
                         <div class="mb-5 p-3.5 bg-danger-50 border border-danger-200 text-danger-700 text-sm rounded-lg flex items-start space-x-2">
                             <svg class="w-5 h-5 shrink-0 text-danger-500" fill="currentColor" viewBox="0 0 20 20">
@@ -237,6 +246,82 @@
                                     <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
                                 </button>
                             @endif
+
+                            @if($featuredWaliKelas)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredWaliKelas->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-teal-50 hover:bg-teal-100 border border-teal-200 rounded-lg transition group cursor-pointer shadow-xs"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-teal-800">📋 Wali Kelas</span>
+                                        <span class="text-[9px] font-medium bg-teal-200 text-teal-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredWaliKelas->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
+                            @if($featuredWaka)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredWaka->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 rounded-lg transition group cursor-pointer shadow-xs"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-indigo-800">🏛️ Waka Akademik</span>
+                                        <span class="text-[9px] font-medium bg-indigo-200 text-indigo-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredWaka->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
+                            @if($featuredKs)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredKs->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition group cursor-pointer shadow-xs"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-rose-800">🎖️ Kepala Sekolah</span>
+                                        <span class="text-[9px] font-medium bg-rose-200 text-rose-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredKs->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
+                            @if($featuredPembina)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredPembina->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-sky-50 hover:bg-sky-100 border border-sky-200 rounded-lg transition group cursor-pointer shadow-xs"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-sky-800">🔎 Pembina Dinas</span>
+                                        <span class="text-[9px] font-medium bg-sky-200 text-sky-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredPembina->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
+                            <a
+                                href="{{ route('portal.orang-tua') }}"
+                                class="p-2.5 text-left bg-neutral-50 hover:bg-neutral-100 border border-neutral-200 rounded-lg transition group shadow-xs block"
+                            >
+                                <div class="flex items-center justify-between">
+                                    <span class="text-[11px] font-bold text-neutral-800">👨‍👩‍👧 Portal Orang Tua</span>
+                                    <span class="text-[9px] font-medium bg-neutral-200 text-neutral-800 px-1.5 py-0.2 rounded-full">Buka</span>
+                                </div>
+                                <div class="text-[11px] text-neutral-600 truncate mt-1">NIS + PIN Anak</div>
+                                <div class="text-[10px] text-neutral-400 font-mono">/portal/orang-tua</div>
+                            </a>
                         </div>
                     </div>
 
@@ -334,6 +419,22 @@
                             <span>🎓 Siswa</span>
                             <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $userRoleFilter === 'siswa' ? 'bg-emerald-700 text-white' : 'bg-neutral-200/60 text-neutral-600' }}">{{ $roleCounts['siswa'] }}</span>
                         </button>
+
+                        @foreach ([
+                            'wali_kelas' => '📋 Wali Kelas',
+                            'waka_akademik' => '🏛️ Waka',
+                            'kepala_sekolah' => '🎖️ Kepsek',
+                            'pengawas_pembina' => '🔎 Pembina',
+                        ] as $rKey => $rLabel)
+                            <button
+                                type="button"
+                                wire:click="$set('userRoleFilter', '{{ $rKey }}')"
+                                class="px-3 py-1.5 rounded-md text-xs font-semibold transition cursor-pointer flex items-center gap-1.5 {{ $userRoleFilter === $rKey ? 'bg-indigo-600 text-white shadow-xs' : 'text-neutral-600 hover:text-indigo-700' }}"
+                            >
+                                <span>{{ $rLabel }}</span>
+                                <span class="text-[10px] px-1.5 py-0.2 rounded-full {{ $userRoleFilter === $rKey ? 'bg-indigo-700 text-white' : 'bg-neutral-200/60 text-neutral-600' }}">{{ $roleCounts[$rKey] ?? 0 }}</span>
+                            </button>
+                        @endforeach
                     </div>
 
                     <!-- Search Input & Per Page -->
@@ -418,6 +519,10 @@
                                                     <span class="inline-flex items-center text-amber-700 font-medium">
                                                         Pengawas Ruang Ujian
                                                     </span>
+                                                @elseif(in_array($u->role, ['wali_kelas', 'waka_akademik', 'kepala_sekolah', 'pengawas_pembina'], true))
+                                                    <span class="inline-flex items-center text-indigo-700 font-medium">
+                                                        {{ ucwords(str_replace('_', ' ', $u->role)) }}
+                                                    </span>
                                                 @else
                                                     <span class="text-purple-600 font-medium">Super Administrator</span>
                                                 @endif
@@ -439,6 +544,22 @@
                                     @elseif($u->role === 'pengawas')
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-200">
                                             <span>🛡️</span> Pengawas
+                                        </span>
+                                    @elseif($u->role === 'wali_kelas')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800 border border-teal-200">
+                                            <span>📋</span> Wali Kelas
+                                        </span>
+                                    @elseif($u->role === 'waka_akademik')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                            <span>🏛️</span> Waka Akademik
+                                        </span>
+                                    @elseif($u->role === 'kepala_sekolah')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                                            <span>🎖️</span> Kepala Sekolah
+                                        </span>
+                                    @elseif($u->role === 'pengawas_pembina')
+                                        <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                            <span>🔎</span> Pembina Dinas
                                         </span>
                                     @else
                                         <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">

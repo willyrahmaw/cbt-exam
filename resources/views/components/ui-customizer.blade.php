@@ -2,7 +2,7 @@
 <div
     x-show="customizerOpen"
     @keydown.escape.window="customizerOpen = false"
-    class="fixed inset-0 z-[70] overflow-hidden"
+    class="no-print fixed inset-0 z-[70] overflow-hidden"
     style="display: none;"
     aria-labelledby="ui-customizer-title"
     role="dialog"

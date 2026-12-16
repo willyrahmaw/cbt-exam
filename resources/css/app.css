@@ -1016,9 +1016,56 @@ rt {
 }
 
 @media print {
+    html:has(body.cbt-app-canvas),
+    body.cbt-app-canvas {
+        height: auto !important;
+        overflow: visible !important;
+        background: #ffffff !important;
+        background-image: none !important;
+        color: #000000 !important;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    body.cbt-app-canvas > div.h-screen,
+    body.cbt-app-canvas .overflow-y-auto,
+    body.cbt-app-canvas .overflow-x-auto {
+        height: auto !important;
+        overflow: visible !important;
+        display: block !important;
+    }
+
+    body.cbt-app-canvas main,
+    body.cbt-app-canvas .cbt-fluid-main {
+        padding: 0 !important;
+        margin: 0 !important;
+        max-width: 100% !important;
+    }
+
+    body.cbt-app-canvas table {
+        width: 100% !important;
+        border-collapse: collapse !important;
+    }
+
+    body.cbt-app-canvas thead {
+        display: table-header-group;
+    }
+
+    body.cbt-app-canvas tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
     .phpdebugbar,
     .phpdebugbar-openhandler,
-    .phpdebugbar-openhandler-overlay {
+    .phpdebugbar-openhandler-overlay,
+    body.cbt-app-canvas .no-print,
+    body.cbt-app-canvas .cbt-sidebar,
+    body.cbt-app-canvas .cbt-navbar,
+    body.cbt-app-canvas aside,
+    body.cbt-app-canvas header,
+    body.cbt-app-canvas nav,
+    body.cbt-app-canvas [role="dialog"] {
         display: none !important;
     }
 }

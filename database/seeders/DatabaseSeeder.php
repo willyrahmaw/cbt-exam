@@ -1390,5 +1390,11 @@ class DatabaseSeeder extends Seeder
 
         // 12. MATA PELAJARAN AGAMA LENGKAP (6 AGAMA RESMI + GURU + SOAL + UJIAN + SISWA PERWAKILAN)
         $this->call(AgamaMapelSeeder::class);
+
+        // 13. STANDARISASI 11 MAPEL KURIKULUM RESMI
+        $this->call(MapelKurikulumSeeder::class);
+
+        // 14. PORTAL AKADEMIK, WALI KELAS, WAKA, KS, PENGAWAS PEMBINA, RAPOR KARAKTER & NILAI IJAZAH
+        $this->call(AcademicPortalsSeeder::class);
     }
 }

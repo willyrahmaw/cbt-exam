@@ -125,4 +125,9 @@ class Ujian extends Model
     {
         return $this->hasMany(UjianPengumuman::class, 'ujian_id');
     }
+
+    public function ruangs(): HasMany
+    {
+        return $this->hasMany(UjianRuang::class, 'ujian_id');
+    }
 }

@@ -84,4 +84,36 @@ class CbtSetting extends Model
 
         static::flushCache();
     }
+
+    /**
+     * Daftar pilihan tahun ajaran/pelajaran untuk dropdown pengaturan, buku nilai, dan portal akademik.
+     *
+     * @param  array<int, string>  $extraYears
+     * @return array<int, string>
+     */
+    public static function academicYearOptions(array $extraYears = []): array
+    {
+        $currentYear = (int) date('Y');
+        $years = [];
+        for ($y = $currentYear - 4; $y <= $currentYear + 5; $y++) {
+            $years[] = $y.'/'.($y + 1);
+        }
+
+        $active = trim((string) static::get('academic_year', ''));
+        if ($active !== '') {
+            $years[] = $active;
+        }
+
+        foreach ($extraYears as $extra) {
+            $trimmed = trim((string) $extra);
+            if ($trimmed !== '') {
+                $years[] = $trimmed;
+            }
+        }
+
+        $years = array_values(array_unique($years));
+        sort($years);
+
+        return $years;
+    }
 }

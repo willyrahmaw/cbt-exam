@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class ExamAttempt extends Model
 {
@@ -81,5 +82,10 @@ class ExamAttempt extends Model
     public function activityLogs(): HasMany
     {
         return $this->hasMany(ExamActivityLog::class, 'exam_attempt_id')->orderBy('created_at', 'desc');
+    }
+
+    public function characterReport(): HasOne
+    {
+        return $this->hasOne(ExamCharacterReport::class, 'exam_attempt_id');
     }
 }

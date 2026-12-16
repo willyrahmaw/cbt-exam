@@ -29,10 +29,12 @@ class User extends Authenticatable
         'email',
         'role',
         'nomor_induk',
+        'nis',
         'nomor_peserta',
         'kelas_id',
         'agama',
         'telepon',
+        'parent_access_code',
         'foto',
         'is_active',
         'password',
@@ -161,6 +163,27 @@ class User extends Authenticatable
                 'documents.print',
                 'cards.print',
             ],
+            'wali_kelas' => [
+                'homeroom.view',
+                'reports.view',
+                'cards.print',
+            ],
+            'waka_akademik' => [
+                'waka.view',
+                'ijazah.manage',
+                'reports.view',
+                'monitoring.view',
+            ],
+            'kepala_sekolah' => [
+                'executive.view',
+                'supervision.respond',
+                'reports.view',
+            ],
+            'pengawas_pembina' => [
+                'supervisor.view',
+                'supervision.create',
+                'reports.export',
+            ],
             'siswa' => [
                 'exams.take',
                 'results.view',
@@ -227,5 +250,25 @@ class User extends Authenticatable
     public function attempts(): HasMany
     {
         return $this->examAttempts();
+    }
+
+    public function waliKelasOf(): HasMany
+    {
+        return $this->hasMany(Kelas::class, 'wali_kelas_id');
+    }
+
+    public function isWaliKelas(): bool
+    {
+        return $this->role === 'wali_kelas' || ($this->role === 'guru' && $this->waliKelasOf()->exists());
+    }
+
+    public function ujianRuangTugas(): HasMany
+    {
+        return $this->hasMany(UjianRuang::class, 'pengawas_id');
+    }
+
+    public function isPengawasRuang(): bool
+    {
+        return $this->role === 'pengawas' || ($this->role === 'guru' && $this->ujianRuangTugas()->exists());
     }
 }

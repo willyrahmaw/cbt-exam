@@ -5,6 +5,8 @@ namespace App\Livewire\Pengawas;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
 use App\Models\UjianPengumuman;
+use App\Models\UjianRuang;
+use App\Models\UjianRuangSiswa;
 use App\Models\User;
 use App\Services\ExamTokenService;
 use App\Services\ProctorService;
@@ -23,6 +25,8 @@ class Monitoring extends Component
     public string $search = '';
 
     public ?int $filterKelasId = null;
+
+    public ?int $ruangId = null;
 
     public string $filterStatus = '';
 
@@ -43,8 +47,10 @@ class Monitoring extends Component
 
     public function mount(Ujian $ujian): void
     {
-        $this->ensureAuthorizedProctor();
         $this->ujian = $ujian;
+        $requestedRuang = request()->integer('ruang_id') ?: null;
+        $this->ruangId = $requestedRuang;
+        $this->ensureAuthorizedProctor();
     }
 
     public function updatingSearch(): void
@@ -208,7 +214,14 @@ class Monitoring extends Component
     protected function ensureAuthorizedProctor(): void
     {
         $user = Auth::user();
-        abort_if(! $user || ! in_array($user->role, ['pengawas', 'admin'], true), 403);
+        abort_if(! $user || ! in_array($user->role, ['pengawas', 'guru', 'admin'], true), 403);
+
+        if ($user->role === 'guru') {
+            $hasAssignment = UjianRuang::where('ujian_id', $this->ujian->id)
+                ->where('pengawas_id', $user->id)
+                ->exists();
+            abort_unless($hasAssignment, 403, 'Anda tidak ditugaskan sebagai pengawas ruang pada ujian ini.');
+        }
     }
 
     public function render()
@@ -218,10 +231,26 @@ class Monitoring extends Component
         $kelasList = $this->ujian->kelas;
         $targetKelasIds = $kelasList->pluck('id')->toArray();
 
+        $user = Auth::user();
+        $assignedRuangs = UjianRuang::with('ruangUjian:id,kode,nama,jenis')
+            ->where('ujian_id', $this->ujian->id)
+            ->when($user->role !== 'admin', fn ($q) => $q->where('pengawas_id', $user->id))
+            ->orderBy('sesi')
+            ->orderBy('id')
+            ->get();
+
+        $activeRuang = $this->ruangId
+            ? ($assignedRuangs->firstWhere('id', $this->ruangId) ?: $assignedRuangs->first())
+            : $assignedRuangs->first();
+
         $baseQuery = User::query()
             ->where('role', 'siswa')
             ->where('is_active', true)
             ->whereIn('kelas_id', $targetKelasIds);
+
+        if ($activeRuang) {
+            $baseQuery->whereIn('id', UjianRuangSiswa::where('ujian_ruang_id', $activeRuang->id)->select('siswa_id'));
+        }
 
         if ($this->ujian->is_mapel_agama && ! empty($this->ujian->target_agama)) {
             $baseQuery->where('agama', $this->ujian->target_agama);
@@ -286,6 +315,8 @@ class Monitoring extends Component
             'stats' => $stats,
             'kelasList' => $kelasList,
             'announcements' => $announcements,
+            'assignedRuangs' => $assignedRuangs,
+            'activeRuang' => $activeRuang,
             'title' => 'Pengawasan Ujian: '.$this->ujian->judul.' - CBT Pengawas',
         ]);
     }

@@ -10,6 +10,7 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\AcademicSummaryService;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -18,7 +19,7 @@ class Dashboard extends Component
 {
     #[Layout('layouts.admin')]
     #[Title('Dashboard Administrator - CBT System')]
-    public function render()
+    public function render(AcademicSummaryService $summaryService)
     {
         $schoolSettings = [
             'school_name' => CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan'),
@@ -91,6 +92,8 @@ class Dashboard extends Component
             ->take(5)
             ->get();
 
+        $analytics = $summaryService->getAdminWakaAnalytics();
+
         return view('livewire.admin.dashboard', compact(
             'schoolSettings',
             'currentZoneLabel',
@@ -98,7 +101,8 @@ class Dashboard extends Component
             'stats',
             'examLiveStats',
             'recentExams',
-            'recentViolations'
+            'recentViolations',
+            'analytics'
         ));
     }
 }

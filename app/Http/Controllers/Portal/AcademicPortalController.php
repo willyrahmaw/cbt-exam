@@ -1,0 +1,530 @@
+<?php
+
+namespace App\Http\Controllers\Portal;
+
+use App\Http\Controllers\Controller;
+use App\Models\CbtSetting;
+use App\Models\Gradebook;
+use App\Models\IjazahEntry;
+use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\Ujian;
+use App\Models\User;
+use App\Services\AcademicRecapService;
+use App\Services\AcademicSummaryService;
+use App\Services\IjazahService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+class AcademicPortalController extends Controller
+{
+    public function __construct(
+        private readonly AcademicSummaryService $summaryService,
+        private readonly AcademicRecapService $recapService,
+        private readonly IjazahService $ijazahService,
+    ) {}
+
+    public function dashboard(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $summary = $this->summaryService->getExecutiveSummary();
+        $classRows = $this->summaryService->getClassPerformanceRows();
+
+        if (! $scope['isWaka']) {
+            $allowedIds = $scope['kelasList']->pluck('id')->all();
+            $classRows = $classRows->whereIn('kelas_id', $allowedIds)->values();
+        }
+
+        return view('portal.academic.dashboard', [
+            ...$scope,
+            'summary' => $summary,
+            'classRows' => $classRows,
+            'warnings' => $scope['isWaka'] ? $this->summaryService->getEarlyWarnings() : ['low_score_classes' => [], 'high_violation_classes' => []],
+            'analytics' => $scope['isWaka'] ? $this->summaryService->getAdminWakaAnalytics() : null,
+            'activeTab' => 'dashboard',
+        ]);
+    }
+
+    public function rekapMurni(Request $request): View
+    {
+        return $this->renderMatrix($request, 'na_sas', 'rekap-murni', 'Rekap Nilai Murni Semua Mapel (ASAS / ASAT)');
+    }
+
+    public function legerRapor(Request $request): View
+    {
+        return $this->renderMatrix($request, 'nilai_rapor', 'leger-rapor', 'Leger Nilai Rapor Semua Mapel');
+    }
+
+    public function exportMatrixCsv(Request $request): StreamedResponse
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $metric = $request->query('metric') === 'nilai_rapor' ? 'nilai_rapor' : 'na_sas';
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $matrix = $this->recapService->getClassMatrix($kelas->id, $semester, $tahun, $metric);
+        $filename = ($metric === 'nilai_rapor' ? 'leger-rapor-' : 'rekap-nilai-murni-').str_replace(' ', '-', strtolower($kelas->nama)).'.csv';
+
+        return response()->streamDownload(function () use ($matrix): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+            foreach ($matrix['mapels'] as $m) {
+                $header[] = $m->nama;
+            }
+            $header[] = 'Jumlah';
+            $header[] = 'Rata-rata';
+            $header[] = 'Peringkat';
+            fputcsv($out, $header);
+
+            foreach ($matrix['rows'] as $r) {
+                $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
+                foreach ($matrix['mapels'] as $m) {
+                    $line[] = $r['scores'][$m->id] ?? '';
+                }
+                $line[] = $r['sum'] ?? '';
+                $line[] = $r['avg'] ?? '';
+                $line[] = $r['rank'] ?? '';
+                fputcsv($out, $line);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function rekapSemester(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
+        $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
+
+        $rows = $selectedMapelId > 0
+            ? $this->recapService->getSemester1To6ByMapel($kelas->id, $selectedMapelId)
+            : [];
+
+        return view('portal.academic.rekap-semester', [
+            ...$scope,
+            'selectedKelas' => $kelas,
+            'mapels' => $mapels,
+            'selectedMapelId' => $selectedMapelId,
+            'rows' => $rows,
+            'activeTab' => 'rekap-semester',
+        ]);
+    }
+
+    public function exportSemesterCsv(Request $request): StreamedResponse
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mapelId = (int) $request->query('mapel_id');
+        $mapel = MataPelajaran::findOrFail($mapelId);
+        $rows = $this->recapService->getSemester1To6ByMapel($kelas->id, $mapel->id);
+
+        $filename = 'rekap-sem1-6-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Rata-rata NR']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['no'],
+                    $r['nomor_induk'],
+                    $r['nomor_peserta'],
+                    $r['name'],
+                    $r['semesters'][1] ?? '',
+                    $r['semesters'][2] ?? '',
+                    $r['semesters'][3] ?? '',
+                    $r['semesters'][4] ?? '',
+                    $r['semesters'][5] ?? '',
+                    $r['semesters'][6] ?? '',
+                    $r['nr_rata'] ?? '',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function nilaiIjazah(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
+        $mode = $request->query('mode') === 'detail' ? 'detail' : 'leger';
+        $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $matrix = $mode === 'leger'
+            ? $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun)
+            : ['mapels' => $mapels, 'rows' => []];
+
+        $rows = $mode === 'detail' && $selectedMapelId > 0
+            ? $this->ijazahService->getRows($kelas->id, $selectedMapelId, $tahun)
+            : [];
+
+        $ujians = $mode === 'detail' && $scope['canEditIjazah'] && $selectedMapelId > 0
+            ? Ujian::where('mata_pelajaran_id', $selectedMapelId)->latest('id')->get(['id', 'judul'])
+            : collect();
+
+        return view('portal.academic.nilai-ijazah', [
+            ...$scope,
+            'selectedKelas' => $kelas,
+            'mode' => $mode,
+            'mapels' => $mapels,
+            'selectedMapelId' => $selectedMapelId,
+            'tahunPelajaran' => $tahun,
+            'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'matrixRows' => $matrix['rows'],
+            'rows' => $rows,
+            'ujians' => $ujians,
+            'activeTab' => 'nilai-ijazah',
+        ]);
+    }
+
+    public function pullIjazahNr(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+
+        $validated = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
+            'mata_pelajaran_id' => ['required', 'integer', 'exists:mata_pelajaran,id'],
+            'tahun_pelajaran' => ['required', 'string', 'max:30'],
+        ]);
+
+        $count = $this->ijazahService->pullNrFromRapor(
+            (int) $validated['kelas_id'],
+            (int) $validated['mata_pelajaran_id'],
+            $validated['tahun_pelajaran'],
+            (int) $request->user()->id
+        );
+
+        return back()->with('success', "Berhasil menarik Nilai Rapor Sem 1–6 untuk {$count} siswa.");
+    }
+
+    public function pullIjazahUtCbt(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+
+        $validated = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
+            'mata_pelajaran_id' => ['required', 'integer', 'exists:mata_pelajaran,id'],
+            'ujian_id' => ['required', 'integer', 'exists:ujian,id'],
+            'tahun_pelajaran' => ['required', 'string', 'max:30'],
+        ]);
+
+        $count = $this->ijazahService->pullUtFromCbt(
+            (int) $validated['kelas_id'],
+            (int) $validated['mata_pelajaran_id'],
+            (int) $validated['ujian_id'],
+            $validated['tahun_pelajaran'],
+            (int) $request->user()->id
+        );
+
+        return back()->with('success', "Berhasil menarik nilai Ujian Tulis dari CBT untuk {$count} siswa.");
+    }
+
+    public function saveIjazah(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+
+        $validated = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
+            'mata_pelajaran_id' => ['required', 'integer', 'exists:mata_pelajaran,id'],
+            'tahun_pelajaran' => ['required', 'string', 'max:30'],
+            'entries' => ['required', 'array'],
+        ]);
+
+        $this->ijazahService->saveEntries(
+            (int) $validated['kelas_id'],
+            (int) $validated['mata_pelajaran_id'],
+            $validated['tahun_pelajaran'],
+            $validated['entries'],
+            (int) $request->user()->id
+        );
+
+        return back()->with('success', 'Nilai Ijazah berhasil disimpan dan dihitung otomatis.');
+    }
+
+    public function exportIjazahCsv(Request $request): StreamedResponse
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $mapelId = (int) $request->query('mapel_id', 0);
+
+        if ($mapelId <= 0 || $request->query('mode') === 'leger') {
+            $matrix = $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun);
+            $filename = 'rekap-nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama)).'.csv';
+
+            return response()->streamDownload(function () use ($matrix): void {
+                $out = fopen('php://output', 'w');
+                if ($out === false) {
+                    return;
+                }
+                $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+                foreach ($matrix['mapels'] as $m) {
+                    $header[] = $m->nama;
+                }
+                $header[] = 'Jumlah';
+                $header[] = 'Rata-rata NI';
+                $header[] = 'Rank';
+                fputcsv($out, $header);
+
+                foreach ($matrix['rows'] as $r) {
+                    $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
+                    foreach ($matrix['mapels'] as $m) {
+                        $line[] = $r['scores'][$m->id] ?? '';
+                    }
+                    $line[] = $r['sum'] ?? '';
+                    $line[] = $r['avg'] ?? '';
+                    $line[] = $r['rank'] ?? '';
+                    fputcsv($out, $line);
+                }
+                fclose($out);
+            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        }
+
+        $mapel = MataPelajaran::findOrFail($mapelId);
+        $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun);
+        $filename = 'nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.csv';
+
+        return response()->streamDownload(function () use ($rows): void {
+            $out = fopen('php://output', 'w');
+            if ($out === false) {
+                return;
+            }
+            fputcsv($out, ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'NR (60%)', 'UT', 'UP', 'AS (40%)', 'Nilai Ijazah (NI)']);
+            foreach ($rows as $r) {
+                fputcsv($out, [
+                    $r['no'],
+                    $r['nomor_induk'],
+                    $r['nomor_peserta'],
+                    $r['name'],
+                    $r['nr_sem_1'] ?? '',
+                    $r['nr_sem_2'] ?? '',
+                    $r['nr_sem_3'] ?? '',
+                    $r['nr_sem_4'] ?? '',
+                    $r['nr_sem_5'] ?? '',
+                    $r['nr_sem_6'] ?? '',
+                    $r['nr_rata'] ?? '',
+                    $r['ut_score'] ?? '',
+                    $r['has_praktik'] ? ($r['up_score'] ?? '') : '-',
+                    $r['as_score'] ?? '',
+                    $r['nilai_ijazah'] ?? '',
+                ]);
+            }
+            fclose($out);
+        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    public function raporKarakter(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $reports = $this->summaryService->getCharacterReports($kelas->id, 150);
+
+        return view('portal.academic.rapor-karakter', [
+            ...$scope,
+            'selectedKelas' => $kelas,
+            'reports' => $reports,
+            'activeTab' => 'rapor-karakter',
+            'printLeftRole' => 'Waka Kesiswaan',
+            'printLeftName' => CbtSetting::get('waka_kesiswaan_name') ?: 'Waka Kesiswaan',
+            'printLeftNip' => CbtSetting::get('waka_kesiswaan_nip') ?: '-',
+        ]);
+    }
+
+    public function cetakSkl(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $siswaId = (int) $request->query('siswa_id', 0);
+
+        $students = User::where('role', 'siswa')
+            ->where('kelas_id', $kelas->id)
+            ->where('is_active', true)
+            ->when($siswaId > 0, fn ($q) => $q->whereKey($siswaId))
+            ->orderBy('name')
+            ->get(['id', 'name', 'nis', 'nomor_induk', 'nomor_peserta', 'agama']);
+
+        $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode', 'agama']);
+
+        $entriesBySiswa = IjazahEntry::where('kelas_id', $kelas->id)
+            ->where('tahun_pelajaran', $tahun)
+            ->whereIn('siswa_id', $students->pluck('id')->all())
+            ->get(['siswa_id', 'mata_pelajaran_id', 'nilai_ijazah'])
+            ->groupBy('siswa_id');
+
+        $sklItems = [];
+        foreach ($students as $student) {
+            $studentEntries = $entriesBySiswa->get($student->id, collect())->keyBy('mata_pelajaran_id');
+            $subjectRows = [];
+            $validScores = [];
+
+            foreach ($mapels as $mapel) {
+                if (! empty($mapel->agama) && ! $student->matchesAgama($mapel->agama)) {
+                    continue;
+                }
+                $entry = $studentEntries->get($mapel->id);
+                $nilai = $entry && $entry->nilai_ijazah !== null ? (float) $entry->nilai_ijazah : null;
+                $subjectRows[] = [
+                    'nama' => $mapel->nama,
+                    'nilai' => $nilai,
+                ];
+                if ($nilai !== null) {
+                    $validScores[] = $nilai;
+                }
+            }
+
+            $avg = $validScores !== [] ? round(array_sum($validScores) / count($validScores), 2) : null;
+
+            $sklItems[] = [
+                'student' => $student,
+                'subjects' => $subjectRows,
+                'average' => $avg,
+            ];
+        }
+
+        return view('print.skl', [
+            'kelas' => $kelas,
+            'tahunPelajaran' => $tahun,
+            'sklItems' => $sklItems,
+            'schoolName' => CbtSetting::get('school_name', 'SMP Negeri 2 Wonosari'),
+            'schoolAksaraJawa' => CbtSetting::get('school_aksara_jawa', ''),
+            'schoolAddress' => CbtSetting::get('school_address', 'Jl. Pendidikan No. 123'),
+            'schoolPhone' => CbtSetting::get('school_phone', ''),
+            'schoolFax' => CbtSetting::get('school_fax', ''),
+            'schoolEmail' => CbtSetting::get('school_email', ''),
+            'schoolWebsite' => CbtSetting::get('school_website', ''),
+            'schoolLogo' => CbtSetting::get('school_logo') ?: null,
+            'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
+            'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
+            'nomorSurat' => (string) $request->query('nomor_surat', '400.3.13/170/VI/'.date('Y')),
+            'npsn' => (string) $request->query('npsn', '20402028'),
+            'kabupaten' => (string) $request->query('kabupaten', 'Gunungkidul'),
+            'propinsi' => (string) $request->query('propinsi', 'Daerah Istimewa Yogyakarta'),
+            'tanggalLulus' => (string) $request->query('tanggal_lulus', now()->translatedFormat('d F Y')),
+            'tempatSurat' => (string) $request->query('tempat_surat', 'Wonosari'),
+            'nipKepala' => (string) $request->query('nip_kepala', CbtSetting::get('headmaster_nip') ?: '-'),
+            'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
+        ]);
+    }
+
+    private function renderMatrix(Request $request, string $metric, string $activeTab, string $pageTitle): View
+    {
+        $scope = $this->resolveScope($request);
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $matrix = $this->recapService->getClassMatrix($kelas->id, $semester, $tahun, $metric);
+
+        return view('portal.academic.rekap-matrix', [
+            ...$scope,
+            'selectedKelas' => $kelas,
+            'semester' => $semester,
+            'tahunPelajaran' => $tahun,
+            'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'metric' => $metric,
+            'pageTitle' => $pageTitle,
+            'mapels' => $matrix['mapels'],
+            'rows' => $matrix['rows'],
+            'activeTab' => $activeTab,
+        ]);
+    }
+
+    /**
+     * @return array<int, string>
+     */
+    private function academicYearOptions(string $selectedYear): array
+    {
+        return CbtSetting::academicYearOptions(array_merge(
+            Gradebook::query()->distinct()->pluck('tahun_pelajaran')->all(),
+            [$selectedYear],
+        ));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function resolveScope(Request $request): array
+    {
+        $user = $request->user();
+        $routeName = (string) $request->route()?->getName();
+        $isWakaRoute = str_starts_with($routeName, 'waka.');
+
+        if ($isWakaRoute) {
+            abort_unless(in_array($user->role, ['waka_akademik', 'admin'], true), 403);
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'isWaka' => true,
+                'canEditIjazah' => true,
+                'routePrefix' => 'waka',
+                'portalTitle' => 'Waka Akademik & Kurikulum',
+                'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
+                'kelasList' => $kelasList,
+                'navLinks' => $this->buildNavLinks('waka', $routeName),
+            ];
+        }
+
+        abort_unless(in_array($user->role, ['wali_kelas', 'guru'], true), 403);
+        $kelasList = Kelas::where('wali_kelas_id', $user->id)->orderBy('tingkat')->orderBy('nama')->get();
+        if ($kelasList->isEmpty()) {
+            abort(403, 'Akun Anda belum ditugaskan sebagai Wali Kelas pada kelas manapun.');
+        }
+
+        return [
+            'isWaka' => false,
+            'canEditIjazah' => false,
+            'routePrefix' => 'wali-kelas',
+            'portalTitle' => 'Wali Kelas',
+            'portalSubtitle' => $user->name.' • Kelas '.$kelasList->pluck('nama')->implode(', '),
+            'kelasList' => $kelasList,
+            'navLinks' => $this->buildNavLinks('wali-kelas', $routeName),
+        ];
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string, active: bool}>
+     */
+    private function buildNavLinks(string $prefix, string $currentRoute): array
+    {
+        return [
+            ['label' => 'Dashboard', 'url' => route("{$prefix}.dashboard"), 'active' => $currentRoute === "{$prefix}.dashboard"],
+            ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"],
+            ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"],
+            ['label' => 'Rapor Sem 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"],
+            ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")],
+            ['label' => 'Rapor Karakter', 'url' => route("{$prefix}.rapor-karakter"), 'active' => $currentRoute === "{$prefix}.rapor-karakter"],
+        ];
+    }
+
+    /**
+     * @param  Collection<int, Kelas>  $kelasList
+     */
+    private function resolveSelectedKelas(Request $request, Collection $kelasList): Kelas
+    {
+        $requestedId = (int) $request->query('kelas_id');
+        if ($requestedId > 0) {
+            $found = $kelasList->firstWhere('id', $requestedId);
+            if ($found) {
+                return $found;
+            }
+        }
+
+        return $kelasList->firstOrFail();
+    }
+}

@@ -167,6 +167,18 @@ class Index extends Component
 
                 return;
             }
+
+            $asalCheck = Kelas::find($this->kelasAsalId);
+            $tujuanCheck = Kelas::find($this->kelasTujuanId);
+            if ($asalCheck && $tujuanCheck && ! $this->isValidTargetGrade($asalCheck, $tujuanCheck)) {
+                $this->dispatch('swal:alert', [
+                    'type' => 'error',
+                    'title' => 'Tingkat Kelas Tidak Valid',
+                    'message' => "Siswa dari tingkat {$asalCheck->tingkat} tidak dapat dipindahkan ke tingkat {$tujuanCheck->tingkat}. Pilih kelas pada tingkat yang lebih tinggi.",
+                ]);
+
+                return;
+            }
         }
 
         $totalDiproses = count($this->selectedSiswaIds);
@@ -228,14 +240,49 @@ class Index extends Component
 
         $kelasAsal = $this->kelasAsalId ? $kelasList->firstWhere('id', $this->kelasAsalId) : null;
         $kelasTujuan = $this->kelasTujuanId ? $kelasList->firstWhere('id', $this->kelasTujuanId) : null;
+        $kelasTujuanList = $kelasAsal
+            ? $kelasList->filter(fn (Kelas $k) => $k->id !== $kelasAsal->id && $this->isValidTargetGrade($kelasAsal, $k))->values()
+            : $kelasList;
         $totalSiswaKelasAsal = $kelasAsal ? (int) $kelasAsal->siswas_count : 0;
 
         return view('livewire.admin.naik-kelas.index', compact(
             'kelasList',
+            'kelasTujuanList',
             'siswaList',
             'totalSiswaKelasAsal',
             'kelasAsal',
             'kelasTujuan'
         ));
+    }
+
+    private function isValidTargetGrade(Kelas $asal, Kelas $tujuan): bool
+    {
+        $asalLevel = $this->normalizeTingkat($asal->tingkat);
+        $tujuanLevel = $this->normalizeTingkat($tujuan->tingkat);
+
+        if ($asalLevel !== null && $tujuanLevel !== null) {
+            return $tujuanLevel > $asalLevel;
+        }
+
+        return strtolower(trim((string) $asal->tingkat)) !== strtolower(trim((string) $tujuan->tingkat));
+    }
+
+    private function normalizeTingkat(string|int|null $tingkat): ?int
+    {
+        $raw = strtoupper(trim((string) $tingkat));
+        if ($raw === '') {
+            return null;
+        }
+
+        $romanMap = [
+            'I' => 1, 'II' => 2, 'III' => 3, 'IV' => 4, 'V' => 5, 'VI' => 6,
+            'VII' => 7, 'VIII' => 8, 'IX' => 9, 'X' => 10, 'XI' => 11, 'XII' => 12,
+        ];
+
+        if (isset($romanMap[$raw])) {
+            return $romanMap[$raw];
+        }
+
+        return is_numeric($raw) ? (int) $raw : null;
     }
 }

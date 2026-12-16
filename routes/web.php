@@ -6,6 +6,8 @@ use App\Http\Controllers\Api\LoadTestController;
 use App\Http\Controllers\DocsController;
 use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
+use App\Http\Controllers\Portal\AcademicPortalController;
+use App\Http\Controllers\Portal\ExecutivePortalController;
 use App\Http\Controllers\Print\DokumenUjianController;
 use App\Http\Controllers\Print\KartuPesertaController;
 use App\Http\Controllers\Siswa\ExamRoomController;
@@ -20,6 +22,7 @@ use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
 use App\Livewire\Admin\Mulok\Index as MulokIndex;
 use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
 use App\Livewire\Admin\Rekap\Index as AdminRekapIndex;
+use App\Livewire\Admin\RuangUjian\Index as RuangUjianIndex;
 use App\Livewire\Admin\Settings\Index as AdminSettingsIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Auth\Login;
@@ -88,6 +91,10 @@ Route::middleware('auth')->group(function () {
             'admin' => redirect()->route('admin.dashboard'),
             'guru' => redirect()->route('guru.dashboard'),
             'pengawas' => redirect()->route('pengawas.dashboard'),
+            'wali_kelas' => redirect()->route('wali-kelas.dashboard'),
+            'waka_akademik' => redirect()->route('waka.dashboard'),
+            'kepala_sekolah' => redirect()->route('portal.kepala-sekolah'),
+            'pengawas_pembina' => redirect()->route('portal.pengawas-pembina'),
             default => redirect()->route('siswa.dashboard'),
         };
     })->name('dashboard');
@@ -102,6 +109,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/users', UsersIndex::class)->name('users');
     Route::get('/users/template', [UserTemplateController::class, 'downloadTemplate'])->name('users.template');
     Route::get('/kelas', KelasIndex::class)->name('kelas');
+    Route::get('/ruang-ujian', RuangUjianIndex::class)->name('ruang-ujian');
     Route::get('/naik-kelas', NaikKelasIndex::class)->name('naik-kelas');
     Route::get('/mapel', MapelIndex::class)->name('mapel');
     Route::get('/muatan-lokal', MulokIndex::class)->name('mulok');
@@ -151,8 +159,8 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/buku-nilai/{gradebook}/export-erapor', [NilaiExportController::class, 'exportErapor'])->name('penilaian.buku-nilai.export-erapor')->middleware('throttle:exports');
 });
 
-// Area Pengawas Ujian
-Route::middleware(['auth', 'role:pengawas'])->prefix('pengawas')->name('pengawas.')->group(function () {
+// Area Pengawas Ujian (Pengawas & Guru yang ditugaskan mengawas)
+Route::middleware(['auth', 'role:pengawas,guru'])->prefix('pengawas')->name('pengawas.')->group(function () {
     Route::get('/dashboard', PengawasDashboard::class)->name('dashboard');
     Route::get('/profile', ProfileIndex::class)->name('profile');
     Route::get('/ujian/{ujian}/monitoring', PengawasMonitoring::class)->name('ujian.monitoring');
@@ -185,6 +193,58 @@ Route::middleware(['auth', 'role:siswa'])->prefix('siswa')->name('siswa.')->grou
     Route::get('/riwayat-nilai/export/pdf', [RiwayatNilaiExportController::class, 'exportPdf'])->name('riwayat-nilai.export-pdf')->middleware('throttle:exports');
     Route::get('/riwayat-nilai/export/excel', [RiwayatNilaiExportController::class, 'exportExcel'])->name('riwayat-nilai.export-excel')->middleware('throttle:exports');
     Route::get('/tata-tertib', SiswaTataTertib::class)->name('tata-tertib');
+});
+
+// Tenant Wali Kelas (khusus kelas perwalian; Nilai Ijazah read-only)
+Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name('wali-kelas.')->group(function () {
+    Route::get('/dashboard', [AcademicPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
+    Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
+    Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
+    Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
+    Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
+    Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
+    Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
+});
+
+// Tenant Waka Akademik & Kurikulum (akses penuh 21 kelas + edit Nilai Ijazah)
+Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('waka.')->group(function () {
+    Route::get('/dashboard', [AcademicPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
+    Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
+    Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
+    Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
+    Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
+    Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
+    Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
+    Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
+});
+
+// Tenant Portal Terpisah: Orang Tua, Kepala Sekolah, & Pengawas Pembina
+Route::prefix('portal')->name('portal.')->group(function () {
+    Route::get('/orang-tua', [ExecutivePortalController::class, 'orangTua'])->name('orang-tua');
+    Route::post('/orang-tua/login', [ExecutivePortalController::class, 'orangTuaLogin'])->name('orang-tua.login');
+    Route::post('/orang-tua/logout', [ExecutivePortalController::class, 'orangTuaLogout'])->name('orang-tua.logout');
+
+    Route::middleware(['auth', 'role:kepala_sekolah,admin'])->group(function () {
+        Route::get('/kepala-sekolah', [ExecutivePortalController::class, 'kepalaSekolah'])->name('kepala-sekolah');
+        Route::post('/kepala-sekolah/supervision/{note}/respond', [ExecutivePortalController::class, 'respondSupervision'])->name('kepala-sekolah.supervision.respond');
+    });
+
+    Route::middleware(['auth', 'role:pengawas_pembina,admin'])->group(function () {
+        Route::get('/pengawas-pembina', [ExecutivePortalController::class, 'pengawasPembina'])->name('pengawas-pembina');
+        Route::get('/pengawas-pembina/grafik-analitik', [ExecutivePortalController::class, 'pengawasPembinaGrafik'])->name('pengawas-pembina.grafik');
+        Route::get('/pengawas-pembina/rapor-karakter', [ExecutivePortalController::class, 'pengawasPembinaRaporKarakter'])->name('pengawas-pembina.rapor-karakter');
+        Route::get('/pengawas-pembina/pembinaan', [ExecutivePortalController::class, 'pengawasPembinaPembinaan'])->name('pengawas-pembina.pembinaan');
+        Route::post('/pengawas-pembina/supervision', [ExecutivePortalController::class, 'storeSupervision'])->name('pengawas-pembina.supervision.store');
+        Route::get('/pengawas-pembina/export-csv', [ExecutivePortalController::class, 'exportPembinaCsv'])->name('pengawas-pembina.export-csv');
+    });
 });
 
 // Endpoint Uji Beban & Simulasi k6 (High-Concurrency Load Testing)

@@ -250,4 +250,24 @@ class AdminNaikKelasTest extends TestCase
             ->call('prosesKenaikan')
             ->assertDispatched('swal:alert');
     }
+
+    public function test_admin_cannot_promote_to_same_grade_level(): void
+    {
+        $this->actingAs($this->admin);
+
+        $kelas10Lain = Kelas::create(['nama' => 'X MIPA 2', 'tingkat' => '10']);
+        $siswa = User::factory()->create([
+            'role' => 'siswa',
+            'kelas_id' => $this->kelas10->id,
+        ]);
+
+        Livewire::test(NaikKelasIndex::class)
+            ->set('kelasAsalId', $this->kelas10->id)
+            ->set('aksi', 'naik_kelas')
+            ->set('kelasTujuanId', $kelas10Lain->id)
+            ->call('prosesKenaikan')
+            ->assertDispatched('swal:alert');
+
+        $this->assertEquals($this->kelas10->id, $siswa->fresh()->kelas_id);
+    }
 }
