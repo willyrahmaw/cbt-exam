@@ -203,41 +203,41 @@
                             </td>
                         </tr>
                         <tr x-show="open" x-cloak class="bg-neutral-50/70 dark:bg-neutral-800/30">
-                            <td colspan="8" class="px-6 py-3.5">
-                                <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 text-xs">
-                                    <div>
-                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">No. Peserta</span>
+                            <td colspan="8" class="px-6 py-3">
+                                <ul class="divide-y divide-neutral-200/80 dark:divide-neutral-700/70 text-xs max-w-xl">
+                                    <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">No. Peserta</span>
                                         @if ($u->nomor_peserta)
-                                            <span class="inline-block mt-1 px-2 py-0.5 rounded bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300 font-mono font-bold">{{ $u->nomor_peserta }}</span>
+                                            <span class="px-2 py-0.5 rounded bg-primary-50 dark:bg-primary-950/40 text-primary dark:text-primary-300 font-mono font-bold">{{ $u->nomor_peserta }}</span>
                                         @else
-                                            <span class="mt-1 block text-neutral-400">-</span>
+                                            <span class="text-neutral-400">-</span>
                                         @endif
-                                    </div>
-                                    <div>
-                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Email</span>
-                                        <span class="mt-1 block text-neutral-700 dark:text-neutral-200 break-all">{{ $u->email }}</span>
-                                    </div>
-                                    <div>
-                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Role</span>
-                                        <span class="inline-block mt-1 px-2.5 py-0.5 rounded text-[11px] font-semibold {{ $roleBadge['class'] }}">
+                                    </li>
+                                    <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">Email</span>
+                                        <span class="text-neutral-800 dark:text-neutral-200">{{ $u->email }}</span>
+                                    </li>
+                                    <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">Role</span>
+                                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold {{ $roleBadge['class'] }}">
                                             {{ $roleBadge['label'] }}
                                         </span>
-                                    </div>
-                                    <div>
-                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Kelas</span>
-                                        <span class="mt-1 block font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas?->nama ?: '-' }}</span>
-                                    </div>
-                                    <div>
-                                        <span class="block text-[10.5px] uppercase tracking-wider text-neutral-400 font-semibold">Agama</span>
+                                    </li>
+                                    <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">Kelas</span>
+                                        <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas?->nama ?: '-' }}</span>
+                                    </li>
+                                    <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">Agama</span>
                                         @if ($u->agama)
-                                            <span class="inline-block mt-1 px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
+                                            <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
                                                 {{ $u->agama }}
                                             </span>
                                         @else
-                                            <span class="mt-1 block text-neutral-400">-</span>
+                                            <span class="text-neutral-400">-</span>
                                         @endif
-                                    </div>
-                                </div>
+                                    </li>
+                                </ul>
                             </td>
                         </tr>
                     </tbody>
