@@ -164,7 +164,7 @@
                             </td>
                             <td class="px-4 py-3.5 whitespace-nowrap">
                                 @if ($u->agama)
-                                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800">
+                                    <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
                                         {{ $u->agama }}
                                     </span>
                                 @else
