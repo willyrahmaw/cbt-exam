@@ -140,7 +140,7 @@
                     </div>
                 </div>
 
-                <div class="overflow-x-auto">
+                <div class="overflow-x-auto pb-64 -mb-64">
                     <table class="w-full text-left text-xs sm:text-sm border-collapse">
                         <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 uppercase text-[11px]">
                             <tr>
@@ -153,7 +153,7 @@
                         </thead>
                         <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                             @forelse ($plottings as $plot)
-                                <tr>
+                                <tr wire:key="plot-row-{{ $plot->id }}-{{ $plot->pengawas_id ?? 0 }}">
                                     <td class="px-4 py-3 font-semibold text-neutral-900 dark:text-white">
                                         {{ $plot->ruangUjian?->kode }} — {{ $plot->ruangUjian?->nama }}
                                     </td>
