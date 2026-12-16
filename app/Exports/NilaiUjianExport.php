@@ -4,6 +4,7 @@ namespace App\Exports;
 
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
+use App\Models\User;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
@@ -41,23 +42,50 @@ class NilaiUjianExport implements FromCollection, WithHeadings
 
     public function collection(): Collection
     {
-        $ujian = Ujian::with('mataPelajaran')->findOrFail($this->ujianId);
+        $ujian = Ujian::with(['mataPelajaran', 'kelas'])->findOrFail($this->ujianId);
+        $targetKelasIds = $this->kelasId ? [$this->kelasId] : $ujian->kelas->pluck('id')->all();
 
-        $query = ExamAttempt::with(['user.kelas'])
-            ->where('ujian_id', $this->ujianId)
+        $students = User::with('kelas:id,nama')
+            ->where('role', 'siswa')
+            ->where('is_active', true)
+            ->whereIn('kelas_id', $targetKelasIds ?: [0])
+            ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
+            ->orderBy('kelas_id')
+            ->orderBy('name')
+            ->get(['id', 'name', 'nomor_induk', 'kelas_id']);
+
+        $attemptsByUser = ExamAttempt::where('ujian_id', $this->ujianId)
             ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
-            ->when($this->kelasId, function ($q) {
-                $q->whereHas('user', fn ($u) => $u->where('kelas_id', $this->kelasId));
-            })
-            ->latest('id');
-
-        $attempts = $query->get();
+            ->latest('id')
+            ->get()
+            ->unique('user_id')
+            ->keyBy('user_id');
 
         $rows = [];
         $no = 1;
 
-        foreach ($attempts as $attempt) {
-            $user = $attempt->user;
+        foreach ($students as $user) {
+            $attempt = $attemptsByUser->get($user->id);
+            if (! $attempt) {
+                $rows[] = [
+                    'No' => $no++,
+                    'Nama Siswa' => $user->name ?? '-',
+                    'NISN' => $user->nomor_induk ?? '-',
+                    'Kelas' => $user->kelas->nama ?? '-',
+                    'Judul Ujian' => $ujian->judul,
+                    'Mata Pelajaran' => $ujian->mataPelajaran->nama ?? '-',
+                    'Skor Objektif' => '-',
+                    'Skor Essay' => '-',
+                    'Nilai Akhir' => '-',
+                    'KKM' => number_format($ujian->kkm, 2),
+                    'Status Kelulusan' => 'Belum Ujian',
+                    'Jumlah Pelanggaran' => '-',
+                    'Status Koreksi' => 'Belum Ujian',
+                ];
+
+                continue;
+            }
+
             $isTuntas = $attempt->score_total >= (float) $ujian->kkm;
 
             $rows[] = [
