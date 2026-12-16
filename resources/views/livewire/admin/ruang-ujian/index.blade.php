@@ -85,8 +85,8 @@
     @else
         <!-- TAB PLOTTING RUANG & PENGAWAS -->
         <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-5">
-            <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
-                <div class="md:col-span-4">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div class="lg:col-span-4">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pilih Paket Ujian</label>
                     <x-searchable-select wire:model.live="selectedUjianId" placeholder="Pilih Paket Ujian">
                         @foreach ($ujians as $uj)
@@ -94,7 +94,7 @@
                         @endforeach
                     </x-searchable-select>
                 </div>
-                <div class="md:col-span-3">
+                <div class="lg:col-span-3">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Ruang / Lab</label>
                     <x-searchable-select wire:model="plotRuangId" placeholder="-- Pilih Ruang --">
                         <option value="">-- Pilih Ruang --</option>
@@ -103,7 +103,7 @@
                         @endforeach
                     </x-searchable-select>
                 </div>
-                <div class="md:col-span-3">
+                <div class="lg:col-span-3">
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pengawas Ruang (Pengawas / Guru)</label>
                     <x-searchable-select wire:model="plotPengawasId" placeholder="-- Pilih Pengawas / Guru --">
                         <option value="">-- Pilih Pengawas / Guru --</option>
@@ -112,13 +112,13 @@
                         @endforeach
                     </x-searchable-select>
                 </div>
-                <div class="md:col-span-2 flex gap-2">
-                    <div class="flex-1">
-                        <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Sesi</label>
-                        <input type="text" wire:model="plotSesi" placeholder="Sesi 1" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
-                    </div>
-                    <button type="button" wire:click="addPlotting" class="self-end px-4 py-2 rounded-lg bg-primary text-white text-xs font-bold cursor-pointer shrink-0">
-                        + Tambah
+                <div class="lg:col-span-2">
+                    <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Sesi</label>
+                    <input type="text" wire:model="plotSesi" placeholder="Sesi 1" class="w-full px-3.5 py-2.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-white focus:outline-none focus:border-primary">
+                </div>
+                <div class="sm:col-span-2 lg:col-span-12 flex justify-end">
+                    <button type="button" wire:click="addPlotting" class="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer shadow-xs">
+                        + Tambah Ruang ke Ujian
                     </button>
                 </div>
             </div>
