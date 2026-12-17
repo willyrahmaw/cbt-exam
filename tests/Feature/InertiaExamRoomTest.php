@@ -312,4 +312,38 @@ class InertiaExamRoomTest extends TestCase
             ->assertOk()
             ->assertJsonPath('pengumuman.pesan', 'Soal nomor 2 bonus untuk semua peserta.');
     }
+
+    public function test_min_submit_minutes_blocks_early_submit_and_allows_after_threshold(): void
+    {
+        $fixture = $this->createExamAttemptFixture(false);
+        $fixture['ujian']->update([
+            'durasi_menit' => 90,
+            'min_submit_minutes' => 75,
+        ]);
+        $fixture['attempt']->update([
+            'started_at' => now()->subMinutes(10),
+        ]);
+
+        // Belum mencapai menit ke-75 -> ditolak 422
+        $this->actingAs($this->siswa)
+            ->postJson(route('siswa.ujian.api.submit', $fixture['attempt']), [
+                'reason' => 'selesai',
+            ])
+            ->assertStatus(422)
+            ->assertJsonFragment(['message' => 'Tombol selesai baru dapat digunakan setelah mengerjakan minimal 75 menit.']);
+
+        // Setelah melewati menit ke-75 -> diizinkan submit
+        $fixture['attempt']->update([
+            'started_at' => now()->subMinutes(76),
+        ]);
+
+        $this->actingAs($this->siswa)
+            ->postJson(route('siswa.ujian.api.submit', $fixture['attempt']), [
+                'reason' => 'selesai',
+            ])
+            ->assertOk()
+            ->assertJsonStructure(['redirect_url']);
+
+        $this->assertSame('selesai', $fixture['attempt']->fresh()->status);
+    }
 }

@@ -86,6 +86,7 @@ trait HandlesWordImportAndPaste
 
     public function openWordDocxModal(): void
     {
+        abort_unless(Auth::user()?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
         $this->reset([
             'wordDocxFile',
             'wordPreviewMode',
@@ -145,6 +146,7 @@ trait HandlesWordImportAndPaste
 
     public function processWordDocxImport(): void
     {
+        abort_unless(Auth::user()?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
         [$mapelId, $kategoriId] = $this->resolveEffectiveTarget($this->wordTargetMapelId, $this->wordTargetKategoriId);
         $this->wordTargetMapelId = $mapelId;
         $this->wordDefaultPoin = str_replace(',', '.', trim((string) $this->wordDefaultPoin));
@@ -207,6 +209,7 @@ trait HandlesWordImportAndPaste
 
     public function openWordPasteModal(): void
     {
+        abort_unless(Auth::user()?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
         $this->reset([
             'pasteWordText',
             'pasteParsedItems',
@@ -285,6 +288,7 @@ TEXT;
 
     public function processWordPasteImport(): void
     {
+        abort_unless(Auth::user()?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
         [$mapelId, $kategoriId] = $this->resolveEffectiveTarget($this->pasteTargetMapelId, $this->pasteTargetKategoriId);
         $this->pasteTargetMapelId = $mapelId;
         $this->pasteDefaultPoin = str_replace(',', '.', trim((string) $this->pasteDefaultPoin));

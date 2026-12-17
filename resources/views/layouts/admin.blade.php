@@ -123,6 +123,11 @@
 
                 <!-- Grup MONITORING -->
                 <x-sidebar-group title="Monitoring & Laporan" />
+                <x-sidebar-item href="{{ route('admin.ujian.index') }}" :active="request()->routeIs('admin.ujian.*')" title="Jadwal Ujian Bersama">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                    </svg>
+                </x-sidebar-item>
                 <x-sidebar-item href="{{ route('admin.monitoring') }}" :active="request()->routeIs('admin.monitoring*')" title="Monitoring Ujian">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>

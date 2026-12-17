@@ -25,7 +25,17 @@ class UjianPolicy
         }
 
         if ($user->isGuru()) {
-            return $ujian->guru_id === $user->id;
+            if ($ujian->guru_id === $user->id || $user->canAccessAllMapel()) {
+                return true;
+            }
+
+            if ($ujian->isCentralCategory()) {
+                $allowed = $ujian->assignedKelasIdsForGuru($user);
+
+                return $allowed === null || $allowed !== [];
+            }
+
+            return false;
         }
 
         if ($user->isSiswa()) {

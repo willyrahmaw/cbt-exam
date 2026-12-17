@@ -13,8 +13,18 @@ if grep -qE '^CBT_LOCK_APP_URL=true' "$ENV_FILE"; then
     exit 0
 fi
 
-# Ambil IPv4 utama dari route default; jika VM offline total (tanpa gateway), ambil IP LAN dari interface global
-LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)
+# Jika VM memiliki 2 Ethernet (misal eth0 = LAN Siswa, eth1 = Internet), prioritaskan interface yang ditentukan di .env
+LAN_IFACE=$(grep -E '^CBT_LAN_INTERFACE=' "$ENV_FILE" | head -n1 | cut -d'=' -f2- | tr -d '"' | tr -d "'" | tr -d '\r' | xargs || true)
+LAN_IP=""
+
+if [[ -n "$LAN_IFACE" ]]; then
+    LAN_IP=$(ip -4 -o addr show dev "$LAN_IFACE" scope global 2>/dev/null | awk '{split($4,a,"/"); print a[1]; exit}' || true)
+fi
+
+# Fallback: ambil IPv4 dari route default; jika offline total, ambil IP LAN non-NAT pertama
+if [[ -z "$LAN_IP" ]]; then
+    LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)
+fi
 
 if [[ -z "$LAN_IP" ]]; then
     LAN_IP=$(ip -4 -o addr show scope global 2>/dev/null \

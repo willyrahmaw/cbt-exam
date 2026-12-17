@@ -17,7 +17,7 @@ class ExamAttemptPolicy
         }
 
         if ($user->isGuru()) {
-            return $attempt->ujian && $attempt->ujian->guru_id === $user->id;
+            return $this->guruCanAccessAttempt($user, $attempt);
         }
 
         if ($user->isSiswa()) {
@@ -37,7 +37,7 @@ class ExamAttemptPolicy
         }
 
         if ($user->isGuru()) {
-            return $attempt->ujian && $attempt->ujian->guru_id === $user->id;
+            return $this->guruCanAccessAttempt($user, $attempt);
         }
 
         if ($user->isSiswa()) {
@@ -57,7 +57,7 @@ class ExamAttemptPolicy
         }
 
         if ($user->isGuru()) {
-            return $attempt->ujian && $attempt->ujian->guru_id === $user->id;
+            return $this->guruCanAccessAttempt($user, $attempt);
         }
 
         return false;
@@ -73,9 +73,32 @@ class ExamAttemptPolicy
         }
 
         if ($user->isGuru()) {
-            return $attempt->ujian && $attempt->ujian->guru_id === $user->id;
+            return $this->guruCanAccessAttempt($user, $attempt);
         }
 
         return false;
+    }
+
+    private function guruCanAccessAttempt(User $user, ExamAttempt $attempt): bool
+    {
+        $attempt->loadMissing(['ujian', 'user']);
+        if (! $attempt->ujian) {
+            return false;
+        }
+
+        if ($attempt->ujian->guru_id === $user->id || $user->canAccessAllMapel()) {
+            return true;
+        }
+
+        if (! $attempt->ujian->isCentralCategory()) {
+            return false;
+        }
+
+        $allowedKelas = $attempt->ujian->assignedKelasIdsForGuru($user);
+        if ($allowedKelas === null) {
+            return true;
+        }
+
+        return in_array((int) ($attempt->user?->kelas_id ?? 0), $allowedKelas, true);
     }
 }

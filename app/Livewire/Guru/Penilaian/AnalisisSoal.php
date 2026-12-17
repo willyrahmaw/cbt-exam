@@ -24,11 +24,11 @@ class AnalisisSoal extends Component
 
     public function mount(): void
     {
-        $guruId = Auth::id();
+        $guru = Auth::user();
         $requestedUjianId = (int) request()->query('ujian', 0);
 
         if ($requestedUjianId > 0) {
-            $ujian = Ujian::where('guru_id', $guruId)->find($requestedUjianId);
+            $ujian = Ujian::accessibleForGuru($guru)->find($requestedUjianId);
             if ($ujian) {
                 $this->filterUjianId = $ujian->id;
 
@@ -36,7 +36,7 @@ class AnalisisSoal extends Component
             }
         }
 
-        $firstUjian = Ujian::where('guru_id', $guruId)->latest('id')->first();
+        $firstUjian = Ujian::accessibleForGuru($guru)->latest('id')->first();
         if ($firstUjian) {
             $this->filterUjianId = $firstUjian->id;
         }
@@ -56,18 +56,19 @@ class AnalisisSoal extends Component
 
     public function render(ItemAnalysisService $service)
     {
-        $guruId = Auth::id();
-        $ujians = Ujian::where('guru_id', $guruId)
+        $guru = Auth::user();
+        $ujians = Ujian::accessibleForGuru($guru)
             ->with('mataPelajaran')
             ->latest('id')
             ->get();
 
         $selectedUjian = $this->filterUjianId
-            ? Ujian::where('guru_id', $guruId)->with(['kelas', 'mataPelajaran'])->find($this->filterUjianId)
+            ? Ujian::accessibleForGuru($guru)->with(['kelas', 'mataPelajaran'])->find($this->filterUjianId)
             : null;
 
+        $allowedKelasIds = $selectedUjian?->assignedKelasIdsForGuru($guru);
         $kelasList = $selectedUjian
-            ? $selectedUjian->kelas
+            ? $selectedUjian->kelas->when($allowedKelasIds !== null, fn ($c) => $c->whereIn('id', $allowedKelasIds))->values()
             : Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
         $analysis = $selectedUjian

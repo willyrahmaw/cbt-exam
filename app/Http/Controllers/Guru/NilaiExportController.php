@@ -24,26 +24,37 @@ class NilaiExportController extends Controller
 
     public function export(Request $request, Ujian $ujian)
     {
-        $this->authorize('manage', $ujian);
+        $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $allowedKelasIds = $ujian->assignedKelasIdsForGuru($request->user());
+        if ($allowedKelasIds !== null && $kelasId && ! in_array($kelasId, $allowedKelasIds, true)) {
+            abort(403, 'Anda tidak mengampu kelas tersebut.');
+        }
         $format = strtolower($request->input('format', 'xlsx'));
         $ext = in_array($format, ['csv', 'xlsx']) ? $format : 'xlsx';
 
         $fileName = 'rekap-nilai-'.Str::slug($ujian->judul).'-'.date('YmdHis').'.'.$ext;
 
-        return Excel::download(new NilaiUjianExport($ujian->id, $kelasId), $fileName);
+        return Excel::download(new NilaiUjianExport($ujian->id, $kelasId, $allowedKelasIds), $fileName);
     }
 
     public function exportPdf(Request $request, Ujian $ujian)
     {
-        $this->authorize('manage', $ujian);
+        $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $allowedKelasIds = $ujian->assignedKelasIdsForGuru($request->user());
+        if ($allowedKelasIds !== null && $kelasId && ! in_array($kelasId, $allowedKelasIds, true)) {
+            abort(403, 'Anda tidak mengampu kelas tersebut.');
+        }
 
         $attempts = ExamAttempt::with(['user.kelas', 'ujian.mataPelajaran'])
             ->where('ujian_id', $ujian->id)
             ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
+            ->when($allowedKelasIds !== null, function ($q) use ($allowedKelasIds) {
+                $q->whereHas('user', fn ($u) => $u->whereIn('kelas_id', $allowedKelasIds));
+            })
             ->when($kelasId, function ($q) use ($kelasId) {
                 $q->whereHas('user', fn ($u) => $u->where('kelas_id', $kelasId));
             })
@@ -60,9 +71,13 @@ class NilaiExportController extends Controller
 
     public function exportAnalisis(Request $request, Ujian $ujian, ItemAnalysisService $service)
     {
-        $this->authorize('manage', $ujian);
+        $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $allowedKelasIds = $ujian->assignedKelasIdsForGuru($request->user());
+        if ($allowedKelasIds !== null && $kelasId && ! in_array($kelasId, $allowedKelasIds, true)) {
+            abort(403, 'Anda tidak mengampu kelas tersebut.');
+        }
         $sortBy = $request->input('sort', 'name') === 'score_desc' ? 'score_desc' : 'name';
 
         $analysis = $service->analyze($ujian, $kelasId, $sortBy);

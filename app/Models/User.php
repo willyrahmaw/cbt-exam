@@ -39,6 +39,8 @@ class User extends Authenticatable
         'parent_access_code',
         'foto',
         'is_active',
+        'can_access_all_mapel',
+        'can_manage_central_exam',
         'active_session_id',
         'last_seen_at',
         'password',
@@ -96,6 +98,8 @@ class User extends Authenticatable
             'last_seen_at' => 'datetime',
             'password' => 'hashed',
             'is_active' => 'boolean',
+            'can_access_all_mapel' => 'boolean',
+            'can_manage_central_exam' => 'boolean',
         ];
     }
 
@@ -117,6 +121,16 @@ class User extends Authenticatable
     public function isPengawas(): bool
     {
         return $this->role === 'pengawas';
+    }
+
+    public function canAccessAllMapel(): bool
+    {
+        return $this->isAdmin() || (bool) $this->can_access_all_mapel;
+    }
+
+    public function canManageCentralExam(): bool
+    {
+        return $this->isAdmin() || (bool) $this->can_access_all_mapel || (bool) $this->can_manage_central_exam;
     }
 
     /**

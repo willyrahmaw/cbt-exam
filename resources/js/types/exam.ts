@@ -58,6 +58,7 @@ export interface ExamPageProps {
         id: number;
         ujian_id: number;
         remaining_seconds: number;
+        min_submit_wait_seconds: number;
         violation_count: number;
         session_violation_count: number;
         max_violation_count: number;
@@ -68,6 +69,7 @@ export interface ExamPageProps {
         mapel_nama: string;
         is_anti_cheat: boolean;
         durasi_menit: number;
+        min_submit_minutes: number;
     };
     student: {
         name: string;

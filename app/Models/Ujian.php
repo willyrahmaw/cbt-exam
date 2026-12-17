@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\KategoriEvaluasi;
 use App\Services\ExamQuestionCache;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
@@ -21,9 +22,11 @@ class Ujian extends Model
         'guru_id',
         'mata_pelajaran_id',
         'judul',
+        'kategori_evaluasi',
         'deskripsi',
         'token',
         'durasi_menit',
+        'min_submit_minutes',
         'waktu_mulai',
         'waktu_selesai',
         'kkm',
@@ -40,6 +43,7 @@ class Ujian extends Model
     {
         return [
             'durasi_menit' => 'integer',
+            'min_submit_minutes' => 'integer',
             'waktu_mulai' => 'datetime',
             'waktu_selesai' => 'datetime',
             'kkm' => 'float',
@@ -71,6 +75,73 @@ class Ujian extends Model
     {
         static::saved(fn (self $ujian) => ExamQuestionCache::forgetUjian($ujian->id));
         static::deleted(fn (self $ujian) => ExamQuestionCache::forgetUjian($ujian->id));
+    }
+
+    public function isCentralCategory(): bool
+    {
+        return KategoriEvaluasi::isCentralValue($this->kategori_evaluasi);
+    }
+
+    /**
+     * Scope ujian yang dapat diakses hasil/nilainya oleh guru (milik sendiri atau ujian terpusat sesuai SK guru_mapel).
+     */
+    public function scopeAccessibleForGuru(Builder $query, User $guru): Builder
+    {
+        if ($guru->isAdmin() || $guru->canAccessAllMapel()) {
+            return $query;
+        }
+
+        $assignments = GuruMapel::where('guru_id', $guru->id)->get(['mata_pelajaran_id', 'kelas_id']);
+
+        return $query->where(function (Builder $q) use ($guru, $assignments): void {
+            $q->where('guru_id', $guru->id);
+
+            if ($assignments->isNotEmpty()) {
+                $q->orWhere(function (Builder $central) use ($assignments): void {
+                    $central->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues())
+                        ->where(function (Builder $mapelMatch) use ($assignments): void {
+                            foreach ($assignments->groupBy('mata_pelajaran_id') as $mapelId => $rows) {
+                                $kelasIds = $rows->pluck('kelas_id')->filter()->values()->all();
+                                $hasWildcardKelas = $rows->contains(fn ($r) => $r->kelas_id === null);
+
+                                $mapelMatch->orWhere(function (Builder $sub) use ($mapelId, $kelasIds, $hasWildcardKelas): void {
+                                    $sub->where('mata_pelajaran_id', $mapelId);
+                                    if (! $hasWildcardKelas && ! empty($kelasIds)) {
+                                        $sub->whereHas('kelas', fn (Builder $kq) => $kq->whereIn('kelas.id', $kelasIds));
+                                    }
+                                });
+                            }
+                        });
+                });
+            }
+        });
+    }
+
+    /**
+     * Daftar ID kelas yang boleh dilihat/ditarik nilainya oleh guru pada ujian ini.
+     * Mengembalikan null jika akses penuh (Admin, Koordinator Semua Mapel, atau pembuat ujian sendiri).
+     *
+     * @return array<int, int>|null
+     */
+    public function assignedKelasIdsForGuru(User $guru): ?array
+    {
+        if ($guru->isAdmin() || $guru->canAccessAllMapel() || $this->guru_id === $guru->id) {
+            return null;
+        }
+
+        $rows = GuruMapel::where('guru_id', $guru->id)
+            ->where('mata_pelajaran_id', $this->mata_pelajaran_id)
+            ->get(['kelas_id']);
+
+        if ($rows->isEmpty()) {
+            return [];
+        }
+
+        if ($rows->contains(fn ($r) => $r->kelas_id === null)) {
+            return null;
+        }
+
+        return $rows->pluck('kelas_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     public function isBerjalan(): bool

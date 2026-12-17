@@ -6,6 +6,8 @@ use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\User;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -23,20 +25,33 @@ class Index extends Component
 
     public bool $isModalOpen = false;
 
-    public ?int $guruMapelId = null;
+    public ?int $editingGuruId = null;
+
+    public ?int $editingMapelId = null;
 
     public ?int $guru_id = null;
 
     public ?int $mata_pelajaran_id = null;
 
-    public ?int $kelas_id = null;
+    /** @var array<int, int|string> */
+    public array $selectedKelasIds = [];
+
+    public bool $assignAllKelas = false;
+
+    public bool $can_manage_central_exam = false;
+
+    public bool $can_access_all_mapel = false;
+
+    public ?int $quickCoordinatorGuruId = null;
 
     protected function rules(): array
     {
         return [
             'guru_id' => ['required', 'exists:users,id'],
             'mata_pelajaran_id' => ['required', 'exists:mata_pelajaran,id'],
-            'kelas_id' => ['nullable', 'exists:kelas,id'],
+            'assignAllKelas' => ['boolean'],
+            'selectedKelasIds' => ['array'],
+            'selectedKelasIds.*' => ['integer', 'exists:kelas,id'],
         ];
     }
 
@@ -48,50 +63,120 @@ class Index extends Component
         ];
     }
 
-    public function updatingSearch()
+    public function updatingSearch(): void
     {
         $this->resetPage();
     }
 
-    public function openCreateModal()
+    public function updatingFilterGuruId(): void
     {
-        $this->reset(['guruMapelId', 'guru_id', 'mata_pelajaran_id', 'kelas_id']);
+        $this->resetPage();
+    }
+
+    public function updatingFilterMapelId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function openCreateModal(): void
+    {
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel']);
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
 
-    public function closeModal()
+    public function openEditGroup(int $guruId, int $mapelId): void
+    {
+        $rows = GuruMapel::where('guru_id', $guruId)
+            ->where('mata_pelajaran_id', $mapelId)
+            ->get();
+
+        $guru = User::find($guruId);
+
+        $this->editingGuruId = $guruId;
+        $this->editingMapelId = $mapelId;
+        $this->guru_id = $guruId;
+        $this->mata_pelajaran_id = $mapelId;
+        $this->assignAllKelas = $rows->contains(fn (GuruMapel $r): bool => $r->kelas_id === null);
+        $this->selectedKelasIds = $this->assignAllKelas
+            ? []
+            : $rows->pluck('kelas_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
+        $this->can_manage_central_exam = (bool) ($guru?->can_manage_central_exam ?? false);
+        $this->can_access_all_mapel = (bool) ($guru?->can_access_all_mapel ?? false);
+
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function closeModal(): void
     {
         $this->isModalOpen = false;
-        $this->reset(['guruMapelId', 'guru_id', 'mata_pelajaran_id', 'kelas_id']);
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel']);
         $this->resetErrorBag();
     }
 
-    public function save()
+    public function selectAllKelasInForm(): void
+    {
+        $this->assignAllKelas = false;
+        $this->selectedKelasIds = Kelas::orderBy('tingkat')->orderBy('nama')->pluck('id')->map(fn ($id) => (int) $id)->all();
+    }
+
+    public function clearSelectedKelasInForm(): void
+    {
+        $this->assignAllKelas = false;
+        $this->selectedKelasIds = [];
+    }
+
+    public function save(): void
     {
         $this->validate();
 
-        // Validasi duplikasi penugasan
-        $exists = GuruMapel::where('guru_id', $this->guru_id)
-            ->where('mata_pelajaran_id', $this->mata_pelajaran_id)
-            ->where('kelas_id', $this->kelas_id ?: null)
-            ->where('id', '!=', $this->guruMapelId)
-            ->exists();
-
-        if ($exists) {
-            $this->addError('guru_id', 'Penugasan untuk guru, mata pelajaran, dan kelas ini sudah ada.');
+        $kelasIds = array_values(array_unique(array_map('intval', $this->selectedKelasIds)));
+        if (! $this->assignAllKelas && empty($kelasIds)) {
+            $this->addError('selectedKelasIds', 'Pilih minimal satu kelas atau centang Semua Kelas.');
 
             return;
         }
 
-        GuruMapel::updateOrCreate(
-            ['id' => $this->guruMapelId],
-            [
-                'guru_id' => $this->guru_id,
-                'mata_pelajaran_id' => $this->mata_pelajaran_id,
-                'kelas_id' => $this->kelas_id ?: null,
-            ]
-        );
+        DB::transaction(function () use ($kelasIds): void {
+            if ($this->editingGuruId && $this->editingMapelId) {
+                GuruMapel::where('guru_id', $this->editingGuruId)
+                    ->where('mata_pelajaran_id', $this->editingMapelId)
+                    ->delete();
+            }
+
+            if ($this->assignAllKelas) {
+                GuruMapel::where('guru_id', $this->guru_id)
+                    ->where('mata_pelajaran_id', $this->mata_pelajaran_id)
+                    ->delete();
+
+                GuruMapel::create([
+                    'guru_id' => $this->guru_id,
+                    'mata_pelajaran_id' => $this->mata_pelajaran_id,
+                    'kelas_id' => null,
+                ]);
+            } else {
+                GuruMapel::where('guru_id', $this->guru_id)
+                    ->where('mata_pelajaran_id', $this->mata_pelajaran_id)
+                    ->whereNull('kelas_id')
+                    ->delete();
+
+                foreach ($kelasIds as $kelasId) {
+                    GuruMapel::firstOrCreate([
+                        'guru_id' => $this->guru_id,
+                        'mata_pelajaran_id' => $this->mata_pelajaran_id,
+                        'kelas_id' => $kelasId,
+                    ]);
+                }
+            }
+
+            User::where('id', $this->guru_id)
+                ->where('role', 'guru')
+                ->update([
+                    'can_access_all_mapel' => $this->can_access_all_mapel,
+                    'can_manage_central_exam' => $this->can_manage_central_exam || $this->can_access_all_mapel,
+                ]);
+        });
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
@@ -102,15 +187,78 @@ class Index extends Component
         $this->closeModal();
     }
 
-    public function delete(int $id)
+    public function removeKelas(int $assignmentId): void
     {
-        $assignment = GuruMapel::findOrFail($id);
-        $assignment->delete();
+        GuruMapel::findOrFail($assignmentId)->delete();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Kelas Dihapus',
+            'message' => 'Kelas berhasil dilepas dari penugasan guru.',
+        ]);
+    }
+
+    public function toggleCentralExam(int $guruId): void
+    {
+        $guru = User::where('role', 'guru')->findOrFail($guruId);
+        $next = ! (bool) $guru->can_manage_central_exam;
+        $guru->update([
+            'can_manage_central_exam' => $next,
+            'can_access_all_mapel' => $next ? $guru->can_access_all_mapel : false,
+        ]);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Tugas Guru Diperbarui',
+            'message' => $next
+                ? "{$guru->name} kini ditunjuk sebagai Koordinator MGMP / Ujian Bersama."
+                : "Izin Ujian Bersama untuk {$guru->name} dinonaktifkan.",
+        ]);
+    }
+
+    public function appointMainCoordinator(): void
+    {
+        if (! $this->quickCoordinatorGuruId) {
+            return;
+        }
+
+        $guru = User::where('role', 'guru')->findOrFail($this->quickCoordinatorGuruId);
+        $guru->update([
+            'can_access_all_mapel' => true,
+            'can_manage_central_exam' => true,
+        ]);
+
+        $this->quickCoordinatorGuruId = null;
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Koordinator Utama Ditetapkan',
+            'message' => "{$guru->name} kini memiliki akses buat & upload bank soal untuk semua mapel dan jenjang.",
+        ]);
+    }
+
+    public function revokeMainCoordinator(int $guruId): void
+    {
+        $guru = User::where('role', 'guru')->findOrFail($guruId);
+        $guru->update(['can_access_all_mapel' => false]);
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Akses Semua Mapel Dicabut',
+            'message' => "{$guru->name} tidak lagi menjadi Koordinator Semua Mapel.",
+        ]);
+    }
+
+    public function deleteGroup(int $guruId, int $mapelId): void
+    {
+        GuruMapel::where('guru_id', $guruId)
+            ->where('mata_pelajaran_id', $mapelId)
+            ->delete();
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Terhapus!',
-            'message' => 'Penugasan guru berhasil dihapus.',
+            'message' => 'Penugasan guru untuk mata pelajaran ini berhasil dihapus.',
         ]);
     }
 
@@ -118,20 +266,53 @@ class Index extends Component
     #[Title('Penugasan Guru - CBT Admin')]
     public function render()
     {
-        $assignments = GuruMapel::with(['guru', 'mataPelajaran', 'kelas'])
+        $allRows = GuruMapel::with(['guru', 'mataPelajaran', 'kelas'])
             ->when($this->filterGuruId, fn ($q) => $q->where('guru_id', $this->filterGuruId))
             ->when($this->filterMapelId, fn ($q) => $q->where('mata_pelajaran_id', $this->filterMapelId))
-            ->when($this->search, function ($query) {
-                $query->whereHas('guru', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
-                    ->orWhereHas('mataPelajaran', fn ($q) => $q->where('nama', 'like', '%'.$this->search.'%'));
+            ->when($this->search, function ($query): void {
+                $query->where(function ($sub): void {
+                    $sub->whereHas('guru', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
+                        ->orWhereHas('mataPelajaran', fn ($q) => $q->where('nama', 'like', '%'.$this->search.'%'));
+                });
             })
-            ->latest()
-            ->paginate(10);
+            ->get();
 
-        $gurus = User::where('role', 'guru')->orderBy('name')->get();
-        $mapels = MataPelajaran::orderBy('nama')->get();
-        $kelasList = Kelas::orderBy('nama')->get();
+        $grouped = $allRows
+            ->groupBy(fn (GuruMapel $item): string => $item->guru_id.'-'.$item->mata_pelajaran_id)
+            ->map(function ($items) {
+                $first = $items->first();
+                $sortedItems = $items->sortBy(fn (GuruMapel $i): string => sprintf('%03d-%s', $i->kelas?->tingkat ?? 0, $i->kelas?->nama ?? ''))->values();
 
-        return view('livewire.admin.guru-mapel.index', compact('assignments', 'gurus', 'mapels', 'kelasList'));
+                return (object) [
+                    'guru_id' => $first->guru_id,
+                    'mata_pelajaran_id' => $first->mata_pelajaran_id,
+                    'guru' => $first->guru,
+                    'mataPelajaran' => $first->mataPelajaran,
+                    'is_all_kelas' => $items->contains(fn (GuruMapel $i): bool => $i->kelas_id === null),
+                    'items' => $sortedItems,
+                    'latest_id' => $items->max('id'),
+                ];
+            })
+            ->sortByDesc('latest_id')
+            ->values();
+
+        $perPage = 10;
+        $currentPage = $this->getPage();
+        $pagedItems = $grouped->slice(($currentPage - 1) * $perPage, $perPage)->values();
+
+        $assignments = new LengthAwarePaginator(
+            $pagedItems,
+            $grouped->count(),
+            $perPage,
+            $currentPage,
+            ['path' => request()->url(), 'pageName' => 'page']
+        );
+
+        $gurus = User::where('role', 'guru')->where('is_active', true)->orderBy('name')->get();
+        $mainCoordinators = $gurus->where('can_access_all_mapel', true)->values();
+        $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+        return view('livewire.admin.guru-mapel.index', compact('assignments', 'gurus', 'mainCoordinators', 'mapels', 'kelasList'));
     }
 }

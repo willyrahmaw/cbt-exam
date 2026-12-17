@@ -2,8 +2,8 @@
     <!-- Header Halaman -->
     <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
         <div>
-            <h1 class="text-2xl font-bold text-neutral-900">Penugasan Guru Mata Pelajaran</h1>
-            <p class="text-sm text-neutral-500 mt-1">Tetapkan pengajar untuk setiap mata pelajaran dan rombongan belajar kelas.</p>
+            <h1 class="text-2xl font-bold text-neutral-900">Penugasan Guru &amp; Koordinator Ujian</h1>
+            <p class="text-sm text-neutral-500 mt-1">Atur SK mengajar (mapel &amp; kelas), Koordinator MGMP, serta Koordinator Utama (semua mapel) dalam satu halaman.</p>
         </div>
         <button
             type="button"
@@ -15,6 +15,51 @@
             </svg>
             <span>Tambah Penugasan</span>
         </button>
+    </div>
+
+    <!-- Panel Koordinator Utama (Semua Mapel & Jenjang) -->
+    <div class="bg-indigo-50/70 border border-indigo-200 rounded-lg p-4 mb-6 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-bold text-indigo-950">Koordinator Utama / Admin Ujian (Akses Semua Mapel &amp; Jenjang)</h2>
+                <p class="text-xs text-indigo-700 mt-0.5">Akun guru yang ditunjuk di sini dapat membuat &amp; upload bank soal ujian bersama (ASAS, ASAT, US, Tryout) untuk seluruh mapel tanpa harus di-assign per kelas.</p>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <div class="w-64">
+                    <x-searchable-select wire:model="quickCoordinatorGuruId" placeholder="Pilih Guru Koordinator...">
+                        <option value="">Pilih Guru...</option>
+                        @foreach ($gurus as $g)
+                            <option value="{{ $g->id }}">{{ $g->name }}</option>
+                        @endforeach
+                    </x-searchable-select>
+                </div>
+                <button
+                    type="button"
+                    wire:click="appointMainCoordinator"
+                    class="px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
+                >
+                    Tetapkan
+                </button>
+            </div>
+        </div>
+        @if ($mainCoordinators->isNotEmpty())
+            <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-indigo-200/70">
+                <span class="text-xs font-semibold text-indigo-900">Aktif saat ini:</span>
+                @foreach ($mainCoordinators as $mc)
+                    <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-indigo-800 border border-indigo-300">
+                        <span>{{ $mc->name }}</span>
+                        <button
+                            type="button"
+                            wire:click="revokeMainCoordinator({{ $mc->id }})"
+                            class="text-indigo-400 hover:text-danger font-bold cursor-pointer"
+                            title="Cabut akses semua mapel"
+                        >
+                            &times;
+                        </button>
+                    </span>
+                @endforeach
+            </div>
+        @endif
     </div>
 
     <!-- Filter & Pencarian -->
@@ -65,34 +110,73 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-200">
-                    @forelse ($assignments as $index => $item)
+                    @forelse ($assignments as $index => $group)
                         <tr class="hover:bg-neutral-50/75 transition-colors">
-                            <td class="px-5 py-3.5 font-medium text-neutral-500">
+                            <td class="px-5 py-3.5 font-medium text-neutral-500 align-top">
                                 {{ $assignments->firstItem() + $index }}
                             </td>
-                            <td class="px-5 py-3.5">
-                                <div class="font-semibold text-neutral-900">{{ $item->guru->name }}</div>
-                                <div class="text-xs text-neutral-500">NIP: {{ $item->guru->nomor_induk ?? '-' }}</div>
+                            <td class="px-5 py-3.5 align-top">
+                                <div class="font-semibold text-neutral-900">{{ $group->guru->name ?? '-' }}</div>
+                                <div class="text-xs text-neutral-500">NIP: {{ $group->guru->nomor_induk ?? '-' }}</div>
+                                <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
+                                    @if ($group->guru?->can_access_all_mapel)
+                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
+                                            Koordinator Semua Mapel
+                                        </span>
+                                    @endif
+                                    <button
+                                        type="button"
+                                        wire:click="toggleCentralExam({{ $group->guru_id }})"
+                                        class="px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer {{ $group->guru?->can_manage_central_exam ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-neutral-50 text-neutral-500 border-neutral-200 hover:bg-neutral-100' }}"
+                                        title="Klik untuk aktif/nonaktifkan izin buat soal Ujian Bersama (ASAS/ASAT/US/Tryout)"
+                                    >
+                                        {{ $group->guru?->can_manage_central_exam ? '✓ Koordinator MGMP' : '+ Jadikan Koordinator MGMP' }}
+                                    </button>
+                                </div>
                             </td>
-                            <td class="px-5 py-3.5">
-                                <span class="font-medium text-neutral-900">{{ $item->mataPelajaran->nama }}</span>
-                                <span class="ml-1 text-xs px-2 py-0.5 rounded bg-primary-50 text-primary-700 font-mono">{{ $item->mataPelajaran->kode }}</span>
+                            <td class="px-5 py-3.5 align-top">
+                                <span class="font-medium text-neutral-900">{{ $group->mataPelajaran->nama ?? '-' }}</span>
+                                <span class="ml-1 text-xs px-2 py-0.5 rounded bg-primary-50 text-primary-700 font-mono">{{ $group->mataPelajaran->kode ?? '-' }}</span>
                             </td>
-                            <td class="px-5 py-3.5">
-                                @if ($item->kelas)
-                                    <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-800">
-                                        {{ $item->kelas->nama }}
-                                    </span>
-                                @else
+                            <td class="px-5 py-3.5 align-top">
+                                @if ($group->is_all_kelas)
                                     <span class="inline-block px-2.5 py-0.5 rounded text-xs font-semibold bg-accent-50 text-accent-700">
                                         Semua Kelas
                                     </span>
+                                @else
+                                    <div class="flex flex-wrap gap-1.5">
+                                        @foreach ($group->items as $row)
+                                            @if ($row->kelas)
+                                                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded text-xs font-semibold bg-neutral-100 text-neutral-800 border border-neutral-200">
+                                                    <span>{{ $row->kelas->nama }}</span>
+                                                    <button
+                                                        type="button"
+                                                        wire:click="removeKelas({{ $row->id }})"
+                                                        class="text-neutral-400 hover:text-danger transition cursor-pointer font-bold leading-none"
+                                                        title="Lepas kelas {{ $row->kelas->nama }}"
+                                                    >
+                                                        &times;
+                                                    </button>
+                                                </span>
+                                            @endif
+                                        @endforeach
+                                    </div>
                                 @endif
                             </td>
-                            <td class="px-5 py-3.5 text-right">
+                            <td class="px-5 py-3.5 text-right align-top whitespace-nowrap">
                                 <button
                                     type="button"
-                                    onclick="confirmDeletePenugasan({{ $item->id }})"
+                                    wire:click="openEditGroup({{ $group->guru_id }}, {{ $group->mata_pelajaran_id }})"
+                                    class="p-1.5 text-primary hover:text-primary-800 hover:bg-primary-50 rounded transition cursor-pointer"
+                                    title="Edit Daftar Kelas"
+                                >
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                    </svg>
+                                </button>
+                                <button
+                                    type="button"
+                                    onclick="confirmDeletePenugasan({{ $group->guru_id }}, {{ $group->mata_pelajaran_id }})"
                                     class="p-1.5 text-danger hover:text-danger-800 hover:bg-danger-50 rounded transition cursor-pointer"
                                     title="Hapus Penugasan"
                                 >
@@ -126,7 +210,7 @@
             <div class="bg-white rounded-xl shadow-lg border border-neutral-200 w-full max-w-lg overflow-hidden">
                 <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
                     <h3 class="text-base font-bold text-neutral-900">
-                        Tambah Penugasan Guru
+                        {{ $editingGuruId ? 'Edit Penugasan Kelas Guru' : 'Tambah Penugasan Guru' }}
                     </h3>
                     <button
                         type="button"
@@ -179,20 +263,52 @@
                     </div>
 
                     <div>
-                        <label for="kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
-                            Kelas (Opsional)
+                        <div class="flex items-center justify-between mb-1.5">
+                            <label class="block text-sm font-medium text-neutral-700">
+                                Kelas Ditugaskan <span class="text-danger">*</span>
+                            </label>
+                            <div class="flex items-center gap-2 text-xs">
+                                <button type="button" wire:click="selectAllKelasInForm" class="text-primary hover:underline font-semibold cursor-pointer">Pilih Semua</button>
+                                <span class="text-neutral-300">|</span>
+                                <button type="button" wire:click="clearSelectedKelasInForm" class="text-neutral-500 hover:underline cursor-pointer">Reset</button>
+                            </div>
+                        </div>
+
+                        <label class="flex items-center gap-2 p-2.5 mb-2 rounded-lg border border-accent-200 bg-accent-50/60 text-xs font-semibold text-accent-900 cursor-pointer">
+                            <input type="checkbox" wire:model.live="assignAllKelas" class="rounded border-neutral-300 text-accent-600 focus:ring-accent-500 h-4 w-4">
+                            <span>Semua Kelas (Global di semua tingkatan)</span>
                         </label>
-                        <x-searchable-select
-                            id="kelas_id"
-                            wire:model="kelas_id"
-                            placeholder="-- Semua Kelas (Global) --"
-                        >
-                            <option value="">-- Semua Kelas (Global) --</option>
-                            @foreach ($kelasList as $k)
-                                <option value="{{ $k->id }}">{{ $k->nama }}</option>
-                            @endforeach
-                        </x-searchable-select>
-                        <p class="mt-1 text-xs text-neutral-500">Biarkan kosong jika guru mengampu di seluruh tingkatan kelas.</p>
+
+                        @if (! $assignAllKelas)
+                            <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-48 overflow-y-auto p-2.5 rounded-lg border border-neutral-200 bg-neutral-50/60">
+                                @foreach ($kelasList as $k)
+                                    <label class="flex items-center gap-2 text-xs text-neutral-800 cursor-pointer p-1 rounded hover:bg-white">
+                                        <input
+                                            type="checkbox"
+                                            value="{{ $k->id }}"
+                                            wire:model="selectedKelasIds"
+                                            class="rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4"
+                                        >
+                                        <span>{{ $k->nama }}</span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        @endif
+                        @error('selectedKelasIds')
+                            <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3 space-y-2">
+                        <div class="text-xs font-bold text-indigo-900">Izin Ujian Bersama (ASAS, ASAT, US, Tryout)</div>
+                        <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                            <input type="checkbox" wire:model="can_manage_central_exam" class="rounded border-neutral-300 text-indigo-600 h-4 w-4">
+                            <span><strong>Koordinator MGMP</strong> — Boleh buat bank soal kategori ujian bersama.</span>
+                        </label>
+                        <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                            <input type="checkbox" wire:model="can_access_all_mapel" class="rounded border-neutral-300 text-indigo-600 h-4 w-4">
+                            <span><strong>Koordinator Utama</strong> — Akses buat &amp; upload soal semua mapel &amp; jenjang.</span>
+                        </label>
                     </div>
 
                     <div class="flex items-center justify-end space-x-3 pt-4 border-t border-neutral-200">
@@ -219,23 +335,23 @@
 </div>
 
 <script>
-function confirmDeletePenugasan(id) {
+function confirmDeletePenugasan(guruId, mapelId) {
     if (window.notify && window.notify.confirm) {
         window.notify.confirm({
             title: 'Hapus Penugasan Guru?',
-            text: 'Apakah Anda yakin ingin membatalkan penugasan guru untuk mata pelajaran ini?',
+            text: 'Apakah Anda yakin ingin membatalkan seluruh penugasan kelas guru untuk mata pelajaran ini?',
             icon: 'warning',
             confirmText: 'Ya, Hapus',
             cancelText: 'Batal',
             confirmColor: '#dc2626',
         }).then((result) => {
             if (result.isConfirmed) {
-                @this.call('delete', id);
+                @this.call('deleteGroup', guruId, mapelId);
             }
         });
     } else {
         if (confirm('Hapus penugasan ini?')) {
-            @this.call('delete', id);
+            @this.call('deleteGroup', guruId, mapelId);
         }
     }
 }

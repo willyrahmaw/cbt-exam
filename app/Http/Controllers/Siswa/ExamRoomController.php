@@ -289,11 +289,22 @@ class ExamRoomController extends Controller
             'pending_answers.*.is_ragu' => ['nullable', 'boolean'],
         ]);
 
+        $reason = (string) ($validated['reason'] ?? 'selesai');
+        if ($reason !== 'waktu_habis') {
+            $waitSeconds = $this->examRoomService->computeMinSubmitWaitSeconds($attempt);
+            if ($waitSeconds > 0) {
+                $minMinutes = (int) ($attempt->ujian?->min_submit_minutes ?? 0);
+
+                return response()->json([
+                    'message' => "Tombol selesai baru dapat digunakan setelah mengerjakan minimal {$minMinutes} menit.",
+                ], 422);
+            }
+        }
+
         foreach ((array) ($validated['pending_answers'] ?? []) as $item) {
             $this->examRoomService->saveAnswer($attempt, (int) $item['soal_id'], $item);
         }
 
-        $reason = (string) ($validated['reason'] ?? 'selesai');
         $redirectUrl = $this->examRoomService->finishExam($attempt, $reason);
 
         return response()->json([

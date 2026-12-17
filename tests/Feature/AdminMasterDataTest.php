@@ -9,7 +9,6 @@ use App\Livewire\Admin\Mapel\Index as MapelIndex;
 use App\Livewire\Admin\Monitoring\Index;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Models\ExamAttempt;
-use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
@@ -112,11 +111,13 @@ class AdminMasterDataTest extends TestCase
         $mapel = MataPelajaran::create(['kode' => 'FIS', 'nama' => 'Fisika']);
         $kelas = Kelas::create(['nama' => 'XII MIPA 1']);
 
-        // Assign
+        // Assign multi-kelas sekaligus
+        $kelas2 = Kelas::create(['nama' => 'XII MIPA 2']);
+
         Livewire::test(GuruMapelIndex::class)
             ->set('guru_id', $guru->id)
             ->set('mata_pelajaran_id', $mapel->id)
-            ->set('kelas_id', $kelas->id)
+            ->set('selectedKelasIds', [$kelas->id, $kelas2->id])
             ->call('save');
 
         $this->assertDatabaseHas('guru_mapel', [
@@ -124,14 +125,20 @@ class AdminMasterDataTest extends TestCase
             'mata_pelajaran_id' => $mapel->id,
             'kelas_id' => $kelas->id,
         ]);
+        $this->assertDatabaseHas('guru_mapel', [
+            'guru_id' => $guru->id,
+            'mata_pelajaran_id' => $mapel->id,
+            'kelas_id' => $kelas2->id,
+        ]);
 
-        $assignment = GuruMapel::first();
-
-        // Delete
+        // Delete grouped assignment
         Livewire::test(GuruMapelIndex::class)
-            ->call('delete', $assignment->id);
+            ->call('deleteGroup', $guru->id, $mapel->id);
 
-        $this->assertDatabaseMissing('guru_mapel', ['id' => $assignment->id]);
+        $this->assertDatabaseMissing('guru_mapel', [
+            'guru_id' => $guru->id,
+            'mata_pelajaran_id' => $mapel->id,
+        ]);
     }
 
     public function test_admin_can_manage_users_crud(): void

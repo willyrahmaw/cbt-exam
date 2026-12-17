@@ -1,32 +1,57 @@
-# Setup Otomatis CBT v3 di Linux Debian VHD (VirtualBox)
+# Setup Otomatis CBT v3 di Linux Debian VHDX (Hyper-V & VirtualBox)
 
-Folder ini berisi skrip dan template untuk membuat CBT **otomatis berjalan secara offline di jaringan LAN** setiap kali mesin virtual (VHD) di VirtualBox dinyalakan.
+Folder ini berisi skrip dan template untuk membuat CBT **otomatis berjalan di jaringan LAN / Dual-NIC** setiap kali mesin virtual (`.vhdx` di Hyper-V atau `.vhd`/`.vdi` di VirtualBox) dinyalakan.
 
 ## Isi Berkas
-- [`.env.vhd.example`](../../.env.vhd.example) — template konfigurasi `.env` produksi lokal/offline (HTTP LAN, `SESSION_SECURE_COOKIE=false`, `QUEUE_CONNECTION=sync`, Redis cache/session).
+- [`.env.vhd.example`](../../.env.vhd.example) — template konfigurasi `.env` produksi lokal/offline (HTTP LAN, `SESSION_SECURE_COOKIE=false`, `QUEUE_CONNECTION=sync`, Redis cache/session, serta dukungan `CBT_LAN_INTERFACE`).
 - `setup-vhd.sh` — skrip instalasi sekali jalan di Debian:
   - Otomatis memeriksa versi PHP (`>= 8.3`, memasang **PHP 8.4** via repo Sury bila Debian bawaan masih `< 8.3`).
-  - Memasang & mengonfigurasi Nginx, PHP-FPM (`pm.max_children = 60` + OPcache), MariaDB (`cbtv3`), dan Redis (opsional).
+  - Memasang `hyperv-daemons` (integrasi Hyper-V), Nginx, PHP-FPM + OPcache, MariaDB (`cbtv3`), dan Redis (opsional).
+  - **Auto-tuning sesuai RAM VM:**
+    - **8 vCPU / 16 GB RAM** (atau `>= 12 GB`): PHP-FPM `pm.max_children = 240` (`start = 32`, `max_spare = 64`), OPcache `512 MB` + JIT `128 MB`, MariaDB `innodb_buffer_pool_size = 6G` (`4` instances), `max_connections = 800`, serta sysctl `somaxconn = 4096`.
+    - **4 vCPU / 4 GB RAM**: PHP-FPM `pm.max_children = 60`, OPcache `256 MB`, MariaDB `innodb_buffer_pool_size = 1G`, `max_connections = 250`.
   - Menjalankan migrasi DB, `storage:link`, seeder admin, dan `php artisan optimize`.
-  - Membersihkan CRLF (`\r`) secara otomatis bila berkas disalin dari Windows.
-- `cbt-sync-ip.sh` & `cbt-auto-ip.service` — layanan systemd yang otomatis menyamakan `APP_URL=http://<IP-LAN>` di `.env` setiap kali VM menyala (termasuk saat VM offline tanpa gateway internet).
+- `cbt-sync-ip.sh` & `cbt-auto-ip.service` — layanan systemd yang otomatis menyamakan `APP_URL=http://<IP-LAN>` di `.env` setiap kali VM menyala.
 
-## Langkah Memasang ke VHD Debian
+---
 
-1. **Siapkan bundle di komputer yang masih online** (agar folder `vendor/` dan `public/build/` sudah lengkap, tanpa butuh internet di sekolah):
+## Panduan Pemasangan di Hyper-V (`.vhdx`, 8 Core, 16 GB RAM, 2 Ethernet)
+
+1. **Siapkan bundle di PC yang masih online** (agar `vendor/` dan `public/build/` sudah lengkap tanpa butuh internet saat ujian):
    ```bash
    composer install --no-dev --optimize-autoloader
    npm install
    npm run build
    ```
-2. **Di VirtualBox**, ubah **Settings → Network → Attached to** menjadi **Bridged Adapter** (disarankan Adapter Type: **Paravirtualized Network / virtio-net**).
-3. Salin folder project ke `/var/www/cbt` di dalam Debian VHD, lalu jalankan sekali:
+2. **Buat Virtual Switch di Hyper-V Manager (2 Ethernet):**
+   - **Virtual Switch 1 (LAN Siswa):** *External Network* mengarah ke NIC LAN ruang ujian.
+   - **Virtual Switch 2 (Internet / Admin):** *External Network* mengarah ke NIC modem/router sekolah.
+3. **Buat VM Baru di Hyper-V Manager:**
+   - **Generation:** **Generation 2**
+   - **Memory:** **16384 MB (16 GB)** (disarankan *non-dynamic* / fixed untuk kestabilan database)
+   - **Processor:** **8 Virtual Processors**
+   - **Virtual Hard Disk:** format **`.vhdx`** (Dynamic ~40–60 GB)
+   - **Security:** ubah template Secure Boot ke **Microsoft UEFI Certificate Authority** (atau nonaktifkan Secure Boot).
+   - **Network Adapters:** tambahkan **2 Network Adapter** (Adapter 1 → Switch LAN Siswa, Adapter 2 → Switch Internet/Admin).
+4. **Instal Debian 12/13 Minimal & Konfigurasi 2 Ethernet di Dalam VM:**
+   - **Adapter 1 (`eth0` / LAN Siswa):** set IP statis lokal (misal `192.168.0.200/24`) **tanpa** default gateway agar tidak bentrok dengan internet.
+   - **Adapter 2 (`eth1` / Internet):** biarkan DHCP atau set IP router dengan default gateway.
+5. **Salin Project ke `/var/www/cbt` & Jalankan Setup:**
    ```bash
    sudo bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh
    ```
-   - **Tanpa Redis (mode hemat RAM):** `sudo USE_REDIS=false bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh`
-   - **Dengan data demo:** `sudo SEED_DEMO=true bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh`
-   - Secara default, skrip hanya menjalankan `AdminOnlySeeder` (membuat **1 akun Admin** `admin@cbt.com` / password `password` beserta pengaturan dasar sekolah).
-4. Setelah selesai, tiap kali VHD di-Start di VirtualBox:
-   - MariaDB, Redis (jika aktif), PHP-FPM, dan Nginx langsung menyala otomatis.
-   - `cbt-auto-ip.service` otomatis menyesuaikan `APP_URL` dengan IP LAN VHD saat itu (atau set `CBT_LOCK_APP_URL=true` di `.env` jika memakai IP static permanen).
+   - Lalu buka `/var/www/cbt/.env` dan atur khusus untuk 2 Ethernet:
+     ```env
+     APP_URL=http://192.168.0.200
+     CBT_LAN_INTERFACE=eth0
+     # Atau kunci permanen jika IP LAN statis:
+     CBT_LOCK_APP_URL=true
+     ```
+     *(Jalankan `sudo -u www-data php /var/www/cbt/artisan config:cache` setelah mengubah `.env`.)*
+   - Opsi tambahan saat setup:
+     - **Tanpa Redis:** `sudo USE_REDIS=false bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh`
+     - **Dengan data demo:** `sudo SEED_DEMO=true bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh`
+     - Default hanya menjalankan `AdminOnlySeeder` (1 akun Admin `admin@cbt.com` / `password`).
+6. **Finalisasi File `.vhdx` untuk Distribusi:**
+   - Matikan VM secara bersih (`sudo shutdown -h now`).
+   - Di Hyper-V Manager, klik **Edit Disk** → pilih file `.vhdx` → pilih **Compact** agar ukuran file ringkas sebelum dibagikan.

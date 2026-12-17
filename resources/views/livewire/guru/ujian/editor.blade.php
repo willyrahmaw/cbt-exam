@@ -3,7 +3,7 @@
     <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-xl border border-neutral-200 shadow-sm">
         <div>
             <div class="flex items-center gap-2 text-xs font-semibold text-neutral-500 uppercase tracking-wider mb-1">
-                <a href="{{ route('guru.ujian.index') }}" class="hover:text-accent-700 transition">Jadwal Ujian</a>
+                <a href="{{ auth()->user()->isAdmin() ? route('admin.ujian.index') : route('guru.ujian.index') }}" class="hover:text-accent-700 transition">Jadwal Ujian</a>
                 <span>/</span>
                 <span class="text-neutral-800">{{ $ujianId ? 'Edit Ujian' : 'Tambah Baru' }}</span>
             </div>
@@ -14,7 +14,7 @@
         </div>
         <div class="flex items-center gap-3">
             <a
-                href="{{ route('guru.ujian.index') }}"
+                href="{{ auth()->user()->isAdmin() ? route('admin.ujian.index') : route('guru.ujian.index') }}"
                 class="px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 text-sm font-medium transition cursor-pointer"
             >
                 Batal
@@ -107,6 +107,20 @@
                     >
                 </div>
 
+                <!-- Kategori Ujian -->
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-700 mb-1">Kategori Ujian <span class="text-danger-600">*</span></label>
+                    <select
+                        wire:model="kategori_evaluasi"
+                        class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 bg-white text-neutral-900 focus:outline-none focus:border-accent-700 focus:ring-1 focus:ring-accent-700"
+                    >
+                        @foreach ($kategoriEvaluasiOptions as $katOpt)
+                            <option value="{{ $katOpt }}">{{ $katOpt }}</option>
+                        @endforeach
+                    </select>
+                    @error('kategori_evaluasi') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                </div>
+
                 <!-- Deskripsi / Petunjuk -->
                 <div>
                     <label class="block text-xs font-semibold text-neutral-700 mb-1">Deskripsi / Petunjuk Pengerjaan</label>
@@ -184,6 +198,23 @@
                             class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-accent-700 focus:ring-1 focus:ring-accent-700"
                         >
                     </div>
+                </div>
+
+                <!-- Batas Minimal Submit -->
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-700 mb-1">Batas Minimal Waktu Submit (Menit)</label>
+                    <input
+                        type="number"
+                        wire:model="min_submit_minutes"
+                        min="0"
+                        max="600"
+                        placeholder="0"
+                        class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 focus:outline-none focus:border-accent-700 focus:ring-1 focus:ring-accent-700"
+                    >
+                    <p class="text-[11px] text-neutral-500 mt-1">
+                        Isi <strong>0</strong> jika siswa bebas submit kapan saja. Contoh: durasi 90 menit dan diisi <strong>75</strong>, maka tombol Selesai baru aktif setelah menit ke-75.
+                    </p>
+                    @error('min_submit_minutes') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
             </div>
 

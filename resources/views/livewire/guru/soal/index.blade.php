@@ -16,38 +16,40 @@
                 </svg>
                 <span>Export Excel</span>
             </a>
-            <button
-                type="button"
-                wire:click="openImportModal"
-                class="inline-flex items-center space-x-2 px-3 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
-            >
-                <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                </svg>
-                <span>Import Excel</span>
-            </button>
-            <button
-                type="button"
-                wire:click="openWordDocxModal"
-                class="inline-flex items-center space-x-1.5 px-3 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
-                title="Import Dokumen Microsoft Word (.docx)"
-            >
-                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                </svg>
-                <span>Import Word (.docx)</span>
-            </button>
-            <button
-                type="button"
-                wire:click="openWordPasteModal"
-                class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
-                title="Copy-Paste Teks Soal Langsung dari Word"
-            >
-                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                </svg>
-                <span>Copas dari Word</span>
-            </button>
+            @if (auth()->user()->canManageCentralExam())
+                <button
+                    type="button"
+                    wire:click="openImportModal"
+                    class="inline-flex items-center space-x-2 px-3 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                >
+                    <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span>Import Excel</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="openWordDocxModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                    title="Import Dokumen Microsoft Word (.docx)"
+                >
+                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                    <span>Import Word (.docx)</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="openWordPasteModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                    title="Copy-Paste Teks Soal Langsung dari Word"
+                >
+                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                    </svg>
+                    <span>Copas dari Word</span>
+                </button>
+            @endif
             <button
                 type="button"
                 wire:click="openCreateWacanaModal"
@@ -138,6 +140,17 @@
                     @endforeach
                 </x-searchable-select>
             </div>
+            <div class="w-full md:w-56">
+                <select
+                    wire:model.live="filterKategoriEvaluasi"
+                    class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary text-neutral-900 bg-white"
+                >
+                    <option value="">Semua Kategori</option>
+                    @foreach ($kategoriEvaluasiOptions as $katOpt)
+                        <option value="{{ $katOpt }}">{{ $katOpt }}</option>
+                    @endforeach
+                </select>
+            </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
@@ -158,29 +171,38 @@
                                     <span class="w-1.5 h-1.5 rounded-full bg-primary-600"></span>
                                     {{ $p->mataPelajaran->nama ?? 'Umum' }}
                                 </span>
+                                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                    {{ $p->kategori_evaluasi ?? 'LAIN-LAIN' }}
+                                </span>
                             </div>
                             <div class="flex items-center space-x-1">
-                                <button
-                                    type="button"
-                                    wire:click="openEditPaketModal({{ $p->id }})"
-                                    class="p-1.5 text-neutral-400 hover:text-primary hover:bg-primary-50 rounded-lg transition cursor-pointer"
-                                    title="Edit Paket"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                    </svg>
-                                </button>
-                                <button
-                                    type="button"
-                                    wire:click="deletePaket({{ $p->id }})"
-                                    wire:confirm="PERINGATAN: Menghapus paket ini akan menghapus semua butir soal di dalamnya! Apakah Anda yakin?"
-                                    class="p-1.5 text-neutral-400 hover:text-danger hover:bg-danger-50 rounded-lg transition cursor-pointer"
-                                    title="Hapus Paket"
-                                >
-                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                    </svg>
-                                </button>
+                                @if ($p->guru_id === auth()->id() || auth()->user()->isAdmin() || auth()->user()->canAccessAllMapel())
+                                    <button
+                                        type="button"
+                                        wire:click="openEditPaketModal({{ $p->id }})"
+                                        class="p-1.5 text-neutral-400 hover:text-primary hover:bg-primary-50 rounded-lg transition cursor-pointer"
+                                        title="Edit Paket"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                        </svg>
+                                    </button>
+                                    <button
+                                        type="button"
+                                        wire:click="deletePaket({{ $p->id }})"
+                                        wire:confirm="PERINGATAN: Menghapus paket ini akan menghapus semua butir soal di dalamnya! Apakah Anda yakin?"
+                                        class="p-1.5 text-neutral-400 hover:text-danger hover:bg-danger-50 rounded-lg transition cursor-pointer"
+                                        title="Hapus Paket"
+                                    >
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                        </svg>
+                                    </button>
+                                @else
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-600 border border-neutral-200">
+                                        Hanya Lihat
+                                    </span>
+                                @endif
                             </div>
                         </div>
 
@@ -219,7 +241,7 @@
                             href="{{ route('guru.soal.paket', $p->id) }}"
                             class="inline-flex items-center space-x-1.5 px-3 py-1.5 bg-primary hover:bg-primary-700 text-white rounded text-xs font-semibold transition"
                         >
-                            <span>Kelola Butir Soal</span>
+                            <span>{{ ($p->guru_id === auth()->id() || auth()->user()->isAdmin() || auth()->user()->canAccessAllMapel()) ? 'Kelola Butir Soal' : 'Lihat Butir Soal' }}</span>
                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -272,6 +294,17 @@
                         <option value="{{ $m->id }}">{{ $m->nama }} ({{ $m->kode }})</option>
                     @endforeach
                 </x-searchable-select>
+            </div>
+            <div class="w-full md:w-56">
+                <select
+                    wire:model.live="filterKategoriEvaluasi"
+                    class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:outline-none focus:border-primary text-neutral-900 bg-white"
+                >
+                    <option value="">Semua Kategori</option>
+                    @foreach ($kategoriEvaluasiOptions as $katOpt)
+                        <option value="{{ $katOpt }}">{{ $katOpt }}</option>
+                    @endforeach
+                </select>
             </div>
             <button
                 type="button"
@@ -489,6 +522,19 @@
                             class="w-full px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:border-primary text-neutral-900"
                         />
                         @error('paketNama') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 mb-1">Kategori Bank Soal <span class="text-danger">*</span></label>
+                        <select
+                            wire:model="paketKategoriEvaluasi"
+                            class="w-full px-3 py-2 text-sm border border-neutral-300 rounded focus:outline-none focus:border-primary text-neutral-900 bg-white"
+                        >
+                            @foreach ($paketKategoriOptions as $katOpt)
+                                <option value="{{ $katOpt }}">{{ $katOpt }}</option>
+                            @endforeach
+                        </select>
+                        @error('paketKategoriEvaluasi') <p class="text-xs text-danger mt-1">{{ $message }}</p> @enderror
                     </div>
 
                     <div>

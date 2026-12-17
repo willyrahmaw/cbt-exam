@@ -15,10 +15,17 @@ class NilaiUjianExport implements FromCollection, WithHeadings
 
     protected ?int $kelasId;
 
-    public function __construct(int $ujianId, ?int $kelasId = null)
+    /** @var array<int, int>|null */
+    protected ?array $allowedKelasIds;
+
+    /**
+     * @param  array<int, int>|null  $allowedKelasIds
+     */
+    public function __construct(int $ujianId, ?int $kelasId = null, ?array $allowedKelasIds = null)
     {
         $this->ujianId = $ujianId;
         $this->kelasId = $kelasId;
+        $this->allowedKelasIds = $allowedKelasIds;
     }
 
     public function headings(): array
@@ -44,6 +51,9 @@ class NilaiUjianExport implements FromCollection, WithHeadings
     {
         $ujian = Ujian::with(['mataPelajaran', 'kelas'])->findOrFail($this->ujianId);
         $targetKelasIds = $this->kelasId ? [$this->kelasId] : $ujian->kelas->pluck('id')->all();
+        if ($this->allowedKelasIds !== null) {
+            $targetKelasIds = array_values(array_intersect($targetKelasIds, $this->allowedKelasIds));
+        }
 
         $students = User::with('kelas:id,nama')
             ->where('role', 'siswa')

@@ -38,48 +38,54 @@
                     <span>Export Excel</span>
                 </a>
 
-                <button
-                    type="button"
-                    wire:click="openImportModal"
-                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
-                >
-                    <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
-                    </svg>
-                    <span>Import Excel</span>
-                </button>
+                @if ($canManagePaket)
+                    <button
+                        type="button"
+                        wire:click="openImportModal"
+                        class="inline-flex items-center space-x-1.5 px-3 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
+                    >
+                        <svg class="w-4 h-4 text-neutral-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                        </svg>
+                        <span>Import Excel</span>
+                    </button>
 
-                <button
-                    type="button"
-                    wire:click="openWordDocxModal"
-                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
-                >
-                    <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                    <span>Import Word (.docx)</span>
-                </button>
+                    <button
+                        type="button"
+                        wire:click="openWordDocxModal"
+                        class="inline-flex items-center space-x-1.5 px-3 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
+                    >
+                        <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                        </svg>
+                        <span>Import Word (.docx)</span>
+                    </button>
 
-                <button
-                    type="button"
-                    wire:click="openWordPasteModal"
-                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
-                >
-                    <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
-                    </svg>
-                    <span>Copas dari Word</span>
-                </button>
+                    <button
+                        type="button"
+                        wire:click="openWordPasteModal"
+                        class="inline-flex items-center space-x-1.5 px-3 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer shadow-xs"
+                    >
+                        <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+                        </svg>
+                        <span>Copas dari Word</span>
+                    </button>
 
-                <a
-                    href="{{ route('guru.soal.create', ['kategori_id' => $paket->id]) }}"
-                    class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition shadow-xs"
-                >
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                    </svg>
-                    <span>+ Tambah Soal ke Paket</span>
-                </a>
+                    <a
+                        href="{{ route('guru.soal.create', ['kategori_id' => $paket->id]) }}"
+                        class="inline-flex items-center space-x-1.5 px-3.5 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition shadow-xs"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                        </svg>
+                        <span>+ Tambah Soal ke Paket</span>
+                    </a>
+                @else
+                    <span class="px-3 py-1.5 rounded-md text-xs font-bold bg-neutral-100 text-neutral-600 border border-neutral-200">
+                        Mode Hanya Lihat (Bank Soal Bersama)
+                    </span>
+                @endif
             </div>
         </div>
     </div>
@@ -253,28 +259,30 @@
                     </div>
 
                     <!-- Tombol Edit & Hapus -->
-                    <div class="flex items-center space-x-1 shrink-0">
-                        <a
-                            href="{{ route('guru.soal.edit', $s->id) }}"
-                            class="p-1.5 text-neutral-500 hover:text-primary hover:bg-neutral-100 rounded transition"
-                            title="Edit Butir Soal"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                            </svg>
-                        </a>
-                        <button
-                            type="button"
-                            wire:click="deleteSoal({{ $s->id }})"
-                            wire:confirm="Yakin ingin menghapus butir soal ini dari paket?"
-                            class="p-1.5 text-neutral-500 hover:text-danger hover:bg-red-50 rounded transition cursor-pointer"
-                            title="Hapus Soal"
-                        >
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                            </svg>
-                        </button>
-                    </div>
+                    @if ($canManagePaket)
+                        <div class="flex items-center space-x-1 shrink-0">
+                            <a
+                                href="{{ route('guru.soal.edit', $s->id) }}"
+                                class="p-1.5 text-neutral-500 hover:text-primary hover:bg-neutral-100 rounded transition"
+                                title="Edit Butir Soal"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                </svg>
+                            </a>
+                            <button
+                                type="button"
+                                wire:click="deleteSoal({{ $s->id }})"
+                                wire:confirm="Yakin ingin menghapus butir soal ini dari paket?"
+                                class="p-1.5 text-neutral-500 hover:text-danger hover:bg-red-50 rounded transition cursor-pointer"
+                                title="Hapus Soal"
+                            >
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                </svg>
+                            </button>
+                        </div>
+                    @endif
                 </div>
             </div>
         @empty
@@ -286,37 +294,43 @@
                 </div>
                 <h3 class="text-base font-semibold text-neutral-800">Paket Bank Soal Masih Kosong</h3>
                 <p class="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
-                    Belum ada butir soal di paket '{{ $paket->nama }}'. Tambahkan soal baru atau gunakan fitur import Excel.
+                    @if ($canManagePaket)
+                        Belum ada butir soal di paket '{{ $paket->nama }}'. Tambahkan soal baru atau gunakan fitur import Excel.
+                    @else
+                        Belum ada butir soal yang diupload oleh koordinator pada paket '{{ $paket->nama }}'.
+                    @endif
                 </p>
-                <div class="mt-4 flex items-center justify-center space-x-3">
-                    <a
-                        href="{{ route('guru.soal.create', ['kategori_id' => $paket->id]) }}"
-                        class="px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition"
-                    >
-                        + Tambah Soal Pertama
-                    </a>
-                    <button
-                        type="button"
-                        wire:click="openWordDocxModal"
-                        class="px-4 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer"
-                    >
-                        Import Word (.docx)
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="openWordPasteModal"
-                        class="px-4 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer"
-                    >
-                        Copas dari Word
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="openImportModal"
-                        class="px-4 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition cursor-pointer"
-                    >
-                        Import Excel
-                    </button>
-                </div>
+                @if ($canManagePaket)
+                    <div class="mt-4 flex items-center justify-center space-x-3">
+                        <a
+                            href="{{ route('guru.soal.create', ['kategori_id' => $paket->id]) }}"
+                            class="px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition"
+                        >
+                            + Tambah Soal Pertama
+                        </a>
+                        <button
+                            type="button"
+                            wire:click="openWordDocxModal"
+                            class="px-4 py-2 bg-blue-50 border border-blue-300 hover:bg-blue-100 text-blue-800 rounded-md text-xs font-medium transition cursor-pointer"
+                        >
+                            Import Word (.docx)
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="openWordPasteModal"
+                            class="px-4 py-2 bg-emerald-50 border border-emerald-300 hover:bg-emerald-100 text-emerald-800 rounded-md text-xs font-medium transition cursor-pointer"
+                        >
+                            Copas dari Word
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="openImportModal"
+                            class="px-4 py-2 bg-white border border-neutral-300 hover:bg-neutral-50 text-neutral-700 rounded-md text-xs font-medium transition cursor-pointer"
+                        >
+                            Import Excel
+                        </button>
+                    </div>
+                @endif
             </div>
         @endforelse
     </div>

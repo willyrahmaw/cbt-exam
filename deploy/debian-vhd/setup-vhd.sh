@@ -30,6 +30,9 @@ if [[ "$USE_REDIS" == "true" ]]; then
     apt-get install -y -qq redis-server
 fi
 
+# Pasang Hyper-V Guest Integration Daemons bila tersedia di repo Debian
+apt-get install -y -qq hyperv-daemons 2>/dev/null || true
+
 # Pastikan PHP >= 8.3 (Laravel 13 membutuhkan PHP 8.3+; Debian 12 default-nya PHP 8.2)
 NEED_SURY=false
 if command -v php >/dev/null 2>&1; then
@@ -182,27 +185,77 @@ NGINX_CONF
 rm -f /etc/nginx/sites-enabled/default
 ln -sf /etc/nginx/sites-available/cbt /etc/nginx/sites-enabled/cbt
 
-cat > "/etc/php/${PHP_VER}/fpm/conf.d/99-cbt-opcache.ini" <<'PHP_INI'
+# (OPcache sudah dikonfigurasi dinamis di 99-cbt-opcache.ini di atas)
+
+TOTAL_RAM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo)
+if [[ "$TOTAL_RAM_MB" -ge 12288 ]]; then
+    FPM_MAX_CHILDREN=240
+    FPM_START=32
+    FPM_MIN_SPARE=24
+    FPM_MAX_SPARE=64
+    FPM_MAX_REQ=1000
+    OPCACHE_MEM=512
+    OPCACHE_STR=64
+    OPCACHE_JIT_MEM="128M"
+    DB_POOL_SIZE="6G"
+    DB_POOL_INSTANCES=4
+    DB_MAX_CONN=800
+else
+    FPM_MAX_CHILDREN=60
+    FPM_START=8
+    FPM_MIN_SPARE=4
+    FPM_MAX_SPARE=16
+    FPM_MAX_REQ=500
+    OPCACHE_MEM=256
+    OPCACHE_STR=32
+    OPCACHE_JIT_MEM="0"
+    DB_POOL_SIZE="1G"
+    DB_POOL_INSTANCES=1
+    DB_MAX_CONN=250
+fi
+
+cat > /etc/mysql/mariadb.conf.d/99-cbt-tuning.cnf <<DB_CNF
+[mysqld]
+max_connections = ${DB_MAX_CONN}
+innodb_buffer_pool_size = ${DB_POOL_SIZE}
+innodb_buffer_pool_instances = ${DB_POOL_INSTANCES}
+innodb_flush_log_at_trx_commit = 2
+innodb_io_capacity = 1000
+tmp_table_size = 128M
+max_heap_table_size = 128M
+DB_CNF
+systemctl restart mariadb
+
+cat > "/etc/php/${PHP_VER}/fpm/conf.d/99-cbt-opcache.ini" <<PHP_INI
 memory_limit = 256M
 upload_max_filesize = 32M
 post_max_size = 32M
 max_execution_time = 60
 opcache.enable = 1
-opcache.memory_consumption = 256
-opcache.interned_strings_buffer = 32
-opcache.max_accelerated_files = 20000
+opcache.memory_consumption = ${OPCACHE_MEM}
+opcache.interned_strings_buffer = ${OPCACHE_STR}
+opcache.max_accelerated_files = 32531
 opcache.validate_timestamps = 0
+opcache.jit = 1255
+opcache.jit_buffer_size = ${OPCACHE_JIT_MEM}
 PHP_INI
 
-cat > "/etc/php/${PHP_VER}/fpm/pool.d/z-cbt-pool.conf" <<'POOL_INI'
+cat > "/etc/php/${PHP_VER}/fpm/pool.d/z-cbt-pool.conf" <<POOL_INI
 [www]
 pm = dynamic
-pm.max_children = 60
-pm.start_servers = 8
-pm.min_spare_servers = 4
-pm.max_spare_servers = 16
-pm.max_requests = 500
+pm.max_children = ${FPM_MAX_CHILDREN}
+pm.start_servers = ${FPM_START}
+pm.min_spare_servers = ${FPM_MIN_SPARE}
+pm.max_spare_servers = ${FPM_MAX_SPARE}
+pm.max_requests = ${FPM_MAX_REQ}
 POOL_INI
+
+cat > /etc/sysctl.d/99-cbt-tuning.conf <<'SYSCTL_CONF'
+net.core.somaxconn = 4096
+net.ipv4.tcp_max_syn_backlog = 4096
+fs.file-max = 2097152
+SYSCTL_CONF
+sysctl --system >/dev/null 2>&1 || true
 
 install -m 755 "${APP_DIR}/deploy/debian-vhd/cbt-sync-ip.sh" /usr/local/bin/cbt-sync-ip.sh
 install -m 644 "${APP_DIR}/deploy/debian-vhd/cbt-auto-ip.service" /etc/systemd/system/cbt-auto-ip.service

@@ -7,7 +7,7 @@
         </div>
         <div class="flex items-center gap-3">
             <a
-                href="{{ route('guru.ujian.create') }}"
+                href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create') : route('guru.ujian.create') }}"
                 class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white font-medium text-sm transition-colors cursor-pointer shadow-sm"
             >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -19,7 +19,7 @@
     </div>
 
     <!-- Filter & Pencarian -->
-    <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
+    <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 md:grid-cols-4 gap-3">
         <!-- Search Input -->
         <div>
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Cari Judul / Token</label>
@@ -65,6 +65,20 @@
                 <option value="nonaktif">Status Non-Aktif</option>
             </x-searchable-select>
         </div>
+
+        <!-- Filter Kategori Evaluasi -->
+        <div>
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Kategori Ujian</label>
+            <select
+                wire:model.live="filterKategoriEvaluasi"
+                class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 bg-white text-neutral-900 focus:outline-none focus:border-accent-700"
+            >
+                <option value="">Semua Kategori</option>
+                @foreach ($kategoriEvaluasiOptions as $katOpt)
+                    <option value="{{ $katOpt }}">{{ $katOpt }}</option>
+                @endforeach
+            </select>
+        </div>
     </div>
 
     <!-- Tabel Daftar Ujian -->
@@ -93,6 +107,9 @@
                             <td class="px-5 py-4">
                                 <div class="font-bold text-neutral-900">{{ $ujian->judul }}</div>
                                 <div class="text-xs text-neutral-500 flex flex-wrap items-center gap-2 mt-1">
+                                    <span class="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">
+                                        {{ $ujian->kategori_evaluasi ?? 'LAIN-LAIN' }}
+                                    </span>
                                     <span class="inline-block px-2 py-0.5 rounded bg-neutral-100 text-neutral-700 font-medium">
                                         {{ $ujian->mataPelajaran->nama ?? '-' }}
                                     </span>
@@ -190,7 +207,7 @@
                                 <div class="flex items-center justify-end gap-1.5">
                                     <!-- Monitoring -->
                                     <a
-                                        href="{{ route('guru.ujian.monitoring', $ujian) }}"
+                                        href="{{ auth()->user()->isAdmin() ? route('admin.monitoring') : route('guru.ujian.monitoring', $ujian) }}"
                                         title="Monitoring Pelaksanaan & Siswa"
                                         class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-primary-700 hover:bg-primary-800 text-white text-xs font-medium transition cursor-pointer"
                                     >
@@ -203,7 +220,7 @@
 
                                     <!-- Edit -->
                                     <a
-                                        href="{{ route('guru.ujian.edit', $ujian) }}"
+                                        href="{{ auth()->user()->isAdmin() ? route('admin.ujian.edit', $ujian) : route('guru.ujian.edit', $ujian) }}"
                                         title="Edit Ujian"
                                         class="p-1.5 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
                                     >
@@ -214,7 +231,7 @@
 
                                     <!-- Cetak Soal -->
                                     <a
-                                        href="{{ route('guru.ujian.cetak-soal', $ujian) }}"
+                                        href="{{ auth()->user()->isAdmin() ? route('admin.ujian.cetak-soal', $ujian) : route('guru.ujian.cetak-soal', $ujian) }}"
                                         target="_blank"
                                         title="Cetak Naskah Soal (A4 1/2 Kolom)"
                                         class="p-1.5 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"

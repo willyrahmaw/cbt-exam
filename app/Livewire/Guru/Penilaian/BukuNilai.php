@@ -257,7 +257,7 @@ class BukuNilai extends Component
     public function openPullModal(string $slotKey): void
     {
         $this->pullSlot = $slotKey;
-        $this->pullUjianId = Ujian::where('guru_id', Auth::id())
+        $this->pullUjianId = Ujian::accessibleForGuru(Auth::user())
             ->when($this->mataPelajaranId, fn ($q) => $q->where('mata_pelajaran_id', $this->mataPelajaranId))
             ->latest('id')
             ->value('id');
@@ -280,7 +280,7 @@ class BukuNilai extends Component
         $this->authorize('manage', $gradebook);
 
         $ujian = Ujian::findOrFail($this->pullUjianId);
-        $this->authorize('manage', $ujian);
+        $this->authorize('view', $ujian);
 
         $scoreByUser = $calculator->resolveScoresByUjian($gradebook, $ujian, $this->pullStrategy);
         $updated = 0;
@@ -550,7 +550,7 @@ class BukuNilai extends Component
             ? $calculator->buildBookViewData($gradebook, $this->entries)
             : ['rows' => [], 'summary' => []];
 
-        $availableUjians = Ujian::where('guru_id', $guruId)
+        $availableUjians = Ujian::accessibleForGuru(Auth::user())
             ->with('mataPelajaran')
             ->latest('id')
             ->get();

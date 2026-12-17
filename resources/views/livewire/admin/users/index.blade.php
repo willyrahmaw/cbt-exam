@@ -500,6 +500,32 @@
                         @error('password') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                     </div>
 
+                    @if ($role === 'guru')
+                        <div class="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2.5">
+                            <div class="text-xs font-bold text-indigo-900">Izin Tugas Khusus Guru (Ujian Bersama: ASAS, ASAT, US, Tryout)</div>
+                            <label class="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    wire:model="can_manage_central_exam"
+                                    class="mt-0.5 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                                />
+                                <span>
+                                    <strong>Koordinator MGMP / Ujian Bersama</strong> — Boleh membuat bank soal &amp; jadwal untuk kategori ASAS, ASAT, Ujian Sekolah, dan Tryout (ujian harian tetap bisa dibuat semua guru).
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    wire:model="can_access_all_mapel"
+                                    class="mt-0.5 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                                />
+                                <span>
+                                    <strong>Koordinator Utama / Admin Ujian (Semua Mapel &amp; Jenjang)</strong> — Membuka akses buat &amp; upload bank soal di seluruh mata pelajaran dan seluruh kelas tanpa terikat SK mengajar.
+                                </span>
+                            </label>
+                        </div>
+                    @endif
+
                     <div class="flex items-center space-x-2 pt-1">
                         <input
                             type="checkbox"

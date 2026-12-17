@@ -6,7 +6,6 @@ use App\Models\KategoriSoal;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\SoalOpsi;
-use App\Models\User;
 use App\Models\Wacana;
 use App\Services\DynamicQuestionService;
 use App\Services\ImageOptimizerService;
@@ -1276,15 +1275,19 @@ class Editor extends Component
     {
         $guruId = Auth::id();
 
-        // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini
-        $assignedMapels = MataPelajaran::where('is_active', true)
-            ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
-            ->orderBy('nama')
-            ->get();
+        // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini (kecuali Koordinator Semua Mapel)
+        if (Auth::user()?->canAccessAllMapel()) {
+            $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        } else {
+            $assignedMapels = MataPelajaran::where('is_active', true)
+                ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+                ->orderBy('nama')
+                ->get();
 
-        $mapels = $assignedMapels->isNotEmpty()
-            ? $assignedMapels
-            : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+            $mapels = $assignedMapels->isNotEmpty()
+                ? $assignedMapels
+                : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        }
 
         if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
             $this->mata_pelajaran_id = $assignedMapels->first()->id;

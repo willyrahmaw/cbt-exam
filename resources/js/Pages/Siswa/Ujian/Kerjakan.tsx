@@ -112,6 +112,14 @@ export default function Kerjakan({
     // Wall-clock synced countdown timer
     const deadlineRef = useRef<number>(Date.now() + attempt.remaining_seconds * 1000);
     const [remainingSeconds, setRemainingSeconds] = useState(attempt.remaining_seconds);
+    const submitUnlockAtRef = useRef<number>(Date.now() + (attempt.min_submit_wait_seconds ?? 0) * 1000);
+    const [submitWaitSeconds, setSubmitWaitSeconds] = useState(attempt.min_submit_wait_seconds ?? 0);
+    const canSubmit = remainingSeconds <= 0 || submitWaitSeconds <= 0;
+    const formatWaitLabel = (sec: number) => {
+        const m = Math.floor(sec / 60);
+        const s = sec % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    };
     const autoSubmittedRef = useRef(false);
     const debounceTimersRef = useRef<Record<number, number>>({});
     const answersRef = useRef(answers);
@@ -354,6 +362,7 @@ export default function Kerjakan({
         const interval = window.setInterval(() => {
             const left = Math.max(0, Math.ceil((deadlineRef.current - Date.now()) / 1000));
             setRemainingSeconds(left);
+            setSubmitWaitSeconds(Math.max(0, Math.ceil((submitUnlockAtRef.current - Date.now()) / 1000)));
             if (left === 0 && !autoSubmittedRef.current) {
                 autoSubmittedRef.current = true;
                 void handleFinalSubmit('waktu_habis');
@@ -815,11 +824,17 @@ export default function Kerjakan({
                                         ) : (
                                             <button
                                                 type="button"
-                                                onClick={() => setSubmitModalOpen(true)}
-                                                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm shadow-xs cursor-pointer"
+                                                disabled={!canSubmit}
+                                                onClick={() => canSubmit && setSubmitModalOpen(true)}
+                                                title={!canSubmit ? `Tombol selesai aktif setelah menit ke-${ujian.min_submit_minutes}` : undefined}
+                                                className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-xl font-semibold text-sm shadow-xs ${
+                                                    canSubmit
+                                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                                                        : 'bg-neutral-300 dark:bg-neutral-700 text-neutral-600 dark:text-neutral-300 cursor-not-allowed'
+                                                }`}
                                             >
                                                 <Send className="w-4 h-4" />
-                                                Selesai Ujian
+                                                {canSubmit ? 'Selesai Ujian' : `Selesai (${formatWaitLabel(submitWaitSeconds)})`}
                                             </button>
                                         )}
                                     </div>
@@ -908,11 +923,17 @@ export default function Kerjakan({
 
                             <button
                                 type="button"
-                                onClick={() => setSubmitModalOpen(true)}
-                                className="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-xs cursor-pointer"
+                                disabled={!canSubmit}
+                                onClick={() => canSubmit && setSubmitModalOpen(true)}
+                                title={!canSubmit ? `Tombol selesai aktif setelah menit ke-${ujian.min_submit_minutes}` : undefined}
+                                className={`w-full py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-xs ${
+                                    canSubmit
+                                        ? 'bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer'
+                                        : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 cursor-not-allowed'
+                                }`}
                             >
                                 <CheckCircle2 className="w-4 h-4" />
-                                Kumpulkan Ujian
+                                {canSubmit ? 'Kumpulkan Ujian' : `Tunggu ${formatWaitLabel(submitWaitSeconds)} (Mnt ${ujian.min_submit_minutes})`}
                             </button>
                         </div>
                     </aside>
@@ -984,13 +1005,19 @@ export default function Kerjakan({
                         </div>
                         <button
                             type="button"
+                            disabled={!canSubmit}
                             onClick={() => {
+                                if (!canSubmit) return;
                                 setMobileNavOpen(false);
                                 setSubmitModalOpen(true);
                             }}
-                            className="mt-auto w-full py-3 rounded-xl bg-emerald-600 text-white font-bold text-sm"
+                            className={`mt-auto w-full py-3 rounded-xl font-bold text-sm ${
+                                canSubmit
+                                    ? 'bg-emerald-600 text-white cursor-pointer'
+                                    : 'bg-neutral-200 dark:bg-neutral-800 text-neutral-500 dark:text-neutral-400 cursor-not-allowed'
+                            }`}
                         >
-                            Kumpulkan Ujian
+                            {canSubmit ? 'Kumpulkan Ujian' : `Tunggu ${formatWaitLabel(submitWaitSeconds)} (Mnt ${ujian.min_submit_minutes})`}
                         </button>
                     </div>
                 </div>

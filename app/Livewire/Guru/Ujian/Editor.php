@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Guru\Ujian;
 
+use App\Enums\KategoriEvaluasi;
 use App\Models\CbtSetting;
 use App\Models\GuruMapel;
 use App\Models\KategoriSoal;
@@ -13,9 +14,11 @@ use App\Models\User;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
 
@@ -28,6 +31,8 @@ class Editor extends Component
 
     public string $judul = '';
 
+    public string $kategori_evaluasi = 'LAIN-LAIN';
+
     public ?int $mata_pelajaran_id = null;
 
     public string $deskripsi = '';
@@ -35,6 +40,8 @@ class Editor extends Component
     public string $token = '';
 
     public int $durasi_menit = 60;
+
+    public int $min_submit_minutes = 0;
 
     public string $waktu_mulai = '';
 
@@ -75,8 +82,8 @@ class Editor extends Component
 
     public function selectAllFromKategori(int $kategoriId): void
     {
-        $guruId = Auth::id();
-        $soalIds = Soal::where('guru_id', $guruId)
+        $user = $this->currentUser();
+        $soalIds = $this->applyBankSoalScope(Soal::query(), $user)
             ->where('kategori_soal_id', $kategoriId)
             ->pluck('id')
             ->toArray();
@@ -90,8 +97,8 @@ class Editor extends Component
 
     public function selectAllFromWacana(int $wacanaId): void
     {
-        $guruId = Auth::id();
-        $soalIds = Soal::where('guru_id', $guruId)
+        $user = $this->currentUser();
+        $soalIds = $this->applyBankSoalScope(Soal::query(), $user)
             ->where('wacana_id', $wacanaId)
             ->orderBy('wacana_urutan')
             ->orderBy('id')
@@ -105,7 +112,7 @@ class Editor extends Component
         }
     }
 
-    public function updatedMataPelajaranId($value): void
+    public function updatedMataPelajaranId(mixed $value): void
     {
         $this->syncTargetAgamaFromMapel($value ? (int) $value : null);
     }
@@ -138,10 +145,12 @@ class Editor extends Component
             $this->authorize('update', $ujian);
             $this->ujianId = $ujian->id;
             $this->judul = $ujian->judul;
+            $this->kategori_evaluasi = $ujian->kategori_evaluasi ?: KategoriEvaluasi::LainLain->value;
             $this->mata_pelajaran_id = $ujian->mata_pelajaran_id;
             $this->deskripsi = $ujian->deskripsi ?? '';
             $this->token = $ujian->token ?? '';
             $this->durasi_menit = $ujian->durasi_menit;
+            $this->min_submit_minutes = (int) ($ujian->min_submit_minutes ?? 0);
             $this->waktu_mulai = $ujian->waktu_mulai ? $ujian->waktu_mulai->format('Y-m-d\TH:i') : '';
             $this->waktu_selesai = $ujian->waktu_selesai ? $ujian->waktu_selesai->format('Y-m-d\TH:i') : '';
             $this->kkm = (float) $ujian->kkm;
@@ -239,8 +248,8 @@ class Editor extends Component
 
     public function selectAllBankSoal(): void
     {
-        $guruId = Auth::id();
-        $query = Soal::where('guru_id', $guruId);
+        $user = $this->currentUser();
+        $query = $this->applyBankSoalScope(Soal::query(), $user);
         if ($this->mata_pelajaran_id) {
             $query->where('mata_pelajaran_id', $this->mata_pelajaran_id);
         }
@@ -259,14 +268,23 @@ class Editor extends Component
 
     public function save(): void
     {
-        $guruId = Auth::id();
+        $user = $this->currentUser();
+        $guruId = $user->id;
+
+        $allowedKategori = $user->canManageCentralExam()
+            ? KategoriEvaluasi::values()
+            : KategoriEvaluasi::dailyValues();
 
         $this->validate([
             'judul' => ['required', 'string', 'max:150'],
+            'kategori_evaluasi' => ['required', Rule::in($allowedKategori)],
             'mata_pelajaran_id' => [
                 'required',
                 'exists:mata_pelajaran,id',
-                function ($attribute, $value, $fail) use ($guruId) {
+                function ($attribute, $value, $fail) use ($guruId, $user) {
+                    if ($user->canAccessAllMapel()) {
+                        return;
+                    }
                     $hasAssignment = GuruMapel::where('guru_id', $guruId)->exists();
                     if ($hasAssignment) {
                         $isAssigned = GuruMapel::where('guru_id', $guruId)
@@ -279,6 +297,7 @@ class Editor extends Component
                 },
             ],
             'durasi_menit' => ['required', 'integer', 'min:1', 'max:600'],
+            'min_submit_minutes' => ['required', 'integer', 'min:0', 'lte:durasi_menit'],
             'waktu_mulai' => ['required', 'date'],
             'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
             'kkm' => ['required', 'numeric', 'min:0', 'max:100'],
@@ -290,6 +309,7 @@ class Editor extends Component
             'judul.required' => 'Judul ujian wajib diisi.',
             'mata_pelajaran_id.required' => 'Pilih mata pelajaran untuk ujian ini.',
             'durasi_menit.required' => 'Durasi pengerjaan wajib diisi.',
+            'min_submit_minutes.lte' => 'Batas minimal submit tidak boleh melebihi durasi ujian.',
             'waktu_mulai.required' => 'Waktu mulai ujian wajib diisi.',
             'waktu_selesai.after' => 'Waktu selesai harus setelah waktu mulai.',
             'selectedKelasIds.min' => 'Pilih minimal satu kelas peserta ujian.',
@@ -308,9 +328,11 @@ class Editor extends Component
                 'guru_id' => $guruId,
                 'mata_pelajaran_id' => $this->mata_pelajaran_id,
                 'judul' => $this->judul,
+                'kategori_evaluasi' => $this->kategori_evaluasi,
                 'deskripsi' => $this->deskripsi,
                 'token' => strtoupper(trim($this->token)),
                 'durasi_menit' => $this->durasi_menit,
+                'min_submit_minutes' => $this->min_submit_minutes,
                 'waktu_mulai' => Carbon::parse($this->waktu_mulai),
                 'waktu_selesai' => Carbon::parse($this->waktu_selesai),
                 'kkm' => $this->kkm,
@@ -361,22 +383,29 @@ class Editor extends Component
             'message' => 'Jadwal dan pengaturan butir soal ujian berhasil disimpan.',
         ]);
 
-        $this->redirect(route('guru.ujian.index'), navigate: true);
+        $redirectRoute = $this->currentUser()->isAdmin() ? route('admin.ujian.index') : route('guru.ujian.index');
+        $this->redirect($redirectRoute, navigate: true);
     }
 
     public function render()
     {
-        $guruId = Auth::id();
+        $user = $this->currentUser();
+        $guruId = $user->id;
 
-        // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini
-        $assignedMapels = MataPelajaran::where('is_active', true)
-            ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
-            ->orderBy('nama')
-            ->get();
+        if ($user->canAccessAllMapel()) {
+            $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+            $assignedMapels = collect();
+        } else {
+            // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini
+            $assignedMapels = MataPelajaran::where('is_active', true)
+                ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+                ->orderBy('nama')
+                ->get();
 
-        $mapels = $assignedMapels->isNotEmpty()
-            ? $assignedMapels
-            : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+            $mapels = $assignedMapels->isNotEmpty()
+                ? $assignedMapels
+                : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        }
 
         if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
             $this->mata_pelajaran_id = $assignedMapels->first()->id;
@@ -409,9 +438,12 @@ class Editor extends Component
                 : (float) $soal->poin;
         }
 
-        // Ambil daftar bank soal untuk modal pemilih soal
-        $bankSoalQuery = Soal::with(['kategoriSoal', 'mataPelajaran', 'wacana'])
-            ->where('guru_id', $guruId);
+        // Ambil daftar bank soal untuk modal pemilih soal (Admin & Koordinator bisa akses bank soal ujian bersama lintas guru)
+        $isAdmin = $user->isAdmin();
+        $bankSoalQuery = $this->applyBankSoalScope(
+            Soal::with(['kategoriSoal', 'mataPelajaran', 'wacana']),
+            $user
+        );
 
         if ($this->mata_pelajaran_id) {
             $bankSoalQuery->where('mata_pelajaran_id', $this->mata_pelajaran_id);
@@ -431,14 +463,66 @@ class Editor extends Component
 
         $bankSoals = $bankSoalQuery->latest('id')->get();
 
-        $kategoris = KategoriSoal::where('guru_id', $guruId)
+        $kategoris = $this->applyBankSoalScope(KategoriSoal::query(), $user, true)
             ->when($this->mata_pelajaran_id, fn ($q) => $q->where('mata_pelajaran_id', $this->mata_pelajaran_id))
             ->orderBy('nama')
             ->get();
 
+        $kategoriEvaluasiOptions = $user->canManageCentralExam()
+            ? KategoriEvaluasi::values()
+            : KategoriEvaluasi::dailyValues();
+
         return view('livewire.guru.ujian.editor', array_merge(
-            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama'),
-            ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT Guru']
+            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama', 'kategoriEvaluasiOptions'),
+            ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT']
         ));
+    }
+
+    private function currentUser(): User
+    {
+        /** @var User $user */
+        $user = Auth::user();
+
+        return $user;
+    }
+
+    private function applyBankSoalScope(Builder $query, User $user, bool $forKategori = false): Builder
+    {
+        if ($user->isAdmin() || $user->canAccessAllMapel()) {
+            return $query;
+        }
+
+        if ($user->canManageCentralExam()) {
+            return $query->where(function ($q) use ($user, $forKategori): void {
+                $q->where('guru_id', $user->id);
+                if ($forKategori) {
+                    $q->orWhereIn('kategori_evaluasi', KategoriEvaluasi::centralValues());
+                } else {
+                    $q->orWhereHas('kategoriSoal', fn ($kq) => $kq->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues()));
+                }
+            });
+        }
+
+        // Guru non-koordinator tetap bisa memakai butir soal Ujian Bersama sesuai mapel ampuannya
+        $assignedMapelIds = GuruMapel::where('guru_id', $user->id)
+            ->pluck('mata_pelajaran_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        return $query->where(function (Builder $q) use ($user, $forKategori, $assignedMapelIds): void {
+            $q->where('guru_id', $user->id);
+
+            if (! empty($assignedMapelIds)) {
+                $q->orWhere(function (Builder $central) use ($forKategori, $assignedMapelIds): void {
+                    $central->whereIn('mata_pelajaran_id', $assignedMapelIds);
+                    if ($forKategori) {
+                        $central->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues());
+                    } else {
+                        $central->whereHas('kategoriSoal', fn (Builder $kq) => $kq->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues()));
+                    }
+                });
+            }
+        });
     }
 }

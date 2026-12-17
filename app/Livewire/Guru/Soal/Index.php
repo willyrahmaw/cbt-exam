@@ -2,17 +2,21 @@
 
 namespace App\Livewire\Guru\Soal;
 
+use App\Enums\KategoriEvaluasi;
 use App\Imports\SoalsImport;
 use App\Livewire\Guru\Soal\Concerns\HandlesWordImportAndPaste;
+use App\Models\GuruMapel;
 use App\Models\KategoriSoal;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\User;
 use App\Models\Wacana;
 use App\Services\ImageOptimizerService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -36,12 +40,16 @@ class Index extends Component
 
     public string $filterTipe = '';
 
+    public string $filterKategoriEvaluasi = '';
+
     // Modal Paket Bank Soal (Create / Edit)
     public bool $isPaketModalOpen = false;
 
     public ?int $editingPaketId = null;
 
     public string $paketNama = '';
+
+    public string $paketKategoriEvaluasi = 'LAIN-LAIN';
 
     public ?int $paketMapelId = null;
 
@@ -89,6 +97,11 @@ class Index extends Component
     }
 
     public function updatingFilterTipe(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKategoriEvaluasi(): void
     {
         $this->resetPage();
     }
@@ -222,6 +235,7 @@ class Index extends Component
     public function openCreatePaketModal(): void
     {
         $this->reset(['editingPaketId', 'paketNama', 'paketMapelId', 'paketDeskripsi']);
+        $this->paketKategoriEvaluasi = KategoriEvaluasi::LainLain->value;
         $firstMapel = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', Auth::id()))->first()
             ?? MataPelajaran::first();
         $this->paketMapelId = $firstMapel?->id;
@@ -233,6 +247,7 @@ class Index extends Component
         $paket = KategoriSoal::where('guru_id', Auth::id())->findOrFail($id);
         $this->editingPaketId = $paket->id;
         $this->paketNama = $paket->nama;
+        $this->paketKategoriEvaluasi = $paket->kategori_evaluasi ?: KategoriEvaluasi::LainLain->value;
         $this->paketMapelId = $paket->mata_pelajaran_id;
         $this->paketDeskripsi = $paket->deskripsi ?? '';
         $this->isPaketModalOpen = true;
@@ -242,16 +257,23 @@ class Index extends Component
     {
         $this->isPaketModalOpen = false;
         $this->reset(['editingPaketId', 'paketNama', 'paketMapelId', 'paketDeskripsi']);
+        $this->paketKategoriEvaluasi = KategoriEvaluasi::LainLain->value;
     }
 
     public function savePaket(): void
     {
+        $allowedKategori = Auth::user()->canManageCentralExam()
+            ? KategoriEvaluasi::values()
+            : KategoriEvaluasi::dailyValues();
+
         $this->validate([
             'paketNama' => ['required', 'string', 'max:100'],
+            'paketKategoriEvaluasi' => ['required', Rule::in($allowedKategori)],
             'paketMapelId' => ['required', 'exists:mata_pelajaran,id'],
             'paketDeskripsi' => ['nullable', 'string', 'max:500'],
         ], [
             'paketNama.required' => 'Nama paket bank soal wajib diisi (misal: Bank Soal UTS Matematika X).',
+            'paketKategoriEvaluasi.required' => 'Kategori evaluasi wajib dipilih.',
             'paketMapelId.required' => 'Mata pelajaran wajib dipilih.',
         ]);
 
@@ -261,6 +283,7 @@ class Index extends Component
             $paket = KategoriSoal::where('guru_id', $guruId)->findOrFail($this->editingPaketId);
             $paket->update([
                 'nama' => trim($this->paketNama),
+                'kategori_evaluasi' => $this->paketKategoriEvaluasi,
                 'mata_pelajaran_id' => $this->paketMapelId,
                 'deskripsi' => trim($this->paketDeskripsi) ?: null,
             ]);
@@ -269,6 +292,7 @@ class Index extends Component
             KategoriSoal::create([
                 'guru_id' => $guruId,
                 'nama' => trim($this->paketNama),
+                'kategori_evaluasi' => $this->paketKategoriEvaluasi,
                 'mata_pelajaran_id' => $this->paketMapelId,
                 'deskripsi' => trim($this->paketDeskripsi) ?: null,
             ]);
@@ -303,6 +327,10 @@ class Index extends Component
     // --- Import Modal ---
     public function openImportModal(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
+
         $this->reset(['importFile', 'importErrors', 'importedCount']);
         $this->isImportModalOpen = true;
     }
@@ -315,6 +343,10 @@ class Index extends Component
 
     public function processImport(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
+
         $this->validate([
             'importFile' => ['required', 'file', 'mimes:xlsx,csv,xls', 'max:5120'],
         ], [
@@ -362,22 +394,30 @@ class Index extends Component
 
     public function render()
     {
-        $guruId = Auth::id();
+        /** @var User $user */
+        $user = Auth::user();
 
         // 1. Daftar Paket Bank Soal (UTS, UAS, Ulangan Harian, dll.)
-        $paketsQuery = KategoriSoal::with(['mataPelajaran'])
-            ->withCount([
-                'soals as total_soal',
-                'soals as pg_count' => fn ($q) => $q->where('tipe', 'pilihan_ganda'),
-                'soals as pgk_count' => fn ($q) => $q->where('tipe', 'pilihan_ganda_kompleks'),
-                'soals as bs_count' => fn ($q) => $q->where('tipe', 'benar_salah'),
-                'soals as isian_count' => fn ($q) => $q->where('tipe', 'isian_singkat'),
-                'soals as essay_count' => fn ($q) => $q->where('tipe', 'essay'),
-            ])
-            ->where('guru_id', $guruId);
+        $paketsQuery = $this->applyVisibilityScope(
+            KategoriSoal::with(['mataPelajaran', 'guru'])
+                ->withCount([
+                    'soals as total_soal',
+                    'soals as pg_count' => fn ($q) => $q->where('tipe', 'pilihan_ganda'),
+                    'soals as pgk_count' => fn ($q) => $q->where('tipe', 'pilihan_ganda_kompleks'),
+                    'soals as bs_count' => fn ($q) => $q->where('tipe', 'benar_salah'),
+                    'soals as isian_count' => fn ($q) => $q->where('tipe', 'isian_singkat'),
+                    'soals as essay_count' => fn ($q) => $q->where('tipe', 'essay'),
+                ]),
+            $user,
+            true
+        );
 
         if ($this->filterMapelId) {
             $paketsQuery->where('mata_pelajaran_id', $this->filterMapelId);
+        }
+
+        if ($this->filterKategoriEvaluasi !== '') {
+            $paketsQuery->where('kategori_evaluasi', $this->filterKategoriEvaluasi);
         }
 
         if ($this->search && $this->activeTab === 'paket') {
@@ -387,8 +427,10 @@ class Index extends Component
         $pakets = $paketsQuery->latest('id')->paginate(9, ['*'], 'paket_page');
 
         // 2. Daftar Semua Butir Soal (Global)
-        $soalsQuery = Soal::with(['mataPelajaran', 'kategoriSoal', 'wacana', 'opsis'])
-            ->where('guru_id', $guruId);
+        $soalsQuery = $this->applyVisibilityScope(
+            Soal::with(['mataPelajaran', 'kategoriSoal', 'wacana', 'opsis']),
+            $user
+        );
 
         if ($this->filterMapelId) {
             $soalsQuery->where('mata_pelajaran_id', $this->filterMapelId);
@@ -409,9 +451,10 @@ class Index extends Component
         $soals = $soalsQuery->latest('id')->paginate(10, ['*'], 'soal_page');
 
         // 3. Daftar Wacana Terpadu Multisoal
-        $wacanasQuery = Wacana::with(['mataPelajaran', 'kategoriSoal'])
-            ->withCount('soals')
-            ->where('guru_id', $guruId);
+        $wacanasQuery = $this->applyVisibilityScope(
+            Wacana::with(['mataPelajaran', 'kategoriSoal'])->withCount('soals'),
+            $user
+        );
 
         if ($this->filterMapelId) {
             $wacanasQuery->where('mata_pelajaran_id', $this->filterMapelId);
@@ -427,8 +470,52 @@ class Index extends Component
         $wacanas = $wacanasQuery->latest('id')->paginate(10, ['*'], 'wacana_page');
 
         $mapels = MataPelajaran::orderBy('nama')->get();
-        $kategoris = KategoriSoal::where('guru_id', $guruId)->orderBy('nama')->get();
+        $kategoris = $this->applyVisibilityScope(KategoriSoal::query(), $user, true)->orderBy('nama')->get();
+        $kategoriEvaluasiOptions = KategoriEvaluasi::values();
+        $paketKategoriOptions = $user->canManageCentralExam()
+            ? KategoriEvaluasi::values()
+            : KategoriEvaluasi::dailyValues();
 
-        return view('livewire.guru.soal.index', compact('pakets', 'soals', 'wacanas', 'mapels', 'kategoris'));
+        return view('livewire.guru.soal.index', compact('pakets', 'soals', 'wacanas', 'mapels', 'kategoris', 'kategoriEvaluasiOptions', 'paketKategoriOptions'));
+    }
+
+    private function applyVisibilityScope(Builder $query, User $user, bool $isKategoriModel = false): Builder
+    {
+        if ($user->isAdmin() || $user->canAccessAllMapel()) {
+            return $query;
+        }
+
+        if ($user->canManageCentralExam()) {
+            return $query->where(function (Builder $q) use ($user, $isKategoriModel): void {
+                $q->where('guru_id', $user->id);
+                if ($isKategoriModel) {
+                    $q->orWhereIn('kategori_evaluasi', KategoriEvaluasi::centralValues());
+                } else {
+                    $q->orWhereHas('kategoriSoal', fn (Builder $kq) => $kq->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues()));
+                }
+            });
+        }
+
+        // Guru non-koordinator hanya bisa melihat (read-only) bank soal Ujian Bersama sesuai mapel ampuannya
+        $assignedMapelIds = GuruMapel::where('guru_id', $user->id)
+            ->pluck('mata_pelajaran_id')
+            ->unique()
+            ->values()
+            ->all();
+
+        return $query->where(function (Builder $q) use ($user, $isKategoriModel, $assignedMapelIds): void {
+            $q->where('guru_id', $user->id);
+
+            if (! empty($assignedMapelIds)) {
+                $q->orWhere(function (Builder $central) use ($isKategoriModel, $assignedMapelIds): void {
+                    $central->whereIn('mata_pelajaran_id', $assignedMapelIds);
+                    if ($isKategoriModel) {
+                        $central->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues());
+                    } else {
+                        $central->whereHas('kategoriSoal', fn (Builder $kq) => $kq->whereIn('kategori_evaluasi', KategoriEvaluasi::centralValues()));
+                    }
+                });
+            }
+        });
     }
 }

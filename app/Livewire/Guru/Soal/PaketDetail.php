@@ -2,10 +2,13 @@
 
 namespace App\Livewire\Guru\Soal;
 
+use App\Enums\KategoriEvaluasi;
 use App\Imports\SoalsImport;
 use App\Livewire\Guru\Soal\Concerns\HandlesWordImportAndPaste;
+use App\Models\GuruMapel;
 use App\Models\KategoriSoal;
 use App\Models\Soal;
+use App\Models\User;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -36,9 +39,17 @@ class PaketDetail extends Component
 
     public function mount(KategoriSoal $kategoriSoal): void
     {
-        // Pastikan hanya guru pemilik paket yang dapat mengelola
-        if ($kategoriSoal->guru_id !== Auth::id()) {
-            abort(403, 'Anda tidak memiliki hak akses untuk mengelola paket bank soal ini.');
+        /** @var User $user */
+        $user = Auth::user();
+        $isOwner = $kategoriSoal->guru_id === $user->id;
+        $isCentralPacket = KategoriEvaluasi::isCentralValue($kategoriSoal->kategori_evaluasi);
+        $isCentralAllowed = $user->canManageCentralExam() && $isCentralPacket;
+        $isAssignedMapelViewer = $isCentralPacket && GuruMapel::where('guru_id', $user->id)
+            ->where('mata_pelajaran_id', $kategoriSoal->mata_pelajaran_id)
+            ->exists();
+
+        if (! $isOwner && ! $user->canAccessAllMapel() && ! $isCentralAllowed && ! $isAssignedMapelViewer) {
+            abort(403, 'Anda tidak memiliki hak akses untuk melihat paket bank soal ini.');
         }
 
         $this->paket = $kategoriSoal->load('mataPelajaran');
@@ -56,6 +67,12 @@ class PaketDetail extends Component
 
     public function openImportModal(): void
     {
+        /** @var User $user */
+        $user = Auth::user();
+        if ($this->paket->guru_id !== $user->id && ! $user->isAdmin() && ! $user->canAccessAllMapel()) {
+            abort(403, 'Anda hanya memiliki akses lihat pada paket bank soal ini.');
+        }
+
         $this->reset(['importFile', 'importErrors', 'importedCount']);
         $this->isImportModalOpen = true;
     }
@@ -68,6 +85,12 @@ class PaketDetail extends Component
 
     public function processImport(): void
     {
+        /** @var User $user */
+        $user = Auth::user();
+        if ($this->paket->guru_id !== $user->id && ! $user->isAdmin() && ! $user->canAccessAllMapel()) {
+            abort(403, 'Anda hanya memiliki akses lihat pada paket bank soal ini.');
+        }
+
         $this->validate([
             'importFile' => ['required', 'file', 'mimes:xlsx,csv,xls', 'max:5120'],
         ], [
@@ -127,7 +150,6 @@ class PaketDetail extends Component
     {
         $soals = Soal::with(['opsis', 'wacana'])
             ->where('kategori_soal_id', $this->paket->id)
-            ->where('guru_id', Auth::id())
             ->when($this->filterTipe, fn ($q) => $q->where('tipe', $this->filterTipe))
             ->when($this->search, fn ($q) => $q->where('pertanyaan', 'like', '%'.$this->search.'%'))
             ->latest('id')
@@ -154,6 +176,10 @@ class PaketDetail extends Component
             'total_poin' => (float) ($statRow->total_poin ?? 0.0),
         ];
 
-        return view('livewire.guru.soal.paket-detail', compact('soals', 'stats'));
+        /** @var User $user */
+        $user = Auth::user();
+        $canManagePaket = $this->paket->guru_id === $user->id || $user->isAdmin() || $user->canAccessAllMapel();
+
+        return view('livewire.guru.soal.paket-detail', compact('soals', 'stats', 'canManagePaket'));
     }
 }

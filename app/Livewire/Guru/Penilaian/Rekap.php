@@ -28,7 +28,7 @@ class Rekap extends Component
     public function mount(): void
     {
         $guruId = Auth::id();
-        $firstUjian = Ujian::where('guru_id', $guruId)->latest('id')->first();
+        $firstUjian = Ujian::accessibleForGuru(Auth::user())->latest('id')->first();
         if ($firstUjian) {
             $this->filterUjianId = $firstUjian->id;
         }
@@ -58,9 +58,16 @@ class Rekap extends Component
     {
         $guruId = Auth::id();
 
-        $ujians = Ujian::where('guru_id', $guruId)->orderBy('judul')->get();
-        $selectedUjian = $this->filterUjianId ? Ujian::with('kelas')->find($this->filterUjianId) : null;
-        $kelasList = $selectedUjian ? $selectedUjian->kelas : Kelas::orderBy('tingkat')->orderBy('nama')->get();
+        $guru = Auth::user();
+
+        $ujians = Ujian::accessibleForGuru($guru)->orderBy('judul')->get();
+        $selectedUjian = $this->filterUjianId
+            ? Ujian::accessibleForGuru($guru)->with('kelas')->find($this->filterUjianId)
+            : null;
+        $allowedKelasIds = $selectedUjian?->assignedKelasIdsForGuru($guru);
+        $kelasList = $selectedUjian
+            ? $selectedUjian->kelas->when($allowedKelasIds !== null, fn ($c) => $c->whereIn('id', $allowedKelasIds))->values()
+            : Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
         $stats = [
             'total_peserta' => 0,
@@ -78,6 +85,10 @@ class Rekap extends Component
             $baseQuery = ExamAttempt::query()
                 ->where('ujian_id', $this->filterUjianId)
                 ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar']);
+
+            if ($allowedKelasIds !== null) {
+                $baseQuery->whereHas('user', fn ($u) => $u->whereIn('kelas_id', $allowedKelasIds));
+            }
 
             if ($this->filterKelasId) {
                 $baseQuery->whereHas('user', fn ($u) => $u->where('kelas_id', $this->filterKelasId));

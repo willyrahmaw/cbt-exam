@@ -354,6 +354,24 @@ class ExamRoomService
         ];
     }
 
+    public function computeMinSubmitWaitSeconds(ExamAttempt $attempt): int
+    {
+        $attempt->loadMissing('ujian');
+        $minMinutes = max(0, (int) ($attempt->ujian?->min_submit_minutes ?? 0));
+        if ($minMinutes <= 0 || ! $attempt->started_at) {
+            return 0;
+        }
+
+        $remaining = $this->computeRemainingSeconds($attempt);
+        if ($remaining === null || $remaining <= 0) {
+            return 0;
+        }
+
+        $elapsed = max(0, (int) $attempt->started_at->diffInSeconds(Carbon::now()));
+
+        return max(0, ($minMinutes * 60) - $elapsed);
+    }
+
     /**
      * @return array<string, int>
      */
@@ -363,6 +381,7 @@ class ExamRoomService
             'id' => (int) $attempt->id,
             'ujian_id' => (int) $attempt->ujian_id,
             'remaining_seconds' => $remainingSeconds,
+            'min_submit_wait_seconds' => $this->computeMinSubmitWaitSeconds($attempt),
             'violation_count' => (int) $attempt->violation_count,
             'session_violation_count' => $this->countSessionViolations($attempt->id),
             'max_violation_count' => $this->resolveMaxViolations(),
@@ -382,6 +401,7 @@ class ExamRoomService
             'mapel_nama' => (string) ($ujian->mataPelajaran?->nama ?? 'Umum'),
             'is_anti_cheat' => (bool) ($ujian->is_anti_cheat ?? true),
             'durasi_menit' => (int) $ujian->durasi_menit,
+            'min_submit_minutes' => max(0, (int) ($ujian->min_submit_minutes ?? 0)),
         ];
     }
 

@@ -58,6 +58,10 @@ class Index extends Component
 
     public bool $is_active = true;
 
+    public bool $can_access_all_mapel = false;
+
+    public bool $can_manage_central_exam = false;
+
     /** @var TemporaryUploadedFile|null */
     public $foto = null;
 
@@ -87,6 +91,8 @@ class Index extends Component
             'telepon' => ['nullable', 'string', 'max:25'],
             'password' => [$this->userId ? 'nullable' : 'required', 'string', 'min:6'],
             'is_active' => ['boolean'],
+            'can_access_all_mapel' => ['boolean'],
+            'can_manage_central_exam' => ['boolean'],
         ];
     }
 
@@ -127,7 +133,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -149,6 +155,8 @@ class Index extends Component
         $this->telepon = $user->telepon ?? '';
         $this->password = '';
         $this->is_active = (bool) $user->is_active;
+        $this->can_access_all_mapel = (bool) ($user->can_access_all_mapel ?? false);
+        $this->can_manage_central_exam = (bool) ($user->can_manage_central_exam ?? false);
         $this->current_foto = $user->foto ?? null;
         $this->foto = null;
         $this->resetErrorBag();
@@ -158,7 +166,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'foto', 'current_foto']);
         $this->resetErrorBag();
     }
 
@@ -202,6 +210,8 @@ class Index extends Component
             'agama' => $this->role === 'siswa' ? ($this->agama ?: null) : null,
             'telepon' => $this->telepon ?: null,
             'is_active' => $this->is_active,
+            'can_access_all_mapel' => $this->role === 'guru' && $this->can_access_all_mapel,
+            'can_manage_central_exam' => $this->role === 'guru' && ($this->can_manage_central_exam || $this->can_access_all_mapel),
         ];
 
         if (! empty($this->password)) {

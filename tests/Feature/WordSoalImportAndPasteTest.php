@@ -11,6 +11,7 @@ use App\Models\Soal;
 use App\Models\User;
 use App\Services\ImageOptimizerService;
 use App\Services\WordDocxParser;
+use App\Services\WordTemplateExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -36,6 +37,7 @@ class WordSoalImportAndPasteTest extends TestCase
             'name' => 'Guru Bahasa & Sains',
             'email' => 'guru.word@cbt.test',
             'role' => 'guru',
+            'can_manage_central_exam' => true,
             'nomor_induk' => '198501012010',
             'password' => bcrypt('password'),
         ]);
@@ -112,7 +114,7 @@ class WordSoalImportAndPasteTest extends TestCase
             (string) $response->headers->get('content-type')
         );
 
-        $tplService = app(\App\Services\WordTemplateExportService::class);
+        $tplService = app(WordTemplateExportService::class);
         $parser = app(WordDocxParser::class);
 
         $listPath = $tplService->buildTemplateFile('list');

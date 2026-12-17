@@ -17,6 +17,7 @@ class KategoriSoal extends Model
         'mata_pelajaran_id',
         'guru_id',
         'nama',
+        'kategori_evaluasi',
         'deskripsi',
         'is_mapel_agama',
         'agama',

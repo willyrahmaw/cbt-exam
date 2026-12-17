@@ -3,6 +3,7 @@
 namespace App\Livewire\Guru\Penilaian;
 
 use App\Models\ExamAttempt;
+use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\Ujian;
 use Illuminate\Support\Facades\Auth;
@@ -49,8 +50,27 @@ class KoreksiList extends Component
     {
         $guruId = Auth::id();
 
+        $guru = Auth::user();
+
         $query = ExamAttempt::query()
-            ->whereHas('ujian', fn ($q) => $q->where('guru_id', $guruId))
+            ->whereHas('ujian', fn ($q) => $q->accessibleForGuru($guru))
+            ->where(function ($q) use ($guru): void {
+                $q->whereHas('ujian', fn ($uq) => $uq->where('guru_id', $guru->id));
+                if ($guru->canAccessAllMapel()) {
+                    $q->orWhereRaw('1 = 1');
+
+                    return;
+                }
+                $assignments = GuruMapel::where('guru_id', $guru->id)->get(['mata_pelajaran_id', 'kelas_id']);
+                foreach ($assignments as $asg) {
+                    $q->orWhere(function ($sub) use ($asg): void {
+                        $sub->whereHas('ujian', fn ($uq) => $uq->where('mata_pelajaran_id', $asg->mata_pelajaran_id));
+                        if ($asg->kelas_id) {
+                            $sub->whereHas('user', fn ($us) => $us->where('kelas_id', $asg->kelas_id));
+                        }
+                    });
+                }
+            })
             ->whereIn('status', ['selesai', 'waktu_habis'])
             ->with(['user.kelas', 'ujian.mataPelajaran', 'activityLogs'])
             ->when($this->filterUjianId, fn ($q) => $q->where('ujian_id', $this->filterUjianId))
@@ -67,7 +87,7 @@ class KoreksiList extends Component
 
         $attempts = $query->paginate(10);
 
-        $ujians = Ujian::where('guru_id', $guruId)->orderBy('judul')->get();
+        $ujians = Ujian::accessibleForGuru($guru)->orderBy('judul')->get();
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
         return view('livewire.guru.penilaian.koreksi-list', compact('attempts', 'ujians', 'kelasList'));

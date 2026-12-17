@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Guru\Ujian;
 
+use App\Enums\KategoriEvaluasi;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Services\ExamTokenService;
@@ -25,6 +26,8 @@ class Index extends Component
 
     public string $filterStatus = '';
 
+    public string $filterKategoriEvaluasi = '';
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -36,6 +39,11 @@ class Index extends Component
     }
 
     public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterKategoriEvaluasi(): void
     {
         $this->resetPage();
     }
@@ -88,11 +96,12 @@ class Index extends Component
 
     public function render()
     {
-        $guruId = Auth::id();
+        $user = Auth::user();
+        $guruId = $user->id;
         $now = Carbon::now();
 
-        $ujians = Ujian::with(['mataPelajaran', 'kelas', 'soals'])
-            ->where('guru_id', $guruId)
+        $ujians = Ujian::with(['mataPelajaran', 'kelas', 'soals', 'guru'])
+            ->when(! $user->isAdmin(), fn ($q) => $q->where('guru_id', $guruId))
             ->when($this->search, function ($q) {
                 $q->where(function ($sub) {
                     $sub->where('judul', 'like', '%'.$this->search.'%')
@@ -100,6 +109,7 @@ class Index extends Component
                 });
             })
             ->when($this->filterMapelId, fn ($q) => $q->where('mata_pelajaran_id', $this->filterMapelId))
+            ->when($this->filterKategoriEvaluasi !== '', fn ($q) => $q->where('kategori_evaluasi', $this->filterKategoriEvaluasi))
             ->when($this->filterStatus === 'aktif', fn ($q) => $q->where('is_active', true))
             ->when($this->filterStatus === 'nonaktif', fn ($q) => $q->where('is_active', false))
             ->when($this->filterStatus === 'berjalan', fn ($q) => $q->where('is_active', true)->where('waktu_mulai', '<=', $now)->where('waktu_selesai', '>=', $now))
@@ -109,7 +119,8 @@ class Index extends Component
             ->paginate(10);
 
         $mapels = MataPelajaran::orderBy('nama')->get();
+        $kategoriEvaluasiOptions = KategoriEvaluasi::values();
 
-        return view('livewire.guru.ujian.index', compact('ujians', 'mapels'));
+        return view('livewire.guru.ujian.index', compact('ujians', 'mapels', 'kategoriEvaluasiOptions'));
     }
 }
