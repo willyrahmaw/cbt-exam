@@ -2,28 +2,70 @@
 set -euo pipefail
 
 # ==============================================================================
-# Skrip Setup Otomatis CBT di Linux Debian VHD (VirtualBox Offline / LAN)
+# Skrip Setup Otomatis CBT v3 di Linux Debian VHD (VirtualBox Offline / LAN)
 # Jalankan sebagai root: sudo bash deploy/debian-vhd/setup-vhd.sh
+# Opsi environment:
+#   USE_REDIS=false   -> jalankan tanpa Redis (session/cache file)
+#   SEED_DEMO=true    -> isi dataset demo lengkap (default: AdminOnlySeeder)
 # ==============================================================================
 
 APP_DIR="${APP_DIR:-/var/www/cbt}"
-DB_NAME="${DB_NAME:-cbtv2}"
+DB_NAME="${DB_NAME:-cbtv3}"
 DB_USER="${DB_USER:-cbt}"
 DB_PASS="${DB_PASS:-cbtpassword}"
 SEED_DEMO="${SEED_DEMO:-false}"
+USE_REDIS="${USE_REDIS:-true}"
 
 if [[ $EUID -ne 0 ]]; then
     echo "Jalankan skrip ini sebagai root (sudo bash $0)"
     exit 1
 fi
 
-echo "==> [1/6] Memasang Nginx, PHP-FPM, MariaDB, dan Redis..."
+echo "==> [1/6] Memasang Nginx, MariaDB, dan dependensi dasar..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
+apt-get install -y -qq nginx mariadb-server curl unzip acl ca-certificates lsb-release gnupg2
+
+if [[ "$USE_REDIS" == "true" ]]; then
+    apt-get install -y -qq redis-server
+fi
+
+# Pastikan PHP >= 8.3 (Laravel 13 membutuhkan PHP 8.3+; Debian 12 default-nya PHP 8.2)
+NEED_SURY=false
+if command -v php >/dev/null 2>&1; then
+    if ! php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);'; then
+        NEED_SURY=true
+    fi
+else
+    # Cek versi kandidat php-cli di repo bawaan Debian
+    CANDIDATE_VER=$(apt-cache policy php-cli | awk '/Candidate:/ {print $2}' | grep -oE '[0-9]+\.[0-9]+' | head -n1 || true)
+    if [[ -z "$CANDIDATE_VER" ]] || awk "BEGIN {exit !($CANDIDATE_VER < 8.3)}"; then
+        NEED_SURY=true
+    fi
+fi
+
+if [[ "$NEED_SURY" == "true" ]]; then
+    echo "==> Menambahkan repositori Sury PHP 8.4 (PHP bawaan < 8.3)..."
+    mkdir -p /etc/apt/keyrings
+    curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg
+    CODENAME=$(lsb_release -sc)
+    echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ ${CODENAME} main" > /etc/apt/sources.list.d/sury-php.list
+    apt-get update -qq
+    PHP_PKG_PREFIX="php8.4"
+else
+    PHP_PKG_PREFIX="php"
+fi
+
+echo "==> Memasang PHP-FPM dan ekstensi yang dibutuhkan (${PHP_PKG_PREFIX})..."
 apt-get install -y -qq \
-    nginx mariadb-server redis-server curl unzip acl \
-    php-fpm php-cli php-mysql php-redis php-mbstring php-xml \
-    php-curl php-zip php-gd php-intl php-bcmath php-opcache
+    "${PHP_PKG_PREFIX}-fpm" "${PHP_PKG_PREFIX}-cli" "${PHP_PKG_PREFIX}-mysql" \
+    "${PHP_PKG_PREFIX}-mbstring" "${PHP_PKG_PREFIX}-xml" "${PHP_PKG_PREFIX}-curl" \
+    "${PHP_PKG_PREFIX}-zip" "${PHP_PKG_PREFIX}-gd" "${PHP_PKG_PREFIX}-intl" \
+    "${PHP_PKG_PREFIX}-bcmath" "${PHP_PKG_PREFIX}-opcache"
+
+if [[ "$USE_REDIS" == "true" ]]; then
+    apt-get install -y -qq "${PHP_PKG_PREFIX}-redis"
+fi
 
 PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
 PHP_FPM_SERVICE="php${PHP_VER}-fpm"
@@ -59,9 +101,17 @@ if [[ ! -f "$APP_DIR/.env" ]]; then
     cp "$APP_DIR/.env.vhd.example" "$APP_DIR/.env"
 fi
 
+sed -i 's/\r$//' "$APP_DIR/.env"
 sed -i "s|^DB_DATABASE=.*|DB_DATABASE=${DB_NAME}|" "$APP_DIR/.env"
 sed -i "s|^DB_USERNAME=.*|DB_USERNAME=${DB_USER}|" "$APP_DIR/.env"
 sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" "$APP_DIR/.env"
+
+if [[ "$USE_REDIS" != "true" ]]; then
+    sed -i "s|^CACHE_STORE=.*|CACHE_STORE=file|" "$APP_DIR/.env"
+    sed -i "s|^SESSION_DRIVER=.*|SESSION_DRIVER=file|" "$APP_DIR/.env"
+    sed -i "s|^QUEUE_CONNECTION=.*|QUEUE_CONNECTION=sync|" "$APP_DIR/.env"
+    sed -i "s|^CBT_SHARED_CACHE=.*|CBT_SHARED_CACHE=false|" "$APP_DIR/.env"
+fi
 
 if grep -qE '^APP_KEY=$' "$APP_DIR/.env"; then
     php artisan key:generate --force
@@ -69,7 +119,10 @@ fi
 
 chown -R www-data:www-data "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 chmod -R 775 "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
+chmod 640 "$APP_DIR/.env"
+chgrp www-data "$APP_DIR/.env"
 
+sudo -u www-data php artisan config:clear
 sudo -u www-data php artisan storage:link --force 2>/dev/null || sudo -u www-data php artisan storage:link || true
 sudo -u www-data php artisan migrate --force
 
@@ -141,13 +194,27 @@ opcache.max_accelerated_files = 20000
 opcache.validate_timestamps = 0
 PHP_INI
 
+cat > "/etc/php/${PHP_VER}/fpm/pool.d/z-cbt-pool.conf" <<'POOL_INI'
+[www]
+pm = dynamic
+pm.max_children = 60
+pm.start_servers = 8
+pm.min_spare_servers = 4
+pm.max_spare_servers = 16
+pm.max_requests = 500
+POOL_INI
+
 install -m 755 "${APP_DIR}/deploy/debian-vhd/cbt-sync-ip.sh" /usr/local/bin/cbt-sync-ip.sh
 install -m 644 "${APP_DIR}/deploy/debian-vhd/cbt-auto-ip.service" /etc/systemd/system/cbt-auto-ip.service
+sed -i 's/\r$//' /usr/local/bin/cbt-sync-ip.sh /etc/systemd/system/cbt-auto-ip.service
 
 echo "==> [6/6] Mengaktifkan auto-start saat VHD boot & optimasi Laravel..."
 systemctl daemon-reload
-systemctl enable --now redis-server
+if [[ "$USE_REDIS" == "true" ]]; then
+    systemctl enable --now redis-server
+fi
 systemctl enable --now "$PHP_FPM_SERVICE"
+systemctl restart "$PHP_FPM_SERVICE"
 systemctl enable cbt-auto-ip.service
 systemctl start cbt-auto-ip.service || true
 sudo -u www-data php artisan optimize
@@ -159,5 +226,6 @@ LAN_IP=$(grep -E '^APP_URL=' "$APP_DIR/.env" | cut -d'=' -f2-)
 echo ""
 echo "=================================================================="
 echo " CBT Debian VHD siap! Otomatis aktif setiap VirtualBox menyala."
+echo " PHP: ${PHP_VER} | Redis: ${USE_REDIS} | DB: ${DB_NAME}"
 echo " Alamat akses LAN: ${LAN_IP}"
 echo "=================================================================="

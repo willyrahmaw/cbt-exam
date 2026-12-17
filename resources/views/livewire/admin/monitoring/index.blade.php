@@ -252,6 +252,24 @@
                         >
                             + Waktu Semua
                         </button>
+                        <button
+                            type="button"
+                            x-data
+                            @click="
+                                window.swalConfirm({
+                                    title: 'Paksa Selesai Semua Peserta?',
+                                    message: 'Seluruh peserta yang masih berlangsung, terkunci pelanggaran, atau baru habis waktu akan diselesaikan dan dinilai otomatis berdasarkan jawaban tersimpan.',
+                                    confirmText: 'Ya, Paksa Selesai Semua'
+                                }).then(confirmed => {
+                                    if (confirmed) {
+                                        $wire.forceFinishAll();
+                                    }
+                                })
+                            "
+                            class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        >
+                            Paksa Selesai Semua
+                        </button>
                         @if ($violatedInSelected > 0)
                             <button
                                 type="button"

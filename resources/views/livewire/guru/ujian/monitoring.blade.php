@@ -53,6 +53,26 @@
                 <span>+ Waktu Semua</span>
             </button>
 
+            <button
+                type="button"
+                x-data
+                @click="
+                    window.swalConfirm({
+                        title: 'Paksa Selesai Semua Peserta?',
+                        message: 'Seluruh peserta aktif (sedang mengerjakan, terkunci, atau baru habis waktu) akan diselesaikan & dinilai otomatis berdasarkan jawaban tersimpan.',
+                        confirmText: 'Ya, Paksa Selesai Semua'
+                    }).then(confirmed => {
+                        if (confirmed) {
+                            $wire.forceFinishAll();
+                        }
+                    })
+                "
+                class="px-3.5 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                <span>Paksa Selesai Semua</span>
+            </button>
+
             <!-- Dropdown Cetak Dokumen Ujian -->
             <div x-data="{ openPrint: false }" class="relative">
                 <button

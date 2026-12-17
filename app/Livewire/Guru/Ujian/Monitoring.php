@@ -278,6 +278,30 @@ class Monitoring extends Component
         ]);
     }
 
+    public function forceFinishAll(ProctorService $proctor, ExamScoringService $scoring): void
+    {
+        $this->authorize('manage', $this->ujian);
+
+        $kelasId = $this->filterKelasId ? (int) $this->filterKelasId : null;
+        $count = $proctor->forceFinishAll($this->ujian, $scoring, 'Guru Pengampu', $kelasId);
+
+        if ($count === 0) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Tidak Ada Peserta Aktif',
+                'message' => 'Tidak ada peserta yang sedang mengerjakan, terkunci, atau habis waktu untuk diselesaikan.',
+            ]);
+
+            return;
+        }
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Semua Ujian Dipaksa Selesai',
+            'message' => "Berhasil menyelesaikan & menilai paksa {$count} peserta ujian.",
+        ]);
+    }
+
     public function allowResumeAllViolated(): void
     {
         $this->authorize('manage', $this->ujian);

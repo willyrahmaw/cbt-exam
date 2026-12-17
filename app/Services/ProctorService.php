@@ -241,6 +241,26 @@ class ProctorService
     }
 
     /**
+     * Paksa selesai & nilai seluruh peserta aktif (berlangsung/dilanggar/waktu_habis) pada ujian terkait.
+     */
+    public function forceFinishAll(Ujian $ujian, ExamScoringService $scoringService, string $actorLabel = 'Pengawas/Proktor', ?int $kelasId = null): int
+    {
+        $attempts = ExamAttempt::with(['user', 'ujian'])
+            ->where('ujian_id', $ujian->id)
+            ->whereIn('status', ['berlangsung', 'dilanggar', 'waktu_habis'])
+            ->when($kelasId, function ($query) use ($kelasId): void {
+                $query->whereHas('user', fn ($q) => $q->where('kelas_id', $kelasId));
+            })
+            ->get();
+
+        foreach ($attempts as $attempt) {
+            $this->forceFinish($attempt, $scoringService, $actorLabel);
+        }
+
+        return $attempts->count();
+    }
+
+    /**
      * Reset password akun siswa ke NISN/Nomor Induk atau default.
      *
      * @return array{student_name: string, new_password: string}
