@@ -21,6 +21,8 @@ class Ujian extends Model
     protected $fillable = [
         'guru_id',
         'mata_pelajaran_id',
+        'parent_ujian_id',
+        'is_remedial',
         'judul',
         'kategori_evaluasi',
         'deskripsi',
@@ -53,6 +55,7 @@ class Ujian extends Model
             'is_anti_cheat' => 'boolean',
             'is_active' => 'boolean',
             'is_mapel_agama' => 'boolean',
+            'is_remedial' => 'boolean',
         ];
     }
 
@@ -60,7 +63,7 @@ class Ujian extends Model
     {
         $studentAgama = User::normalizeAgama($student->agama) ?? trim((string) ($student->agama ?? ''));
 
-        return $query->where(function (Builder $q) use ($studentAgama): void {
+        $query->where(function (Builder $q) use ($studentAgama): void {
             $q->where('is_mapel_agama', false)
                 ->orWhereNull('target_agama')
                 ->orWhere('target_agama', '');
@@ -68,6 +71,11 @@ class Ujian extends Model
             if ($studentAgama !== '') {
                 $q->orWhere('target_agama', $studentAgama);
             }
+        });
+
+        return $query->where(function (Builder $rq) use ($student): void {
+            $rq->where('is_remedial', false)
+                ->orWhereHas('targetSiswa', fn (Builder $sq) => $sq->where('users.id', $student->id));
         });
     }
 
@@ -171,6 +179,22 @@ class Ujian extends Model
     public function mataPelajaran(): BelongsTo
     {
         return $this->belongsTo(MataPelajaran::class, 'mata_pelajaran_id');
+    }
+
+    public function parentUjian(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_ujian_id');
+    }
+
+    public function remedialUjians(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_ujian_id');
+    }
+
+    public function targetSiswa(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'ujian_siswa', 'ujian_id', 'user_id')
+            ->withTimestamps();
     }
 
     public function kelas(): BelongsToMany

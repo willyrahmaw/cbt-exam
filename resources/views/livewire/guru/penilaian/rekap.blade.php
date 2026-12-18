@@ -8,6 +8,18 @@
 
         @if ($selectedUjian)
             <div class="flex flex-wrap items-center gap-2">
+                @if ($stats['belum_tuntas'] > 0)
+                    <a
+                        href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create', ['remedial_from' => $selectedUjian->id, 'kelas_id' => $filterKelasId]) : route('guru.ujian.create', ['remedial_from' => $selectedUjian->id, 'kelas_id' => $filterKelasId]) }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-500 text-white text-xs font-bold hover:bg-amber-600 transition cursor-pointer shadow-xs"
+                        title="Buat jadwal ujian remidi khusus siswa di bawah KKTP tanpa menimpa nilai asli"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                        </svg>
+                        <span>Jadwalkan Remidi ({{ $stats['belum_tuntas'] }})</span>
+                    </a>
+                @endif
                 <a
                     href="{{ route('guru.penilaian.analisis', ['ujian' => $selectedUjian->id]) }}"
                     wire:navigate

@@ -337,6 +337,35 @@
                         >
                         <span><strong>Status Aktif</strong> (ujian dapat diakses sesuai jadwal waktu mulai)</span>
                     </label>
+
+                    @if ($is_remedial)
+                        <div class="p-3.5 rounded-xl border border-amber-300 bg-amber-50/70 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="text-xs font-bold text-amber-950">Peserta Khusus Remidi (Di Bawah KKTP)</span>
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-600 text-white">
+                                    {{ count($selectedTargetSiswaIds) }} Siswa Dipilih
+                                </span>
+                            </div>
+                            <p class="text-[11px] text-amber-800 leading-snug">
+                                Hanya siswa yang dicentang di bawah ini yang dapat melihat &amp; mengerjakan ujian remidi. <strong>Nilai ujian asli sebelumnya tetap tersimpan aman dan tidak tertimpa.</strong>
+                            </p>
+                            <div class="max-h-44 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-1.5 p-2 rounded-lg border border-amber-200 bg-white">
+                                @forelse ($remedialStudents as $rs)
+                                    <label class="flex items-center gap-2 text-xs text-neutral-800 p-1 rounded hover:bg-amber-50 cursor-pointer">
+                                        <input
+                                            type="checkbox"
+                                            value="{{ $rs->id }}"
+                                            wire:model.live="selectedTargetSiswaIds"
+                                            class="rounded border-neutral-300 text-amber-600 focus:ring-amber-500"
+                                        >
+                                        <span class="truncate">{{ $rs->name }} ({{ $rs->kelas->nama ?? '-' }})</span>
+                                    </label>
+                                @empty
+                                    <div class="col-span-2 text-[11px] text-neutral-500 py-2 text-center">Pilih kelas sasaran untuk menampilkan daftar siswa.</div>
+                                @endforelse
+                            </div>
+                        </div>
+                    @endif
                 </div>
             </div>
         </div>
@@ -354,7 +383,17 @@
                         <p class="text-xs text-neutral-500 mt-0.5">Total Bobot Poin: <strong class="text-neutral-900">{{ number_format($totalPoin, 2) }}</strong> Poin</p>
                     </div>
 
-                    <div class="flex items-center gap-2">
+                    <div class="flex flex-wrap items-center gap-2">
+                        @if (count($selectedSoalIds) > 0)
+                            <button
+                                type="button"
+                                wire:click="clearSelectedSoals"
+                                class="px-2.5 py-1.5 rounded-lg border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-medium transition cursor-pointer"
+                                title="Kosongkan semua soal terpilih untuk mengganti dengan soal remidi baru"
+                            >
+                                Kosongkan Soal
+                            </button>
+                        @endif
                         <button
                             type="button"
                             wire:click="selectAllBankSoal"

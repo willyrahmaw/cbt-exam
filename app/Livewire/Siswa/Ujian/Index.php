@@ -46,6 +46,7 @@ class Index extends Component
 
         $ujian = Ujian::whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
             ->where('is_active', true)
+            ->visibleForStudent($user)
             ->findOrFail($ujianId);
 
         if ($ujian->is_mapel_agama && ! empty($ujian->target_agama) && ! $user->matchesAgama($ujian->target_agama)) {

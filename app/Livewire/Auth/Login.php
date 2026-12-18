@@ -171,16 +171,20 @@ class Login extends Component
 
     private function redirectForRole(User $user): mixed
     {
-        return match ($user->role) {
-            'admin' => redirect()->intended(route('admin.dashboard')),
-            'guru' => redirect()->intended(route('guru.dashboard')),
-            'pengawas' => redirect()->intended(route('pengawas.dashboard')),
-            'wali_kelas' => redirect()->intended(route('wali-kelas.dashboard')),
-            'waka_akademik' => redirect()->intended(route('waka.dashboard')),
-            'kepala_sekolah' => redirect()->intended(route('portal.kepala-sekolah')),
-            'pengawas_pembina' => redirect()->intended(route('portal.pengawas-pembina')),
-            default => redirect()->intended(route('siswa.dashboard')),
+        session()->forget('url.intended');
+
+        $targetUrl = match ($user->role) {
+            'admin' => route('admin.dashboard'),
+            'guru' => route('guru.dashboard'),
+            'pengawas' => route('pengawas.dashboard'),
+            'wali_kelas' => route('wali-kelas.dashboard'),
+            'waka_akademik' => route('waka.dashboard'),
+            'kepala_sekolah' => route('portal.kepala-sekolah'),
+            'pengawas_pembina' => route('portal.pengawas-pembina'),
+            default => route('siswa.dashboard'),
         };
+
+        return redirect()->to($targetUrl);
     }
 
     public function authenticate()

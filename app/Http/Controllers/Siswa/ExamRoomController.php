@@ -26,6 +26,7 @@ class ExamRoomController extends Controller
         $isAllowed = Ujian::whereKey($ujian->id)
             ->where('is_active', true)
             ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
+            ->visibleForStudent($user)
             ->exists();
 
         if (! $isAllowed) {
@@ -46,6 +47,7 @@ class ExamRoomController extends Controller
         $isAllowed = Ujian::whereKey($ujian->id)
             ->where('is_active', true)
             ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
+            ->visibleForStudent($user)
             ->exists();
 
         if (! $isAllowed) {

@@ -288,4 +288,29 @@ class AuthRoleTest extends TestCase
             ->assertSee('Guru Biologi Super')
             ->assertDontSee('Siswa Astronomi');
     }
+
+    public function test_switching_from_admin_to_guru_clears_intended_url_and_sets_no_store_cache_headers(): void
+    {
+        $guru = User::create([
+            'name' => 'Guru Switch',
+            'email' => 'guru.switch@cbt.com',
+            'role' => 'guru',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+
+        // Simulasikan url.intended tertinggal di session (misal bekas halaman admin)
+        session(['url.intended' => route('admin.users')]);
+
+        Livewire::test(Login::class)
+            ->set('login', 'guru.switch@cbt.com')
+            ->set('password', 'password')
+            ->call('authenticate')
+            ->assertRedirect(route('guru.dashboard'));
+
+        $this->actingAs($guru)
+            ->get(route('guru.dashboard'))
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache');
+    }
 }

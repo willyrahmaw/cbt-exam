@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class SecurityHeaders
@@ -86,6 +87,14 @@ class SecurityHeaders
         }
         $response->headers->remove('X-Powered-By');
         $response->headers->remove('Server');
+
+        // 9. Pastikan halaman HTML terautentikasi tidak di-cache oleh browser/proxy agar pergantian role selalu segar
+        $contentType = (string) $response->headers->get('Content-Type', '');
+        if (Auth::check() && ($contentType === '' || str_contains($contentType, 'text/html'))) {
+            $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private');
+            $response->headers->set('Pragma', 'no-cache');
+            $response->headers->set('Expires', 'Sat, 01 Jan 2000 00:00:00 GMT');
+        }
 
         return $response;
     }

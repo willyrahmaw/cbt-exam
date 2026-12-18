@@ -105,7 +105,12 @@
                         <tr class="hover:bg-neutral-50/80 transition-colors">
                             <!-- Informasi Ujian -->
                             <td class="px-5 py-4">
-                                <div class="font-bold text-neutral-900">{{ $ujian->judul }}</div>
+                                <div class="font-bold text-neutral-900 flex flex-wrap items-center gap-1.5">
+                                    <span>{{ $ujian->judul }}</span>
+                                    @if ($ujian->is_remedial)
+                                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">REMIDI</span>
+                                    @endif
+                                </div>
                                 <div class="text-xs text-neutral-500 flex flex-wrap items-center gap-2 mt-1">
                                     <span class="inline-block px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold text-[11px]">
                                         {{ $ujian->kategori_evaluasi ?? 'LAIN-LAIN' }}

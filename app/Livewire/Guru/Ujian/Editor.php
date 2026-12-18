@@ -4,6 +4,7 @@ namespace App\Livewire\Guru\Ujian;
 
 use App\Enums\KategoriEvaluasi;
 use App\Models\CbtSetting;
+use App\Models\ExamAttempt;
 use App\Models\GuruMapel;
 use App\Models\KategoriSoal;
 use App\Models\Kelas;
@@ -62,6 +63,13 @@ class Editor extends Component
     public bool $is_mapel_agama = false;
 
     public string $target_agama = '';
+
+    public ?int $parent_ujian_id = null;
+
+    public bool $is_remedial = false;
+
+    /** @var array<int, int> */
+    public array $selectedTargetSiswaIds = [];
 
     public array $selectedKelasIds = [];
 
@@ -159,13 +167,16 @@ class Editor extends Component
             $this->tampilkan_nilai = (bool) $ujian->tampilkan_nilai;
             $this->is_anti_cheat = (bool) ($ujian->is_anti_cheat ?? true);
             $this->is_active = (bool) $ujian->is_active;
+            $this->target_agama = (string) ($ujian->target_agama ?? '');
             $this->is_mapel_agama = (bool) $ujian->is_mapel_agama || $this->target_agama !== '';
             if ($this->target_agama === '' && $this->mata_pelajaran_id) {
                 $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
             }
-            $this->target_agama = (string) ($ujian->target_agama ?? '');
 
             $this->selectedKelasIds = $ujian->kelas()->pluck('kelas.id')->toArray();
+            $this->parent_ujian_id = $ujian->parent_ujian_id;
+            $this->is_remedial = (bool) $ujian->is_remedial;
+            $this->selectedTargetSiswaIds = $ujian->targetSiswa()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
 
             // Load soal-soal yang sudah dipilih dengan urutan
             $attachedSoals = $ujian->soals()->get();
@@ -190,7 +201,71 @@ class Editor extends Component
                 $this->mata_pelajaran_id = $assignedMapels->first()->id;
                 $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
             }
+
+            // Pre-fill otomatis jika dibuat dari tombol "Jadwalkan Remidi"
+            $remedialFromId = (int) request()->query('remedial_from', 0);
+            if ($remedialFromId > 0) {
+                $this->prefillFromRemedialSource($remedialFromId, (int) request()->query('kelas_id', 0));
+            }
         }
+    }
+
+    private function prefillFromRemedialSource(int $sourceUjianId, int $filterKelasId = 0): void
+    {
+        $user = $this->currentUser();
+        $source = Ujian::accessibleForGuru($user)->with(['kelas', 'soals'])->find($sourceUjianId);
+        if (! $source) {
+            return;
+        }
+
+        $this->parent_ujian_id = $source->id;
+        $this->is_remedial = true;
+        $this->mata_pelajaran_id = $source->mata_pelajaran_id;
+        $this->judul = '[REMIDI] '.$source->judul;
+        $this->kategori_evaluasi = $user->canManageCentralExam()
+            ? ($source->kategori_evaluasi ?: KategoriEvaluasi::LainLain->value)
+            : KategoriEvaluasi::LainLain->value;
+        $this->deskripsi = 'Ujian remidi untuk peserta di bawah KKTP ('.$source->kkm.') dari ujian: '.$source->judul;
+        $this->durasi_menit = $source->durasi_menit;
+        $this->min_submit_minutes = (int) ($source->min_submit_minutes ?? 0);
+        $this->kkm = (float) $source->kkm;
+        $this->acak_soal = (bool) $source->acak_soal;
+        $this->acak_opsi = (bool) $source->acak_opsi;
+        $this->is_anti_cheat = (bool) ($source->is_anti_cheat ?? true);
+        $this->is_mapel_agama = (bool) $source->is_mapel_agama;
+        $this->target_agama = (string) ($source->target_agama ?? '');
+
+        $allowedKelasIds = $source->assignedKelasIdsForGuru($user);
+        $sourceKelasIds = $source->kelas->pluck('id')->map(fn ($id) => (int) $id)->all();
+        if ($allowedKelasIds !== null) {
+            $sourceKelasIds = array_values(array_intersect($sourceKelasIds, $allowedKelasIds));
+        }
+        if ($filterKelasId > 0 && in_array($filterKelasId, $sourceKelasIds, true)) {
+            $sourceKelasIds = [$filterKelasId];
+        }
+        $this->selectedKelasIds = $sourceKelasIds;
+
+        // Salin daftar soal dari bank soal ujian asal (guru masih bisa mengubah/menambah)
+        $this->selectedSoalIds = $source->soals->pluck('id')->map(fn ($id) => (int) $id)->all();
+        foreach ($source->soals as $soal) {
+            $this->soalOverrides[$soal->id] = $soal->pivot->poin_override ?? $soal->poin;
+        }
+
+        // Ambil daftar siswa yang nilainya di bawah KKTP pada ujian asal
+        $remedialAttempts = ExamAttempt::query()
+            ->where('ujian_id', $source->id)
+            ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
+            ->where('score_total', '<', (float) $source->kkm)
+            ->when(! empty($sourceKelasIds), function ($q) use ($sourceKelasIds): void {
+                $q->whereHas('user', fn ($uq) => $uq->whereIn('kelas_id', $sourceKelasIds));
+            })
+            ->pluck('user_id')
+            ->unique()
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
+
+        $this->selectedTargetSiswaIds = $remedialAttempts;
     }
 
     public function generateNewToken(ExamTokenService $tokenService): void
@@ -226,6 +301,12 @@ class Editor extends Component
     {
         $this->selectedSoalIds = array_values(array_filter($this->selectedSoalIds, fn ($id) => $id !== $soalId));
         unset($this->soalOverrides[$soalId]);
+    }
+
+    public function clearSelectedSoals(): void
+    {
+        $this->selectedSoalIds = [];
+        $this->soalOverrides = [];
     }
 
     public function moveSoalUp(int $index): void
@@ -305,6 +386,9 @@ class Editor extends Component
             'selectedKelasIds' => ['required', 'array', 'min:1'],
             'selectedSoalIds' => ['required', 'array', 'min:1'],
             'target_agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
+            'is_remedial' => ['boolean'],
+            'selectedTargetSiswaIds' => ['array'],
+            'selectedTargetSiswaIds.*' => ['integer', 'exists:users,id'],
         ], [
             'judul.required' => 'Judul ujian wajib diisi.',
             'mata_pelajaran_id.required' => 'Pilih mata pelajaran untuk ujian ini.',
@@ -343,6 +427,8 @@ class Editor extends Component
                 'is_active' => $this->is_active,
                 'is_mapel_agama' => $effectiveTargetAgama !== null,
                 'target_agama' => $effectiveTargetAgama,
+                'parent_ujian_id' => $this->is_remedial ? $this->parent_ujian_id : null,
+                'is_remedial' => $this->is_remedial,
             ];
 
             if ($this->ujianId) {
@@ -356,6 +442,9 @@ class Editor extends Component
 
             // Sync kelas target
             $ujian->kelas()->sync($this->selectedKelasIds);
+
+            // Sync target siswa khusus remidi (kosongkan jika bukan ujian remidi)
+            $ujian->targetSiswa()->sync($this->is_remedial ? array_values(array_unique(array_map('intval', $this->selectedTargetSiswaIds))) : []);
 
             // Sync butir soal beserta urutan dan bobot poin override
             $syncSoal = [];
@@ -472,8 +561,18 @@ class Editor extends Component
             ? KategoriEvaluasi::values()
             : KategoriEvaluasi::dailyValues();
 
+        $remedialStudents = ($this->is_remedial && ! empty($this->selectedKelasIds))
+            ? User::with('kelas:id,nama')
+                ->where('role', 'siswa')
+                ->where('is_active', true)
+                ->whereIn('kelas_id', $this->selectedKelasIds)
+                ->orderBy('kelas_id')
+                ->orderBy('name')
+                ->get(['id', 'name', 'nomor_induk', 'kelas_id'])
+            : collect();
+
         return view('livewire.guru.ujian.editor', array_merge(
-            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama', 'kategoriEvaluasiOptions'),
+            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama', 'kategoriEvaluasiOptions', 'remedialStudents'),
             ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT']
         ));
     }
