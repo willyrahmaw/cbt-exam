@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Enums\KategoriEvaluasi;
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\KategoriSoal;
 use App\Models\Kelas;
@@ -35,10 +36,11 @@ class FiturTerbaruSeeder extends Seeder
             ]);
         }
 
-        // 2. Pastikan beberapa paket bank soal & ujian memiliki variasi KategoriEvaluasi
+        // 2. Bank soal & ujian bersama kategori ASAS Bahasa Indonesia dengan batas minimal submit menit ke-75
         $mapelBin = MataPelajaran::where('kode', 'BIN')->first()
             ?? MataPelajaran::where('nama', 'like', '%Bahasa Indonesia%')->first();
 
+        $ujianAsas = null;
         if ($guruBin && $mapelBin) {
             $paketAsasBin = KategoriSoal::firstOrCreate(
                 [
@@ -78,7 +80,6 @@ class FiturTerbaruSeeder extends Seeder
                 SoalOpsi::create(['soal_id' => $soal2->id, 'label' => 'Salah', 'teks' => 'Salah', 'is_benar' => false, 'urutan' => 2]);
             }
 
-            // 3. Jadwal Ujian Bersama (ASAS) buatan Admin dengan batas minimal submit (menit ke-75 dari 90 menit)
             if ($admin) {
                 $kelasTargets = Kelas::orderBy('tingkat')->orderBy('nama')->take(3)->pluck('id')->all();
                 $ujianAsas = Ujian::firstOrCreate(
@@ -91,7 +92,7 @@ class FiturTerbaruSeeder extends Seeder
                         'deskripsi' => 'Asesmen Sumatif Akhir Semester terpusat dengan batas submit minimal menit ke-75.',
                         'durasi_menit' => 90,
                         'min_submit_minutes' => 75,
-                        'waktu_mulai' => now()->subHour(),
+                        'waktu_mulai' => now()->subDays(1),
                         'waktu_selesai' => now()->addDays(3),
                         'kkm' => 75,
                         'acak_soal' => true,
@@ -114,11 +115,79 @@ class FiturTerbaruSeeder extends Seeder
                 if (! empty($syncSoal)) {
                     $ujianAsas->soals()->syncWithoutDetaching($syncSoal);
                 }
+
+                // Seed nilai awal ASAS: sebagian tuntas (>= 75), sebagian di bawah KKTP (< 75) untuk skenario remidi
+                $sampleSiswas = User::where('role', 'siswa')
+                    ->whereIn('kelas_id', $kelasTargets ?: [0])
+                    ->orderBy('id')
+                    ->take(5)
+                    ->get();
+
+                $sampleScores = [90, 80, 60, 50, 40];
+                foreach ($sampleSiswas as $i => $s) {
+                    $score = $sampleScores[$i] ?? 65;
+                    ExamAttempt::firstOrCreate(
+                        ['ujian_id' => $ujianAsas->id, 'user_id' => $s->id],
+                        [
+                            'token_used' => $ujianAsas->token,
+                            'started_at' => now()->subHours(5),
+                            'finished_at' => now()->subHours(4),
+                            'status' => 'selesai',
+                            'score_auto' => $score,
+                            'score_essay' => 0,
+                            'score_total' => $score,
+                            'needs_grading' => false,
+                            'ip_address' => '127.0.0.1',
+                            'user_agent' => 'Mozilla/5.0',
+                            'violation_count' => 0,
+                        ]
+                    );
+                }
+
+                // 3. Jadwal Remidi Aktif untuk ASAS Bahasa Indonesia (hanya siswa < 75 yang bisa melihat & mengerjakan)
+                $asasRemidiUserIds = ExamAttempt::where('ujian_id', $ujianAsas->id)
+                    ->where('score_total', '<', (float) $ujianAsas->kkm)
+                    ->pluck('user_id')
+                    ->unique()
+                    ->values()
+                    ->all();
+
+                if (! empty($asasRemidiUserIds)) {
+                    $remidiAsas = Ujian::firstOrCreate(
+                        ['token' => 'REM002'],
+                        [
+                            'guru_id' => $admin->id,
+                            'mata_pelajaran_id' => $ujianAsas->mata_pelajaran_id,
+                            'parent_ujian_id' => $ujianAsas->id,
+                            'is_remedial' => true,
+                            'judul' => '[REMIDI] '.$ujianAsas->judul,
+                            'kategori_evaluasi' => KategoriEvaluasi::Asas->value,
+                            'deskripsi' => 'Remidi ASAS Bahasa Indonesia khusus siswa di bawah KKTP (75).',
+                            'durasi_menit' => 60,
+                            'min_submit_minutes' => 0,
+                            'waktu_mulai' => now()->subMinutes(10),
+                            'waktu_selesai' => now()->addDays(2),
+                            'kkm' => 75,
+                            'acak_soal' => true,
+                            'acak_opsi' => true,
+                            'tampilkan_nilai' => true,
+                            'is_anti_cheat' => false,
+                            'is_active' => true,
+                        ]
+                    );
+
+                    $remidiAsas->kelas()->syncWithoutDetaching($kelasTargets);
+                    $remidiAsas->targetSiswa()->syncWithoutDetaching($asasRemidiUserIds);
+                    if (! empty($syncSoal)) {
+                        $remidiAsas->soals()->syncWithoutDetaching($syncSoal);
+                    }
+                }
             }
         }
 
-        // 4. Contoh Ujian Remidi otomatis untuk siswa di bawah KKTP pada ujian yang sudah ada
+        // 4. Contoh Ujian Remidi yang sudah selesai dikerjakan & dinilai (membuktikan nilai asli tidak tertimpa)
         $ujianSumber = Ujian::where('is_remedial', false)
+            ->when($ujianAsas, fn ($q) => $q->where('id', '!=', $ujianAsas->id))
             ->whereHas('attempts', fn ($q) => $q->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])->whereColumn('score_total', '<', 'ujian.kkm'))
             ->with(['kelas', 'soals'])
             ->first();
@@ -145,7 +214,7 @@ class FiturTerbaruSeeder extends Seeder
                         'deskripsi' => 'Ujian remidi khusus siswa di bawah KKTP (nilai ujian asli tetap aman).',
                         'durasi_menit' => $ujianSumber->durasi_menit,
                         'min_submit_minutes' => 0,
-                        'waktu_mulai' => now()->subMinutes(15),
+                        'waktu_mulai' => now()->subHours(2),
                         'waktu_selesai' => now()->addDays(2),
                         'kkm' => $ujianSumber->kkm,
                         'acak_soal' => true,
@@ -165,6 +234,38 @@ class FiturTerbaruSeeder extends Seeder
                 }
                 if (! empty($syncRemidiSoal)) {
                     $ujianRemidi->soals()->syncWithoutDetaching($syncRemidiSoal);
+                }
+
+                // Simulasikan 1 siswa remidi sudah mengerjakan & lulus (skor 80) sementara nilai aslinya tetap utuh
+                $firstRemidiSiswaId = $remidiSiswaIds[0];
+                $remidiAttempt = ExamAttempt::firstOrCreate(
+                    ['ujian_id' => $ujianRemidi->id, 'user_id' => $firstRemidiSiswaId],
+                    [
+                        'token_used' => $ujianRemidi->token,
+                        'started_at' => now()->subMinutes(50),
+                        'finished_at' => now()->subMinutes(20),
+                        'status' => 'selesai',
+                        'score_auto' => 80,
+                        'score_essay' => 0,
+                        'score_total' => 80,
+                        'needs_grading' => false,
+                        'ip_address' => '127.0.0.1',
+                        'user_agent' => 'Mozilla/5.0',
+                        'violation_count' => 0,
+                    ]
+                );
+
+                $firstSoal = $ujianSumber->soals->first();
+                if ($firstSoal) {
+                    ExamAnswer::firstOrCreate(
+                        ['exam_attempt_id' => $remidiAttempt->id, 'soal_id' => $firstSoal->id],
+                        [
+                            'score_obtained' => 80,
+                            'is_correct' => true,
+                            'is_ragu' => false,
+                            'is_graded' => true,
+                        ]
+                    );
                 }
             }
         }
