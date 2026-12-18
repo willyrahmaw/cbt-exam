@@ -1396,5 +1396,8 @@ class DatabaseSeeder extends Seeder
 
         // 14. PORTAL AKADEMIK, WALI KELAS, WAKA, KS, PENGAWAS PEMBINA, RAPOR KARAKTER & NILAI IJAZAH
         $this->call(AcademicPortalsSeeder::class);
+
+        // 15. FITUR TERBARU: KOORDINATOR UJIAN BERSAMA, KATEGORI ASAS, BATAS SUBMIT & REMIDI OTOMATIS
+        $this->call(FiturTerbaruSeeder::class);
     }
 }
