@@ -118,7 +118,18 @@ class Index extends Component
             ->latest('id')
             ->paginate(10);
 
-        $mapels = MataPelajaran::orderBy('nama')->get();
+        if ($user->isAdmin() || $user->canAccessAllMapel()) {
+            $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        } else {
+            $assignedMapels = MataPelajaran::where('is_active', true)
+                ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $guruId))
+                ->orderBy('nama')
+                ->get();
+
+            $mapels = $assignedMapels->isNotEmpty()
+                ? $assignedMapels
+                : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        }
         $kategoriEvaluasiOptions = KategoriEvaluasi::values();
 
         return view('livewire.guru.ujian.index', compact('ujians', 'mapels', 'kategoriEvaluasiOptions'));

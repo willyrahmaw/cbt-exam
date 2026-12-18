@@ -131,6 +131,24 @@ class CentralExamAndPermissionsTest extends TestCase
             ->assertOk()
             ->assertSee('Jadwal Ujian Bersama')
             ->assertDontSee('CBT Guru');
+
+        // Guru membuka /guru/ujian tetap menggunakan layout Guru (bukan Admin Portal) dan filter mapel sesuai penugasan
+        $mapelLain = MataPelajaran::create(['nama' => 'Biologi', 'kode' => 'BIO', 'is_active' => true]);
+        $this->actingAs($pakA)
+            ->get(route('guru.ujian.index'))
+            ->assertOk()
+            ->assertDontSee('Admin Portal')
+            ->assertSee('Informatika')
+            ->assertDontSee($mapelLain->nama);
+
+        // Di Buat Ujian Guru, Pak A hanya melihat kelas penugasannya (9A), tidak melihat 9B; Admin tetap melihat semua kelas
+        Livewire::actingAs($pakA)
+            ->test(UjianEditor::class)
+            ->assertViewHas('kelasList', fn ($list) => $list->pluck('id')->all() === [$kelas9A->id]);
+
+        Livewire::actingAs($admin)
+            ->test(UjianEditor::class)
+            ->assertViewHas('kelasList', fn ($list) => $list->pluck('id')->contains($kelas9A->id) && $list->pluck('id')->contains($kelas9B->id));
     }
 
     public function test_koordinator_can_pick_central_bank_soal_created_by_another_teacher(): void

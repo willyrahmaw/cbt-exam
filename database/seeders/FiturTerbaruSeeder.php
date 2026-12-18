@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Enums\KategoriEvaluasi;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
+use App\Models\GuruMapel;
 use App\Models\KategoriSoal;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -34,6 +35,32 @@ class FiturTerbaruSeeder extends Seeder
             $guruBin->update([
                 'can_manage_central_exam' => true,
             ]);
+        }
+
+        // 1b. Contoh Guru dengan Penugasan 2 Mata Pelajaran & Multi-Kelas (sesuai SK)
+        $guruMultiMapel = User::where('email', 'guru.fisika@cbt.com')->first();
+        $mapelFis = MataPelajaran::where('kode', 'FIS')->first()
+            ?? MataPelajaran::where('nama', 'like', '%Fisika%')->first()
+            ?? MataPelajaran::where('nama', 'like', '%Ilmu Pengetahuan Alam%')->first();
+        $mapelInf = MataPelajaran::where('kode', 'INF')->first()
+            ?? MataPelajaran::where('nama', 'like', '%Informatika%')->first();
+
+        if ($guruMultiMapel && $mapelFis && $mapelInf) {
+            $kelasSample = Kelas::orderBy('tingkat')->orderBy('nama')->take(4)->get();
+            foreach ($kelasSample->take(2) as $k) {
+                GuruMapel::firstOrCreate([
+                    'guru_id' => $guruMultiMapel->id,
+                    'mata_pelajaran_id' => $mapelFis->id,
+                    'kelas_id' => $k->id,
+                ]);
+            }
+            foreach ($kelasSample->slice(2, 2) as $k) {
+                GuruMapel::firstOrCreate([
+                    'guru_id' => $guruMultiMapel->id,
+                    'mata_pelajaran_id' => $mapelInf->id,
+                    'kelas_id' => $k->id,
+                ]);
+            }
         }
 
         // 2. Bank soal & ujian bersama kategori ASAS Bahasa Indonesia dengan batas minimal submit menit ke-75

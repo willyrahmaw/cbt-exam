@@ -122,7 +122,16 @@ class Editor extends Component
 
     public function updatedMataPelajaranId(mixed $value): void
     {
-        $this->syncTargetAgamaFromMapel($value ? (int) $value : null);
+        $mapelId = $value ? (int) $value : null;
+        $this->syncTargetAgamaFromMapel($mapelId);
+
+        $allowedKelasIds = $this->resolveAllowedKelasIds($this->currentUser(), $mapelId);
+        if ($allowedKelasIds !== null && ! empty($this->selectedKelasIds)) {
+            $this->selectedKelasIds = array_values(array_intersect(
+                array_map('intval', $this->selectedKelasIds),
+                $allowedKelasIds
+            ));
+        }
     }
 
     private function syncTargetAgamaFromMapel(?int $mapelId): void
@@ -505,7 +514,12 @@ class Editor extends Component
         $selectedMapelAgama = $selectedMapel?->agama
             ?: ($selectedMapel ? MataPelajaran::detectAgamaFromNameOrCode($selectedMapel->kode, $selectedMapel->nama) : null);
 
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+        $allowedKelasIds = $this->resolveAllowedKelasIds($user, $this->mata_pelajaran_id);
+        $kelasList = Kelas::query()
+            ->when($allowedKelasIds !== null, fn (Builder $q) => $q->whereIn('id', $allowedKelasIds ?: [0]))
+            ->orderBy('tingkat')
+            ->orderBy('nama')
+            ->get();
 
         // Ambil data soal terpilih
         $selectedSoals = empty($this->selectedSoalIds)
@@ -583,6 +597,33 @@ class Editor extends Component
         $user = Auth::user();
 
         return $user;
+    }
+
+    /**
+     * Daftar ID kelas yang boleh dipilih pada editor ujian (null = semua kelas).
+     *
+     * @return array<int, int>|null
+     */
+    private function resolveAllowedKelasIds(User $user, ?int $mapelId): ?array
+    {
+        if ($user->isAdmin() || $user->canAccessAllMapel()) {
+            return null;
+        }
+
+        $hasAnyAssignment = GuruMapel::where('guru_id', $user->id)->exists();
+        if (! $hasAnyAssignment) {
+            return null;
+        }
+
+        $rows = GuruMapel::where('guru_id', $user->id)
+            ->when($mapelId, fn ($q) => $q->where('mata_pelajaran_id', $mapelId))
+            ->get(['kelas_id']);
+
+        if ($rows->contains(fn (GuruMapel $r): bool => $r->kelas_id === null)) {
+            return null;
+        }
+
+        return $rows->pluck('kelas_id')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
     }
 
     private function applyBankSoalScope(Builder $query, User $user, bool $forKategori = false): Builder

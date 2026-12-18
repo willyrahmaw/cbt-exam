@@ -469,7 +469,18 @@ class Index extends Component
 
         $wacanas = $wacanasQuery->latest('id')->paginate(10, ['*'], 'wacana_page');
 
-        $mapels = MataPelajaran::orderBy('nama')->get();
+        if ($user->isAdmin() || $user->canAccessAllMapel()) {
+            $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        } else {
+            $assignedMapels = MataPelajaran::where('is_active', true)
+                ->whereHas('guruMapels', fn ($q) => $q->where('guru_id', $user->id))
+                ->orderBy('nama')
+                ->get();
+
+            $mapels = $assignedMapels->isNotEmpty()
+                ? $assignedMapels
+                : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
+        }
         $kategoris = $this->applyVisibilityScope(KategoriSoal::query(), $user, true)->orderBy('nama')->get();
         $kategoriEvaluasiOptions = KategoriEvaluasi::values();
         $paketKategoriOptions = $user->canManageCentralExam()
