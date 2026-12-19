@@ -72,6 +72,23 @@ class User extends Authenticatable
         };
     }
 
+    public static function normalizeJenisKelamin(?string $raw): ?string
+    {
+        $val = strtolower(trim((string) $raw));
+        if ($val === '') {
+            return null;
+        }
+
+        $clean = str_replace(['-', '_', '.'], ' ', preg_replace('/\s+/', ' ', $val) ?? $val);
+        $clean = trim($clean);
+
+        return match ($clean) {
+            'l', 'lk', 'laki', 'laki laki', 'pria', 'm', 'male' => 'L',
+            'p', 'pr', 'perempuan', 'wanita', 'f', 'female' => 'P',
+            default => null,
+        };
+    }
+
     public function matchesAgama(?string $targetAgama): bool
     {
         $target = trim((string) $targetAgama);

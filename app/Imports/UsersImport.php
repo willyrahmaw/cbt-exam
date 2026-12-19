@@ -51,6 +51,10 @@ class UsersImport implements ToCollection, WithHeadingRow
             $normalizedAgama = User::normalizeAgama($rawAgama);
             $agamaInvalid = ($rawAgama !== '' && $normalizedAgama === null);
 
+            $rawJenisKelamin = trim((string) ($row['jenis_kelamin'] ?? $row['jk'] ?? $row['kelamin'] ?? $row['gender'] ?? $row['sex'] ?? $row['l_p'] ?? $row['lp'] ?? ''));
+            $normalizedJenisKelamin = User::normalizeJenisKelamin($rawJenisKelamin);
+            $jenisKelaminInvalid = ($rawJenisKelamin !== '' && $normalizedJenisKelamin === null);
+
             $telepon = trim((string) ($row['telepon'] ?? $row['phone'] ?? $row['no_hp'] ?? $row['hp'] ?? ''));
             if (is_numeric($telepon) && (str_contains($telepon, '.') || stripos($telepon, 'e') !== false)) {
                 $telepon = sprintf('%.0f', (float) $telepon);
@@ -89,6 +93,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_peserta' => $nomorPeserta ?: null,
                 'kelas' => $kelas,
                 'agama' => $normalizedAgama,
+                'jenis_kelamin' => $normalizedJenisKelamin,
                 'telepon' => $telepon ?: null,
                 'password' => $password,
             ];
@@ -100,6 +105,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk'],
                 'nomor_peserta' => ['nullable', 'string', 'max:50', 'unique:users,nomor_peserta'],
                 'agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
+                'jenis_kelamin' => ['nullable', 'in:L,P'],
                 'telepon' => ['nullable', 'string', 'max:25'],
                 'password' => ['nullable', 'string', 'min:4'],
             ], [
@@ -113,10 +119,13 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'password.min' => 'Kata sandi minimal 4 karakter.',
             ]);
 
-            if ($validator->fails() || $agamaInvalid) {
+            if ($validator->fails() || $agamaInvalid || $jenisKelaminInvalid) {
                 $rowErrors = $validator->errors()->all();
                 if ($agamaInvalid) {
                     $rowErrors[] = "Agama '{$rawAgama}' tidak dikenali. Pilihan valid: ".implode(', ', User::AGAMA_OPTIONS).'.';
+                }
+                if ($jenisKelaminInvalid) {
+                    $rowErrors[] = "Jenis kelamin '{$rawJenisKelamin}' tidak dikenali. Isi L (Laki-laki) atau P (Perempuan).";
                 }
                 $this->errors[] = [
                     'row' => $rowIndex,
@@ -147,6 +156,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'nomor_peserta' => $data['nomor_peserta'],
                 'kelas_id' => $kelasId,
                 'agama' => $data['agama'],
+                'jenis_kelamin' => $data['jenis_kelamin'],
                 'telepon' => $data['telepon'],
                 'password' => Hash::make($data['password']),
                 'is_active' => true,

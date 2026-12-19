@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Exports\UserTemplateExport;
 use App\Imports\UsersImport;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
@@ -305,6 +306,42 @@ class AdminMasterDataTest extends TestCase
             'nomor_induk' => '0054321981',
             'email' => '0054321981@siswa.cbt',
         ]);
+    }
+
+    public function test_users_import_handles_jenis_kelamin_and_template_includes_column(): void
+    {
+        $template = new UserTemplateExport('siswa');
+        $this->assertContains('jenis_kelamin', $template->headings());
+
+        $importer = new UsersImport;
+        $rows = new Collection([
+            [
+                'nama' => 'Siswa Laki',
+                'email' => 'siswa.l@cbt.test',
+                'role' => 'siswa',
+                'jenis_kelamin' => 'Laki-laki',
+            ],
+            [
+                'nama' => 'Siswa Perempuan',
+                'email' => 'siswa.p@cbt.test',
+                'role' => 'siswa',
+                'jk' => 'p',
+            ],
+            [
+                'nama' => 'Siswa Invalid JK',
+                'email' => 'siswa.x@cbt.test',
+                'role' => 'siswa',
+                'jenis_kelamin' => 'Unknown',
+            ],
+        ]);
+
+        $importer->collection($rows);
+
+        $this->assertSame(2, $importer->importedCount);
+        $this->assertCount(1, $importer->errors);
+        $this->assertDatabaseHas('users', ['email' => 'siswa.l@cbt.test', 'jenis_kelamin' => 'L']);
+        $this->assertDatabaseHas('users', ['email' => 'siswa.p@cbt.test', 'jenis_kelamin' => 'P']);
+        $this->assertDatabaseMissing('users', ['email' => 'siswa.x@cbt.test']);
     }
 
     public function test_admin_can_allow_resume_and_reset_attempt_from_monitoring_modal(): void

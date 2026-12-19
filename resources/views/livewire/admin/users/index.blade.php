@@ -609,7 +609,7 @@
                             <div>
                                 <h4 class="text-sm font-bold text-primary-900">Format Berkas Import Excel</h4>
                                 <p class="text-xs text-primary-700 mt-1">
-                                    Gunakan template Excel (.xlsx) resmi. Kolom tersusun rapi otomatis (nama, email, nomor induk/NISN, kelas, telepon, password) tanpa pemisah koma manual.
+                                    Gunakan template Excel (.xlsx) resmi. Kolom tersusun rapi otomatis (nama, email, nomor induk/NISN, nomor peserta, kelas, agama, jenis kelamin L/P, telepon, password) tanpa pemisah koma manual.
                                 </p>
                             </div>
                             <div class="flex items-center gap-2 shrink-0">
