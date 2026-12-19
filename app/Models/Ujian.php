@@ -23,6 +23,7 @@ class Ujian extends Model
         'mata_pelajaran_id',
         'parent_ujian_id',
         'is_remedial',
+        'is_susulan',
         'judul',
         'kategori_evaluasi',
         'deskripsi',
@@ -56,6 +57,7 @@ class Ujian extends Model
             'is_active' => 'boolean',
             'is_mapel_agama' => 'boolean',
             'is_remedial' => 'boolean',
+            'is_susulan' => 'boolean',
         ];
     }
 
@@ -74,8 +76,10 @@ class Ujian extends Model
         });
 
         return $query->where(function (Builder $rq) use ($student): void {
-            $rq->where('is_remedial', false)
-                ->orWhereHas('targetSiswa', fn (Builder $sq) => $sq->where('users.id', $student->id));
+            $rq->where(function (Builder $reg): void {
+                $reg->where('is_remedial', false)
+                    ->where('is_susulan', false);
+            })->orWhereHas('targetSiswa', fn (Builder $sq) => $sq->where('users.id', $student->id));
         });
     }
 
@@ -188,7 +192,12 @@ class Ujian extends Model
 
     public function remedialUjians(): HasMany
     {
-        return $this->hasMany(self::class, 'parent_ujian_id');
+        return $this->hasMany(self::class, 'parent_ujian_id')->where('is_remedial', true);
+    }
+
+    public function susulanUjians(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_ujian_id')->where('is_susulan', true);
     }
 
     public function targetSiswa(): BelongsToMany

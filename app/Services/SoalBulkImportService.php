@@ -44,15 +44,41 @@ class SoalBulkImportService
 
             $tipe = $item['tipe'] ?? 'pilihan_ganda';
             $opsis = $item['opsis'] ?? [];
+            $paramConfig = is_array($item['param_config'] ?? null) ? $item['param_config'] : null;
 
-            if (in_array($tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks'], true) && count($opsis) < 2) {
-                $errors[] = "Soal #{$no}: Pilihan ganda minimal memiliki 2 opsi jawaban.";
+            if (in_array($tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'matrik_benar_salah', 'mengurutkan', 'penjodohan', 'pg_kategori', 'klasifikasi'], true) && count($opsis) < 2) {
+                $errors[] = "Soal #{$no}: Tipe {$tipe} minimal memiliki 2 butir opsi/pasangan/item.";
 
                 continue;
             }
 
+            if (in_array($tipe, ['pg_kategori', 'klasifikasi'], true) && count($paramConfig['categories'] ?? []) < 2) {
+                $errors[] = "Soal #{$no}: Tipe {$tipe} wajib memiliki minimal 2 kategori.";
+
+                continue;
+            }
+
+            if ($tipe === 'penjodohan_banyak') {
+                $rightCount = count(array_filter($opsis, fn ($o) => ! (bool) ($o['is_benar'] ?? false)));
+                $leftCount = count(array_filter($opsis, fn ($o) => (bool) ($o['is_benar'] ?? false)));
+                if ($rightCount < 2 || $leftCount < 2) {
+                    $errors[] = "Soal #{$no}: Menjodohkan Banyak Pasangan membutuhkan minimal 2 item kanan dan 2 premis kiri.";
+
+                    continue;
+                }
+            }
+
+            if ($tipe === 'isian_angka') {
+                $normNum = str_replace([',', ' '], ['.', ''], trim((string) ($item['kunci_jawaban_singkat'] ?? '')));
+                if ($normNum === '' || ! preg_match('/^[+-]?(?:\d+\.?\d*|\.\d+)$/', $normNum)) {
+                    $errors[] = "Soal #{$no}: Kunci jawaban Isian Angka harus berupa angka yang valid.";
+
+                    continue;
+                }
+            }
+
             try {
-                DB::transaction(function () use ($guruId, $mataPelajaranId, $kategoriSoalId, $item, $tipe, $opsis, $pertanyaan, $soalMediaRef, $mediaBinaries) {
+                DB::transaction(function () use ($guruId, $mataPelajaranId, $kategoriSoalId, $item, $tipe, $opsis, $paramConfig, $pertanyaan, $soalMediaRef, $mediaBinaries) {
                     $soalMediaPath = null;
                     if ($soalMediaRef !== null && isset($mediaBinaries[$soalMediaRef])) {
                         $soalMediaPath = $this->imageOptimizer->convertBinaryToWebp(
@@ -69,16 +95,29 @@ class SoalBulkImportService
                         'mata_pelajaran_id' => $mataPelajaranId,
                         'kategori_soal_id' => $kategoriSoalId,
                         'tipe' => $tipe,
+                        'param_config' => $paramConfig,
                         'pertanyaan' => $pertanyaan !== '' ? $pertanyaan : '(Lihat gambar)',
                         'poin' => max(0.01, (float) ($item['poin'] ?? 2.0)),
-                        'kunci_jawaban_singkat' => in_array($tipe, ['isian_singkat', 'essay'], true)
+                        'kunci_jawaban_singkat' => in_array($tipe, ['isian_singkat', 'isian_angka', 'essay'], true)
                             ? (trim((string) ($item['kunci_jawaban_singkat'] ?? '')) ?: null)
                             : null,
                         'media_path' => $soalMediaPath,
                         'pembahasan' => trim((string) ($item['pembahasan'] ?? '')) ?: null,
                     ]);
 
-                    if (in_array($tipe, ['pilihan_ganda', 'pilihan_ganda_kompleks', 'benar_salah'], true)) {
+                    $optionTypes = [
+                        'pilihan_ganda',
+                        'pilihan_ganda_kompleks',
+                        'benar_salah',
+                        'matrik_benar_salah',
+                        'mengurutkan',
+                        'penjodohan',
+                        'penjodohan_banyak',
+                        'pg_kategori',
+                        'klasifikasi',
+                    ];
+
+                    if (in_array($tipe, $optionTypes, true)) {
                         $urutan = 1;
                         foreach ($opsis as $op) {
                             $optMediaPath = null;
@@ -97,6 +136,7 @@ class SoalBulkImportService
                                 'soal_id' => $soal->id,
                                 'label' => $op['label'],
                                 'teks' => (string) ($op['teks'] ?? ''),
+                                'pair_teks' => isset($op['pair_teks']) && $op['pair_teks'] !== '' ? (string) $op['pair_teks'] : null,
                                 'media_path' => $optMediaPath,
                                 'is_benar' => (bool) ($op['is_benar'] ?? false),
                                 'urutan' => $urutan++,

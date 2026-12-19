@@ -230,6 +230,8 @@
                 <div class="print-only pb-3 mb-4 border-b-4 border-double border-neutral-900">
                     @php
                         $printDinasLogo = \App\Models\CbtSetting::get('dinas_logo') ?: null;
+                        $printHeaderPemerintah = \App\Models\CbtSetting::get('school_header_pemerintah', '');
+                        $printHeaderDinas = \App\Models\CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN');
                         $printSchoolLogo = $cbtSchoolLogo ?? (\App\Models\CbtSetting::get('school_logo') ?: null);
                         $printAksaraJawa = \App\Models\CbtSetting::get('school_aksara_jawa', '');
                     @endphp
@@ -240,6 +242,12 @@
                             @endif
                         </div>
                         <div class="flex-1 text-center leading-snug">
+                            @if (!empty($printHeaderPemerintah))
+                                <div class="text-[10.5pt] font-bold uppercase tracking-wide text-neutral-900">{{ $printHeaderPemerintah }}</div>
+                            @endif
+                            @if (!empty($printHeaderDinas))
+                                <div class="text-[10.5pt] font-bold uppercase tracking-wide text-neutral-900">{{ $printHeaderDinas }}</div>
+                            @endif
                             <div class="text-[15pt] font-black uppercase tracking-wide text-neutral-900">
                                 {{ $cbtSchoolName ?? \App\Models\CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan') }}
                             </div>

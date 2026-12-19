@@ -308,4 +308,62 @@ class AcademicPortalsAndCharacterTest extends TestCase
 
         $this->assertSame('selesai', $note->fresh()->status);
     }
+
+    public function test_admin_can_access_academic_grade_menus_inside_admin_layout(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.rekap-murni'))
+            ->assertOk()
+            ->assertSee('Nilai & Akademik')
+            ->assertSee('Admin Portal');
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.leger-rapor'))
+            ->assertOk()
+            ->assertSee('Leger Rapor');
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.rekap-semester'))
+            ->assertOk()
+            ->assertSee('Rapor Sem 1-6');
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.nilai-ijazah'))
+            ->assertOk()
+            ->assertSee('Nilai Ijazah & SKL');
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.rapor-karakter'))
+            ->assertOk()
+            ->assertSee('Rapor Karakter');
+
+        $this->actingAs($admin)
+            ->post(route('admin.akademik.nilai-ijazah.save'), [
+                'kelas_id' => $this->kelasA->id,
+                'mata_pelajaran_id' => $this->mapel->id,
+                'tahun_pelajaran' => '2026/2027',
+                'entries' => [
+                    $this->siswa->id => [
+                        'nr_sem_1' => 80,
+                        'nr_sem_2' => 80,
+                        'has_praktik' => '1',
+                        'ut_score' => 80,
+                        'up_score' => 90,
+                    ],
+                ],
+            ])
+            ->assertRedirect();
+
+        $this->actingAs($admin)
+            ->get(route('admin.akademik.nilai-ijazah.cetak-skl', ['kelas_id' => $this->kelasA->id]))
+            ->assertOk()
+            ->assertSee(route('admin.akademik.nilai-ijazah', ['kelas_id' => $this->kelasA->id, 'tahun_pelajaran' => '2026/2027']))
+            ->assertSee('SURAT KETERANGAN KELULUSAN');
+
+        $this->actingAs($this->waka)
+            ->get(route('admin.akademik.rekap-murni'))
+            ->assertForbidden();
+    }
 }

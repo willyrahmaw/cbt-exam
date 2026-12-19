@@ -5,6 +5,7 @@ namespace App\Livewire\Guru\Penilaian;
 use App\Models\ExamAttempt;
 use App\Models\Kelas;
 use App\Models\Ujian;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -76,6 +77,7 @@ class Rekap extends Component
             'terendah' => 0.0,
             'tuntas' => 0,
             'belum_tuntas' => 0,
+            'belum_ikut' => 0,
             'menunggu_koreksi' => 0,
         ];
 
@@ -106,6 +108,22 @@ class Rekap extends Component
                 $stats['tuntas'] = $allCompleted->filter(fn ($a) => $a->score_total >= $kkm)->count();
                 $stats['belum_tuntas'] = $allCompleted->filter(fn ($a) => $a->score_total < $kkm)->count();
                 $stats['menunggu_koreksi'] = $allCompleted->where('needs_grading', true)->count();
+            }
+
+            // Hitung siswa aktif di kelas target yang belum pernah mengikuti ujian (kandidat susulan)
+            $targetKelasIds = $this->filterKelasId
+                ? [(int) $this->filterKelasId]
+                : $kelasList->pluck('id')->map(fn ($id) => (int) $id)->all();
+
+            if (! empty($targetKelasIds)) {
+                $attemptedIds = ExamAttempt::where('ujian_id', $this->filterUjianId)->pluck('user_id')->all();
+                $stats['belum_ikut'] = User::query()
+                    ->where('role', 'siswa')
+                    ->where('is_active', true)
+                    ->whereIn('kelas_id', $targetKelasIds)
+                    ->when($selectedUjian->is_mapel_agama && ! empty($selectedUjian->target_agama), fn ($q) => $q->where('agama', $selectedUjian->target_agama))
+                    ->when(! empty($attemptedIds), fn ($q) => $q->whereNotIn('id', $attemptedIds))
+                    ->count();
             }
 
             // Terapkan filter pencarian dan kelulusan untuk pagination

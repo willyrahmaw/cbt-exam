@@ -16,6 +16,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
+use App\Livewire\Admin\HariLibur\Index as AdminHariLiburIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
 use App\Livewire\Admin\Mapel\Index as MapelIndex;
 use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
@@ -35,6 +36,8 @@ use App\Livewire\Guru\Penilaian\BukuNilai;
 use App\Livewire\Guru\Penilaian\KoreksiAttempt;
 use App\Livewire\Guru\Penilaian\KoreksiList;
 use App\Livewire\Guru\Penilaian\Rekap as PenilaianRekap;
+use App\Livewire\Guru\Presensi\AgendaHarian as GuruAgendaHarian;
+use App\Livewire\Guru\Presensi\DaftarHadir as GuruDaftarHadir;
 use App\Livewire\Guru\Soal\Editor as SoalEditor;
 use App\Livewire\Guru\Soal\Index as SoalIndex;
 use App\Livewire\Guru\Soal\PaketDetail as SoalPaketDetail;
@@ -132,6 +135,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
     Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
+    Route::get('/hari-libur', AdminHariLiburIndex::class)->name('hari-libur');
 });
 
 // Area Guru
@@ -164,6 +168,8 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/buku-nilai', BukuNilai::class)->name('penilaian.buku-nilai');
     Route::get('/buku-nilai/{gradebook}/export-ebantu', [NilaiExportController::class, 'exportEbantu'])->name('penilaian.buku-nilai.export-ebantu')->middleware('throttle:exports');
     Route::get('/buku-nilai/{gradebook}/export-erapor', [NilaiExportController::class, 'exportErapor'])->name('penilaian.buku-nilai.export-erapor')->middleware('throttle:exports');
+    Route::get('/daftar-hadir', GuruDaftarHadir::class)->name('presensi.daftar-hadir');
+    Route::get('/agenda-harian', GuruAgendaHarian::class)->name('presensi.agenda-harian');
 });
 
 // Area Pengawas Ujian (Pengawas & Guru yang ditugaskan mengawas)
@@ -219,6 +225,22 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
 // Tenant Waka Akademik & Kurikulum (akses penuh 21 kelas + edit Nilai Ijazah)
 Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('waka.')->group(function () {
     Route::get('/dashboard', [AcademicPortalController::class, 'dashboard'])->name('dashboard');
+    Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
+    Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
+    Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
+    Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
+    Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
+    Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
+    Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
+    Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
+});
+
+// Nilai & Akademik di dalam Portal Admin (sidebar & layout Admin, akses penuh)
+Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin.akademik.')->group(function () {
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');

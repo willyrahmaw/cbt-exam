@@ -20,6 +20,18 @@
                         <span>Jadwalkan Remidi ({{ $stats['belum_tuntas'] }})</span>
                     </a>
                 @endif
+                @if (($stats['belum_ikut'] ?? 0) > 0 && ! $selectedUjian->is_remedial && ! $selectedUjian->is_susulan)
+                    <a
+                        href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create', ['susulan_from' => $selectedUjian->id, 'kelas_id' => $filterKelasId]) : route('guru.ujian.create', ['susulan_from' => $selectedUjian->id, 'kelas_id' => $filterKelasId]) }}"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 text-white text-xs font-bold hover:bg-sky-700 transition cursor-pointer shadow-xs"
+                        title="Buat jadwal ujian susulan khusus siswa yang belum pernah mengikuti ujian"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"/>
+                        </svg>
+                        <span>Jadwalkan Susulan ({{ $stats['belum_ikut'] }})</span>
+                    </a>
+                @endif
                 <a
                     href="{{ route('guru.penilaian.analisis', ['ujian' => $selectedUjian->id]) }}"
                     wire:navigate

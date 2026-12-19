@@ -26,6 +26,11 @@ class User extends Authenticatable
         'Konghucu',
     ];
 
+    public const JENIS_KELAMIN_OPTIONS = [
+        'L' => 'Laki-laki',
+        'P' => 'Perempuan',
+    ];
+
     protected $fillable = [
         'name',
         'email',
@@ -35,6 +40,7 @@ class User extends Authenticatable
         'nomor_peserta',
         'kelas_id',
         'agama',
+        'jenis_kelamin',
         'telepon',
         'parent_access_code',
         'foto',

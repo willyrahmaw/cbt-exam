@@ -107,10 +107,14 @@ class SoalExportController extends Controller
     public function downloadWordTemplate(Request $request, WordTemplateExportService $service): BinaryFileResponse
     {
         $format = $request->query('format') === 'tabel' ? 'tabel' : 'list';
-        $path = $service->buildTemplateFile($format);
+        $rawType = (string) $request->query('tipe', '');
+        $tipe = in_array($rawType, WordTemplateExportService::SUPPORTED_TYPES, true) ? $rawType : null;
+
+        $path = $service->buildTemplateFile($format, $tipe);
+        $suffix = $tipe ? '_'.$tipe : '';
         $fileName = $format === 'tabel'
-            ? 'template_import_soal_word_tabel_cbt.docx'
-            : 'template_import_soal_word_cbt.docx';
+            ? "template_import_soal_word_tabel{$suffix}_cbt.docx"
+            : "template_import_soal_word{$suffix}_cbt.docx";
 
         return response()->download(
             $path,

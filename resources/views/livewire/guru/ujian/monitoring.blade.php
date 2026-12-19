@@ -273,6 +273,20 @@
         </x-stat-card>
     </div>
 
+    @if ($stats['belum_mulai'] > 0 && ! $ujian->is_remedial && ! $ujian->is_susulan)
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
+            <div class="text-sky-900 text-xs">
+                Terdapat <strong>{{ $stats['belum_mulai'] }} siswa</strong> yang belum mengikuti ujian ini. Anda dapat menjadwalkan <strong>Ujian Susulan</strong> khusus bagi siswa tersebut.
+            </div>
+            <a
+                href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create', ['susulan_from' => $ujian->id, 'kelas_id' => $filterKelasId]) : route('guru.ujian.create', ['susulan_from' => $ujian->id, 'kelas_id' => $filterKelasId]) }}"
+                class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold whitespace-nowrap transition cursor-pointer shadow-xs"
+            >
+                + Jadwalkan Susulan ({{ $stats['belum_mulai'] }})
+            </a>
+        </div>
+    @endif
+
     <!-- Alert / Tombol Aksi Cepat Izin Massal untuk Siswa Terkunci -->
     @if ($stats['dilanggar'] > 0)
         <div class="p-3.5 rounded-xl bg-danger-50 border border-danger-200 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 shadow-xs">
@@ -407,6 +421,7 @@
                                         Selesai
                                     </span>
                                 @endif
+                                @include('livewire.partials._attempt-progress', ['attempt' => $attempt, 'totalSoal' => $totalSoal])
                             </td>
 
                             <!-- Token Dipakai -->

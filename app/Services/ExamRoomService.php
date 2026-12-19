@@ -325,11 +325,19 @@ class ExamRoomService
     public function buildInertiaPayload(ExamAttempt $attempt, int $remainingSeconds): array
     {
         $bundleData = $this->buildQuestionBundleForAttempt($attempt);
+        $schoolLogo = trim((string) CbtSetting::get('school_logo', ''));
+        $schoolLogoUrl = $schoolLogo !== ''
+            ? (str_starts_with($schoolLogo, 'http') || str_starts_with($schoolLogo, '/') ? $schoolLogo : asset('storage/'.$schoolLogo))
+            : null;
 
         return [
             'attempt' => $this->formatAttemptMeta($attempt, $remainingSeconds),
             'ujian' => $this->formatUjianMeta($attempt),
             'student' => $this->formatStudentMeta($attempt),
+            'school' => [
+                'name' => (string) CbtSetting::get('school_name', 'CBT Sekolah'),
+                'logo_url' => $schoolLogoUrl,
+            ],
             'questions' => $bundleData['questions'],
             'initialAnswers' => $bundleData['initialAnswers'],
             'pengumuman' => $this->getActivePengumumanPayload($attempt->ujian_id),

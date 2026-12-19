@@ -304,13 +304,26 @@ class Index extends Component
         $selectedUjian = null;
         $selectedAttempts = collect();
         $violatedInSelected = 0;
+        $selectedTotalSoal = 0;
         if ($this->selectedUjianId) {
             $selectedUjian = Ujian::with(['mataPelajaran:id,nama', 'guru:id,name'])->find($this->selectedUjianId);
+            $selectedTotalSoal = $selectedUjian ? $selectedUjian->soals()->count() : 0;
             $violatedInSelected = ExamAttempt::where('ujian_id', $this->selectedUjianId)
                 ->where('status', 'dilanggar')
                 ->count();
             $selectedAttempts = ExamAttempt::with('user:id,name,nomor_induk')
-                ->withCount('activityLogs')
+                ->withCount([
+                    'activityLogs',
+                    'answers as answered_count' => function ($ans): void {
+                        $ans->where(function ($sub): void {
+                            $sub->whereNotNull('selected_opsi_ids')
+                                ->orWhere(function ($txt): void {
+                                    $txt->whereNotNull('jawaban_teks')
+                                        ->where('jawaban_teks', '!=', '');
+                                });
+                        });
+                    },
+                ])
                 ->where('ujian_id', $this->selectedUjianId)
                 ->latest('updated_at')
                 ->paginate(20, ['*'], 'pesertaPage');
@@ -323,7 +336,8 @@ class Index extends Component
             'gurus',
             'selectedUjian',
             'selectedAttempts',
-            'violatedInSelected'
+            'violatedInSelected',
+            'selectedTotalSoal'
         ));
     }
 }

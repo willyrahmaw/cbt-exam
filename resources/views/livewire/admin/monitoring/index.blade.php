@@ -334,6 +334,7 @@
                                         @else
                                             <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-success-100 text-success-800">Selesai</span>
                                         @endif
+                                        @include('livewire.partials._attempt-progress', ['attempt' => $att, 'totalSoal' => $selectedTotalSoal])
                                     </td>
                                     <td class="py-2.5 px-3 text-center text-[10px] font-mono text-neutral-500">
                                         {{ $att->started_at ? $att->started_at->format('H:i') : '-' }} s/d {{ $att->finished_at ? $att->finished_at->format('H:i') : 'Sekarang' }}

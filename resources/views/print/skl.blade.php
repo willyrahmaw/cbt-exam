@@ -79,25 +79,13 @@
                 <input type="text" name="nomor_surat" value="{{ $nomorSurat }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
             </div>
             <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">NPSN</label>
-                <input type="text" name="npsn" value="{{ $npsn }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
-            </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Kabupaten</label>
-                <input type="text" name="kabupaten" value="{{ $kabupaten }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
-            </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Propinsi</label>
-                <input type="text" name="propinsi" value="{{ $propinsi }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tempat</label>
+                <input type="text" name="tempat_surat" value="{{ $tempatSurat }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
             </div>
             <div>
                 <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tanggal Lulus</label>
-                <input type="text" name="tanggal_lulus" value="{{ $tanggalLulus }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
-            </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">NIP Kepala</label>
                 <div class="flex gap-1">
-                    <input type="text" name="nip_kepala" value="{{ $nipKepala }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+                    <input type="text" name="tanggal_lulus" value="{{ $tanggalLulus }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
                     <button type="submit" class="px-2.5 py-1.5 rounded bg-neutral-800 text-white font-semibold cursor-pointer">OK</button>
                 </div>
             </div>
@@ -120,8 +108,14 @@
                         @endif
                     </div>
                     <div class="text-center flex-1 leading-tight">
-                        <div class="text-[10.5pt] font-bold uppercase">PEMERINTAH KABUPATEN {{ strtoupper($kabupaten) }}</div>
-                        <div class="text-[10.5pt] font-bold uppercase">DINAS PENDIDIKAN</div>
+                        @php
+                            $sklHeaderPemerintah = \App\Models\CbtSetting::get('school_header_pemerintah', '') ?: ('PEMERINTAH KABUPATEN ' . strtoupper($kabupaten));
+                            $sklHeaderDinas = \App\Models\CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN');
+                        @endphp
+                        <div class="text-[10.5pt] font-bold uppercase">{{ $sklHeaderPemerintah }}</div>
+                        @if (!empty($sklHeaderDinas))
+                            <div class="text-[10.5pt] font-bold uppercase">{{ $sklHeaderDinas }}</div>
+                        @endif
                         <div class="text-[13.5pt] font-black uppercase tracking-wide">{{ $schoolName }}</div>
                         @if (!empty($schoolAksaraJawa))
                             <div class="text-[11pt] mt-0.5 leading-snug" style="font-family: 'Noto Sans Javanese', 'Javanese Text', sans-serif;">{{ $schoolAksaraJawa }}</div>

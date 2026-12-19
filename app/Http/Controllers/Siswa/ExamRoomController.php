@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
 use App\Models\ExamActivityLog;
+use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
 use App\Models\Ujian;
 use App\Services\ExamRoomService;
@@ -305,6 +306,31 @@ class ExamRoomController extends Controller
 
         foreach ((array) ($validated['pending_answers'] ?? []) as $item) {
             $this->examRoomService->saveAnswer($attempt, (int) $item['soal_id'], $item);
+        }
+
+        if ($reason !== 'waktu_habis') {
+            $unansweredCount = ExamAnswer::where('exam_attempt_id', $attempt->id)
+                ->whereNull('selected_opsi_ids')
+                ->where(function ($q): void {
+                    $q->whereNull('jawaban_teks')->orWhere('jawaban_teks', '');
+                })
+                ->count();
+
+            if ($unansweredCount > 0) {
+                return response()->json([
+                    'message' => "Masih ada {$unansweredCount} soal yang belum dijawab. Lengkapi seluruh soal sebelum mengumpulkan.",
+                ], 422);
+            }
+
+            $raguCount = ExamAnswer::where('exam_attempt_id', $attempt->id)
+                ->where('is_ragu', true)
+                ->count();
+
+            if ($raguCount > 0) {
+                return response()->json([
+                    'message' => "Masih ada {$raguCount} soal bertanda Ragu-ragu. Pastikan semua jawaban sudah yakin sebelum mengumpulkan.",
+                ], 422);
+            }
         }
 
         $redirectUrl = $this->examRoomService->finishExam($attempt, $reason);

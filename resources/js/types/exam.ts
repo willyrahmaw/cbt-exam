@@ -76,6 +76,10 @@ export interface ExamPageProps {
         nomor_induk: string;
         nomor_peserta: string;
     };
+    school?: {
+        name: string;
+        logo_url: string | null;
+    };
     questions: ExamQuestion[];
     initialAnswers: Record<number, import('../lib/examApi').ClientAnswerState>;
     pengumuman: ExamAnnouncement | null;

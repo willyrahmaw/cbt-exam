@@ -1289,8 +1289,8 @@ class Editor extends Component
                 : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
         }
 
-        if ($assignedMapels->count() === 1 && ! $this->mata_pelajaran_id) {
-            $this->mata_pelajaran_id = $assignedMapels->first()->id;
+        if ($mapels->count() === 1 && ! $this->mata_pelajaran_id) {
+            $this->mata_pelajaran_id = $mapels->first()->id;
         }
 
         $kategoris = KategoriSoal::where('guru_id', $guruId)

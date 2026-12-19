@@ -1,6 +1,8 @@
 @php
     $kopDinasLogo = $dinasLogo ?? (\App\Models\CbtSetting::get('dinas_logo') ?: null);
     $kopSchoolLogo = $schoolLogo ?? (\App\Models\CbtSetting::get('school_logo') ?: null);
+    $kopHeaderPemerintah = $schoolHeaderPemerintah ?? \App\Models\CbtSetting::get('school_header_pemerintah', '');
+    $kopHeaderDinas = $schoolHeaderDinas ?? \App\Models\CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN');
     $kopSchoolName = $schoolName ?? \App\Models\CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
     $kopAksaraJawa = $schoolAksaraJawa ?? \App\Models\CbtSetting::get('school_aksara_jawa', '');
     $kopAddress = $schoolAddress ?? \App\Models\CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
@@ -28,6 +30,12 @@
     </div>
 
     <div class="text-center flex-1 leading-snug">
+        @if (!empty($kopHeaderPemerintah))
+            <p class="text-[10.5pt] font-bold uppercase tracking-wide text-neutral-900">{{ $kopHeaderPemerintah }}</p>
+        @endif
+        @if (!empty($kopHeaderDinas))
+            <p class="text-[10.5pt] font-bold uppercase tracking-wide text-neutral-900">{{ $kopHeaderDinas }}</p>
+        @endif
         @if (!empty($kopSubtitle))
             <p class="text-[10pt] font-bold uppercase tracking-wider text-neutral-800">{{ $kopSubtitle }}</p>
         @endif

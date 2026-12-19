@@ -10,6 +10,7 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\User;
 use App\Services\ImageOptimizerService;
+use App\Services\SoalBulkImportService;
 use App\Services\WordDocxParser;
 use App\Services\WordTemplateExportService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -120,17 +121,21 @@ class WordSoalImportAndPasteTest extends TestCase
         $listPath = $tplService->buildTemplateFile('list');
         $parsedList = $parser->parse($listPath);
         $this->assertEquals('paragraph', $parsedList['mode']);
-        $this->assertCount(4, $parsedList['items']);
-        $this->assertEquals('pilihan_ganda', $parsedList['items'][0]['tipe']);
-        $this->assertEquals('pilihan_ganda_kompleks', $parsedList['items'][1]['tipe']);
-        $this->assertEquals('benar_salah', $parsedList['items'][2]['tipe']);
-        $this->assertEquals('essay', $parsedList['items'][3]['tipe']);
+        $this->assertCount(12, $parsedList['items']);
+        foreach (WordTemplateExportService::SUPPORTED_TYPES as $idx => $expectedType) {
+            $this->assertEquals($expectedType, $parsedList['items'][$idx]['tipe']);
+            $this->assertEmpty($parsedList['items'][$idx]['warnings'], "Warnings pada tipe {$expectedType} (list)");
+        }
         @unlink($listPath);
 
         $tablePath = $tplService->buildTemplateFile('tabel');
         $parsedTable = $parser->parse($tablePath);
         $this->assertEquals('table', $parsedTable['mode']);
-        $this->assertCount(3, $parsedTable['items']);
+        $this->assertCount(12, $parsedTable['items']);
+        foreach (WordTemplateExportService::SUPPORTED_TYPES as $idx => $expectedType) {
+            $this->assertEquals($expectedType, $parsedTable['items'][$idx]['tipe']);
+            $this->assertEmpty($parsedTable['items'][$idx]['warnings'], "Warnings pada tipe {$expectedType} (tabel)");
+        }
         @unlink($tablePath);
     }
 
@@ -377,5 +382,53 @@ TEXT;
             'pertanyaan' => 'Simbol air adalah ...',
             'poin' => 1.75,
         ]);
+    }
+
+    public function test_per_type_word_templates_download_parse_and_import_all_12_types(): void
+    {
+        $this->actingAs($this->guru);
+        $parser = app(WordDocxParser::class);
+        $service = app(WordTemplateExportService::class);
+
+        $this->assertSame(array_keys(Soal::typeLabels()), WordTemplateExportService::SUPPORTED_TYPES);
+
+        foreach (WordTemplateExportService::SUPPORTED_TYPES as $tipe) {
+            $this->get(route('guru.soal.word-template', ['tipe' => $tipe]))
+                ->assertOk()
+                ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+            $path = $service->buildTemplateFile('list', $tipe);
+            $parsed = $parser->parse($path, 2.0);
+            @unlink($path);
+
+            $this->assertNotEmpty($parsed['items'], "Template list untuk tipe {$tipe} harus menghasilkan soal.");
+            $this->assertSame($tipe, $parsed['items'][0]['tipe']);
+            $this->assertEmpty($parsed['items'][0]['warnings'], "Template {$tipe} tidak boleh memiliki warning.");
+        }
+
+        // Pastikan seluruh 12 tipe dari template gabungan berhasil diimpor ke database
+        $combinedPath = $service->buildTemplateFile('list');
+        $parsedCombined = $parser->parse($combinedPath, 2.0);
+        @unlink($combinedPath);
+
+        $importer = app(SoalBulkImportService::class);
+        $importResult = $importer->import(
+            $this->guru->id,
+            $this->mapel->id,
+            null,
+            $parsedCombined['items'],
+            $parsedCombined['media_binaries']
+        );
+
+        $this->assertSame(12, $importResult['importedCount']);
+        $this->assertEmpty($importResult['errors']);
+
+        foreach (WordTemplateExportService::SUPPORTED_TYPES as $tipe) {
+            $this->assertDatabaseHas('soal', [
+                'guru_id' => $this->guru->id,
+                'mata_pelajaran_id' => $this->mapel->id,
+                'tipe' => $tipe,
+            ]);
+        }
     }
 }

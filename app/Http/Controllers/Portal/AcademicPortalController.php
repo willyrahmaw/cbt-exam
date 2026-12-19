@@ -412,12 +412,12 @@ class AcademicPortalController extends Controller
             'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
             'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
             'nomorSurat' => (string) $request->query('nomor_surat', '400.3.13/170/VI/'.date('Y')),
-            'npsn' => (string) $request->query('npsn', '20402028'),
-            'kabupaten' => (string) $request->query('kabupaten', 'Gunungkidul'),
-            'propinsi' => (string) $request->query('propinsi', 'Daerah Istimewa Yogyakarta'),
+            'npsn' => (string) (CbtSetting::get('school_npsn') ?: '-'),
+            'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
+            'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
             'tanggalLulus' => (string) $request->query('tanggal_lulus', now()->translatedFormat('d F Y')),
-            'tempatSurat' => (string) $request->query('tempat_surat', 'Wonosari'),
-            'nipKepala' => (string) $request->query('nip_kepala', CbtSetting::get('headmaster_nip') ?: '-'),
+            'tempatSurat' => (string) $request->query('tempat_surat', CbtSetting::get('school_kabupaten') ?: ''),
+            'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
             'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
         ]);
     }
@@ -463,6 +463,23 @@ class AcademicPortalController extends Controller
     {
         $user = $request->user();
         $routeName = (string) $request->route()?->getName();
+
+        if (str_starts_with($routeName, 'admin.akademik.')) {
+            abort_unless($user->role === 'admin', 403);
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'layout' => 'layouts.admin',
+                'isWaka' => true,
+                'canEditIjazah' => true,
+                'routePrefix' => 'admin.akademik',
+                'portalTitle' => 'Nilai & Akademik',
+                'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
+                'kelasList' => $kelasList,
+                'navLinks' => [],
+            ];
+        }
+
         $isWakaRoute = str_starts_with($routeName, 'waka.');
 
         if ($isWakaRoute) {
@@ -470,6 +487,7 @@ class AcademicPortalController extends Controller
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
             return [
+                'layout' => 'layouts.portal',
                 'isWaka' => true,
                 'canEditIjazah' => true,
                 'routePrefix' => 'waka',
@@ -487,6 +505,7 @@ class AcademicPortalController extends Controller
         }
 
         return [
+            'layout' => 'layouts.portal',
             'isWaka' => false,
             'canEditIjazah' => false,
             'routePrefix' => 'wali-kelas',

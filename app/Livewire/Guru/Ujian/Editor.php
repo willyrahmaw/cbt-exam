@@ -68,6 +68,8 @@ class Editor extends Component
 
     public bool $is_remedial = false;
 
+    public bool $is_susulan = false;
+
     /** @var array<int, int> */
     public array $selectedTargetSiswaIds = [];
 
@@ -185,6 +187,7 @@ class Editor extends Component
             $this->selectedKelasIds = $ujian->kelas()->pluck('kelas.id')->toArray();
             $this->parent_ujian_id = $ujian->parent_ujian_id;
             $this->is_remedial = (bool) $ujian->is_remedial;
+            $this->is_susulan = (bool) $ujian->is_susulan;
             $this->selectedTargetSiswaIds = $ujian->targetSiswa()->pluck('users.id')->map(fn ($id) => (int) $id)->all();
 
             // Load soal-soal yang sudah dipilih dengan urutan
@@ -211,30 +214,37 @@ class Editor extends Component
                 $this->syncTargetAgamaFromMapel($this->mata_pelajaran_id);
             }
 
-            // Pre-fill otomatis jika dibuat dari tombol "Jadwalkan Remidi"
+            // Pre-fill otomatis jika dibuat dari tombol "Jadwalkan Remidi" atau "Buat Ujian Susulan"
             $remedialFromId = (int) request()->query('remedial_from', 0);
+            $susulanFromId = (int) request()->query('susulan_from', 0);
             if ($remedialFromId > 0) {
                 $this->prefillFromRemedialSource($remedialFromId, (int) request()->query('kelas_id', 0));
+            } elseif ($susulanFromId > 0) {
+                $this->prefillFromSusulanSource($susulanFromId, (int) request()->query('kelas_id', 0));
             }
         }
     }
 
-    private function prefillFromRemedialSource(int $sourceUjianId, int $filterKelasId = 0): void
+    private function prefillFromSource(int $sourceUjianId, int $filterKelasId, string $mode): ?array
     {
         $user = $this->currentUser();
         $source = Ujian::accessibleForGuru($user)->with(['kelas', 'soals'])->find($sourceUjianId);
         if (! $source) {
-            return;
+            return null;
         }
 
+        $isSusulan = $mode === 'susulan';
         $this->parent_ujian_id = $source->id;
-        $this->is_remedial = true;
+        $this->is_remedial = ! $isSusulan;
+        $this->is_susulan = $isSusulan;
         $this->mata_pelajaran_id = $source->mata_pelajaran_id;
-        $this->judul = '[REMIDI] '.$source->judul;
+        $this->judul = ($isSusulan ? '[SUSULAN] ' : '[REMIDI] ').$source->judul;
         $this->kategori_evaluasi = $user->canManageCentralExam()
             ? ($source->kategori_evaluasi ?: KategoriEvaluasi::LainLain->value)
             : KategoriEvaluasi::LainLain->value;
-        $this->deskripsi = 'Ujian remidi untuk peserta di bawah KKTP ('.$source->kkm.') dari ujian: '.$source->judul;
+        $this->deskripsi = $isSusulan
+            ? 'Ujian susulan untuk peserta yang belum mengikuti ujian: '.$source->judul
+            : 'Ujian remidi untuk peserta di bawah KKTP ('.$source->kkm.') dari ujian: '.$source->judul;
         $this->durasi_menit = $source->durasi_menit;
         $this->min_submit_minutes = (int) ($source->min_submit_minutes ?? 0);
         $this->kkm = (float) $source->kkm;
@@ -260,8 +270,21 @@ class Editor extends Component
             $this->soalOverrides[$soal->id] = $soal->pivot->poin_override ?? $soal->poin;
         }
 
+        return ['source' => $source, 'sourceKelasIds' => $sourceKelasIds];
+    }
+
+    private function prefillFromRemedialSource(int $sourceUjianId, int $filterKelasId = 0): void
+    {
+        $ctx = $this->prefillFromSource($sourceUjianId, $filterKelasId, 'remedial');
+        if (! $ctx) {
+            return;
+        }
+
+        $source = $ctx['source'];
+        $sourceKelasIds = $ctx['sourceKelasIds'];
+
         // Ambil daftar siswa yang nilainya di bawah KKTP pada ujian asal
-        $remedialAttempts = ExamAttempt::query()
+        $this->selectedTargetSiswaIds = ExamAttempt::query()
             ->where('ujian_id', $source->id)
             ->whereIn('status', ['selesai', 'waktu_habis', 'dilanggar'])
             ->where('score_total', '<', (float) $source->kkm)
@@ -273,8 +296,34 @@ class Editor extends Component
             ->map(fn ($id) => (int) $id)
             ->values()
             ->all();
+    }
 
-        $this->selectedTargetSiswaIds = $remedialAttempts;
+    private function prefillFromSusulanSource(int $sourceUjianId, int $filterKelasId = 0): void
+    {
+        $ctx = $this->prefillFromSource($sourceUjianId, $filterKelasId, 'susulan');
+        if (! $ctx) {
+            return;
+        }
+
+        $source = $ctx['source'];
+        $sourceKelasIds = $ctx['sourceKelasIds'];
+
+        $attemptedUserIds = ExamAttempt::query()
+            ->where('ujian_id', $source->id)
+            ->pluck('user_id')
+            ->all();
+
+        // Ambil seluruh siswa aktif di kelas sasaran yang BELUM pernah mengikuti ujian asal
+        $this->selectedTargetSiswaIds = User::query()
+            ->where('role', 'siswa')
+            ->where('is_active', true)
+            ->when(! empty($sourceKelasIds), fn ($q) => $q->whereIn('kelas_id', $sourceKelasIds))
+            ->when($source->is_mapel_agama && ! empty($source->target_agama), fn ($q) => $q->where('agama', $source->target_agama))
+            ->when(! empty($attemptedUserIds), fn ($q) => $q->whereNotIn('id', $attemptedUserIds))
+            ->pluck('id')
+            ->map(fn ($id) => (int) $id)
+            ->values()
+            ->all();
     }
 
     public function generateNewToken(ExamTokenService $tokenService): void
@@ -396,6 +445,7 @@ class Editor extends Component
             'selectedSoalIds' => ['required', 'array', 'min:1'],
             'target_agama' => ['nullable', 'in:'.implode(',', User::AGAMA_OPTIONS)],
             'is_remedial' => ['boolean'],
+            'is_susulan' => ['boolean'],
             'selectedTargetSiswaIds' => ['array'],
             'selectedTargetSiswaIds.*' => ['integer', 'exists:users,id'],
         ], [
@@ -436,8 +486,9 @@ class Editor extends Component
                 'is_active' => $this->is_active,
                 'is_mapel_agama' => $effectiveTargetAgama !== null,
                 'target_agama' => $effectiveTargetAgama,
-                'parent_ujian_id' => $this->is_remedial ? $this->parent_ujian_id : null,
+                'parent_ujian_id' => ($this->is_remedial || $this->is_susulan) ? $this->parent_ujian_id : null,
                 'is_remedial' => $this->is_remedial,
+                'is_susulan' => $this->is_susulan && ! $this->is_remedial,
             ];
 
             if ($this->ujianId) {
@@ -452,8 +503,8 @@ class Editor extends Component
             // Sync kelas target
             $ujian->kelas()->sync($this->selectedKelasIds);
 
-            // Sync target siswa khusus remidi (kosongkan jika bukan ujian remidi)
-            $ujian->targetSiswa()->sync($this->is_remedial ? array_values(array_unique(array_map('intval', $this->selectedTargetSiswaIds))) : []);
+            // Sync target siswa khusus remidi / susulan (kosongkan jika ujian reguler)
+            $ujian->targetSiswa()->sync(($this->is_remedial || $this->is_susulan) ? array_values(array_unique(array_map('intval', $this->selectedTargetSiswaIds))) : []);
 
             // Sync butir soal beserta urutan dan bobot poin override
             $syncSoal = [];
@@ -575,7 +626,7 @@ class Editor extends Component
             ? KategoriEvaluasi::values()
             : KategoriEvaluasi::dailyValues();
 
-        $remedialStudents = ($this->is_remedial && ! empty($this->selectedKelasIds))
+        $remedialStudents = (($this->is_remedial || $this->is_susulan) && ! empty($this->selectedKelasIds))
             ? User::with('kelas:id,nama')
                 ->where('role', 'siswa')
                 ->where('is_active', true)

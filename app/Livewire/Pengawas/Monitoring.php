@@ -390,8 +390,22 @@ class Monitoring extends Component
             $studentsQuery->whereIn('id', $matchingIds ?: [0]);
         }
 
+        $totalSoal = $this->ujian->soals()->count();
+
         $students = $studentsQuery
-            ->with(['kelas', 'attempts' => fn ($q) => $q->where('ujian_id', $this->ujian->id)->latest('id')])
+            ->with(['kelas', 'attempts' => function ($q): void {
+                $q->where('ujian_id', $this->ujian->id)
+                    ->withCount(['answers as answered_count' => function ($ans): void {
+                        $ans->where(function ($sub): void {
+                            $sub->whereNotNull('selected_opsi_ids')
+                                ->orWhere(function ($txt): void {
+                                    $txt->whereNotNull('jawaban_teks')
+                                        ->where('jawaban_teks', '!=', '');
+                                });
+                        });
+                    }])
+                    ->latest('id');
+            }])
             ->orderBy('kelas_id')
             ->orderBy('name')
             ->paginate(15);
@@ -401,6 +415,7 @@ class Monitoring extends Component
         return view('livewire.pengawas.monitoring', [
             'students' => $students,
             'stats' => $stats,
+            'totalSoal' => $totalSoal,
             'kelasList' => $kelasList,
             'announcements' => $announcements,
             'assignedRuangs' => $assignedRuangs,

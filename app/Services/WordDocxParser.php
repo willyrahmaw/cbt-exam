@@ -315,9 +315,12 @@ class WordDocxParser
                 $options = [];
                 foreach (['A' => $optACell, 'B' => $optBCell, 'C' => $optCCell, 'D' => $optDCell, 'E' => $optECell] as $lbl => $cData) {
                     if (trim($cData['text']) !== '' || ! empty($cData['media'])) {
+                        $lines = trim($cData['text']) !== ''
+                            ? array_values(array_filter(array_map('trim', explode("\n", str_replace("\r", '', $cData['text']))), fn ($l) => $l !== ''))
+                            : [];
                         $options[$lbl] = [
                             'label' => $lbl,
-                            'teks_lines' => trim($cData['text']) !== '' ? [trim($cData['text'])] : [],
+                            'teks_lines' => $lines,
                             'media' => $cData['media'],
                         ];
                     }

@@ -244,6 +244,12 @@
                                         <span class="font-medium text-neutral-800 dark:text-neutral-200">{{ $u->kelas?->nama ?: '-' }}</span>
                                     </li>
                                     <li class="py-2 flex items-center justify-between gap-4">
+                                        <span class="font-bold text-neutral-600 dark:text-neutral-400">Jenis Kelamin</span>
+                                        <span class="text-neutral-800 dark:text-neutral-200 font-semibold">
+                                            {{ \App\Models\User::JENIS_KELAMIN_OPTIONS[$u->jenis_kelamin] ?? '-' }}
+                                        </span>
+                                    </li>
+                                    <li class="py-2 flex items-center justify-between gap-4">
                                         <span class="font-bold text-neutral-600 dark:text-neutral-400">Agama</span>
                                         @if ($u->agama)
                                             <span class="inline-block px-2 py-0.5 rounded text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300">
@@ -472,6 +478,23 @@
                             </div>
                         </div>
                     @endif
+
+                    <div>
+                        <label for="jenis_kelamin" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Jenis Kelamin
+                        </label>
+                        <select
+                            id="jenis_kelamin"
+                            wire:model="jenis_kelamin"
+                            class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm text-neutral-900 bg-white focus:outline-none focus:ring-1 focus:ring-primary"
+                        >
+                            <option value="">-- Pilih Jenis Kelamin --</option>
+                            @foreach (\App\Models\User::JENIS_KELAMIN_OPTIONS as $jkKey => $jkLabel)
+                                <option value="{{ $jkKey }}">{{ $jkLabel }} ({{ $jkKey }})</option>
+                            @endforeach
+                        </select>
+                        @error('jenis_kelamin') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
+                    </div>
 
                     <div>
                         <label for="telepon" class="block text-sm font-medium text-neutral-700 mb-1">

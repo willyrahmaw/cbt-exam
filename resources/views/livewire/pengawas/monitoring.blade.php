@@ -229,6 +229,7 @@
                                 @else
                                     <span class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-success-100 text-success-800">Selesai</span>
                                 @endif
+                                @include('livewire.partials._attempt-progress', ['attempt' => $attempt, 'totalSoal' => $totalSoal])
                             </td>
                             <td class="px-4 py-3.5 text-center font-bold {{ ($attempt?->violation_count ?? 0) > 0 ? 'text-danger-600' : 'text-neutral-400' }}">
                                 {{ $attempt?->violation_count ?? 0 }}x

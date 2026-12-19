@@ -439,9 +439,21 @@ class Monitoring extends Component
             $studentsQuery->whereIn('id', $matchingIds ?: [0]);
         }
 
+        $totalSoal = $this->ujian->soals()->count();
+
         $students = $studentsQuery
             ->with(['kelas', 'attempts' => function ($q) {
-                $q->where('ujian_id', $this->ujian->id)->latest('id');
+                $q->where('ujian_id', $this->ujian->id)
+                    ->withCount(['answers as answered_count' => function ($ans) {
+                        $ans->where(function ($sub) {
+                            $sub->whereNotNull('selected_opsi_ids')
+                                ->orWhere(function ($txt) {
+                                    $txt->whereNotNull('jawaban_teks')
+                                        ->where('jawaban_teks', '!=', '');
+                                });
+                        });
+                    }])
+                    ->latest('id');
             }])
             ->orderBy('kelas_id')
             ->orderBy('name')
@@ -452,6 +464,7 @@ class Monitoring extends Component
         return view('livewire.guru.ujian.monitoring', [
             'students' => $students,
             'stats' => $stats,
+            'totalSoal' => $totalSoal,
             'kelasList' => $kelasList,
             'announcements' => $announcements,
             'title' => 'Monitoring Ujian: '.$this->ujian->judul.' - CBT Guru',

@@ -1,4 +1,4 @@
-@extends('layouts.portal')
+@extends($layout ?? 'layouts.portal')
 
 @section('content')
     <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-end justify-between gap-4">

@@ -15,7 +15,17 @@ class Index extends Component
     use WithFileUploads;
 
     // Pengaturan Identitas Sekolah
+    public string $school_header_pemerintah = '';
+
+    public string $school_header_dinas = 'DINAS PENDIDIKAN';
+
     public string $school_name = 'SMA / SMK CBT Unggulan';
+
+    public string $school_npsn = '';
+
+    public string $school_kabupaten = '';
+
+    public string $school_propinsi = '';
 
     public string $school_aksara_jawa = '';
 
@@ -70,7 +80,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        $this->school_header_pemerintah = CbtSetting::get('school_header_pemerintah', '');
+        $this->school_header_dinas = CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN');
         $this->school_name = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');
+        $this->school_npsn = CbtSetting::get('school_npsn', '');
+        $this->school_kabupaten = CbtSetting::get('school_kabupaten', '');
+        $this->school_propinsi = CbtSetting::get('school_propinsi', '');
         $this->school_aksara_jawa = CbtSetting::get('school_aksara_jawa', '');
         $this->school_address = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
         $this->school_phone = CbtSetting::get('school_phone', '');
@@ -98,7 +113,12 @@ class Index extends Component
     public function saveSettings(): void
     {
         $this->validate([
+            'school_header_pemerintah' => ['nullable', 'string', 'max:255'],
+            'school_header_dinas' => ['nullable', 'string', 'max:255'],
             'school_name' => ['required', 'string', 'max:255'],
+            'school_npsn' => ['nullable', 'string', 'max:50'],
+            'school_kabupaten' => ['nullable', 'string', 'max:150'],
+            'school_propinsi' => ['nullable', 'string', 'max:150'],
             'school_aksara_jawa' => ['nullable', 'string', 'max:255'],
             'school_address' => ['nullable', 'string', 'max:500'],
             'school_phone' => ['nullable', 'string', 'max:100'],
@@ -153,7 +173,12 @@ class Index extends Component
             $this->dinas_logo = null;
         }
 
+        CbtSetting::set('school_header_pemerintah', $this->school_header_pemerintah, 'school', 'string');
+        CbtSetting::set('school_header_dinas', $this->school_header_dinas, 'school', 'string');
         CbtSetting::set('school_name', $this->school_name, 'school', 'string');
+        CbtSetting::set('school_npsn', $this->school_npsn, 'school', 'string');
+        CbtSetting::set('school_kabupaten', $this->school_kabupaten, 'school', 'string');
+        CbtSetting::set('school_propinsi', $this->school_propinsi, 'school', 'string');
         CbtSetting::set('school_aksara_jawa', $this->school_aksara_jawa, 'school', 'string');
         CbtSetting::set('school_address', $this->school_address, 'school', 'text');
         CbtSetting::set('school_phone', $this->school_phone, 'school', 'string');

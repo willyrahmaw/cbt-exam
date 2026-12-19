@@ -138,6 +138,34 @@
                     </div>
                 </div>
 
+                <div>
+                    <label for="school_header_pemerintah" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Kop Baris 1 (Pemerintah Daerah / Yayasan)
+                    </label>
+                    <input
+                        type="text"
+                        id="school_header_pemerintah"
+                        wire:model="school_header_pemerintah"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: PEMERINTAH KABUPATEN GUNUNGKIDUL"
+                    />
+                    @error('school_header_pemerintah') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="school_header_dinas" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Kop Baris 2 (Dinas / Instansi Naungan)
+                    </label>
+                    <input
+                        type="text"
+                        id="school_header_dinas"
+                        wire:model="school_header_dinas"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: DINAS PENDIDIKAN"
+                    />
+                    @error('school_header_dinas') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
                 <div class="sm:col-span-2">
                     <label for="school_name" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                         Nama Sekolah / Lembaga <span class="text-danger">*</span>
@@ -150,6 +178,45 @@
                         placeholder="Contoh: SMA Negeri 1 Unggulan"
                     />
                     @error('school_name') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                        <label for="school_npsn" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            NPSN
+                        </label>
+                        <input
+                            type="text"
+                            id="school_npsn"
+                            wire:model="school_npsn"
+                            class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                            placeholder="Contoh: 20402028"
+                        />
+                    </div>
+                    <div>
+                        <label for="school_kabupaten" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Kabupaten / Kota
+                        </label>
+                        <input
+                            type="text"
+                            id="school_kabupaten"
+                            wire:model="school_kabupaten"
+                            class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                            placeholder="Contoh: Gunungkidul"
+                        />
+                    </div>
+                    <div>
+                        <label for="school_propinsi" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Provinsi
+                        </label>
+                        <input
+                            type="text"
+                            id="school_propinsi"
+                            wire:model="school_propinsi"
+                            class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                            placeholder="Contoh: Daerah Istimewa Yogyakarta"
+                        />
+                    </div>
                 </div>
 
                 <div class="sm:col-span-2">
