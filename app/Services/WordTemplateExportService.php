@@ -11,6 +11,8 @@ use ZipArchive;
  */
 class WordTemplateExportService
 {
+    public const WACANA_TYPE = 'wacana_terpadu';
+
     public const SUPPORTED_TYPES = [
         'pilihan_ganda',
         'pilihan_ganda_kompleks',
@@ -28,7 +30,7 @@ class WordTemplateExportService
 
     public function buildTemplateFile(string $format = 'list', ?string $tipe = null): string
     {
-        $normalizedType = in_array($tipe, self::SUPPORTED_TYPES, true) ? $tipe : null;
+        $normalizedType = ($tipe === self::WACANA_TYPE || in_array($tipe, self::SUPPORTED_TYPES, true)) ? $tipe : null;
 
         $tmpPath = tempnam(sys_get_temp_dir(), 'cbt_word_tpl_');
         if ($tmpPath === false) {
@@ -98,6 +100,7 @@ XML;
             'pg_kategori' => 'TEMPLATE SOAL WORD - PILIHAN GANDA KATEGORI',
             'klasifikasi' => 'TEMPLATE SOAL WORD - TARIK & LETAKKAN KLASIFIKASI',
             'essay' => 'TEMPLATE SOAL WORD - PARAGRAF / ESSAY',
+            self::WACANA_TYPE => 'TEMPLATE SOAL WORD - WACANA TERPADU (MULTI-SOAL)',
         ];
 
         $paragraphs = [
@@ -106,9 +109,16 @@ XML;
             $this->p('- Awali setiap soal dengan nomor urut (1., 2., 3., dst.).'),
             $this->p('- Gambar (Insert -> Pictures) dapat disisipkan tepat di bawah pertanyaan atau opsi jawaban.'),
             $this->p('- Rumus matematika & kimia mendukung sintaks KaTeX $...$.'),
-            $this->p('==='),
-            $this->p(''),
         ];
+
+        if ($tipe === self::WACANA_TYPE) {
+            $paragraphs[] = $this->p('- Bungkus teks bacaan dengan [WACANA] dan [/WACANA], lalu tulis "Judul: ..." di baris pertama.');
+            $paragraphs[] = $this->p('- Semua soal bernomor di bawah blok [WACANA] otomatis terhubung ke wacana tersebut.');
+            $paragraphs[] = $this->p('- Akhiri kelompok soal wacana dengan [/AKHIR_WACANA] (opsional, atau otomatis berganti saat [WACANA] baru dimulai).');
+        }
+
+        $paragraphs[] = $this->p('===');
+        $paragraphs[] = $this->p('');
 
         $examples = $this->listExamplesByType($tipe);
         foreach ($examples as $line) {
@@ -263,6 +273,53 @@ XML;
             'essay' => ['2. Uraikan perbedaan antara energi kinetik dan energi potensial beserta contohnya!', 'Tipe: essay', 'Poin: 10'],
         ];
 
+        if ($tipe === self::WACANA_TYPE) {
+            return [
+                '[WACANA]',
+                'Judul: Ekosistem Hutan Hujan Tropis',
+                'Hutan hujan tropis merupakan salah satu ekosistem dengan keanekaragaman hayati tertinggi di dunia. Pepohonan yang tinggi dan rapat menciptakan berbagai lapisan tajuk yang menjadi habitat bagi ribuan spesies burung, serangga, mamalia, dan tumbuhan epifit.',
+                'Selain menjadi rumah bagi flora dan fauna, hutan hujan tropis juga berperan penting dalam menjaga keseimbangan iklim global. Melalui proses fotosintesis, pepohonan menyerap karbon dioksida dari atmosfer dan melepaskan oksigen yang dibutuhkan makhluk hidup.',
+                '[/WACANA]',
+                '',
+                '1. Apa peran utama hutan hujan tropis bagi iklim global berdasarkan bacaan di atas?',
+                'Tipe: pilihan_ganda',
+                'A. Meningkatkan kadar karbon dioksida di udara',
+                'B. Menyerap karbon dioksida dan melepaskan oksigen',
+                'C. Mempercepat penguapan air laut',
+                'D. Mengurangi jumlah tumbuhan epifit',
+                'Kunci: B',
+                'Poin: 2',
+                'Pembahasan: Paragraf kedua menjelaskan bahwa fotosintesis menyerap CO2 dan menghasilkan O2.',
+                '',
+                '2. Pilihlah pernyataan yang sesuai dengan isi teks bacaan!',
+                'Tipe: pilihan_ganda_kompleks',
+                'A. Hutan hujan tropis memiliki keanekaragaman hayati sangat tinggi',
+                'B. Hutan hujan tropis tidak berpengaruh terhadap iklim global',
+                'C. Lapisan tajuk menjadi habitat bagi berbagai spesies',
+                'D. Pepohonan menyerap oksigen saat fotosintesis',
+                'Kunci: A, C',
+                'Poin: 3',
+                'Pembahasan: Pernyataan A dan C sesuai dengan paragraf pertama.',
+                '',
+                '3. Jelaskan secara singkat mengapa kelestarian hutan hujan tropis penting bagi makhluk hidup!',
+                'Tipe: essay',
+                'Kunci: Karena menjadi habitat ribuan spesies sekaligus menghasilkan oksigen dan menyerap karbon dioksida.',
+                'Poin: 5',
+                '[/AKHIR_WACANA]',
+                '',
+                '[WACANA]',
+                'Judul: Energi Terbarukan di Sekolah',
+                'Pemasangan panel surya di atap gedung sekolah membantu menurunkan konsumsi listrik dari jaringan PLN hingga 30 persen setiap bulan sekaligus menjadi media belajar sains bagi siswa.',
+                '[/WACANA]',
+                '',
+                '4. Berapa persen penurunan konsumsi listrik PLN menurut bacaan di atas?',
+                'Tipe: isian_singkat',
+                'Kunci: 30',
+                'Poin: 2',
+                '[/AKHIR_WACANA]',
+            ];
+        }
+
         if ($tipe !== null && isset($examplesByType[$tipe])) {
             $first = $examplesByType[$tipe];
             $first[0] = '1. '.$first[0];
@@ -312,7 +369,13 @@ XML;
         ];
 
         $rows = [['No', 'Tipe', 'Pertanyaan', 'Opsi A', 'Opsi B', 'Opsi C', 'Opsi D', 'Opsi E', 'Kunci', 'Poin', 'Pembahasan']];
-        if ($tipe && isset($allRows[$tipe])) {
+        if ($tipe === self::WACANA_TYPE) {
+            $paragraphs[] = $this->p('Catatan Wacana Terpadu: untuk import otomatis beserta relasi wacana, gunakan template List (.docx) dengan penanda [WACANA]...[/WACANA] atau buat wacana terlebih dahulu di menu + Buat Wacana.');
+            $paragraphs[] = $this->p('');
+            $rows[] = ['1', 'pilihan_ganda', 'Apa peran utama hutan hujan tropis bagi iklim global?', 'Meningkatkan CO2', 'Menyerap CO2 dan menghasilkan O2', 'Mempercepat penguapan laut', 'Mengurangi epifit', '', 'B', '2', 'Sesuai paragraf kedua bacaan.'];
+            $rows[] = ['2', 'pilihan_ganda_kompleks', 'Pilihlah pernyataan yang sesuai dengan bacaan!', 'Keanekaragaman hayati tinggi', 'Tidak memengaruhi iklim', 'Tajuk menjadi habitat spesies', 'Menyerap O2 saat fotosintesis', '', 'A,C', '3', ''];
+            $rows[] = ['3', 'essay', 'Jelaskan mengapa hutan hujan tropis penting bagi makhluk hidup!', '', '', '', '', '', 'Habitat ribuan spesies dan menjaga iklim global.', '5', ''];
+        } elseif ($tipe && isset($allRows[$tipe])) {
             $row = $allRows[$tipe];
             $row[0] = '1';
             $rows[] = $row;

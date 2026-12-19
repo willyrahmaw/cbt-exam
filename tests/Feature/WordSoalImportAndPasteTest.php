@@ -431,4 +431,49 @@ TEXT;
             ]);
         }
     }
+
+    public function test_wacana_terpadu_template_parses_and_imports_linked_questions(): void
+    {
+        $this->actingAs($this->guru)
+            ->get(route('guru.soal.word-template', ['tipe' => WordTemplateExportService::WACANA_TYPE]))
+            ->assertOk();
+
+        $service = app(WordTemplateExportService::class);
+        $parser = app(WordDocxParser::class);
+
+        $path = $service->buildTemplateFile('list', WordTemplateExportService::WACANA_TYPE);
+        $parsed = $parser->parse($path, 2.0);
+        @unlink($path);
+
+        $this->assertEmpty($parsed['errors']);
+        $this->assertCount(4, $parsed['items']);
+        $this->assertSame('Ekosistem Hutan Hujan Tropis', $parsed['items'][0]['wacana_judul']);
+        $this->assertSame(1, $parsed['items'][0]['wacana_urutan']);
+        $this->assertSame(3, $parsed['items'][2]['wacana_urutan']);
+        $this->assertSame('Energi Terbarukan di Sekolah', $parsed['items'][3]['wacana_judul']);
+        $this->assertSame(1, $parsed['items'][3]['wacana_urutan']);
+
+        $result = app(SoalBulkImportService::class)->import(
+            $this->guru->id,
+            $this->mapel->id,
+            null,
+            $parsed['items'],
+            $parsed['media_binaries']
+        );
+
+        $this->assertSame(4, $result['importedCount']);
+        $this->assertEmpty($result['errors']);
+        $this->assertDatabaseCount('wacana', 2);
+        $this->assertDatabaseHas('wacana', ['judul' => 'Ekosistem Hutan Hujan Tropis']);
+        $this->assertDatabaseHas('wacana', ['judul' => 'Energi Terbarukan di Sekolah']);
+
+        $this->assertSame(
+            3,
+            Soal::whereHas('wacana', fn ($q) => $q->where('judul', 'Ekosistem Hutan Hujan Tropis'))->count()
+        );
+        $this->assertSame(
+            1,
+            Soal::whereHas('wacana', fn ($q) => $q->where('judul', 'Energi Terbarukan di Sekolah'))->count()
+        );
+    }
 }

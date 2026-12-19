@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Soal;
 use App\Models\SoalOpsi;
+use App\Models\Wacana;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,6 +31,8 @@ class SoalBulkImportService
     ): array {
         $importedCount = 0;
         $errors = [];
+        /** @var array<string, int> $wacanaCache */
+        $wacanaCache = [];
 
         foreach ($items as $idx => $item) {
             $no = $item['nomor'] ?? ($idx + 1);
@@ -78,7 +81,30 @@ class SoalBulkImportService
             }
 
             try {
-                DB::transaction(function () use ($guruId, $mataPelajaranId, $kategoriSoalId, $item, $tipe, $opsis, $paramConfig, $pertanyaan, $soalMediaRef, $mediaBinaries) {
+                DB::transaction(function () use ($guruId, $mataPelajaranId, $kategoriSoalId, $item, $tipe, $opsis, $paramConfig, $pertanyaan, $soalMediaRef, $mediaBinaries, &$wacanaCache) {
+                    $wacanaId = null;
+                    $wacanaUrutan = null;
+                    $wacanaKonten = trim((string) ($item['wacana_konten'] ?? ''));
+
+                    if ($wacanaKonten !== '') {
+                        $wacanaJudul = trim((string) ($item['wacana_judul'] ?? '')) ?: 'Wacana Tanpa Judul';
+                        $wacanaKey = (string) ($item['wacana_key'] ?? md5($wacanaJudul.'|'.$wacanaKonten));
+
+                        if (! isset($wacanaCache[$wacanaKey])) {
+                            $wacana = Wacana::create([
+                                'guru_id' => $guruId,
+                                'mata_pelajaran_id' => $mataPelajaranId,
+                                'kategori_soal_id' => $kategoriSoalId,
+                                'judul' => $wacanaJudul,
+                                'konten' => $wacanaKonten,
+                            ]);
+                            $wacanaCache[$wacanaKey] = $wacana->id;
+                        }
+
+                        $wacanaId = $wacanaCache[$wacanaKey];
+                        $wacanaUrutan = isset($item['wacana_urutan']) ? (int) $item['wacana_urutan'] : null;
+                    }
+
                     $soalMediaPath = null;
                     if ($soalMediaRef !== null && isset($mediaBinaries[$soalMediaRef])) {
                         $soalMediaPath = $this->imageOptimizer->convertBinaryToWebp(
@@ -94,6 +120,8 @@ class SoalBulkImportService
                         'guru_id' => $guruId,
                         'mata_pelajaran_id' => $mataPelajaranId,
                         'kategori_soal_id' => $kategoriSoalId,
+                        'wacana_id' => $wacanaId,
+                        'wacana_urutan' => $wacanaUrutan,
                         'tipe' => $tipe,
                         'param_config' => $paramConfig,
                         'pertanyaan' => $pertanyaan !== '' ? $pertanyaan : '(Lihat gambar)',

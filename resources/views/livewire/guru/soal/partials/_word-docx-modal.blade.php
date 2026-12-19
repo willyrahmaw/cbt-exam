@@ -44,10 +44,11 @@
                         </div>
                     </div>
                     <div class="flex flex-wrap items-center gap-1.5 pt-2 border-t border-blue-200/70 dark:border-blue-800/70 text-[11px]">
-                        <span class="font-semibold text-blue-900 dark:text-blue-200 mr-1">Template per Tipe (12 Jenis):</span>
+                        <span class="font-semibold text-blue-900 dark:text-blue-200 mr-1">Template per Tipe (12 Jenis + Wacana):</span>
                         @foreach (\App\Models\Soal::typeLabels() as $typeKey => $typeLabel)
                             <a href="{{ route('guru.soal.word-template', ['tipe' => $typeKey]) }}" class="px-2 py-1 rounded bg-white hover:bg-blue-100 text-blue-800 border border-blue-200 font-semibold transition">{{ $typeLabel }}</a>
                         @endforeach
+                        <a href="{{ route('guru.soal.word-template', ['tipe' => \App\Services\WordTemplateExportService::WACANA_TYPE]) }}" class="px-2 py-1 rounded bg-indigo-600 hover:bg-indigo-700 text-white border border-indigo-600 font-semibold transition">Wacana Terpadu</a>
                     </div>
                 </div>
 
@@ -140,6 +141,9 @@
                                                 {{ strtoupper(str_replace('_', ' ', $item['tipe'])) }}
                                             </span>
                                             <span class="text-[11px] text-neutral-500">{{ $item['poin'] }} poin</span>
+                                            @if (!empty($item['wacana_judul']))
+                                                <span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 font-semibold text-[10px]">Wacana: {{ \Illuminate\Support\Str::limit($item['wacana_judul'], 24) }}</span>
+                                            @endif
                                             @if (!empty($item['has_media']))
                                                 <span class="px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[10px]">+Gambar Soal</span>
                                             @endif

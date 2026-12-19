@@ -26,14 +26,44 @@ class WordTextQuestionParser
 
         $items = [];
         $errors = [];
+        $activeWacana = null;
+        $wacanaOrder = 0;
 
         foreach ($blocks as $idx => $block) {
             if ($this->isInstructionHeaderBlock($block['lines'])) {
                 continue;
             }
 
+            $firstNonEmpty = $this->firstNonEmptyLine($block['lines']);
+            if ($firstNonEmpty !== null && preg_match('/^\[\/?AKHIR[_\s]WACANA\]$/i', $firstNonEmpty)) {
+                $activeWacana = null;
+                $wacanaOrder = 0;
+
+                continue;
+            }
+
+            if ($firstNonEmpty !== null && preg_match('/^\[WACANA\]$/i', $firstNonEmpty)) {
+                $parsedWacana = $this->parseWacanaBlock($block['lines']);
+                if ($parsedWacana !== null) {
+                    $activeWacana = [
+                        'key' => md5($parsedWacana['judul'].'|'.$parsedWacana['konten'].'|'.$idx),
+                        'judul' => $parsedWacana['judul'],
+                        'konten' => $parsedWacana['konten'],
+                    ];
+                    $wacanaOrder = 0;
+                }
+
+                continue;
+            }
+
             $parsed = $this->parseSingleBlock($block['lines'], $block['media'], $defaultPoin, count($items) + 1);
             if ($parsed !== null) {
+                if ($activeWacana !== null) {
+                    $parsed['wacana_key'] = $activeWacana['key'];
+                    $parsed['wacana_judul'] = $activeWacana['judul'];
+                    $parsed['wacana_konten'] = $activeWacana['konten'];
+                    $parsed['wacana_urutan'] = ++$wacanaOrder;
+                }
                 $items[] = $parsed;
             }
         }
@@ -92,6 +122,54 @@ class WordTextQuestionParser
      * @param  array<int, array<int, string>>  $paragraphMediaMap
      * @return array<int, array{lines: array<int, string>, media: array<int, array<int, string>>}>
      */
+    /**
+     * @param  array<int, string>  $lines
+     */
+    protected function firstNonEmptyLine(array $lines): ?string
+    {
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if ($trimmed !== '') {
+                return $trimmed;
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * @param  array<int, string>  $lines
+     * @return array{judul: string, konten: string}|null
+     */
+    protected function parseWacanaBlock(array $lines): ?array
+    {
+        $judul = '';
+        $contentLines = [];
+
+        foreach ($lines as $line) {
+            $trimmed = trim($line);
+            if (preg_match('/^\[\/?WACANA\]$/i', $trimmed)) {
+                continue;
+            }
+            if ($judul === '' && preg_match('/^judul(?:\s+wacana)?\s*[:=]\s*(.+)$/iu', $trimmed, $m)) {
+                $judul = trim($m[1]);
+
+                continue;
+            }
+            $contentLines[] = $line;
+        }
+
+        $konten = trim(implode("\n", $contentLines));
+        if ($konten === '') {
+            return null;
+        }
+
+        return [
+            'judul' => $judul !== '' ? $judul : 'Wacana Tanpa Judul',
+            'konten' => $konten,
+        ];
+    }
+
     protected function splitIntoQuestionBlocks(array $lines, array $paragraphMediaMap): array
     {
         $blocks = [];
@@ -99,10 +177,52 @@ class WordTextQuestionParser
         $currentMedia = [];
         $hasOptionsOrFooter = false;
         $prevWasBlank = true;
+        $inWacana = false;
 
         foreach ($lines as $lineIdx => $line) {
             $trimmed = trim($line);
             $lineMedia = $paragraphMediaMap[$lineIdx] ?? [];
+
+            if (preg_match('/^\[WACANA\]$/i', $trimmed)) {
+                if (! empty($currentLines)) {
+                    $blocks[] = ['lines' => $currentLines, 'media' => $currentMedia];
+                    $currentLines = [];
+                    $currentMedia = [];
+                    $hasOptionsOrFooter = false;
+                }
+                $inWacana = true;
+                $currentLines[] = $line;
+                $prevWasBlank = false;
+
+                continue;
+            }
+
+            if ($inWacana) {
+                $currentLines[] = $line;
+                if (preg_match('/^\[\/WACANA\]$/i', $trimmed)) {
+                    $blocks[] = ['lines' => $currentLines, 'media' => $currentMedia];
+                    $currentLines = [];
+                    $currentMedia = [];
+                    $hasOptionsOrFooter = false;
+                    $inWacana = false;
+                    $prevWasBlank = true;
+                }
+
+                continue;
+            }
+
+            if (preg_match('/^\[\/?AKHIR[_\s]WACANA\]$/i', $trimmed)) {
+                if (! empty($currentLines)) {
+                    $blocks[] = ['lines' => $currentLines, 'media' => $currentMedia];
+                    $currentLines = [];
+                    $currentMedia = [];
+                    $hasOptionsOrFooter = false;
+                }
+                $blocks[] = ['lines' => [$line], 'media' => []];
+                $prevWasBlank = true;
+
+                continue;
+            }
 
             // Pemisah eksplisit "---" atau "==="
             if (preg_match('/^[-=]{3,}$/', $trimmed)) {

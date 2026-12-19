@@ -108,7 +108,8 @@ class SoalExportController extends Controller
     {
         $format = $request->query('format') === 'tabel' ? 'tabel' : 'list';
         $rawType = (string) $request->query('tipe', '');
-        $tipe = in_array($rawType, WordTemplateExportService::SUPPORTED_TYPES, true) ? $rawType : null;
+        $allowedTypes = [...WordTemplateExportService::SUPPORTED_TYPES, WordTemplateExportService::WACANA_TYPE];
+        $tipe = in_array($rawType, $allowedTypes, true) ? $rawType : null;
 
         $path = $service->buildTemplateFile($format, $tipe);
         $suffix = $tipe ? '_'.$tipe : '';
