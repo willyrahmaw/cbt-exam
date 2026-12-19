@@ -1,6 +1,7 @@
 @extends($layout ?? 'layouts.portal')
 
 @section('content')
+    @include('portal.academic._admin-print-landscape')
     <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-4">
         <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-neutral-100 dark:border-neutral-800">
             <div class="inline-flex rounded-xl bg-neutral-100 dark:bg-neutral-800 p-1 text-xs font-bold">

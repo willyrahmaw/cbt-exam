@@ -317,7 +317,8 @@ class AcademicPortalsAndCharacterTest extends TestCase
             ->get(route('admin.akademik.rekap-murni'))
             ->assertOk()
             ->assertSee('Nilai & Akademik')
-            ->assertSee('Admin Portal');
+            ->assertSee('Admin Portal')
+            ->assertSee('size: 330mm 215mm;', false);
 
         $this->actingAs($admin)
             ->get(route('admin.akademik.leger-rapor'))

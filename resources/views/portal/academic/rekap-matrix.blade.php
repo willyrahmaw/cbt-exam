@@ -1,6 +1,7 @@
 @extends($layout ?? 'layouts.portal')
 
 @section('content')
+    @include('portal.academic._admin-print-landscape')
     <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-end justify-between gap-4">
         <form method="GET" action="{{ route("{$routePrefix}.{$activeTab}") }}" class="flex flex-wrap items-end gap-3">
             <div class="w-44">

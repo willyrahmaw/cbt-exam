@@ -17,7 +17,7 @@
         }
         @media print {
             @page {
-                size: A4 landscape;
+                size: 330mm 215mm;
                 margin: 1cm;
             }
             .print-only {
