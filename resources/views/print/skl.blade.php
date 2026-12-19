@@ -76,7 +76,7 @@
             @endif
             <div>
                 <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Nomor Surat</label>
-                <input type="text" name="nomor_surat" value="{{ $nomorSurat }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+                <input type="text" name="nomor_surat" value="{{ $nomorSurat }}" placeholder="Isi nomor surat..." class="w-full px-2 py-1.5 rounded border border-neutral-300">
             </div>
             <div>
                 <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tempat</label>

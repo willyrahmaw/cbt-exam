@@ -367,16 +367,55 @@ class AcademicPortalController extends Controller
             ->get(['siswa_id', 'mata_pelajaran_id', 'nilai_ijazah'])
             ->groupBy('siswa_id');
 
+        $sklItems = $this->buildSklItems($students, $mapels, $entriesBySiswa);
+
+        return view('print.skl', [
+            'kelas' => $kelas,
+            'tahunPelajaran' => $tahun,
+            'sklItems' => $sklItems,
+            'schoolName' => CbtSetting::get('school_name', 'SMP Negeri 2 Wonosari'),
+            'schoolAksaraJawa' => CbtSetting::get('school_aksara_jawa', ''),
+            'schoolAddress' => CbtSetting::get('school_address', 'Jl. Pendidikan No. 123'),
+            'schoolPhone' => CbtSetting::get('school_phone', ''),
+            'schoolFax' => CbtSetting::get('school_fax', ''),
+            'schoolEmail' => CbtSetting::get('school_email', ''),
+            'schoolWebsite' => CbtSetting::get('school_website', ''),
+            'schoolLogo' => CbtSetting::get('school_logo') ?: null,
+            'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
+            'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
+            'nomorSurat' => trim((string) $request->query('nomor_surat', '')),
+            'npsn' => (string) (CbtSetting::get('school_npsn') ?: '-'),
+            'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
+            'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
+            'tanggalLulus' => (string) $request->query('tanggal_lulus', now()->translatedFormat('d F Y')),
+            'tempatSurat' => (string) $request->query('tempat_surat', CbtSetting::get('school_kabupaten') ?: ''),
+            'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
+            'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
+        ]);
+    }
+
+    /**
+     * @param  Collection<int, User>  $students
+     * @param  Collection<int, MataPelajaran>  $mapels
+     * @param  Collection<int, Collection<int, IjazahEntry>>  $entriesBySiswa
+     * @return array<int, array{student: User, subjects: array<int, array{nama: string, nilai: float|null}>, average: float|null}>
+     */
+    private function buildSklItems(Collection $students, Collection $mapels, Collection $entriesBySiswa): array
+    {
         $sklItems = [];
+
         foreach ($students as $student) {
+            /** @var User $student */
             $studentEntries = $entriesBySiswa->get($student->id, collect())->keyBy('mata_pelajaran_id');
             $subjectRows = [];
             $validScores = [];
 
             foreach ($mapels as $mapel) {
+                /** @var MataPelajaran $mapel */
                 if (! empty($mapel->agama) && ! $student->matchesAgama($mapel->agama)) {
                     continue;
                 }
+                /** @var IjazahEntry|null $entry */
                 $entry = $studentEntries->get($mapel->id);
                 $nilai = $entry && $entry->nilai_ijazah !== null ? (float) $entry->nilai_ijazah : null;
                 $subjectRows[] = [
@@ -397,29 +436,7 @@ class AcademicPortalController extends Controller
             ];
         }
 
-        return view('print.skl', [
-            'kelas' => $kelas,
-            'tahunPelajaran' => $tahun,
-            'sklItems' => $sklItems,
-            'schoolName' => CbtSetting::get('school_name', 'SMP Negeri 2 Wonosari'),
-            'schoolAksaraJawa' => CbtSetting::get('school_aksara_jawa', ''),
-            'schoolAddress' => CbtSetting::get('school_address', 'Jl. Pendidikan No. 123'),
-            'schoolPhone' => CbtSetting::get('school_phone', ''),
-            'schoolFax' => CbtSetting::get('school_fax', ''),
-            'schoolEmail' => CbtSetting::get('school_email', ''),
-            'schoolWebsite' => CbtSetting::get('school_website', ''),
-            'schoolLogo' => CbtSetting::get('school_logo') ?: null,
-            'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
-            'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
-            'nomorSurat' => (string) $request->query('nomor_surat', '400.3.13/170/VI/'.date('Y')),
-            'npsn' => (string) (CbtSetting::get('school_npsn') ?: '-'),
-            'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
-            'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
-            'tanggalLulus' => (string) $request->query('tanggal_lulus', now()->translatedFormat('d F Y')),
-            'tempatSurat' => (string) $request->query('tempat_surat', CbtSetting::get('school_kabupaten') ?: ''),
-            'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
-            'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
-        ]);
+        return $sklItems;
     }
 
     private function renderMatrix(Request $request, string $metric, string $activeTab, string $pageTitle): View
