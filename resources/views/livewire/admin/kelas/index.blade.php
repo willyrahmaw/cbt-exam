@@ -47,6 +47,7 @@
                         <th class="px-5 py-3.5 w-16">No</th>
                         <th class="px-5 py-3.5">Nama Kelas</th>
                         <th class="px-5 py-3.5">Tingkat</th>
+                        <th class="px-5 py-3.5">Wali Kelas</th>
                         <th class="px-5 py-3.5">Jumlah Siswa</th>
                         <th class="px-5 py-3.5">Deskripsi</th>
                         <th class="px-5 py-3.5 text-right w-36">Aksi</th>
@@ -68,6 +69,14 @@
                                     </span>
                                 @else
                                     <span class="text-neutral-400">-</span>
+                                @endif
+                            </td>
+                            <td class="px-5 py-3.5">
+                                @if ($kelas->waliKelas)
+                                    <div class="font-medium text-neutral-900">{{ $kelas->waliKelas->name }}</div>
+                                    <div class="text-[11px] text-neutral-500">{{ $kelas->waliKelas->role === 'wali_kelas' ? 'Wali Kelas' : 'Guru' }}{{ $kelas->waliKelas->nomor_induk ? ' • '.$kelas->waliKelas->nomor_induk : '' }}</div>
+                                @else
+                                    <span class="text-neutral-400 text-xs">Belum ditentukan</span>
                                 @endif
                             </td>
                             <td class="px-5 py-3.5">
@@ -104,7 +113,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-10 text-center text-neutral-500">
+                            <td colspan="7" class="px-5 py-10 text-center text-neutral-500">
                                 Tidak ada data kelas yang ditemukan.
                             </td>
                         </tr>
@@ -168,6 +177,25 @@
                             class="w-full px-3 py-2 rounded-md border border-neutral-300 text-sm focus:border-primary focus:ring-primary text-neutral-900 focus:outline-none focus:ring-1"
                         />
                         @error('tingkat')
+                            <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div>
+                        <label for="wali_kelas_id" class="block text-sm font-medium text-neutral-700 mb-1">
+                            Wali Kelas (Opsional)
+                        </label>
+                        <x-searchable-select
+                            id="wali_kelas_id"
+                            wire:model="wali_kelas_id"
+                            placeholder="Pilih Guru / Wali Kelas"
+                        >
+                            <option value="">-- Belum Ditentukan --</option>
+                            @foreach ($waliKelasOptions as $wk)
+                                <option value="{{ $wk->id }}">{{ $wk->name }} ({{ $wk->role === 'wali_kelas' ? 'Wali Kelas' : 'Guru' }})</option>
+                            @endforeach
+                        </x-searchable-select>
+                        @error('wali_kelas_id')
                             <p class="mt-1 text-xs text-danger-600">{{ $message }}</p>
                         @enderror
                     </div>

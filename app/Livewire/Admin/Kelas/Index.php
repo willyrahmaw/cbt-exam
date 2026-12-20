@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Kelas;
 
 use App\Models\Kelas;
+use App\Models\User;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -24,12 +25,15 @@ class Index extends Component
 
     public string $deskripsi = '';
 
+    public string $wali_kelas_id = '';
+
     protected function rules(): array
     {
         return [
             'nama' => ['required', 'string', 'max:100'],
             'tingkat' => ['nullable', 'string', 'max:20'],
             'deskripsi' => ['nullable', 'string'],
+            'wali_kelas_id' => ['nullable', 'exists:users,id'],
         ];
     }
 
@@ -48,7 +52,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['kelasId', 'nama', 'tingkat', 'deskripsi']);
+        $this->reset(['kelasId', 'nama', 'tingkat', 'deskripsi', 'wali_kelas_id']);
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -60,6 +64,7 @@ class Index extends Component
         $this->nama = $kelas->nama;
         $this->tingkat = $kelas->tingkat ?? '';
         $this->deskripsi = $kelas->deskripsi ?? '';
+        $this->wali_kelas_id = $kelas->wali_kelas_id ? (string) $kelas->wali_kelas_id : '';
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -67,7 +72,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['kelasId', 'nama', 'tingkat', 'deskripsi']);
+        $this->reset(['kelasId', 'nama', 'tingkat', 'deskripsi', 'wali_kelas_id']);
         $this->resetErrorBag();
     }
 
@@ -81,6 +86,7 @@ class Index extends Component
                 'nama' => $this->nama,
                 'tingkat' => $this->tingkat ?: null,
                 'deskripsi' => $this->deskripsi ?: null,
+                'wali_kelas_id' => $this->wali_kelas_id !== '' ? (int) $this->wali_kelas_id : null,
             ]
         );
 
@@ -111,7 +117,8 @@ class Index extends Component
     #[Title('Data Kelas - CBT Admin')]
     public function render()
     {
-        $kelasList = Kelas::withCount('siswas')
+        $kelasList = Kelas::with('waliKelas:id,name,nomor_induk,role')
+            ->withCount('siswas')
             ->when($this->search, function ($query) {
                 $query->where('nama', 'like', '%'.$this->search.'%')
                     ->orWhere('tingkat', 'like', '%'.$this->search.'%');
@@ -120,6 +127,11 @@ class Index extends Component
             ->orderBy('nama')
             ->paginate(10);
 
-        return view('livewire.admin.kelas.index', compact('kelasList'));
+        $waliKelasOptions = User::whereIn('role', ['guru', 'wali_kelas'])
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'nomor_induk', 'role']);
+
+        return view('livewire.admin.kelas.index', compact('kelasList', 'waliKelasOptions'));
     }
 }

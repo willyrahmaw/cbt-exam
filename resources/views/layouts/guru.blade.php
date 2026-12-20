@@ -162,9 +162,17 @@
                 @php
                     $showPengawasTask = auth()->user()?->isPengawasRuang() ?? false;
                     $showPiketTask = (auth()->user()?->isAnyPiketOfficer() || auth()->user()?->isAdmin() || auth()->user()?->isKesiswaan());
+                    $showWaliKelasTask = auth()->user()?->isWaliKelas() ?? false;
                 @endphp
-                @if ($showPengawasTask || $showPiketTask)
+                @if ($showPengawasTask || $showPiketTask || $showWaliKelasTask)
                     <x-sidebar-group title="Tugas Tambahan" />
+                    @if ($showWaliKelasTask)
+                        <x-sidebar-item href="{{ route('wali-kelas.dashboard') }}" :active="false" title="Portal Wali Kelas">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
                     @if ($showPengawasTask)
                         <x-sidebar-item href="{{ route('pengawas.dashboard') }}" :active="false" title="Tugas Pengawas Ruang">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

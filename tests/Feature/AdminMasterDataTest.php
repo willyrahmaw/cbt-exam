@@ -408,4 +408,36 @@ class AdminMasterDataTest extends TestCase
 
         $this->assertDatabaseMissing('exam_attempts', ['id' => $attempt->id]);
     }
+
+    public function test_admin_can_assign_guru_as_wali_kelas_and_guru_sees_portal_link(): void
+    {
+        $guru = User::factory()->create([
+            'name' => 'Guru Wali Kelas',
+            'role' => 'guru',
+            'is_active' => true,
+        ]);
+        $kelas = Kelas::create(['nama' => 'X IPS 1', 'tingkat' => '10']);
+
+        Livewire::actingAs($this->admin)
+            ->test(KelasIndex::class)
+            ->call('edit', $kelas->id)
+            ->set('wali_kelas_id', (string) $guru->id)
+            ->call('save')
+            ->assertDispatched('swal:alert');
+
+        $this->assertDatabaseHas('kelas', [
+            'id' => $kelas->id,
+            'wali_kelas_id' => $guru->id,
+        ]);
+
+        $this->actingAs($guru)
+            ->get(route('guru.dashboard'))
+            ->assertOk()
+            ->assertSee('Portal Wali Kelas');
+
+        $this->actingAs($guru)
+            ->get(route('wali-kelas.rekap-absen'))
+            ->assertOk()
+            ->assertSee('X IPS 1');
+    }
 }
