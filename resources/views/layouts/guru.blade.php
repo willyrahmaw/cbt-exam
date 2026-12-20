@@ -151,13 +151,6 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                     </svg>
                 </x-sidebar-item>
-                @if (auth()->user()?->isAnyPiketOfficer() || auth()->user()?->isAdmin() || auth()->user()?->isKesiswaan())
-                    <x-sidebar-item href="{{ route('guru.piket') }}" :active="request()->routeIs('guru.piket*')" title="Absen Piket Harian">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                        </svg>
-                    </x-sidebar-item>
-                @endif
                 @if (auth()->user()?->isBk() || auth()->user()?->isAdmin())
                     <x-sidebar-item href="{{ route('guru.bk') }}" :active="request()->routeIs('guru.bk*')" title="Bimbingan Konseling">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -166,13 +159,26 @@
                     </x-sidebar-item>
                 @endif
 
-                @if (auth()->user()?->isPengawasRuang())
+                @php
+                    $showPengawasTask = auth()->user()?->isPengawasRuang() ?? false;
+                    $showPiketTask = (auth()->user()?->isAnyPiketOfficer() || auth()->user()?->isAdmin() || auth()->user()?->isKesiswaan());
+                @endphp
+                @if ($showPengawasTask || $showPiketTask)
                     <x-sidebar-group title="Tugas Tambahan" />
-                    <x-sidebar-item href="{{ route('pengawas.dashboard') }}" :active="false" title="Tugas Pengawas Ruang">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
-                        </svg>
-                    </x-sidebar-item>
+                    @if ($showPengawasTask)
+                        <x-sidebar-item href="{{ route('pengawas.dashboard') }}" :active="false" title="Tugas Pengawas Ruang">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($showPiketTask)
+                        <x-sidebar-item href="{{ route('guru.piket') }}" :active="request()->routeIs('guru.piket*')" title="Absen Piket Harian">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
                 @endif
 
                 <!-- Grup DOKUMENTASI -->
