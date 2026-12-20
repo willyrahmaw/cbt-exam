@@ -56,8 +56,11 @@ use App\Livewire\Siswa\Dashboard as SiswaDashboard;
 use App\Livewire\Siswa\Nilai\Index as SiswaNilaiIndex;
 use App\Livewire\Siswa\TataTertib as SiswaTataTertib;
 use App\Livewire\Siswa\Ujian\Index as SiswaUjianIndex;
+use App\Models\User;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
 
 // Akses Panduan Pengguna & Tangkapan Layar Sistem
@@ -83,33 +86,35 @@ Route::middleware('guest')->group(function () {
     Route::get('/login', Login::class)->name('login');
 });
 
+// Logout ditempatkan di luar middleware('auth') agar sesi setengah kedaluwarsa tidak memicu url.intended lama
+Route::post('/logout', function (Request $request) {
+    $guard = Auth::guard('web');
+    $guard->logout();
+    if ($guard instanceof SessionGuard) {
+        Cookie::queue(Cookie::forget($guard->getRecallerName()));
+    }
+    $request->session()->flush();
+    $request->session()->invalidate();
+    $request->session()->regenerateToken();
+
+    return redirect()->route('login')
+        ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+        ->header('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
+})->name('logout');
+
+Route::get('/logout', function () {
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+});
+
 // Route bersama setelah login
 Route::middleware('auth')->group(function () {
-    Route::post('/logout', function (Request $request) {
-        Auth::logout();
-        $request->session()->forget('url.intended');
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('login')
-            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
-    })->name('logout');
-
     Route::get('/dashboard', function () {
+        /** @var User $user */
         $user = Auth::user();
 
-        return match ($user->role) {
-            'admin' => redirect()->route('admin.dashboard'),
-            'guru' => redirect()->route('guru.dashboard'),
-            'pengawas' => redirect()->route('pengawas.dashboard'),
-            'wali_kelas' => redirect()->route('wali-kelas.dashboard'),
-            'waka_akademik' => redirect()->route('waka.dashboard'),
-            'kesiswaan' => redirect()->route('kesiswaan.rekap-absen'),
-            'bk' => redirect()->route('bk.dashboard'),
-            'kepala_sekolah' => redirect()->route('portal.kepala-sekolah'),
-            'pengawas_pembina' => redirect()->route('portal.pengawas-pembina'),
-            default => redirect()->route('siswa.dashboard'),
-        };
+        return redirect()->to($user->dashboardUrl());
     })->name('dashboard');
 
     Route::get('/profile', ProfileIndex::class)->name('profile');
@@ -282,15 +287,6 @@ Route::middleware(['auth', 'role:kesiswaan,admin'])->prefix('kesiswaan')->name('
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/catatan-bk', [KesiswaanAndAbsenController::class, 'catatanBk'])->name('catatan-bk');
-});
-
-// Tenant Mandiri Bimbingan Konseling (BK)
-Route::middleware(['auth', 'role:bk,admin'])->prefix('bk')->name('bk.')->group(function () {
-    Route::get('/', GuruBkIndex::class)->name('dashboard');
-    Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
-    Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
-    Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
-    Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
 });
 
 // Tenant Portal Terpisah: Orang Tua, Kepala Sekolah, & Pengawas Pembina

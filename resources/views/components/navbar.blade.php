@@ -1,12 +1,7 @@
 @props(['roleTitle' => 'Pengguna', 'roleBadgeClass' => 'bg-primary text-white'])
 
 @php
-    $userRole = auth()->user()?->role ?? 'siswa';
-    $dashboardRoute = match ($userRole) {
-        'admin' => route('admin.dashboard'),
-        'guru' => route('guru.dashboard'),
-        default => route('siswa.dashboard'),
-    };
+    $dashboardRoute = auth()->user()?->dashboardUrl() ?? route('login');
 
     $routeName = request()->route()?->getName() ?? '';
     $tab = request()->query('tab');

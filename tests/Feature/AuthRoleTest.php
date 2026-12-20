@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Livewire\Auth\Login;
+use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
@@ -312,5 +313,72 @@ class AuthRoleTest extends TestCase
             ->get(route('guru.dashboard'))
             ->assertOk()
             ->assertHeader('Pragma', 'no-cache');
+    }
+
+    public function test_login_logout_login_across_roles_including_guru_bk_and_kesiswaan_never_hits_stale_session_403(): void
+    {
+        $admin = User::factory()->create([
+            'email' => 'admin.flow@cbt.com',
+            'role' => 'admin',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $guruBk = User::factory()->create([
+            'email' => 'bk.flow@cbt.com',
+            'role' => 'guru',
+            'is_bk' => true,
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        $kesiswaan = User::factory()->create([
+            'email' => 'kesiswaan.flow@cbt.com',
+            'role' => 'kesiswaan',
+            'password' => bcrypt('password'),
+            'is_active' => true,
+        ]);
+        Kelas::create(['nama' => 'VII-A', 'tingkat' => 7]);
+
+        // 1. Halaman guest /login juga wajib no-store & anti-cache LiteSpeed
+        $this->get(route('login'))
+            ->assertOk()
+            ->assertHeader('Pragma', 'no-cache')
+            ->assertHeader('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
+
+        // 2. Login Admin -> Logout -> Login Guru BK (menyatu di portal Guru /guru/dashboard & /guru/bk)
+        Livewire::test(Login::class)
+            ->set('login', $admin->email)
+            ->set('password', 'password')
+            ->call('authenticate')
+            ->assertRedirect(route('admin.dashboard'));
+        $this->assertAuthenticatedAs($admin);
+
+        $this->post(route('logout'))
+            ->assertRedirect(route('login'))
+            ->assertHeader('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
+        $this->assertGuest();
+
+        Livewire::test(Login::class)
+            ->set('login', $guruBk->email)
+            ->set('password', 'password')
+            ->call('authenticate')
+            ->assertRedirect(route('guru.dashboard'));
+        $this->assertAuthenticatedAs($guruBk);
+        $this->get(route('guru.bk'))->assertOk();
+
+        // 3. Simulasi multi-tab / bfcache: sesi masih login sebagai Guru BK, lalu langsung login sebagai Kesiswaan tanpa klik logout
+        session(['url.intended' => route('admin.users')]);
+        Livewire::test(Login::class)
+            ->set('login', $kesiswaan->email)
+            ->set('password', 'password')
+            ->call('authenticate')
+            ->assertRedirect(route('kesiswaan.rekap-absen'));
+        $this->assertAuthenticatedAs($kesiswaan);
+        $this->assertNull(session('url.intended'));
+        $this->get(route('kesiswaan.rekap-absen'))->assertOk();
+
+        // 4. POST /logout saat sesi sudah kedaluwarsa (guest) tetap bersih ke /login tanpa menyisakan url.intended
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->post(route('logout'))->assertRedirect(route('login'));
+        $this->assertNull(session('url.intended'));
     }
 }

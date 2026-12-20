@@ -32,13 +32,16 @@ class BkPiketKesiswaanSeeder extends Seeder
             ]
         );
 
-        // 2. Akun Guru BK (Tenant Mandiri /bk)
+        // Konversi akun lama yang sempat memakai role 'bk' kembali ke role 'guru' + is_bk = true
+        User::where('role', 'bk')->update(['role' => 'guru', 'is_bk' => true]);
+
+        // 2. Akun Guru BK (menyatu di portal Guru: /guru/bk + bisa mengajar/asesmen biasa)
         $guruBk = User::firstOrCreate(
             ['email' => 'guru.bk@cbt.com'],
             [
                 'name' => 'Dra. Retno Wulandari, M.Psi. (BK)',
                 'password' => $password,
-                'role' => 'bk',
+                'role' => 'guru',
                 'nomor_induk' => '198407122009022004',
                 'jenis_kelamin' => 'P',
                 'telepon' => '081234500002',
@@ -47,8 +50,8 @@ class BkPiketKesiswaanSeeder extends Seeder
             ]
         );
 
-        if ($guruBk->role !== 'bk' || ! $guruBk->is_bk) {
-            $guruBk->forceFill(['role' => 'bk', 'is_bk' => true])->save();
+        if ($guruBk->role !== 'guru' || ! $guruBk->is_bk) {
+            $guruBk->forceFill(['role' => 'guru', 'is_bk' => true])->save();
         }
 
         // 3. Jadwal Piket Senin (1) s/d Jumat (5) — hingga 8 guru per hari

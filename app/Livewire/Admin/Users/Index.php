@@ -86,7 +86,7 @@ class Index extends Component
         return [
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email,'.$this->userId],
-            'role' => ['required', 'in:admin,guru,pengawas,wali_kelas,waka_akademik,kesiswaan,bk,kepala_sekolah,pengawas_pembina,siswa'],
+            'role' => ['required', 'in:admin,guru,pengawas,wali_kelas,waka_akademik,kesiswaan,kepala_sekolah,pengawas_pembina,siswa'],
             'nomor_induk' => ['nullable', 'string', 'max:50', 'unique:users,nomor_induk,'.$this->userId],
             'nis' => ['nullable', 'string', 'max:50', 'unique:users,nis,'.$this->userId],
             'nomor_peserta' => ['nullable', 'string', 'max:50', 'unique:users,nomor_peserta,'.$this->userId],

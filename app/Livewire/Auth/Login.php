@@ -4,7 +4,9 @@ namespace App\Livewire\Auth;
 
 use App\Models\CbtSetting;
 use App\Models\User;
+use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -135,9 +137,7 @@ class Login extends Component
         $this->login = $user->email ?? $user->nomor_induk ?? $user->nomor_peserta ?? '';
         $this->password = 'password';
 
-        Auth::login($user, $this->remember);
-        session()->regenerate();
-        $this->recordStudentActiveSession($user);
+        $this->switchAuthenticatedUser($user);
 
         return $this->redirectForRole($user);
     }
@@ -169,22 +169,31 @@ class Login extends Component
         }
     }
 
+    private function switchAuthenticatedUser(User $user): void
+    {
+        $guard = Auth::guard('web');
+        if ($guard->check()) {
+            $guard->logout();
+        }
+
+        if (! $this->remember && $guard instanceof SessionGuard) {
+            $recallerName = $guard->getRecallerName();
+            if (request()->hasCookie($recallerName)) {
+                Cookie::queue(Cookie::forget($recallerName));
+            }
+        }
+
+        session()->forget(['url.intended', 'parent_portal_student_id']);
+        $guard->login($user, $this->remember);
+        session()->regenerate(true);
+        $this->recordStudentActiveSession($user);
+    }
+
     private function redirectForRole(User $user): mixed
     {
         session()->forget('url.intended');
 
-        $targetUrl = match ($user->role) {
-            'admin' => route('admin.dashboard'),
-            'guru' => route('guru.dashboard'),
-            'pengawas' => route('pengawas.dashboard'),
-            'wali_kelas' => route('wali-kelas.dashboard'),
-            'waka_akademik' => route('waka.dashboard'),
-            'kepala_sekolah' => route('portal.kepala-sekolah'),
-            'pengawas_pembina' => route('portal.pengawas-pembina'),
-            default => route('siswa.dashboard'),
-        };
-
-        return redirect()->to($targetUrl);
+        return redirect()->to($user->dashboardUrl());
     }
 
     public function authenticate()
@@ -249,30 +258,24 @@ class Login extends Component
             return;
         }
 
-        $credentials = [
-            'email' => $user->email,
-            'password' => $this->password,
-        ];
-
-        $authenticated = Auth::attempt($credentials, $this->remember);
+        $passwordMatches = Hash::check($this->password, (string) $user->password);
 
         // Jika siswa dan password yang dimasukkan sesuai dengan nomor induk (NISN pada kartu peserta)
         // atau password default, izinkan masuk dan sinkronkan hash password.
-        if (! $authenticated && $user->role === 'siswa') {
+        if (! $passwordMatches && $user->role === 'siswa') {
             $defaultPassword = CbtSetting::get('default_password', 'password123');
             if (
                 (! empty($user->nomor_induk) && $this->password === $user->nomor_induk) ||
                 $this->password === 'password' ||
                 $this->password === $defaultPassword
             ) {
-                Auth::login($user, $this->remember);
                 $user->password = Hash::make($this->password);
                 $user->save();
-                $authenticated = true;
+                $passwordMatches = true;
             }
         }
 
-        if (! $authenticated) {
+        if (! $passwordMatches) {
             RateLimiter::hit($throttleKey, 60);
 
             $this->dispatch('swal:alert', [
@@ -288,8 +291,7 @@ class Login extends Component
         }
 
         RateLimiter::clear($throttleKey);
-        session()->regenerate();
-        $this->recordStudentActiveSession($user);
+        $this->switchAuthenticatedUser($user);
 
         // Redirect sesuai role
         return $this->redirectForRole($user);
@@ -321,7 +323,7 @@ class Login extends Component
         }
 
         $users = $usersQuery
-            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'waka_akademik' THEN 2 WHEN 'kepala_sekolah' THEN 3 WHEN 'pengawas_pembina' THEN 4 WHEN 'wali_kelas' THEN 5 WHEN 'guru' THEN 6 WHEN 'pengawas' THEN 7 ELSE 8 END")
+            ->orderByRaw("CASE role WHEN 'admin' THEN 1 WHEN 'waka_akademik' THEN 2 WHEN 'kesiswaan' THEN 3 WHEN 'kepala_sekolah' THEN 4 WHEN 'pengawas_pembina' THEN 5 WHEN 'wali_kelas' THEN 6 WHEN 'guru' THEN 7 WHEN 'pengawas' THEN 8 ELSE 9 END")
             ->orderBy('id', 'asc')
             ->paginate($this->perPage, ['*'], 'usersPage');
 
@@ -329,6 +331,7 @@ class Login extends Component
             'all' => User::where('is_active', true)->count(),
             'admin' => User::where('is_active', true)->where('role', 'admin')->count(),
             'waka_akademik' => User::where('is_active', true)->where('role', 'waka_akademik')->count(),
+            'kesiswaan' => User::where('is_active', true)->where('role', 'kesiswaan')->count(),
             'kepala_sekolah' => User::where('is_active', true)->where('role', 'kepala_sekolah')->count(),
             'pengawas_pembina' => User::where('is_active', true)->where('role', 'pengawas_pembina')->count(),
             'wali_kelas' => User::where('is_active', true)->where('role', 'wali_kelas')->count(),

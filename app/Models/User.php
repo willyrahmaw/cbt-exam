@@ -160,12 +160,27 @@ class User extends Authenticatable
 
     public function isBk(): bool
     {
-        return $this->role === 'bk' || (bool) $this->is_bk;
+        return (bool) $this->is_bk;
     }
 
     public function isKesiswaan(): bool
     {
         return $this->role === 'kesiswaan';
+    }
+
+    public function dashboardUrl(): string
+    {
+        return match ($this->role) {
+            'admin' => route('admin.dashboard'),
+            'guru' => route('guru.dashboard'),
+            'pengawas' => route('pengawas.dashboard'),
+            'wali_kelas' => route('wali-kelas.dashboard'),
+            'waka_akademik' => route('waka.dashboard'),
+            'kesiswaan' => route('kesiswaan.rekap-absen'),
+            'kepala_sekolah' => route('portal.kepala-sekolah'),
+            'pengawas_pembina' => route('portal.pengawas-pembina'),
+            default => route('siswa.dashboard'),
+        };
     }
 
     public function isScheduledPiketOn(int $isoDayOfWeek): bool
@@ -368,7 +383,7 @@ class User extends Authenticatable
                 ->exists();
         }
 
-        return $this->last_seen_at !== null && $this->last_seen_at->gt($cutoff);
+        return $this->last_seen_at === null || $this->last_seen_at->gt($cutoff);
     }
 
     public function clearActiveSession(): void

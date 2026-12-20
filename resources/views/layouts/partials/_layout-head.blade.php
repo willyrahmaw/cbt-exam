@@ -15,6 +15,12 @@
         document.documentElement.setAttribute('data-bg-mode', bgMode);
         document.documentElement.setAttribute('data-radius-mode', radiusMode);
 
+        window.addEventListener('pageshow', function (event) {
+            if (event.persisted) {
+                window.location.reload();
+            }
+        });
+
         window.cbtLayoutShell = function () {
             return {
                 sidebarCollapsed: localStorage.getItem('cbt_sidebar_collapsed') === 'true',

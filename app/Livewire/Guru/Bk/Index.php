@@ -7,9 +7,11 @@ use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
+use Livewire\Attributes\Layout;
 use Livewire\Component;
 use Livewire\WithPagination;
 
+#[Layout('layouts.guru')]
 class Index extends Component
 {
     use WithPagination;
@@ -44,15 +46,12 @@ class Index extends Component
 
     public bool $tampil_di_kesiswaan = true;
 
-    public bool $isStandalonePortal = false;
-
     public function mount(): void
     {
         /** @var User|null $user */
         $user = Auth::user();
         abort_unless($user && ($user->isAdmin() || $user->isBk()), 403, 'Halaman ini khusus Guru BK (Bimbingan Konseling).');
         $this->tanggal = now()->toDateString();
-        $this->isStandalonePortal = str_starts_with((string) request()->route()?->getName(), 'bk.');
     }
 
     public function updatingSearch(): void
@@ -227,8 +226,7 @@ class Index extends Component
             ? ($kelasList->firstWhere('id', (int) $this->filterKelasId)?->nama ?? 'Semua Kelas')
             : 'Semua Kelas';
 
-        /** @var mixed $view */
-        $view = view('livewire.guru.bk.index', [
+        return view('livewire.guru.bk.index', [
             'records' => $records,
             'printRecords' => $allFiltered,
             'summaryStats' => $summaryStats,
@@ -238,26 +236,6 @@ class Index extends Component
             'jenisOptions' => CatatanBk::JENIS_LAYANAN_OPTIONS,
             'kategoriOptions' => CatatanBk::KATEGORI_OPTIONS,
             'statusOptions' => CatatanBk::STATUS_OPTIONS,
-        ])->with('title', 'Bimbingan Konseling (BK)');
-
-        if ($this->isStandalonePortal) {
-            /** @var User|null $user */
-            $user = Auth::user();
-
-            return $view->layout('layouts.portal', [
-                'portalTitle' => 'Bimbingan Konseling (BK)',
-                'portalSubtitle' => ($user?->name ?? 'Guru BK').' • Portal Layanan Konseling Siswa',
-                'printRightRole' => 'Guru BK / Konselor',
-                'printRightName' => $user?->name ?? 'Guru BK',
-                'printRightNip' => $user?->nomor_induk ?: '-',
-                'navLinks' => [
-                    ['label' => 'Catatan Konseling', 'url' => route('bk.dashboard'), 'active' => true],
-                    ['label' => 'Rekap Kehadiran', 'url' => route('bk.rekap-absen'), 'active' => false],
-                    ['label' => 'Nilai Rapor', 'url' => route('bk.leger-rapor'), 'active' => false],
-                ],
-            ]);
-        }
-
-        return $view->layout('layouts.guru');
+        ])->with('title', 'Bimbingan Konseling (BK) - CBT Guru');
     }
 }

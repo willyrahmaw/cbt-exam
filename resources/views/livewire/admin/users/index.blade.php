@@ -58,7 +58,6 @@
                 <option value="admin">Admin</option>
                 <option value="waka_akademik">Waka Akademik</option>
                 <option value="kesiswaan">Kesiswaan</option>
-                <option value="bk">Guru BK</option>
                 <option value="kepala_sekolah">Kepala Sekolah</option>
                 <option value="pengawas_pembina">Pengawas Pembina</option>
                 <option value="wali_kelas">Wali Kelas</option>
@@ -398,7 +397,6 @@
                                 <option value="pengawas">Pengawas Ujian</option>
                                 <option value="waka_akademik">Waka Akademik</option>
                                 <option value="kesiswaan">Kesiswaan</option>
-                                <option value="bk">Guru BK (Bimbingan Konseling)</option>
                                 <option value="kepala_sekolah">Kepala Sekolah</option>
                                 <option value="pengawas_pembina">Pengawas Pembina</option>
                                 <option value="admin">Administrator</option>

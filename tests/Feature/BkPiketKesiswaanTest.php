@@ -165,21 +165,14 @@ class BkPiketKesiswaanTest extends TestCase
         $this->actingAs($admin)->get(route('admin.akademik.rekap-absen', ['kelas_id' => $kelas->id, 'bulan' => '2026-12']))->assertOk();
         $this->actingAs($admin)->get(route('admin.akademik.catatan-bk'))->assertOk()->assertSee('Catatan BK Publik');
 
-        // Akun role 'bk' mandiri dapat mengakses tenant /bk terpisah
-        $bkStandalone = User::factory()->create(['role' => 'bk', 'is_bk' => true]);
-        $this->actingAs($bkStandalone)
-            ->get(route('bk.dashboard'))
-            ->assertOk()
-            ->assertSee('Bimbingan Konseling (BK)')
-            ->assertSee('Catatan Konseling');
-        $this->actingAs($bkStandalone)
-            ->get(route('bk.rekap-absen', ['kelas_id' => $kelas->id, 'bulan' => '2026-12']))
-            ->assertOk();
-        $this->actingAs($bkStandalone)
-            ->get(route('bk.leger-rapor'))
-            ->assertOk();
-        $this->actingAs($bkStandalone)
+        // Guru BK menyatu di portal Guru (/guru/dashboard & /guru/bk)
+        $this->actingAs($guruBk)
             ->get(route('guru.dashboard'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Bimbingan Konseling');
+        $this->actingAs($guruBk)
+            ->get(route('guru.bk'))
+            ->assertOk()
+            ->assertSee('Bimbingan Konseling (BK)');
     }
 }

@@ -225,26 +225,6 @@ class KesiswaanAndAbsenController extends Controller
             ];
         }
 
-        if (str_starts_with($routeName, 'bk.')) {
-            abort_unless($user && (in_array($user->role, ['bk', 'admin'], true) || $user->isBk()), 403);
-            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
-
-            return [
-                'layout' => 'layouts.portal',
-                'routePrefix' => 'bk',
-                'exportRoute' => 'bk.export-absen',
-                'filterRoute' => 'bk.rekap-absen',
-                'portalTitle' => 'Bimbingan Konseling (BK)',
-                'portalSubtitle' => $user->name.' • Rekap Kehadiran '.$kelasList->count().' Kelas',
-                'kelasList' => $kelasList,
-                'navLinks' => [
-                    ['label' => 'Catatan Konseling', 'url' => route('bk.dashboard'), 'active' => false],
-                    ['label' => 'Rekap Kehadiran', 'url' => route('bk.rekap-absen'), 'active' => true],
-                    ['label' => 'Nilai Rapor', 'url' => route('bk.leger-rapor'), 'active' => false],
-                ],
-            ];
-        }
-
         if (str_starts_with($routeName, 'kesiswaan.')) {
             abort_unless($user && in_array($user->role, ['kesiswaan', 'admin'], true), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();

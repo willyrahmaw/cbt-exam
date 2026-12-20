@@ -71,9 +71,7 @@
 
     <!-- DOKUMEN CETAK RESMI REKAP BK (F4 LANDSCAPE) -->
     <div class="bk-print-only text-neutral-900 space-y-3">
-        @if (! $isStandalonePortal)
-            @include('print._kop-surat')
-        @endif
+        @include('print._kop-surat')
 
         <div class="text-center pt-1 pb-2">
             <h2 class="text-[13pt] font-black uppercase tracking-wide underline">REKAPITULASI LAYANAN BIMBINGAN DAN KONSELING (BK)</h2>
@@ -151,28 +149,26 @@
             </tbody>
         </table>
 
-        @if (! $isStandalonePortal)
-            @php
-                $bkTempat = \App\Models\CbtSetting::get('school_kabupaten') ?: '';
-                $bkDateLine = ($bkTempat !== '' ? $bkTempat.', ' : '').now()->translatedFormat('d F Y');
-            @endphp
-            <div class="grid grid-cols-2 gap-8 pt-6 mt-4 text-[9.5pt] break-inside-avoid">
-                <div class="text-center">
-                    <div>Mengetahui,</div>
-                    <div class="font-semibold">Kepala Sekolah</div>
-                    <div class="h-16"></div>
-                    <div class="font-bold underline">{{ \App\Models\CbtSetting::get('headmaster_name', 'Kepala Sekolah') }}</div>
-                    <div>NIP. {{ \App\Models\CbtSetting::get('headmaster_nip') ?: '-' }}</div>
-                </div>
-                <div class="text-center">
-                    <div>{{ $bkDateLine }}</div>
-                    <div class="font-semibold">Guru BK / Konselor</div>
-                    <div class="h-16"></div>
-                    <div class="font-bold underline">{{ auth()->user()?->name ?? 'Guru BK' }}</div>
-                    <div>NIP. {{ auth()->user()?->nomor_induk ?: '-' }}</div>
-                </div>
+        @php
+            $bkTempat = \App\Models\CbtSetting::get('school_kabupaten') ?: '';
+            $bkDateLine = ($bkTempat !== '' ? $bkTempat.', ' : '').now()->translatedFormat('d F Y');
+        @endphp
+        <div class="grid grid-cols-2 gap-8 pt-6 mt-4 text-[9.5pt] break-inside-avoid">
+            <div class="text-center">
+                <div>Mengetahui,</div>
+                <div class="font-semibold">Kepala Sekolah</div>
+                <div class="h-16"></div>
+                <div class="font-bold underline">{{ \App\Models\CbtSetting::get('headmaster_name', 'Kepala Sekolah') }}</div>
+                <div>NIP. {{ \App\Models\CbtSetting::get('headmaster_nip') ?: '-' }}</div>
             </div>
-        @endif
+            <div class="text-center">
+                <div>{{ $bkDateLine }}</div>
+                <div class="font-semibold">Guru BK / Konselor</div>
+                <div class="h-16"></div>
+                <div class="font-bold underline">{{ auth()->user()?->name ?? 'Guru BK' }}</div>
+                <div>NIP. {{ auth()->user()?->nomor_induk ?: '-' }}</div>
+            </div>
+        </div>
     </div>
 
     <!-- Filter -->

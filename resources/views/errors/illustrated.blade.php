@@ -14,17 +14,9 @@
         $schoolName = 'CBT System';
     }
 
-    $homeUrl = route('login');
-    if (auth()->check()) {
-        $role = auth()->user()->role;
-        if ($role === 'admin') {
-            $homeUrl = route('admin.dashboard');
-        } elseif ($role === 'guru') {
-            $homeUrl = route('guru.dashboard');
-        } elseif ($role === 'siswa') {
-            $homeUrl = route('siswa.dashboard');
-        }
-    }
+    $homeUrl = auth()->check()
+        ? auth()->user()->dashboardUrl()
+        : route('login');
 
     $badgeColor = trim($__env->yieldContent('badge-color', 'primary'));
     $badgeClasses = match($badgeColor) {

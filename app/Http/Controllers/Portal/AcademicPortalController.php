@@ -481,26 +481,6 @@ class AcademicPortalController extends Controller
             ];
         }
 
-        if (str_starts_with($routeName, 'bk.')) {
-            abort_unless(in_array($user->role, ['bk', 'admin'], true) || $user->isBk(), 403);
-            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
-
-            return [
-                'layout' => 'layouts.portal',
-                'isWaka' => true,
-                'canEditIjazah' => false,
-                'routePrefix' => 'bk',
-                'portalTitle' => 'Bimbingan Konseling (BK)',
-                'portalSubtitle' => $user->name.' • Akses Pantau '.$kelasList->count().' Kelas',
-                'kelasList' => $kelasList,
-                'navLinks' => [
-                    ['label' => 'Catatan Konseling', 'url' => route('bk.dashboard'), 'active' => false],
-                    ['label' => 'Rekap Kehadiran', 'url' => route('bk.rekap-absen'), 'active' => false],
-                    ['label' => 'Nilai Rapor', 'url' => route('bk.leger-rapor'), 'active' => $routeName === 'bk.leger-rapor'],
-                ],
-            ];
-        }
-
         if (str_starts_with($routeName, 'kesiswaan.')) {
             abort_unless(in_array($user->role, ['kesiswaan', 'admin'], true), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
