@@ -21,7 +21,7 @@
             </div>
         </div>
         <a href="{{ route('portal.pengawas-pembina.export-csv') }}" class="px-4 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shrink-0">
-            Unduh Nilai CSV
+            Export Excel (.xlsx)
         </a>
     </div>
 

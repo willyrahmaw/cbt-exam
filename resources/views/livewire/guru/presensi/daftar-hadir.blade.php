@@ -348,7 +348,13 @@
                                         default => 'color: #94a3b8;',
                                     };
                                 @endphp
-                                <td class="dadir-td" style="text-align: center; font-size: 6pt; {{ $cellStyle }}">{{ $code }}</td>
+                                <td class="dadir-td" style="text-align: center; font-size: 6pt; line-height: 1; {{ $cellStyle }}">
+                                    @if ($code === 'H')
+                                        <span class="print:hidden">H</span><span class="hidden print:inline" style="font-size: 9pt;">.</span>
+                                    @else
+                                        {{ $code }}
+                                    @endif
+                                </td>
                             @endforeach
                             @for ($b = 0; $b < $blankCols; $b++)
                                 <td class="dadir-td">&nbsp;</td>

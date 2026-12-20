@@ -26,7 +26,7 @@
         <div class="flex items-center gap-2">
             @if ($selectedMapelId > 0)
                 <a href="{{ route("{$routePrefix}.export-semester", ['kelas_id' => $selectedKelas->id, 'mapel_id' => $selectedMapelId]) }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
-                    Export TKAD / Ijazah (CSV)
+                    Export Excel (.xlsx)
                 </a>
             @endif
             <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold cursor-pointer">

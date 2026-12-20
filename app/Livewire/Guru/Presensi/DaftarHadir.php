@@ -340,7 +340,7 @@ class DaftarHadir extends Component
             foreach ($sessions->values() as $idx => $s) {
                 $col = Coordinate::stringFromColumnIndex(5 + $idx);
                 $code = $matrix[(int) $student->id][$s->id] ?? '';
-                $sheet->setCellValue($col.$rowNum, $code);
+                $sheet->setCellValue($col.$rowNum, $code === 'H' ? '.' : $code);
             }
 
             $sheet->setCellValue('AR'.$rowNum, "=COUNTIF(E{$rowNum}:AQ{$rowNum},\"S\")");

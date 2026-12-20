@@ -158,5 +158,6 @@
     <x-ui-customizer />
 
     @livewireScripts
+    @include('layouts.partials._flash-swal')
 </body>
 </html>

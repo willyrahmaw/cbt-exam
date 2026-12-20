@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Portal;
 
+use App\Exports\SimpleArrayExport;
 use App\Http\Controllers\Controller;
 use App\Models\CbtSetting;
 use App\Models\Gradebook;
@@ -17,7 +18,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AcademicPortalController extends Controller
 {
@@ -58,7 +60,7 @@ class AcademicPortalController extends Controller
         return $this->renderMatrix($request, 'nilai_rapor', 'leger-rapor', 'Leger Nilai Rapor Semua Mapel');
     }
 
-    public function exportMatrixCsv(Request $request): StreamedResponse
+    public function exportMatrixCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
@@ -67,34 +69,29 @@ class AcademicPortalController extends Controller
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
 
         $matrix = $this->recapService->getClassMatrix($kelas->id, $semester, $tahun, $metric);
-        $filename = ($metric === 'nilai_rapor' ? 'leger-rapor-' : 'rekap-nilai-murni-').str_replace(' ', '-', strtolower($kelas->nama)).'.csv';
+        $filename = ($metric === 'nilai_rapor' ? 'leger-rapor-' : 'rekap-nilai-murni-').str_replace(' ', '-', strtolower($kelas->nama)).'.xlsx';
 
-        return response()->streamDownload(function () use ($matrix): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
-            }
-            $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+        foreach ($matrix['mapels'] as $m) {
+            $header[] = $m->nama;
+        }
+        $header[] = 'Jumlah';
+        $header[] = 'Rata-rata';
+        $header[] = 'Peringkat';
+
+        $rows = [];
+        foreach ($matrix['rows'] as $r) {
+            $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
             foreach ($matrix['mapels'] as $m) {
-                $header[] = $m->nama;
+                $line[] = $r['scores'][$m->id] ?? '';
             }
-            $header[] = 'Jumlah';
-            $header[] = 'Rata-rata';
-            $header[] = 'Peringkat';
-            fputcsv($out, $header);
+            $line[] = $r['sum'] ?? '';
+            $line[] = $r['avg'] ?? '';
+            $line[] = $r['rank'] ?? '';
+            $rows[] = $line;
+        }
 
-            foreach ($matrix['rows'] as $r) {
-                $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
-                foreach ($matrix['mapels'] as $m) {
-                    $line[] = $r['scores'][$m->id] ?? '';
-                }
-                $line[] = $r['sum'] ?? '';
-                $line[] = $r['avg'] ?? '';
-                $line[] = $r['rank'] ?? '';
-                fputcsv($out, $line);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        return Excel::download(new SimpleArrayExport($header, $rows, ($metric === 'nilai_rapor' ? 'Leger ' : 'Murni ').$kelas->nama), $filename);
     }
 
     public function rekapSemester(Request $request): View
@@ -118,7 +115,7 @@ class AcademicPortalController extends Controller
         ]);
     }
 
-    public function exportSemesterCsv(Request $request): StreamedResponse
+    public function exportSemesterCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
@@ -126,31 +123,27 @@ class AcademicPortalController extends Controller
         $mapel = MataPelajaran::findOrFail($mapelId);
         $rows = $this->recapService->getSemester1To6ByMapel($kelas->id, $mapel->id);
 
-        $filename = 'rekap-sem1-6-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.csv';
+        $filename = 'rekap-sem1-6-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
+        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Rata-rata NR'];
 
-        return response()->streamDownload(function () use ($rows): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
-            }
-            fputcsv($out, ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Rata-rata NR']);
-            foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r['no'],
-                    $r['nomor_induk'],
-                    $r['nomor_peserta'],
-                    $r['name'],
-                    $r['semesters'][1] ?? '',
-                    $r['semesters'][2] ?? '',
-                    $r['semesters'][3] ?? '',
-                    $r['semesters'][4] ?? '',
-                    $r['semesters'][5] ?? '',
-                    $r['semesters'][6] ?? '',
-                    $r['nr_rata'] ?? '',
-                ]);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $exportRows[] = [
+                $r['no'],
+                $r['nomor_induk'],
+                $r['nomor_peserta'],
+                $r['name'],
+                $r['semesters'][1] ?? '',
+                $r['semesters'][2] ?? '',
+                $r['semesters'][3] ?? '',
+                $r['semesters'][4] ?? '',
+                $r['semesters'][5] ?? '',
+                $r['semesters'][6] ?? '',
+                $r['nr_rata'] ?? '',
+            ];
+        }
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Sem 1-6 '.$kelas->nama), $filename);
     }
 
     public function nilaiIjazah(Request $request): View
@@ -256,7 +249,7 @@ class AcademicPortalController extends Controller
         return back()->with('success', 'Nilai Ijazah berhasil disimpan dan dihitung otomatis.');
     }
 
-    public function exportIjazahCsv(Request $request): StreamedResponse
+    public function exportIjazahCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
@@ -265,67 +258,58 @@ class AcademicPortalController extends Controller
 
         if ($mapelId <= 0 || $request->query('mode') === 'leger') {
             $matrix = $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun);
-            $filename = 'rekap-nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama)).'.csv';
+            $filename = 'rekap-nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama)).'.xlsx';
 
-            return response()->streamDownload(function () use ($matrix): void {
-                $out = fopen('php://output', 'w');
-                if ($out === false) {
-                    return;
-                }
-                $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+            $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+            foreach ($matrix['mapels'] as $m) {
+                $header[] = $m->nama;
+            }
+            $header[] = 'Jumlah';
+            $header[] = 'Rata-rata NI';
+            $header[] = 'Rank';
+
+            $exportRows = [];
+            foreach ($matrix['rows'] as $r) {
+                $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
                 foreach ($matrix['mapels'] as $m) {
-                    $header[] = $m->nama;
+                    $line[] = $r['scores'][$m->id] ?? '';
                 }
-                $header[] = 'Jumlah';
-                $header[] = 'Rata-rata NI';
-                $header[] = 'Rank';
-                fputcsv($out, $header);
+                $line[] = $r['sum'] ?? '';
+                $line[] = $r['avg'] ?? '';
+                $line[] = $r['rank'] ?? '';
+                $exportRows[] = $line;
+            }
 
-                foreach ($matrix['rows'] as $r) {
-                    $line = [$r['no'], $r['nomor_induk'], $r['nomor_peserta'], $r['name']];
-                    foreach ($matrix['mapels'] as $m) {
-                        $line[] = $r['scores'][$m->id] ?? '';
-                    }
-                    $line[] = $r['sum'] ?? '';
-                    $line[] = $r['avg'] ?? '';
-                    $line[] = $r['rank'] ?? '';
-                    fputcsv($out, $line);
-                }
-                fclose($out);
-            }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+            return Excel::download(new SimpleArrayExport($header, $exportRows, 'Ijazah '.$kelas->nama), $filename);
         }
 
         $mapel = MataPelajaran::findOrFail($mapelId);
         $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun);
-        $filename = 'nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.csv';
+        $filename = 'nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
+        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'NR (60%)', 'UT', 'UP', 'AS (40%)', 'Nilai Ijazah (NI)'];
 
-        return response()->streamDownload(function () use ($rows): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
-            }
-            fputcsv($out, ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'NR (60%)', 'UT', 'UP', 'AS (40%)', 'Nilai Ijazah (NI)']);
-            foreach ($rows as $r) {
-                fputcsv($out, [
-                    $r['no'],
-                    $r['nomor_induk'],
-                    $r['nomor_peserta'],
-                    $r['name'],
-                    $r['nr_sem_1'] ?? '',
-                    $r['nr_sem_2'] ?? '',
-                    $r['nr_sem_3'] ?? '',
-                    $r['nr_sem_4'] ?? '',
-                    $r['nr_sem_5'] ?? '',
-                    $r['nr_sem_6'] ?? '',
-                    $r['nr_rata'] ?? '',
-                    $r['ut_score'] ?? '',
-                    $r['has_praktik'] ? ($r['up_score'] ?? '') : '-',
-                    $r['as_score'] ?? '',
-                    $r['nilai_ijazah'] ?? '',
-                ]);
-            }
-            fclose($out);
-        }, $filename, ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $exportRows[] = [
+                $r['no'],
+                $r['nomor_induk'],
+                $r['nomor_peserta'],
+                $r['name'],
+                $r['nr_sem_1'] ?? '',
+                $r['nr_sem_2'] ?? '',
+                $r['nr_sem_3'] ?? '',
+                $r['nr_sem_4'] ?? '',
+                $r['nr_sem_5'] ?? '',
+                $r['nr_sem_6'] ?? '',
+                $r['nr_rata'] ?? '',
+                $r['ut_score'] ?? '',
+                $r['has_praktik'] ? ($r['up_score'] ?? '') : '-',
+                $r['as_score'] ?? '',
+                $r['nilai_ijazah'] ?? '',
+            ];
+        }
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Ijazah '.$kelas->nama), $filename);
     }
 
     public function raporKarakter(Request $request): View
@@ -395,9 +379,9 @@ class AcademicPortalController extends Controller
     }
 
     /**
-     * @param  Collection<int, User>  $students
-     * @param  Collection<int, MataPelajaran>  $mapels
-     * @param  Collection<int, Collection<int, IjazahEntry>>  $entriesBySiswa
+     * @param  Collection<int, mixed>  $students
+     * @param  Collection<int, mixed>  $mapels
+     * @param  Collection<int|string, mixed>  $entriesBySiswa
      * @return array<int, array{student: User, subjects: array<int, array{nama: string, nilai: float|null}>, average: float|null}>
      */
     private function buildSklItems(Collection $students, Collection $mapels, Collection $entriesBySiswa): array
@@ -497,6 +481,47 @@ class AcademicPortalController extends Controller
             ];
         }
 
+        if (str_starts_with($routeName, 'bk.')) {
+            abort_unless(in_array($user->role, ['bk', 'admin'], true) || $user->isBk(), 403);
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'layout' => 'layouts.portal',
+                'isWaka' => true,
+                'canEditIjazah' => false,
+                'routePrefix' => 'bk',
+                'portalTitle' => 'Bimbingan Konseling (BK)',
+                'portalSubtitle' => $user->name.' • Akses Pantau '.$kelasList->count().' Kelas',
+                'kelasList' => $kelasList,
+                'navLinks' => [
+                    ['label' => 'Catatan Konseling', 'url' => route('bk.dashboard'), 'active' => false],
+                    ['label' => 'Rekap Kehadiran', 'url' => route('bk.rekap-absen'), 'active' => false],
+                    ['label' => 'Nilai Rapor', 'url' => route('bk.leger-rapor'), 'active' => $routeName === 'bk.leger-rapor'],
+                ],
+            ];
+        }
+
+        if (str_starts_with($routeName, 'kesiswaan.')) {
+            abort_unless(in_array($user->role, ['kesiswaan', 'admin'], true), 403);
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'layout' => 'layouts.portal',
+                'isWaka' => true,
+                'canEditIjazah' => false,
+                'routePrefix' => 'kesiswaan',
+                'portalTitle' => 'Kesiswaan',
+                'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
+                'kelasList' => $kelasList,
+                'navLinks' => [
+                    ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $routeName === 'kesiswaan.leger-rapor'],
+                    ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => false],
+                    ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false],
+                    ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false],
+                ],
+            ];
+        }
+
         $isWakaRoute = str_starts_with($routeName, 'waka.');
 
         if ($isWakaRoute) {
@@ -538,7 +563,7 @@ class AcademicPortalController extends Controller
      */
     private function buildNavLinks(string $prefix, string $currentRoute): array
     {
-        return [
+        $links = [
             ['label' => 'Dashboard', 'url' => route("{$prefix}.dashboard"), 'active' => $currentRoute === "{$prefix}.dashboard"],
             ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"],
             ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"],
@@ -546,6 +571,12 @@ class AcademicPortalController extends Controller
             ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")],
             ['label' => 'Rapor Karakter', 'url' => route("{$prefix}.rapor-karakter"), 'active' => $currentRoute === "{$prefix}.rapor-karakter"],
         ];
+
+        if ($prefix === 'wali-kelas') {
+            $links[] = ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => $currentRoute === 'wali-kelas.rekap-absen'];
+        }
+
+        return $links;
     }
 
     /**

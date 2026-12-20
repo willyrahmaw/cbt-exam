@@ -8,7 +8,7 @@
                 <p class="text-xs text-neutral-500">Perbandingan capaian nilai CBT dan skor integritas karakter sekolah binaan.</p>
             </div>
             <a href="{{ route('portal.pengawas-pembina.export-csv') }}" class="no-print px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">
-                Unduh Nilai CSV
+                Export Excel (.xlsx)
             </a>
         </div>
         <div class="p-5 space-y-4">

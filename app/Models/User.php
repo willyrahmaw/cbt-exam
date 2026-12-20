@@ -47,6 +47,7 @@ class User extends Authenticatable
         'is_active',
         'can_access_all_mapel',
         'can_manage_central_exam',
+        'is_bk',
         'active_session_id',
         'last_seen_at',
         'password',
@@ -123,6 +124,7 @@ class User extends Authenticatable
             'is_active' => 'boolean',
             'can_access_all_mapel' => 'boolean',
             'can_manage_central_exam' => 'boolean',
+            'is_bk' => 'boolean',
         ];
     }
 
@@ -154,6 +156,42 @@ class User extends Authenticatable
     public function canManageCentralExam(): bool
     {
         return $this->isAdmin() || (bool) $this->can_access_all_mapel || (bool) $this->can_manage_central_exam;
+    }
+
+    public function isBk(): bool
+    {
+        return $this->role === 'bk' || (bool) $this->is_bk;
+    }
+
+    public function isKesiswaan(): bool
+    {
+        return $this->role === 'kesiswaan';
+    }
+
+    public function isScheduledPiketOn(int $isoDayOfWeek): bool
+    {
+        if ($this->isAdmin() || $this->isKesiswaan()) {
+            return true;
+        }
+
+        if ($isoDayOfWeek < 1 || $isoDayOfWeek > 5) {
+            return false;
+        }
+
+        return $this->jadwalPikets()
+            ->where('hari', $isoDayOfWeek)
+            ->where('is_active', true)
+            ->exists();
+    }
+
+    public function jadwalPikets(): HasMany
+    {
+        return $this->hasMany(JadwalPiket::class, 'guru_id');
+    }
+
+    public function isAnyPiketOfficer(): bool
+    {
+        return $this->jadwalPikets()->where('is_active', true)->exists();
     }
 
     /**

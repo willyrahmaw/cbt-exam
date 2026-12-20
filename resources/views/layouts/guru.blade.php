@@ -146,6 +146,25 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                     </svg>
                 </x-sidebar-item>
+                <x-sidebar-item href="{{ route('guru.rekap-absen') }}" :active="request()->routeIs('guru.rekap-absen')" title="Rekap Absen Harian">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                    </svg>
+                </x-sidebar-item>
+                @if (auth()->user()?->isAnyPiketOfficer() || auth()->user()?->isAdmin() || auth()->user()?->isKesiswaan())
+                    <x-sidebar-item href="{{ route('guru.piket') }}" :active="request()->routeIs('guru.piket*')" title="Absen Piket Harian">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </x-sidebar-item>
+                @endif
+                @if (auth()->user()?->isBk() || auth()->user()?->isAdmin())
+                    <x-sidebar-item href="{{ route('guru.bk') }}" :active="request()->routeIs('guru.bk*')" title="Bimbingan Konseling">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                        </svg>
+                    </x-sidebar-item>
+                @endif
 
                 @if (auth()->user()?->isPengawasRuang())
                     <x-sidebar-group title="Tugas Tambahan" />
@@ -198,5 +217,6 @@
     <x-ui-customizer />
 
     @livewireScripts
+    @include('layouts.partials._flash-swal')
 </body>
 </html>

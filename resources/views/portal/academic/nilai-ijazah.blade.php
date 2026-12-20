@@ -31,7 +31,7 @@
                     href="{{ route("{$routePrefix}.export-ijazah", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'mode' => $mode, 'mapel_id' => $mode === 'detail' ? $selectedMapelId : 0]) }}"
                     class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
                 >
-                    Download CSV / Excel
+                    Export Excel (.xlsx)
                 </a>
                 <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold cursor-pointer">
                     Cetak

@@ -1,0 +1,209 @@
+<?php
+
+namespace App\Livewire\Guru\Piket;
+
+use App\Models\AbsensiPiketDetail;
+use App\Models\AbsensiPiketHarian;
+use App\Models\JadwalPiket;
+use App\Models\Kelas;
+use App\Models\User;
+use App\Services\IndonesianHolidayService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Livewire\Attributes\Layout;
+use Livewire\Component;
+
+#[Layout('layouts.guru')]
+class AbsenHarian extends Component
+{
+    public string $tanggal = '';
+
+    public ?int $selectedKelasId = null;
+
+    public string $catatan = '';
+
+    /** @var array<int, string> */
+    public array $statuses = [];
+
+    /** @var array<int, string> */
+    public array $keterangans = [];
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless(
+            $user && ($user->isAdmin() || $user->isKesiswaan() || $user->isAnyPiketOfficer()),
+            403,
+            'Anda tidak terdaftar sebagai Guru Piket.'
+        );
+
+        $this->tanggal = now()->toDateString();
+    }
+
+    public function updatedTanggal(): void
+    {
+        if ($this->selectedKelasId !== null) {
+            $this->openKelas($this->selectedKelasId);
+        }
+    }
+
+    public function openKelas(int $kelasId): void
+    {
+        $this->selectedKelasId = $kelasId;
+        $this->statuses = [];
+        $this->keterangans = [];
+        $this->catatan = '';
+
+        $students = User::where('role', 'siswa')
+            ->where('kelas_id', $kelasId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id']);
+
+        $existing = AbsensiPiketHarian::with('details')
+            ->where('kelas_id', $kelasId)
+            ->whereDate('tanggal', $this->tanggal)
+            ->first();
+
+        $detailMap = $existing ? $existing->details->keyBy('siswa_id') : collect();
+        $this->catatan = (string) ($existing?->catatan ?? '');
+
+        foreach ($students as $student) {
+            /** @var AbsensiPiketDetail|null $detail */
+            $detail = $detailMap->get($student->id);
+            $this->statuses[$student->id] = $detail ? $detail->status : 'H';
+            $this->keterangans[$student->id] = (string) ($detail?->keterangan ?? '');
+        }
+    }
+
+    public function backToBoard(): void
+    {
+        $this->selectedKelasId = null;
+        $this->statuses = [];
+        $this->keterangans = [];
+        $this->catatan = '';
+    }
+
+    public function markAllHadir(): void
+    {
+        foreach (array_keys($this->statuses) as $siswaId) {
+            $this->statuses[$siswaId] = 'H';
+            $this->keterangans[$siswaId] = '';
+        }
+    }
+
+    public function save(bool $nextClass = false): void
+    {
+        if ($this->selectedKelasId === null) {
+            return;
+        }
+
+        $kelas = Kelas::findOrFail($this->selectedKelasId);
+        $petugasId = (int) Auth::id();
+
+        DB::transaction(function () use ($kelas, $petugasId): void {
+            $header = AbsensiPiketHarian::updateOrCreate(
+                [
+                    'kelas_id' => $kelas->id,
+                    'tanggal' => $this->tanggal,
+                ],
+                [
+                    'petugas_id' => $petugasId,
+                    'catatan' => trim($this->catatan) !== '' ? trim($this->catatan) : null,
+                ]
+            );
+
+            foreach ($this->statuses as $siswaId => $status) {
+                $cleanStatus = in_array($status, ['H', 'S', 'I', 'A'], true) ? $status : 'H';
+                $ket = trim((string) ($this->keterangans[$siswaId] ?? ''));
+
+                AbsensiPiketDetail::updateOrCreate(
+                    [
+                        'absensi_piket_harian_id' => $header->id,
+                        'siswa_id' => (int) $siswaId,
+                    ],
+                    [
+                        'status' => $cleanStatus,
+                        'keterangan' => $ket !== '' ? $ket : null,
+                    ]
+                );
+            }
+        });
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Absen Tersimpan',
+            'message' => "Absensi harian kelas {$kelas->nama} tanggal {$this->tanggal} berhasil disimpan.",
+        ]);
+
+        if ($nextClass) {
+            $allKelasIds = Kelas::orderBy('tingkat')->orderBy('nama')->pluck('id')->all();
+            $doneIds = AbsensiPiketHarian::whereDate('tanggal', $this->tanggal)->pluck('kelas_id')->all();
+            $nextId = collect($allKelasIds)->first(fn ($id) => ! in_array($id, $doneIds, true));
+
+            if ($nextId !== null) {
+                $this->openKelas((int) $nextId);
+
+                return;
+            }
+        }
+
+        $this->backToBoard();
+    }
+
+    public function render(IndonesianHolidayService $holidayService): View
+    {
+        $date = Carbon::parse($this->tanggal);
+        $dayOfWeek = $date->dayOfWeekIso; // 1=Mon .. 7=Sun
+        $isWeekend = $dayOfWeek >= 6;
+        $holidayName = $holidayService->getHolidayName($date);
+
+        $piketToday = ($dayOfWeek >= 1 && $dayOfWeek <= 5)
+            ? JadwalPiket::with('guru:id,name')
+                ->where('hari', $dayOfWeek)
+                ->where('is_active', true)
+                ->orderBy('urutan')
+                ->get()
+            : collect();
+
+        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama', 'tingkat']);
+        $savedToday = AbsensiPiketHarian::with(['petugas:id,name', 'details:id,absensi_piket_harian_id,status'])
+            ->whereDate('tanggal', $this->tanggal)
+            ->get()
+            ->keyBy('kelas_id');
+
+        $studentCounts = User::where('role', 'siswa')
+            ->where('is_active', true)
+            ->selectRaw('kelas_id, COUNT(*) as total')
+            ->groupBy('kelas_id')
+            ->pluck('total', 'kelas_id')
+            ->all();
+
+        $selectedKelas = $this->selectedKelasId ? $kelasList->firstWhere('id', $this->selectedKelasId) : null;
+        $students = $selectedKelas
+            ? User::where('role', 'siswa')
+                ->where('kelas_id', $selectedKelas->id)
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'nomor_induk', 'jenis_kelamin'])
+            : collect();
+
+        return view('livewire.guru.piket.absen-harian', [
+            'kelasList' => $kelasList,
+            'savedToday' => $savedToday,
+            'studentCounts' => $studentCounts,
+            'piketToday' => $piketToday,
+            'isWeekend' => $isWeekend,
+            'holidayName' => $holidayName,
+            'selectedKelas' => $selectedKelas,
+            'students' => $students,
+            'statusOptions' => AbsensiPiketDetail::STATUS_OPTIONS,
+            'doneCount' => $savedToday->count(),
+            'totalClasses' => $kelasList->count(),
+            'dateLabel' => $date->translatedFormat('l, d F Y'),
+        ])->with('title', 'Absen Piket Harian - CBT Guru');
+    }
+}

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Portal;
 
+use App\Exports\SimpleArrayExport;
 use App\Http\Controllers\Controller;
 use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
@@ -16,7 +17,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\StreamedResponse;
+use Maatwebsite\Excel\Facades\Excel;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ExecutivePortalController extends Controller
 {
@@ -261,32 +263,28 @@ class ExecutivePortalController extends Controller
         return back()->with('success', 'Catatan pembinaan berhasil dikirim ke Kepala Sekolah.');
     }
 
-    public function exportPembinaCsv(Request $request): StreamedResponse
+    public function exportPembinaCsv(Request $request): BinaryFileResponse
     {
         $user = $request->user();
         abort_unless(in_array($user->role, ['pengawas_pembina', 'admin'], true), 403);
 
         $classRows = $this->summaryService->getClassPerformanceRows();
+        $header = ['Kelas', 'Tingkat', 'Wali Kelas', 'Jumlah Siswa', 'Ujian Selesai', 'Rata-rata Nilai CBT', 'Total Pelanggaran', 'Rata-rata Integritas'];
 
-        return response()->streamDownload(function () use ($classRows): void {
-            $out = fopen('php://output', 'w');
-            if ($out === false) {
-                return;
-            }
-            fputcsv($out, ['Kelas', 'Tingkat', 'Wali Kelas', 'Jumlah Siswa', 'Ujian Selesai', 'Rata-rata Nilai CBT', 'Total Pelanggaran', 'Rata-rata Integritas']);
-            foreach ($classRows as $row) {
-                fputcsv($out, [
-                    $row['nama'],
-                    $row['tingkat'],
-                    $row['wali_kelas'],
-                    $row['siswas_count'],
-                    $row['attempts_count'],
-                    $row['avg_score'] ?? '',
-                    $row['total_violations'],
-                    $row['avg_integritas'] ?? '',
-                ]);
-            }
-            fclose($out);
-        }, 'rekap-pengawas-pembina.csv', ['Content-Type' => 'text/csv; charset=UTF-8']);
+        $rows = [];
+        foreach ($classRows as $row) {
+            $rows[] = [
+                $row['nama'],
+                $row['tingkat'],
+                $row['wali_kelas'],
+                $row['siswas_count'],
+                $row['attempts_count'],
+                $row['avg_score'] ?? '',
+                $row['total_violations'],
+                $row['avg_integritas'] ?? '',
+            ];
+        }
+
+        return Excel::download(new SimpleArrayExport($header, $rows, 'Rekap Pembina'), 'rekap-pengawas-pembina.xlsx');
     }
 }

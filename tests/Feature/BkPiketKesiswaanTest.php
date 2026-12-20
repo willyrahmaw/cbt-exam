@@ -1,0 +1,185 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\JadwalPiket\Index as AdminJadwalPiketIndex;
+use App\Livewire\Guru\Bk\Index as GuruBkIndex;
+use App\Livewire\Guru\Piket\AbsenHarian as GuruPiketAbsenHarian;
+use App\Models\AbsensiPiketDetail;
+use App\Models\CatatanBk;
+use App\Models\JadwalPiket;
+use App\Models\Kelas;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use Tests\TestCase;
+
+class BkPiketKesiswaanTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_admin_can_manage_jadwal_piket_and_bk_access_is_scoped(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $guruBiasa = User::factory()->create(['role' => 'guru', 'is_bk' => false]);
+        $guruBk = User::factory()->create(['role' => 'guru', 'is_bk' => true]);
+        $kelas = Kelas::create(['nama' => 'VII-A', 'tingkat' => 7]);
+        $siswa = User::factory()->create(['role' => 'siswa', 'kelas_id' => $kelas->id, 'is_active' => true]);
+
+        // Admin menjadwalkan guru biasa sebagai piket hari Senin
+        Livewire::actingAs($admin)
+            ->test(AdminJadwalPiketIndex::class)
+            ->call('toggleGuru', $guruBiasa->id)
+            ->call('save');
+
+        $this->assertDatabaseHas('jadwal_piket', [
+            'hari' => 1,
+            'guru_id' => $guruBiasa->id,
+            'is_active' => true,
+        ]);
+
+        // Guru biasa ditolak akses BK, Guru BK diizinkan
+        $this->actingAs($guruBiasa)->get(route('guru.bk'))->assertForbidden();
+        $this->actingAs($guruBk)->get(route('guru.bk'))->assertOk();
+
+        // Guru BK membuat 1 catatan tampil di kesiswaan & 1 catatan rahasia
+        Livewire::actingAs($guruBk)
+            ->test(GuruBkIndex::class)
+            ->call('openCreate')
+            ->set('formKelasId', (string) $kelas->id)
+            ->set('formSiswaId', (string) $siswa->id)
+            ->set('tanggal', '2026-12-20')
+            ->set('jenis_layanan', 'individu')
+            ->set('kategori', 'kedisiplinan')
+            ->set('permasalahan', 'Terlambat 3 kali berturut-turut')
+            ->set('tindak_lanjut', 'Pembinaan lisan')
+            ->set('tampil_di_kesiswaan', true)
+            ->call('save');
+
+        Livewire::actingAs($guruBk)
+            ->test(GuruBkIndex::class)
+            ->call('openCreate')
+            ->set('formKelasId', (string) $kelas->id)
+            ->set('formSiswaId', (string) $siswa->id)
+            ->set('tanggal', '2026-12-20')
+            ->set('permasalahan', 'Catatan rahasia keluarga')
+            ->set('tampil_di_kesiswaan', false)
+            ->call('save');
+
+        $this->assertSame(2, CatatanBk::count());
+    }
+
+    public function test_piket_attendance_flows_to_wali_kelas_and_kesiswaan_with_dot_print_symbol(): void
+    {
+        $guruPiket = User::factory()->create(['role' => 'guru']);
+        $waliKelas = User::factory()->create(['role' => 'wali_kelas']);
+        $kesiswaan = User::factory()->create(['role' => 'kesiswaan']);
+        $admin = User::factory()->create(['role' => 'admin']);
+        $guruBk = User::factory()->create(['role' => 'guru', 'is_bk' => true]);
+
+        JadwalPiket::create(['hari' => 1, 'guru_id' => $guruPiket->id, 'urutan' => 1, 'is_active' => true]);
+
+        $kelas = Kelas::create(['nama' => 'VIII-A', 'tingkat' => 8, 'wali_kelas_id' => $waliKelas->id]);
+        $siswaHadir = User::factory()->create(['role' => 'siswa', 'name' => 'Andi Hadir', 'kelas_id' => $kelas->id, 'is_active' => true]);
+        $siswaSakit = User::factory()->create(['role' => 'siswa', 'name' => 'Budi Sakit', 'kelas_id' => $kelas->id, 'is_active' => true]);
+
+        CatatanBk::create([
+            'guru_bk_id' => $guruBk->id,
+            'siswa_id' => $siswaSakit->id,
+            'kelas_id' => $kelas->id,
+            'tanggal' => '2026-12-18',
+            'jenis_layanan' => 'individu',
+            'kategori' => 'belajar',
+            'permasalahan' => 'Catatan BK Publik',
+            'status' => 'proses',
+            'tampil_di_kesiswaan' => true,
+        ]);
+
+        CatatanBk::create([
+            'guru_bk_id' => $guruBk->id,
+            'siswa_id' => $siswaSakit->id,
+            'kelas_id' => $kelas->id,
+            'tanggal' => '2026-12-18',
+            'jenis_layanan' => 'individu',
+            'kategori' => 'pribadi',
+            'permasalahan' => 'Catatan BK Rahasia',
+            'status' => 'proses',
+            'tampil_di_kesiswaan' => false,
+        ]);
+
+        // Guru piket mengisi absen harian
+        Livewire::actingAs($guruPiket)
+            ->test(GuruPiketAbsenHarian::class)
+            ->set('tanggal', '2026-12-18')
+            ->call('openKelas', $kelas->id)
+            ->call('markAllHadir')
+            ->set("statuses.{$siswaSakit->id}", 'S')
+            ->set("keterangans.{$siswaSakit->id}", 'Demam')
+            ->call('save', false);
+
+        $this->assertSame('.', AbsensiPiketDetail::printSymbol('H'));
+        $this->assertSame('S', AbsensiPiketDetail::printSymbol('S'));
+        $this->assertSame('I', AbsensiPiketDetail::printSymbol('I'));
+        $this->assertSame('A', AbsensiPiketDetail::printSymbol('A'));
+
+        // Wali Kelas menerima rekap absen otomatis (untuk e-Rapor)
+        $this->actingAs($waliKelas)
+            ->get(route('wali-kelas.rekap-absen', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Andi Hadir')
+            ->assertSee('Budi Sakit')
+            ->assertSee('S');
+
+        $exportResponse = $this->actingAs($waliKelas)
+            ->get(route('wali-kelas.export-absen', ['bulan' => '2026-12']))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $spreadsheet = IOFactory::load($exportResponse->getFile()->getPathname());
+        $sheetRows = $spreadsheet->getActiveSheet()->toArray();
+        $this->assertSame('Andi Hadir', $sheetRows[1][2]);
+        $this->assertSame('.', $sheetRows[1][4]);
+        $this->assertSame('Budi Sakit', $sheetRows[2][2]);
+        $this->assertSame('S', $sheetRows[2][4]);
+        $this->assertEquals(1, $sheetRows[2][5]);
+
+        // Kesiswaan dapat mengakses Leger Rapor, Rekap Kehadiran, dan hanya Catatan BK publik
+        $this->actingAs($kesiswaan)
+            ->get(route('kesiswaan.leger-rapor'))
+            ->assertOk();
+
+        $this->actingAs($kesiswaan)
+            ->get(route('kesiswaan.rekap-absen', ['kelas_id' => $kelas->id, 'bulan' => '2026-12']))
+            ->assertOk()
+            ->assertSee('Andi Hadir');
+
+        $this->actingAs($kesiswaan)
+            ->get(route('kesiswaan.catatan-bk'))
+            ->assertOk()
+            ->assertSee('Catatan BK Publik')
+            ->assertDontSee('Catatan BK Rahasia');
+
+        // Admin juga dapat mengakses menu baru di portal Admin
+        $this->actingAs($admin)->get(route('admin.jadwal-piket'))->assertOk();
+        $this->actingAs($admin)->get(route('admin.akademik.rekap-absen', ['kelas_id' => $kelas->id, 'bulan' => '2026-12']))->assertOk();
+        $this->actingAs($admin)->get(route('admin.akademik.catatan-bk'))->assertOk()->assertSee('Catatan BK Publik');
+
+        // Akun role 'bk' mandiri dapat mengakses tenant /bk terpisah
+        $bkStandalone = User::factory()->create(['role' => 'bk', 'is_bk' => true]);
+        $this->actingAs($bkStandalone)
+            ->get(route('bk.dashboard'))
+            ->assertOk()
+            ->assertSee('Bimbingan Konseling (BK)')
+            ->assertSee('Catatan Konseling');
+        $this->actingAs($bkStandalone)
+            ->get(route('bk.rekap-absen', ['kelas_id' => $kelas->id, 'bulan' => '2026-12']))
+            ->assertOk();
+        $this->actingAs($bkStandalone)
+            ->get(route('bk.leger-rapor'))
+            ->assertOk();
+        $this->actingAs($bkStandalone)
+            ->get(route('guru.dashboard'))
+            ->assertForbidden();
+    }
+}

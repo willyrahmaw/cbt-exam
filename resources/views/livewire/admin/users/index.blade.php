@@ -57,6 +57,8 @@
                 <option value="">Semua Role</option>
                 <option value="admin">Admin</option>
                 <option value="waka_akademik">Waka Akademik</option>
+                <option value="kesiswaan">Kesiswaan</option>
+                <option value="bk">Guru BK</option>
                 <option value="kepala_sekolah">Kepala Sekolah</option>
                 <option value="pengawas_pembina">Pengawas Pembina</option>
                 <option value="wali_kelas">Wali Kelas</option>
@@ -395,6 +397,8 @@
                                 <option value="wali_kelas">Wali Kelas</option>
                                 <option value="pengawas">Pengawas Ujian</option>
                                 <option value="waka_akademik">Waka Akademik</option>
+                                <option value="kesiswaan">Kesiswaan</option>
+                                <option value="bk">Guru BK (Bimbingan Konseling)</option>
                                 <option value="kepala_sekolah">Kepala Sekolah</option>
                                 <option value="pengawas_pembina">Pengawas Pembina</option>
                                 <option value="admin">Administrator</option>
@@ -544,6 +548,16 @@
                                 />
                                 <span>
                                     <strong>Koordinator Utama / Admin Ujian (Semua Mapel &amp; Jenjang)</strong> — Membuka akses buat &amp; upload bank soal di seluruh mata pelajaran dan seluruh kelas tanpa terikat SK mengajar.
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer pt-1 border-t border-indigo-200/70">
+                                <input
+                                    type="checkbox"
+                                    wire:model="is_bk"
+                                    class="mt-0.5 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500 h-4 w-4"
+                                />
+                                <span>
+                                    <strong>Guru BK (Bimbingan Konseling)</strong> — Selain mengajar &amp; asesmen biasa, mengaktifkan menu <em>Bimbingan Konseling</em> untuk mencatat layanan konseling anak.
                                 </span>
                             </label>
                         </div>
