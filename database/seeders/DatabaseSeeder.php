@@ -1399,5 +1399,8 @@ class DatabaseSeeder extends Seeder
 
         // 15. FITUR TERBARU: KOORDINATOR UJIAN BERSAMA, KATEGORI ASAS, BATAS SUBMIT & REMIDI OTOMATIS
         $this->call(FiturTerbaruSeeder::class);
+
+        // 16. GURU BK (TENANT /bk), GURU PIKET (JADWAL & ABSENSI 21 KELAS), DAN PORTAL KESISWAAN
+        $this->call(BkPiketKesiswaanSeeder::class);
     }
 }
