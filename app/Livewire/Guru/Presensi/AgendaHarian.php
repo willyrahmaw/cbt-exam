@@ -8,6 +8,7 @@ use App\Models\CbtSetting;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\User;
 use App\Services\IndonesianHolidayService;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
@@ -178,6 +179,7 @@ class AgendaHarian extends Component
 
     public function render()
     {
+        /** @var User $user */
         $user = Auth::user();
         $isAllAccess = $user->isAdmin() || $user->canAccessAllMapel();
 
@@ -185,11 +187,11 @@ class AgendaHarian extends Component
         $kelasIds = $assignedPairs->pluck('kelas_id')->unique()->values()->all();
         $mapelIds = $assignedPairs->pluck('mata_pelajaran_id')->unique()->values()->all();
 
-        $kelasList = ($isAllAccess || empty($kelasIds))
+        $kelasList = $isAllAccess
             ? Kelas::orderBy('tingkat')->orderBy('nama')->get()
             : Kelas::whereIn('id', $kelasIds)->orderBy('tingkat')->orderBy('nama')->get();
 
-        $mapelList = ($isAllAccess || empty($mapelIds))
+        $mapelList = $isAllAccess
             ? MataPelajaran::where('is_active', true)->orderBy('nama')->get()
             : MataPelajaran::where('is_active', true)->whereIn('id', $mapelIds)->orderBy('nama')->get();
 
@@ -205,7 +207,6 @@ class AgendaHarian extends Component
             ->get();
 
         $selectedMapel = $this->filterMapelId ? $mapelList->firstWhere('id', $this->filterMapelId) : null;
-        $selectedHoliday = $this->tanggal ? app(IndonesianHolidayService::class)->getHolidayName($this->tanggal) : null;
         $selectedHoliday = $this->tanggal ? app(IndonesianHolidayService::class)->getHolidayName($this->tanggal) : null;
 
         $schoolMeta = [
