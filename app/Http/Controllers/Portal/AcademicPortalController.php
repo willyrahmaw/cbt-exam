@@ -509,6 +509,7 @@ class AcademicPortalController extends Controller
                     ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $routeName === 'kesiswaan.leger-rapor'],
                     ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => false],
                     ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false],
+                    ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => $routeName === 'kesiswaan.buku-poin'],
                     ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false],
                 ],
             ];
@@ -566,6 +567,7 @@ class AcademicPortalController extends Controller
 
         if (in_array($prefix, ['wali-kelas', 'waka'], true)) {
             $links[] = ['label' => 'Rekap Absen', 'url' => route("{$prefix}.rekap-absen"), 'active' => $currentRoute === "{$prefix}.rekap-absen"];
+            $links[] = ['label' => 'Catatan Restitusi', 'url' => route("{$prefix}.buku-poin"), 'active' => $currentRoute === "{$prefix}.buku-poin"];
         }
 
         return $links;
