@@ -1405,5 +1405,8 @@ class DatabaseSeeder extends Seeder
 
         // 17. CONTOH AUDIT TRAIL (/admin/audit-logs)
         $this->call(AuditLogSeeder::class);
+
+        // 18. CONTOH SISWA ALPA >= 3 UNTUK PERINGATAN BK (/guru/bk)
+        $this->call(BkAlpaAlertSeeder::class);
     }
 }
