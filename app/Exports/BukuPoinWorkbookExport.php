@@ -73,10 +73,11 @@ class BukuPoinWorkbookExport implements Export, WithMultipleSheets
             'Hari / Tanggal',
             'Nama Siswa',
             'Kelas',
+            'Jenis',
             'Kategori / Tingkat',
             'Deskripsi Kejadian (Fakta Objektif)',
             'Keyakinan Kelas/Sekolah yang Belum Terpenuhi',
-            'Solusi / Komitmen Perbaikan (Hasil Restitusi)',
+            'Solusi / Komitmen / Bentuk Apresiasi',
             'Tindak Lanjut / Status',
             'Evaluasi / Arahan Pimpinan',
             'Paraf Siswa & Guru',
@@ -85,15 +86,19 @@ class BukuPoinWorkbookExport implements Export, WithMultipleSheets
         foreach ($this->records as $idx => $row) {
             $hariTanggal = $row->tanggal ? Carbon::parse($row->tanggal)->translatedFormat('l, d/m/Y') : '-';
             $deskripsi = trim($row->judul.($row->keterangan ? ' - '.$row->keterangan : ''));
-            $katTingkat = ($row->kategori_masalah ?: 'Kedisiplinan').' - '.(CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan');
+            $isReward = $row->jenis === 'reward';
+            $katTingkat = $isReward
+                ? ($row->kategori_masalah ?: 'Sikap & Karakter')
+                : ($row->kategori_masalah ?: 'Kedisiplinan').' - '.(CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan');
             $rekapRows[] = [
                 $idx + 1,
                 $hariTanggal,
                 $row->siswa?->name ?? '-',
                 $row->kelas?->nama ?? '-',
+                $isReward ? 'Apresiasi / Reward' : 'Pembinaan & Restitusi',
                 $katTingkat,
                 $deskripsi,
-                $row->keyakinan_kelas ?: '-',
+                $isReward ? '-' : ($row->keyakinan_kelas ?: '-'),
                 $row->solusi_komitmen ?: '-',
                 CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS[$row->status_restitusi] ?? 'Dalam Pemantauan',
                 $row->evaluasi_pimpinan ?: '-',

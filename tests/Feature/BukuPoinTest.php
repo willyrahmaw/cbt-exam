@@ -268,4 +268,34 @@ class BukuPoinTest extends TestCase
             ->test(GuruBkIndex::class)
             ->assertSee('Perundungan di halaman sekolah');
     }
+
+    public function test_guru_mapel_can_record_reward_without_triggering_bk_alert(): void
+    {
+        $kelas = Kelas::create(['nama' => 'VII-C', 'tingkat' => '7']);
+        $guruMapel = User::factory()->create(['role' => 'guru']);
+        $guruBk = User::factory()->create(['role' => 'guru', 'is_bk' => true]);
+        $siswa = User::factory()->create(['role' => 'siswa', 'kelas_id' => $kelas->id, 'name' => 'Citra Kirana']);
+
+        Livewire::actingAs($guruMapel)
+            ->test(GuruBukuPoinIndex::class)
+            ->call('openCreate', 'reward')
+            ->set('formSiswaId', (string) $siswa->id)
+            ->set('kategori_masalah', 'Sikap & Karakter')
+            ->set('deskripsi_kejadian', 'Mengembalikan barang temuan dengan jujur')
+            ->set('bentuk_apresiasi', 'Sertifikat / Piagam penghargaan')
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('catatan_poin_siswa', [
+            'siswa_id' => $siswa->id,
+            'jenis' => 'reward',
+            'status_restitusi' => 'selesai',
+            'solusi_komitmen' => 'Sertifikat / Piagam penghargaan',
+        ]);
+
+        // Reward tidak boleh muncul sebagai peringatan di BK
+        Livewire::actingAs($guruBk)
+            ->test(GuruBkIndex::class)
+            ->assertDontSee('Mengembalikan barang temuan dengan jujur');
+    }
 }

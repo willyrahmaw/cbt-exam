@@ -31,6 +31,54 @@ class CatatanPoinSiswa extends Model
         'Keamanan & Ketertiban' => 'Keamanan & Ketertiban',
     ];
 
+    public const KATEGORI_REWARD_OPTIONS = [
+        'Prestasi Akademik' => 'Prestasi Akademik',
+        'Prestasi Non-Akademik' => 'Prestasi Non-Akademik',
+        'Sikap & Karakter' => 'Sikap & Karakter',
+        'Kepedulian & Sosial' => 'Kepedulian & Sosial',
+        'Kedisiplinan Positif' => 'Kedisiplinan Positif',
+    ];
+
+    public const BENTUK_APRESIASI_OPTIONS = [
+        'Pujian / Apresiasi langsung' => 'Pujian / Apresiasi langsung',
+        'Sertifikat / Piagam penghargaan' => 'Sertifikat / Piagam penghargaan',
+        'Diinformasikan ke Orang Tua / Wali' => 'Diinformasikan ke Orang Tua / Wali',
+        'Direkomendasikan sebagai Siswa Teladan' => 'Direkomendasikan sebagai Siswa Teladan',
+    ];
+
+    /**
+     * Daftar cepat perilaku positif / apresiasi (tanpa poin).
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const REWARD_PRESETS = [
+        'Prestasi Akademik' => [
+            'Menjadi tutor sebaya membantu teman belajar',
+            'Meraih nilai / capaian belajar terbaik di kelas',
+            'Aktif bertanya dan berkontribusi dalam diskusi kelas',
+        ],
+        'Prestasi Non-Akademik' => [
+            'Juara lomba tingkat sekolah / kecamatan',
+            'Juara lomba tingkat kabupaten / provinsi / nasional',
+            'Aktif memimpin kegiatan ekstrakurikuler / OSIS',
+        ],
+        'Sikap & Karakter' => [
+            'Mengembalikan barang temuan dengan jujur',
+            'Menunjukkan sikap sopan santun dan teladan',
+            'Berani mengakui kesalahan dan memperbaikinya secara positif',
+        ],
+        'Kepedulian & Sosial' => [
+            'Membantu guru / kegiatan sekolah secara aktif',
+            'Membantu teman yang sedang mengalami kesulitan',
+            'Aktif menjaga kebersihan dan kerapian lingkungan kelas',
+        ],
+        'Kedisiplinan Positif' => [
+            'Kehadiran penuh tanpa alpa dalam 1 bulan',
+            'Selalu datang tepat waktu dan siap belajar',
+            'Konsisten mengumpulkan tugas tepat waktu',
+        ],
+    ];
+
     public const TINGKAT_KASUS_OPTIONS = [
         'ringan' => 'Ringan',
         'sedang' => 'Sedang',

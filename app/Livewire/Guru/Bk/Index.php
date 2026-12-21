@@ -278,6 +278,7 @@ class Index extends Component
             ->get();
 
         $highPointAlerts = CatatanPoinSiswa::query()
+            ->where('jenis', 'pelanggaran')
             ->where(function ($q) {
                 $q->where('status_restitusi', 'perlu_tindak_lanjut')
                     ->orWhere('tingkat_kasus', 'berat');

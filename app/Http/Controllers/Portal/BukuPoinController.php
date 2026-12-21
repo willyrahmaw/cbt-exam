@@ -131,9 +131,10 @@ class BukuPoinController extends Controller
             'printedBy' => $user,
             'stats' => [
                 'total' => $records->count(),
-                'selesai' => $records->where('status_restitusi', 'selesai')->count(),
-                'dalam_pemantauan' => $records->where('status_restitusi', 'dalam_pemantauan')->count(),
-                'perlu_tindak_lanjut' => $records->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+                'apresiasi' => $records->where('jenis', 'reward')->count(),
+                'selesai' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'selesai')->count(),
+                'dalam_pemantauan' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'dalam_pemantauan')->count(),
+                'perlu_tindak_lanjut' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
                 'kolaborasi' => $kolaborasiList->count(),
             ],
         ]);
@@ -244,6 +245,7 @@ class BukuPoinController extends Controller
         $allowedKelasIds = $kelasList->pluck('id')->all();
 
         $kelasId = $request->query('kelas_id', '');
+        $jenis = (string) $request->query('jenis', '');
         $statusRestitusi = (string) $request->query('status_restitusi', '');
         $kategoriMasalah = (string) $request->query('kategori_masalah', '');
         $tingkatKasus = (string) $request->query('tingkat_kasus', '');
@@ -256,6 +258,7 @@ class BukuPoinController extends Controller
             ->when($isWaliOnly, fn ($q) => $q->whereIn('kelas_id', $allowedKelasIds))
             ->when($kelasId !== '' && ctype_digit((string) $kelasId), fn ($q) => $q->where('kelas_id', (int) $kelasId))
             ->when(in_array($statusRestitusi, ['selesai', 'dalam_pemantauan', 'perlu_tindak_lanjut'], true), fn ($q) => $q->where('status_restitusi', $statusRestitusi))
+            ->when(in_array($jenis, ['pelanggaran', 'reward'], true), fn ($q) => $q->where('jenis', $jenis))
             ->when($kategoriMasalah !== '', fn ($q) => $q->where('kategori_masalah', $kategoriMasalah))
             ->when(in_array($tingkatKasus, ['ringan', 'sedang', 'berat'], true), fn ($q) => $q->where('tingkat_kasus', $tingkatKasus))
             ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
@@ -294,9 +297,10 @@ class BukuPoinController extends Controller
 
         $restitusiStats = [
             'total' => $records->count(),
-            'selesai' => $records->where('status_restitusi', 'selesai')->count(),
-            'dalam_pemantauan' => $records->where('status_restitusi', 'dalam_pemantauan')->count(),
-            'perlu_tindak_lanjut' => $records->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+            'apresiasi' => $records->where('jenis', 'reward')->count(),
+            'selesai' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'selesai')->count(),
+            'dalam_pemantauan' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'dalam_pemantauan')->count(),
+            'perlu_tindak_lanjut' => $records->where('jenis', 'pelanggaran')->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
             'kolaborasi' => $kolaborasiList->count(),
         ];
 
@@ -381,6 +385,7 @@ class BukuPoinController extends Controller
             'thresholds' => $thresholds,
             'filters' => [
                 'kelas_id' => (string) $kelasId,
+                'jenis' => $jenis,
                 'status_restitusi' => $statusRestitusi,
                 'kategori_masalah' => $kategoriMasalah,
                 'tingkat_kasus' => $tingkatKasus,

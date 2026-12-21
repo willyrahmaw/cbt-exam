@@ -56,26 +56,30 @@
     @endif
 
     <!-- Ringkasan Statistik Penanganan (Sesuai Sheet 1 Workbook) -->
-    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+    <div class="grid grid-cols-2 sm:grid-cols-6 gap-3">
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3.5">
             <div class="text-[10.5px] font-semibold text-neutral-500 uppercase">Total Catatan</div>
-            <div class="text-xl font-black text-neutral-900 dark:text-white mt-0.5">{{ $restitusiStats['total'] }} <span class="text-[11px] font-medium text-neutral-500">Kasus</span></div>
+            <div class="text-xl font-black text-neutral-900 dark:text-white mt-0.5">{{ $restitusiStats['total'] }}</div>
+        </div>
+        <div class="rounded-2xl bg-teal-50/70 dark:bg-teal-950/20 border border-teal-200 dark:border-teal-900 p-3.5">
+            <div class="text-[10.5px] font-semibold text-teal-700 dark:text-teal-400 uppercase">Apresiasi</div>
+            <div class="text-xl font-black text-teal-700 dark:text-teal-300 mt-0.5">{{ $restitusiStats['apresiasi'] ?? 0 }}</div>
         </div>
         <div class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 p-3.5">
             <div class="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase">Selesai</div>
-            <div class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">{{ $restitusiStats['selesai'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+            <div class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">{{ $restitusiStats['selesai'] }}</div>
         </div>
         <div class="rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 p-3.5">
             <div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400 uppercase">Dalam Pemantauan</div>
-            <div class="text-xl font-black text-amber-700 dark:text-amber-300 mt-0.5">{{ $restitusiStats['dalam_pemantauan'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+            <div class="text-xl font-black text-amber-700 dark:text-amber-300 mt-0.5">{{ $restitusiStats['dalam_pemantauan'] }}</div>
         </div>
         <div class="rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900 p-3.5">
-            <div class="text-[10.5px] font-semibold text-rose-700 dark:text-rose-400 uppercase">Perlu Tindak Lanjut</div>
-            <div class="text-xl font-black text-rose-700 dark:text-rose-300 mt-0.5">{{ $restitusiStats['perlu_tindak_lanjut'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+            <div class="text-[10.5px] font-semibold text-rose-700 dark:text-rose-400 uppercase">Tindak Lanjut</div>
+            <div class="text-xl font-black text-rose-700 dark:text-rose-300 mt-0.5">{{ $restitusiStats['perlu_tindak_lanjut'] }}</div>
         </div>
         <div class="rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900 p-3.5">
             <div class="text-[10.5px] font-semibold text-sky-700 dark:text-sky-400 uppercase">Kolaborasi Ortu</div>
-            <div class="text-xl font-black text-sky-700 dark:text-sky-300 mt-0.5">{{ $restitusiStats['kolaborasi'] }} <span class="text-[11px] font-medium">Sesi</span></div>
+            <div class="text-xl font-black text-sky-700 dark:text-sky-300 mt-0.5">{{ $restitusiStats['kolaborasi'] }}</div>
         </div>
     </div>
 
@@ -179,8 +183,13 @@
                                     };
                                 @endphp
                                 <div class="flex flex-wrap items-center gap-1 mb-1">
-                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">{{ $row->kategori_masalah ?: 'Kedisiplinan' }}</span>
-                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ $tingkatBadge }}">{{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan' }}</span>
+                                    @if ($row->jenis === 'reward')
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">Apresiasi</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">{{ $row->kategori_masalah ?: 'Sikap & Karakter' }}</span>
+                                    @else
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">{{ $row->kategori_masalah ?: 'Kedisiplinan' }}</span>
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ $tingkatBadge }}">{{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan' }}</span>
+                                    @endif
                                 </div>
                                 <div class="font-medium text-neutral-900 dark:text-white">{{ $row->judul }}</div>
                                 @if ($row->keterangan)
@@ -205,7 +214,9 @@
                             <td class="px-3.5 py-2.5 whitespace-nowrap">{{ $row->pencatat?->name ?? '-' }}</td>
                             <td class="no-print px-3.5 py-2.5 text-right whitespace-nowrap space-x-1">
                                 <a href="{{ route('buku-poin.cetak-individu', ['siswa' => $row->siswa_id, 'dari' => $filters['dari'], 'sampai' => $filters['sampai']]) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Individu</a>
-                                <a href="{{ route('buku-poin.restitusi', $row->id) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Lembar A4</a>
+                                @if ($row->jenis !== 'reward')
+                                    <a href="{{ route('buku-poin.restitusi', $row->id) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Lembar A4</a>
+                                @endif
                                 @if ($canEvaluate)
                                     <button
                                         type="button"

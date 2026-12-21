@@ -24,6 +24,8 @@ class Index extends Component
 
     public string $filterStatusRestitusi = '';
 
+    public string $filterJenis = '';
+
     public string $filterKategori = '';
 
     public string $filterTingkat = '';
@@ -47,7 +49,11 @@ class Index extends Component
 
     public string $tanggal = '';
 
+    public string $jenis = 'pelanggaran';
+
     public string $kategori_masalah = 'Kedisiplinan';
+
+    public string $bentuk_apresiasi = 'Pujian / Apresiasi langsung';
 
     public string $masalahPreset = '';
 
@@ -116,6 +122,25 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function updatingFilterJenis(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatedJenis(string $value): void
+    {
+        $this->masalahPreset = '';
+        if ($value === 'reward') {
+            $this->kategori_masalah = 'Sikap & Karakter';
+            $this->tingkat_kasus = 'ringan';
+            $this->status_restitusi = 'selesai';
+            $this->bentuk_apresiasi = 'Pujian / Apresiasi langsung';
+        } else {
+            $this->kategori_masalah = 'Kedisiplinan';
+            $this->status_restitusi = 'dalam_pemantauan';
+        }
+    }
+
     public function updatedKategoriMasalah(): void
     {
         $this->masalahPreset = '';
@@ -124,6 +149,11 @@ class Index extends Component
     public function updatedMasalahPreset(string $value): void
     {
         if ($value === '') {
+            return;
+        }
+        if ($this->jenis === 'reward') {
+            $this->deskripsi_kejadian = $value;
+
             return;
         }
         $presets = CatatanPoinSiswa::MASALAH_PRESETS[$this->kategori_masalah] ?? [];
@@ -160,7 +190,7 @@ class Index extends Component
         $this->formSiswaSearch = $label;
     }
 
-    public function openCreate(): void
+    public function openCreate(string $defaultJenis = 'pelanggaran'): void
     {
         $this->reset([
             'editingId',
@@ -174,9 +204,11 @@ class Index extends Component
             'solusi_komitmen',
             'langkah_pencegahan',
         ]);
-        $this->kategori_masalah = 'Kedisiplinan';
+        $this->jenis = in_array($defaultJenis, ['pelanggaran', 'reward'], true) ? $defaultJenis : 'pelanggaran';
+        $this->kategori_masalah = $this->jenis === 'reward' ? 'Sikap & Karakter' : 'Kedisiplinan';
+        $this->bentuk_apresiasi = 'Pujian / Apresiasi langsung';
         $this->tingkat_kasus = 'ringan';
-        $this->status_restitusi = 'dalam_pemantauan';
+        $this->status_restitusi = $this->jenis === 'reward' ? 'selesai' : 'dalam_pemantauan';
         $this->tanggal = now()->toDateString();
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -199,7 +231,9 @@ class Index extends Component
         $this->formSiswaId = (string) $record->siswa_id;
         $this->formSiswaSearch = $record->siswa?->name ?? '';
         $this->tanggal = $record->tanggal ? Carbon::parse($record->tanggal)->toDateString() : now()->toDateString();
-        $this->kategori_masalah = (string) ($record->kategori_masalah ?: 'Kedisiplinan');
+        $this->jenis = in_array($record->jenis, ['pelanggaran', 'reward'], true) ? $record->jenis : 'pelanggaran';
+        $this->kategori_masalah = (string) ($record->kategori_masalah ?: ($this->jenis === 'reward' ? 'Sikap & Karakter' : 'Kedisiplinan'));
+        $this->bentuk_apresiasi = $this->jenis === 'reward' ? (string) ($record->solusi_komitmen ?: 'Pujian / Apresiasi langsung') : 'Pujian / Apresiasi langsung';
         $this->tingkat_kasus = (string) ($record->tingkat_kasus ?: 'ringan');
         $this->masalahPreset = '';
         $this->deskripsi_kejadian = trim($record->judul.($record->keterangan ? "\n".$record->keterangan : ''));
@@ -218,8 +252,11 @@ class Index extends Component
         $user = Auth::user();
         abort_unless($user && ($user->role === 'guru' || $user->role === 'wali_kelas' || $user->isKesiswaan() || $user->isAdmin()), 403);
 
+        $isReward = $this->jenis === 'reward';
+
         $this->validate([
             'formSiswaId' => ['required', 'integer', 'exists:users,id'],
+            'jenis' => ['required', 'in:pelanggaran,reward'],
             'tanggal' => ['required', 'date'],
             'kategori_masalah' => ['required', 'string', 'max:60'],
             'tingkat_kasus' => ['required', 'in:ringan,sedang,berat'],
@@ -231,16 +268,19 @@ class Index extends Component
             'status_restitusi' => ['required', 'in:selesai,dalam_pemantauan,perlu_tindak_lanjut'],
         ], [
             'formSiswaId.required' => 'Pilih siswa terlebih dahulu.',
-            'deskripsi_kejadian.required' => 'Tuliskan deskripsi kejadian secara objektif.',
+            'deskripsi_kejadian.required' => $isReward ? 'Tuliskan perilaku positif atau prestasi siswa.' : 'Tuliskan deskripsi kejadian secara objektif.',
         ]);
 
         $siswa = User::where('role', 'siswa')->findOrFail((int) $this->formSiswaId);
-        $allowedLevels = CatatanPoinSiswa::allowedTingkatKasus($user, $siswa->kelas_id);
-        abort_unless(
-            in_array($this->tingkat_kasus, $allowedLevels, true),
-            403,
-            'Peran Anda tidak berwenang mencatat kasus dengan tingkat tersebut.'
-        );
+        if (! $isReward) {
+            $allowedLevels = CatatanPoinSiswa::allowedTingkatKasus($user, $siswa->kelas_id);
+            abort_unless(
+                in_array($this->tingkat_kasus, $allowedLevels, true),
+                403,
+                'Peran Anda tidak berwenang mencatat kasus dengan tingkat tersebut.'
+            );
+        }
+
         $rawDeskripsi = trim($this->deskripsi_kejadian);
         $lines = preg_split("/\r\n|\r|\n/", $rawDeskripsi, 2);
         $judul = mb_substr(trim($lines[0] ?? $rawDeskripsi), 0, 180);
@@ -250,18 +290,20 @@ class Index extends Component
             'siswa_id' => $siswa->id,
             'kelas_id' => $siswa->kelas_id,
             'master_poin_id' => null,
-            'jenis' => 'pelanggaran',
+            'jenis' => $isReward ? 'reward' : 'pelanggaran',
             'kategori_masalah' => $this->kategori_masalah,
-            'tingkat_kasus' => $this->tingkat_kasus,
+            'tingkat_kasus' => $isReward ? 'ringan' : $this->tingkat_kasus,
             'judul' => $judul,
             'poin' => 0,
             'tanggal' => $this->tanggal,
             'keterangan' => $keterangan,
-            'keyakinan_kelas' => trim($this->keyakinan_kelas) !== '' ? trim($this->keyakinan_kelas) : null,
-            'alasan_validasi' => trim($this->alasan_validasi) !== '' ? trim($this->alasan_validasi) : null,
-            'solusi_komitmen' => trim($this->solusi_komitmen) !== '' ? trim($this->solusi_komitmen) : null,
-            'langkah_pencegahan' => trim($this->langkah_pencegahan) !== '' ? trim($this->langkah_pencegahan) : null,
-            'status_restitusi' => $this->status_restitusi,
+            'keyakinan_kelas' => $isReward ? null : (trim($this->keyakinan_kelas) !== '' ? trim($this->keyakinan_kelas) : null),
+            'alasan_validasi' => $isReward ? null : (trim($this->alasan_validasi) !== '' ? trim($this->alasan_validasi) : null),
+            'solusi_komitmen' => $isReward
+                ? (trim($this->bentuk_apresiasi) !== '' ? trim($this->bentuk_apresiasi) : 'Pujian / Apresiasi langsung')
+                : (trim($this->solusi_komitmen) !== '' ? trim($this->solusi_komitmen) : null),
+            'langkah_pencegahan' => $isReward ? null : (trim($this->langkah_pencegahan) !== '' ? trim($this->langkah_pencegahan) : null),
+            'status_restitusi' => $isReward ? 'selesai' : $this->status_restitusi,
             'tampil_di_ortu' => true,
         ];
 
@@ -272,17 +314,17 @@ class Index extends Component
                 403
             );
             $record->update($payload);
-            $msg = "Catatan restitusi untuk {$siswa->name} berhasil diperbarui.";
+            $msg = ($isReward ? 'Catatan apresiasi' : 'Catatan restitusi')." untuk {$siswa->name} berhasil diperbarui.";
         } else {
             $payload['pencatat_id'] = $user->id;
             $payload['status'] = 'aktif';
             $record = CatatanPoinSiswa::create($payload);
-            $msg = "Catatan perilaku & restitusi untuk {$siswa->name} berhasil disimpan.";
+            $msg = ($isReward ? 'Apresiasi / Reward' : 'Catatan perilaku & restitusi')." untuk {$siswa->name} berhasil disimpan.";
         }
 
         AuditLog::record(
-            'restitusi.saved',
-            ($this->editingId ? 'Memperbarui' : 'Mencatat')." restitusi siswa {$siswa->name}: \"{$record->judul}\"",
+            $isReward ? 'apresiasi.saved' : 'restitusi.saved',
+            ($this->editingId ? 'Memperbarui' : 'Mencatat').' '.($isReward ? 'apresiasi' : 'restitusi')." siswa {$siswa->name}: \"{$record->judul}\"",
             'catatan_poin_siswa',
             $record->id
         );
@@ -430,6 +472,7 @@ class Index extends Component
                 });
             })
             ->when($this->filterStatusRestitusi !== '', fn ($q) => $q->where('status_restitusi', $this->filterStatusRestitusi))
+            ->when(in_array($this->filterJenis, ['pelanggaran', 'reward'], true), fn ($q) => $q->where('jenis', $this->filterJenis))
             ->when($this->filterKategori !== '', fn ($q) => $q->where('kategori_masalah', $this->filterKategori))
             ->when($this->filterTingkat !== '', fn ($q) => $q->where('tingkat_kasus', $this->filterTingkat))
             ->when($this->filterKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $this->filterKelasId))
@@ -448,7 +491,7 @@ class Index extends Component
             ->orderByDesc('tanggal')
             ->orderByDesc('id');
 
-        $allStats = (clone $baseQuery)->get(['status_restitusi']);
+        $allStats = (clone $baseQuery)->get(['jenis', 'status_restitusi']);
         $records = $baseQuery->paginate(15);
 
         $siswaSuggestions = User::query()
@@ -488,10 +531,17 @@ class Index extends Component
         $recentKolaborasi = $kolabQuery->take(8)->get();
 
         $allowedTingkatForm = CatatanPoinSiswa::allowedTingkatKasus($user, $this->resolveSelectedKelasId());
-        $presetOptions = collect(CatatanPoinSiswa::MASALAH_PRESETS[$this->kategori_masalah] ?? [])
-            ->filter(fn ($p) => in_array($p['tingkat'], $allowedTingkatForm, true))
-            ->values()
-            ->all();
+        $kategoriFormOptions = $this->jenis === 'reward'
+            ? CatatanPoinSiswa::KATEGORI_REWARD_OPTIONS
+            : CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS;
+        $presetOptions = $this->jenis === 'reward'
+            ? collect(CatatanPoinSiswa::REWARD_PRESETS[$this->kategori_masalah] ?? [])
+                ->map(fn ($label) => ['label' => $label, 'tingkat' => 'reward'])
+                ->all()
+            : collect(CatatanPoinSiswa::MASALAH_PRESETS[$this->kategori_masalah] ?? [])
+                ->filter(fn ($p) => in_array($p['tingkat'], $allowedTingkatForm, true))
+                ->values()
+                ->all();
 
         $roleAccessLabel = match (true) {
             $user?->isAdmin() || $user?->isKesiswaan() || $user?->isBk() => 'Akses Penuh (Ringan, Sedang, Berat)',
@@ -507,13 +557,15 @@ class Index extends Component
             'recentKolaborasi' => $recentKolaborasi,
             'canViewAll' => $canViewAll,
             'allowedTingkatForm' => $allowedTingkatForm,
+            'kategoriFormOptions' => $kategoriFormOptions,
             'presetOptions' => $presetOptions,
             'roleAccessLabel' => $roleAccessLabel,
             'stats' => [
                 'total' => $allStats->count(),
-                'selesai' => $allStats->where('status_restitusi', 'selesai')->count(),
-                'dalam_pemantauan' => $allStats->where('status_restitusi', 'dalam_pemantauan')->count(),
-                'perlu_tindak_lanjut' => $allStats->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+                'apresiasi' => $allStats->where('jenis', 'reward')->count(),
+                'selesai' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'selesai')->count(),
+                'dalam_pemantauan' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'dalam_pemantauan')->count(),
+                'perlu_tindak_lanjut' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
                 'kolaborasi' => $totalKolaborasi,
             ],
         ]);

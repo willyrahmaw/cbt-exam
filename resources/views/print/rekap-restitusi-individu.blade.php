@@ -152,7 +152,13 @@
                         <td class="text-center">{{ $idx + 1 }}</td>
                         <td class="text-center">{{ $row->tanggal?->translatedFormat('l, d/m/Y') }}</td>
                         <td>
-                            <div class="text-[8pt] font-semibold">{{ $row->kategori_masalah ?: 'Kedisiplinan' }} &ndash; {{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan' }}</div>
+                            <div class="text-[8pt] font-semibold">
+                                @if ($row->jenis === 'reward')
+                                    [Apresiasi] {{ $row->kategori_masalah ?: 'Sikap & Karakter' }}
+                                @else
+                                    {{ $row->kategori_masalah ?: 'Kedisiplinan' }} &ndash; {{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan' }}
+                                @endif
+                            </div>
                             <div class="font-bold">{{ $row->judul }}</div>
                             @if ($row->keterangan)
                                 <div class="text-[8.5pt]">{{ $row->keterangan }}</div>
