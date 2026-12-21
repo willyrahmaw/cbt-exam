@@ -84,10 +84,10 @@
         <div class="grid grid-cols-2 gap-x-8 gap-y-1 text-[9pt] pb-2 border-b border-neutral-400">
             <div class="space-y-0.5">
                 <div class="flex"><span class="w-32 font-semibold">Kelas</span><span>: {{ $selectedKelasName }}</span></div>
-                <div class="flex"><span class="w-32 font-semibold">Kategori</span><span>: {{ $filterKategori !== '' ? ($kategoriOptions[$filterKategori] ?? $filterKategori) : 'Semua Kategori' }}</span></div>
+                <div class="flex"><span class="w-32 font-semibold">Kategori</span><span>: {{ $selectedKategoriLabel }}</span></div>
             </div>
             <div class="space-y-0.5">
-                <div class="flex"><span class="w-32 font-semibold">Status</span><span>: {{ $filterStatus !== '' ? ($statusOptions[$filterStatus] ?? $filterStatus) : 'Semua Status' }}</span></div>
+                <div class="flex"><span class="w-32 font-semibold">Status</span><span>: {{ $selectedStatusLabel }}</span></div>
                 <div class="flex"><span class="w-32 font-semibold">Tanggal Cetak</span><span>: {{ now()->translatedFormat('d F Y') }}</span></div>
             </div>
         </div>
@@ -172,7 +172,7 @@
     </div>
 
     <!-- Filter -->
-    <div class="no-print bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="no-print bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
         <input
             type="text"
             wire:model.live.debounce.300ms="search"
@@ -197,7 +197,52 @@
                 <option value="{{ $key }}">{{ $label }}</option>
             @endforeach
         </x-searchable-select>
+        <input
+            type="date"
+            wire:model.live="filterDari"
+            title="Dari Tanggal"
+            class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
+        />
+        <input
+            type="date"
+            wire:model.live="filterSampai"
+            title="Sampai Tanggal"
+            class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm"
+        />
     </div>
+
+    @if ($highAlpaAlerts->isNotEmpty())
+        <div class="no-print rounded-2xl border border-rose-200 dark:border-rose-900 bg-rose-50/70 dark:bg-rose-950/25 p-4 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+                <h3 class="text-xs font-bold uppercase tracking-wider text-rose-800 dark:text-rose-300">
+                    Peringatan Otomatis: Siswa Sering Alpa (A &ge; 3) dari Absen Piket
+                </h3>
+                <span class="px-2 py-0.5 rounded-full bg-rose-600 text-white text-[11px] font-bold">{{ $highAlpaAlerts->count() }} siswa</span>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+                @foreach ($highAlpaAlerts as $alert)
+                    @if ($alert->siswa)
+                        <div wire:key="alpa-alert-{{ $alert->siswa_id }}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-rose-200/80 dark:border-rose-900/60">
+                            <div class="min-w-0">
+                                <div class="text-xs font-bold text-neutral-900 dark:text-white truncate">{{ $alert->siswa->name }}</div>
+                                <div class="text-[11px] text-neutral-500">
+                                    {{ $alert->siswa->kelas?->nama ?? '-' }} &bull;
+                                    <span class="font-bold text-rose-600">{{ $alert->alpa_count }}x Alpa</span>
+                                </div>
+                            </div>
+                            <button
+                                type="button"
+                                wire:click="openCreateForStudent({{ $alert->siswa->id }}, {{ $alert->siswa->kelas_id ?? 'null' }}, {{ (int) $alert->alpa_count }})"
+                                class="px-2.5 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-[11px] font-bold shrink-0 cursor-pointer"
+                            >
+                                + Catatan BK
+                            </button>
+                        </div>
+                    @endif
+                @endforeach
+            </div>
+        </div>
+    @endif
 
     <!-- Tabel Catatan BK (Layar) -->
     <div class="no-print bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">

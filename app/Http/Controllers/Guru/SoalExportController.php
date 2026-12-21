@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Guru;
 
+use App\Exports\SimpleArrayExport;
 use App\Exports\SoalsExport;
 use App\Http\Controllers\Controller;
 use App\Services\WordTemplateExportService;
@@ -9,38 +10,28 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Maatwebsite\Excel\Facades\Excel;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class SoalExportController extends Controller
 {
-    public function downloadTemplate(): StreamedResponse
+    public function downloadTemplate(): BinaryFileResponse
     {
-        $headers = [
-            'Content-Type' => 'text/csv; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="template_import_soal_cbt.csv"',
+        $headings = [
+            'mata_pelajaran_kode',
+            'kategori',
+            'tipe',
+            'pertanyaan',
+            'poin',
+            'opsi_a',
+            'opsi_b',
+            'opsi_c',
+            'opsi_d',
+            'opsi_e',
+            'kunci_jawaban',
+            'pembahasan',
         ];
 
-        $callback = function () {
-            $file = fopen('php://output', 'w');
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF)); // UTF-8 BOM
-
-            fputcsv($file, [
-                'mata_pelajaran_kode',
-                'kategori',
-                'tipe',
-                'pertanyaan',
-                'poin',
-                'opsi_a',
-                'opsi_b',
-                'opsi_c',
-                'opsi_d',
-                'opsi_e',
-                'kunci_jawaban',
-                'pembahasan',
-            ]);
-
-            // Baris Contoh 1: Matematika Pilihan Ganda (Formula LaTeX)
-            fputcsv($file, [
+        $rows = [
+            [
                 'MTK',
                 'Integral Kalkulus',
                 'pilihan_ganda',
@@ -53,10 +44,8 @@ class SoalExportController extends Controller
                 '$3x^3 + x^2 + C$',
                 'A',
                 'Integralkan tiap suku: $\int 3x^2 dx = x^3$, $\int 2x dx = x^2$.',
-            ]);
-
-            // Baris Contoh 2: Kimia Pilihan Ganda Kompleks (Reaksi Kimia mhchem)
-            fputcsv($file, [
+            ],
+            [
                 'KIM',
                 'Reaksi Redoks',
                 'pilihan_ganda_kompleks',
@@ -69,10 +58,8 @@ class SoalExportController extends Controller
                 '',
                 'A,C',
                 'Reaksi A dan C telah setara koefisien reaksinya.',
-            ]);
-
-            // Baris Contoh 3: Fisika Essay
-            fputcsv($file, [
+            ],
+            [
                 'FIS',
                 'Dinamika Gerak',
                 'essay',
@@ -85,12 +72,13 @@ class SoalExportController extends Controller
                 '',
                 '',
                 'Gunakan hukum II Newton: $\Sigma F_x = m \cdot a \implies F \cos(30^\circ) = m \cdot a$.',
-            ]);
+            ],
+        ];
 
-            fclose($file);
-        };
-
-        return response()->stream($callback, 200, $headers);
+        return Excel::download(
+            new SimpleArrayExport($headings, $rows, 'Template Import Soal'),
+            'template_import_soal_cbt.xlsx'
+        );
     }
 
     public function export(Request $request)

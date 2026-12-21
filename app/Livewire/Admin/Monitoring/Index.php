@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\Monitoring;
 
+use App\Models\AuditLog;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
@@ -86,7 +87,15 @@ class Index extends Component
     public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
         $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
+        $ujianId = $attempt->ujian_id;
         $studentName = $proctor->resetAttempt($attempt);
+
+        AuditLog::record(
+            'exam.reset_attempt',
+            "Mereset hasil pengerjaan ujian #{$ujianId} milik siswa {$studentName}",
+            'exam_attempt',
+            $attemptId
+        );
 
         $this->dispatch('swal:alert', [
             'type' => 'success',

@@ -22,20 +22,48 @@ class KesiswaanAndAbsenController extends Controller
     {
         $scope = $this->resolveAbsenScope($request);
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mode = $request->query('mode') === 'semester' ? 'semester' : 'bulanan';
         $bulan = (string) $request->query('bulan', now()->format('Y-m'));
+        $semester = $request->query('semester') === 'genap' ? 'genap' : 'ganjil';
+        $tahun = (int) $request->query('tahun', now()->year);
 
         if (! preg_match('/^\d{4}-\d{2}$/', $bulan)) {
             $bulan = now()->format('Y-m');
+        }
+        if ($tahun < 2020 || $tahun > 2100) {
+            $tahun = now()->year;
+        }
+
+        if ($mode === 'semester') {
+            $semesterData = $this->buildSemesterRecap($kelas, $semester, $tahun);
+
+            return view('portal.presensi.rekap-absen', [
+                ...$scope,
+                'mode' => 'semester',
+                'selectedKelas' => $kelas,
+                'bulan' => $bulan,
+                'bulanLabel' => $semesterData['periodLabel'],
+                'semester' => $semester,
+                'tahun' => $tahun,
+                'dates' => [],
+                'months' => $semesterData['months'],
+                'rows' => $semesterData['rows'],
+                'activeTab' => 'rekap-absen',
+            ]);
         }
 
         $data = $this->buildMonthlyRecap($kelas, $bulan);
 
         return view('portal.presensi.rekap-absen', [
             ...$scope,
+            'mode' => 'bulanan',
             'selectedKelas' => $kelas,
             'bulan' => $bulan,
             'bulanLabel' => Carbon::createFromFormat('Y-m', $bulan)->translatedFormat('F Y'),
+            'semester' => $semester,
+            'tahun' => $tahun,
             'dates' => $data['dates'],
+            'months' => [],
             'rows' => $data['rows'],
             'activeTab' => 'rekap-absen',
         ]);
@@ -45,6 +73,46 @@ class KesiswaanAndAbsenController extends Controller
     {
         $scope = $this->resolveAbsenScope($request);
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mode = $request->query('mode') === 'semester' ? 'semester' : 'bulanan';
+
+        if ($mode === 'semester') {
+            $semester = $request->query('semester') === 'genap' ? 'genap' : 'ganjil';
+            $tahun = (int) $request->query('tahun', now()->year);
+            if ($tahun < 2020 || $tahun > 2100) {
+                $tahun = now()->year;
+            }
+
+            $data = $this->buildSemesterRecap($kelas, $semester, $tahun);
+            $filename = 'rekap-absen-semester-'.$semester.'-'.$tahun.'-'.str_replace(' ', '-', strtolower($kelas->nama)).'.xlsx';
+
+            $header = ['No', 'NIS', 'Nama Siswa', 'JK'];
+            foreach ($data['months'] as $m) {
+                $header[] = $m['label'].' (S)';
+                $header[] = $m['label'].' (I)';
+                $header[] = $m['label'].' (A)';
+            }
+            $header[] = 'Total S';
+            $header[] = 'Total I';
+            $header[] = 'Total A';
+
+            $rows = [];
+            foreach ($data['rows'] as $row) {
+                $line = [$row['no'], $row['nomor_induk'], $row['name'], $row['jk']];
+                foreach ($data['months'] as $m) {
+                    $mStats = $row['monthly'][$m['key']] ?? ['S' => 0, 'I' => 0, 'A' => 0];
+                    $line[] = $mStats['S'];
+                    $line[] = $mStats['I'];
+                    $line[] = $mStats['A'];
+                }
+                $line[] = $row['S'];
+                $line[] = $row['I'];
+                $line[] = $row['A'];
+                $rows[] = $line;
+            }
+
+            return Excel::download(new SimpleArrayExport($header, $rows, 'Absen Sem '.$kelas->nama), $filename);
+        }
+
         $bulan = (string) $request->query('bulan', now()->format('Y-m'));
 
         if (! preg_match('/^\d{4}-\d{2}$/', $bulan)) {
@@ -88,6 +156,8 @@ class KesiswaanAndAbsenController extends Controller
         $filterKelasId = (string) $request->query('kelas_id', '');
         $filterKategori = (string) $request->query('kategori', '');
         $filterStatus = (string) $request->query('status', '');
+        $filterDari = (string) $request->query('dari', '');
+        $filterSampai = (string) $request->query('sampai', '');
         $search = trim((string) $request->query('q', ''));
 
         $records = CatatanBk::with(['siswa:id,name,nomor_induk', 'kelas:id,nama', 'guruBk:id,name'])
@@ -95,6 +165,8 @@ class KesiswaanAndAbsenController extends Controller
             ->when($filterKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $filterKelasId))
             ->when($filterKategori !== '', fn ($q) => $q->where('kategori', $filterKategori))
             ->when($filterStatus !== '', fn ($q) => $q->where('status', $filterStatus))
+            ->when($filterDari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $filterDari))
+            ->when($filterSampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $filterSampai))
             ->when($search !== '', function ($q) use ($search): void {
                 $term = '%'.$search.'%';
                 $q->where(function ($sub) use ($term): void {
@@ -119,6 +191,8 @@ class KesiswaanAndAbsenController extends Controller
             'filterKelasId' => $filterKelasId,
             'filterKategori' => $filterKategori,
             'filterStatus' => $filterStatus,
+            'filterDari' => $filterDari,
+            'filterSampai' => $filterSampai,
             'search' => $search,
             'jenisOptions' => CatatanBk::JENIS_LAYANAN_OPTIONS,
             'kategoriOptions' => CatatanBk::KATEGORI_OPTIONS,
@@ -202,6 +276,90 @@ class KesiswaanAndAbsenController extends Controller
     }
 
     /**
+     * @return array{periodLabel: string, months: array<int, array{key: string, label: string}>, rows: array<int, array<string, mixed>>}
+     */
+    private function buildSemesterRecap(Kelas $kelas, string $semester, int $tahun): array
+    {
+        $startMonth = $semester === 'genap' ? 1 : 7;
+        $endMonth = $semester === 'genap' ? 6 : 12;
+
+        $months = [];
+        for ($m = $startMonth; $m <= $endMonth; $m++) {
+            $date = Carbon::create($tahun, $m, 1);
+            $months[] = [
+                'key' => $date->format('Y-m'),
+                'label' => $date->translatedFormat('M Y'),
+            ];
+        }
+
+        $rangeStart = Carbon::create($tahun, $startMonth, 1)->startOfMonth()->toDateString();
+        $rangeEnd = Carbon::create($tahun, $endMonth, 1)->endOfMonth()->toDateString();
+
+        $students = User::where('role', 'siswa')
+            ->where('kelas_id', $kelas->id)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'nomor_induk', 'nis', 'jenis_kelamin']);
+
+        $headers = AbsensiPiketHarian::with('details:id,absensi_piket_harian_id,siswa_id,status')
+            ->where('kelas_id', $kelas->id)
+            ->whereBetween('tanggal', [$rangeStart, $rangeEnd])
+            ->get();
+
+        $monthlyCounts = [];
+        foreach ($headers as $header) {
+            /** @var AbsensiPiketHarian $header */
+            $monthKey = $header->tanggal->format('Y-m');
+            foreach ($header->details as $detail) {
+                /** @var AbsensiPiketDetail $detail */
+                $sid = (int) $detail->siswa_id;
+                if (! isset($monthlyCounts[$sid][$monthKey])) {
+                    $monthlyCounts[$sid][$monthKey] = ['S' => 0, 'I' => 0, 'A' => 0];
+                }
+                if (in_array($detail->status, ['S', 'I', 'A'], true)) {
+                    $monthlyCounts[$sid][$monthKey][$detail->status]++;
+                }
+            }
+        }
+
+        $rows = [];
+        foreach ($students->values() as $idx => $student) {
+            /** @var User $student */
+            $perMonth = [];
+            $totalS = 0;
+            $totalI = 0;
+            $totalA = 0;
+
+            foreach ($months as $monthInfo) {
+                $counts = $monthlyCounts[$student->id][$monthInfo['key']] ?? ['S' => 0, 'I' => 0, 'A' => 0];
+                $perMonth[$monthInfo['key']] = $counts;
+                $totalS += $counts['S'];
+                $totalI += $counts['I'];
+                $totalA += $counts['A'];
+            }
+
+            $rows[] = [
+                'no' => $idx + 1,
+                'nomor_induk' => $student->nis ?: ($student->nomor_induk ?: '-'),
+                'name' => $student->name,
+                'jk' => $student->jenis_kelamin ?: '-',
+                'monthly' => $perMonth,
+                'S' => $totalS,
+                'I' => $totalI,
+                'A' => $totalA,
+            ];
+        }
+
+        $periodLabel = ($semester === 'genap' ? 'Semester Genap (Jan–Jun ' : 'Semester Ganjil (Jul–Des ').$tahun.')';
+
+        return [
+            'periodLabel' => $periodLabel,
+            'months' => $months,
+            'rows' => $rows,
+        ];
+    }
+
+    /**
      * @return array<string, mixed>
      */
     private function resolveAbsenScope(Request $request): array
@@ -222,6 +380,30 @@ class KesiswaanAndAbsenController extends Controller
                 'portalSubtitle' => $user->name.' • Data dari Absen Piket',
                 'kelasList' => $kelasList,
                 'navLinks' => [],
+            ];
+        }
+
+        if (str_starts_with($routeName, 'waka.')) {
+            abort_unless($user && in_array($user->role, ['waka_akademik', 'admin'], true), 403);
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'layout' => 'layouts.portal',
+                'routePrefix' => 'waka',
+                'exportRoute' => 'waka.export-absen',
+                'filterRoute' => 'waka.rekap-absen',
+                'portalTitle' => 'Waka Akademik & Kurikulum',
+                'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
+                'kelasList' => $kelasList,
+                'navLinks' => [
+                    ['label' => 'Dashboard', 'url' => route('waka.dashboard'), 'active' => false],
+                    ['label' => 'Nilai Murni', 'url' => route('waka.rekap-murni'), 'active' => false],
+                    ['label' => 'Leger Rapor', 'url' => route('waka.leger-rapor'), 'active' => false],
+                    ['label' => 'Rapor Sem 1-6', 'url' => route('waka.rekap-semester'), 'active' => false],
+                    ['label' => 'Nilai Ijazah', 'url' => route('waka.nilai-ijazah'), 'active' => false],
+                    ['label' => 'Rapor Karakter', 'url' => route('waka.rapor-karakter'), 'active' => false],
+                    ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => true],
+                ],
             ];
         }
 

@@ -3,6 +3,7 @@
 namespace App\Livewire\Admin\Users;
 
 use App\Imports\UsersImport;
+use App\Models\AuditLog;
 use App\Models\CbtSetting;
 use App\Models\Kelas;
 use App\Models\User;
@@ -305,6 +306,13 @@ class Index extends Component
     {
         $user = User::findOrFail($id);
         $user->clearActiveSession();
+
+        AuditLog::record(
+            'user.reset_session',
+            "Mereset kunci sesi login pengguna {$user->name} ({$user->role})",
+            'user',
+            $user->id
+        );
 
         $this->dispatch('swal:alert', [
             'type' => 'success',

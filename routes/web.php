@@ -14,6 +14,7 @@ use App\Http\Controllers\Print\KartuPesertaController;
 use App\Http\Controllers\Siswa\ExamRoomController;
 use App\Http\Controllers\Siswa\RiwayatNilaiExportController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Livewire\Admin\AuditLogs\Index as AdminAuditLogsIndex;
 use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
@@ -148,6 +149,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
     Route::get('/hari-libur', AdminHariLiburIndex::class)->name('hari-libur');
     Route::get('/jadwal-piket', AdminJadwalPiketIndex::class)->name('jadwal-piket');
+    Route::get('/audit-logs', AdminAuditLogsIndex::class)->name('audit-logs');
 });
 
 // Area Guru
@@ -259,6 +261,8 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
+    Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
+    Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
 });
 
 // Nilai & Akademik di dalam Portal Admin (sidebar & layout Admin, akses penuh)

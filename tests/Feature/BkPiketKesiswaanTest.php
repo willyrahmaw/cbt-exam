@@ -6,6 +6,7 @@ use App\Livewire\Admin\JadwalPiket\Index as AdminJadwalPiketIndex;
 use App\Livewire\Guru\Bk\Index as GuruBkIndex;
 use App\Livewire\Guru\Piket\AbsenHarian as GuruPiketAbsenHarian;
 use App\Models\AbsensiPiketDetail;
+use App\Models\AbsensiPiketHarian;
 use App\Models\CatatanBk;
 use App\Models\JadwalPiket;
 use App\Models\Kelas;
@@ -174,5 +175,108 @@ class BkPiketKesiswaanTest extends TestCase
             ->get(route('guru.bk'))
             ->assertOk()
             ->assertSee('Bimbingan Konseling (BK)');
+    }
+
+    public function test_semester_recap_bk_alpa_alert_parent_attendance_dashboards_and_audit_logs(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $waliKelas = User::factory()->create(['role' => 'guru', 'name' => 'Guru Multi Peran', 'is_bk' => true]);
+        $petugas1 = User::factory()->create(['role' => 'guru']);
+        $kelas = Kelas::create(['nama' => 'IX-C', 'tingkat' => 9, 'wali_kelas_id' => $waliKelas->id]);
+        Kelas::create(['nama' => 'IX-D', 'tingkat' => 9]);
+        $siswa = User::factory()->create([
+            'role' => 'siswa',
+            'name' => 'Citra Alpa',
+            'nomor_induk' => '99887766',
+            'kelas_id' => $kelas->id,
+            'is_active' => true,
+        ]);
+
+        JadwalPiket::create(['hari' => now()->dayOfWeekIso <= 5 ? now()->dayOfWeekIso : 1, 'guru_id' => $waliKelas->id, 'urutan' => 1, 'is_active' => true]);
+
+        // Buat 3 hari Alpa di Semester Ganjil 2026 (Desember 2026)
+        foreach (['2026-12-01', '2026-12-02', '2026-12-03'] as $tgl) {
+            $header = AbsensiPiketHarian::create([
+                'kelas_id' => $kelas->id,
+                'tanggal' => $tgl,
+                'petugas_id' => $petugas1->id,
+            ]);
+            AbsensiPiketDetail::create([
+                'absensi_piket_harian_id' => $header->id,
+                'siswa_id' => $siswa->id,
+                'status' => 'A',
+            ]);
+        }
+
+        // 1. Rekap Absen Semesteran (view & .xlsx) untuk Wali Kelas & Waka Akademik
+        $this->actingAs($waliKelas)
+            ->get(route('wali-kelas.rekap-absen', ['mode' => 'semester', 'semester' => 'ganjil', 'tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('Semester Ganjil (Jul–Des 2026)')
+            ->assertSee('Citra Alpa');
+
+        $waka = User::factory()->create(['role' => 'waka_akademik', 'is_active' => true]);
+        $this->actingAs($waka)
+            ->get(route('waka.rekap-absen', ['mode' => 'semester', 'semester' => 'ganjil', 'tahun' => 2026]))
+            ->assertOk()
+            ->assertSee('Semester Ganjil (Jul–Des 2026)')
+            ->assertSee('Citra Alpa');
+        $this->actingAs($waka)
+            ->get(route('waka.export-absen', ['mode' => 'semester', 'semester' => 'ganjil', 'tahun' => 2026]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+
+        $semExport = $this->actingAs($waliKelas)
+            ->get(route('wali-kelas.export-absen', ['mode' => 'semester', 'semester' => 'ganjil', 'tahun' => 2026]))
+            ->assertOk()
+            ->assertHeader('content-type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $this->assertNotEmpty($semExport->getFile()->getPathname());
+
+        // 2. Alert Alpa >= 3 di Guru BK + tombol pre-fill form
+        Livewire::actingAs($waliKelas)
+            ->test(GuruBkIndex::class)
+            ->assertSee('Citra Alpa')
+            ->assertSee('3x Alpa')
+            ->call('openCreateForStudent', $siswa->id, $kelas->id, 3)
+            ->assertSet('formSiswaId', (string) $siswa->id)
+            ->assertSet('kategori', 'kedisiplinan')
+            ->assertSet('isModalOpen', true);
+
+        // 3. Kehadiran anak di Portal Orang Tua
+        $this->post(route('portal.orang-tua.login'), ['identifier' => '99887766', 'pin' => '99887766'])
+            ->assertRedirect(route('portal.orang-tua'));
+        $this->get(route('portal.orang-tua'))
+            ->assertOk()
+            ->assertSee('Rekap Kehadiran Anak')
+            ->assertSee('Alpa (A)');
+
+        // 4. Kartu Tugas Tambahan Saya di Dashboard Guru
+        $this->actingAs($waliKelas)
+            ->get(route('guru.dashboard'))
+            ->assertOk()
+            ->assertSee('Tugas Tambahan Saya')
+            ->assertSee('IX-C')
+            ->assertSee('Guru BK');
+
+        // 5. Ringkasan Absen Piket di Dashboard Admin (IX-D belum diabsen hari ini)
+        $this->actingAs($admin)
+            ->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Status Absen Piket Hari Ini')
+            ->assertSee('IX-D');
+
+        // 6. Audit Trail tercatat saat petugas berbeda mengoreksi absen piket
+        Livewire::actingAs($admin)
+            ->test(GuruPiketAbsenHarian::class)
+            ->set('tanggal', '2026-12-01')
+            ->call('openKelas', $kelas->id)
+            ->set("statuses.{$siswa->id}", 'I')
+            ->call('save', false);
+
+        $this->assertDatabaseHas('audit_logs', ['action' => 'piket.override']);
+        $this->actingAs($admin)
+            ->get(route('admin.audit-logs'))
+            ->assertOk()
+            ->assertSee('piket.override');
     }
 }

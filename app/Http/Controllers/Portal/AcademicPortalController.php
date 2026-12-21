@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Exports\SimpleArrayExport;
 use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
 use App\Models\CbtSetting;
 use App\Models\Gradebook;
 use App\Models\IjazahEntry;
@@ -244,6 +245,14 @@ class AcademicPortalController extends Controller
             $validated['tahun_pelajaran'],
             $validated['entries'],
             (int) $request->user()->id
+        );
+
+        AuditLog::record(
+            'ijazah.update',
+            "Memperbarui Nilai Ijazah kelas #{$validated['kelas_id']} mapel #{$validated['mata_pelajaran_id']} ({$validated['tahun_pelajaran']})",
+            'kelas',
+            (int) $validated['kelas_id'],
+            ['mapel_id' => (int) $validated['mata_pelajaran_id'], 'tahun_pelajaran' => $validated['tahun_pelajaran'], 'count' => count($validated['entries'])]
         );
 
         return back()->with('success', 'Nilai Ijazah berhasil disimpan dan dihitung otomatis.');
@@ -552,8 +561,8 @@ class AcademicPortalController extends Controller
             ['label' => 'Rapor Karakter', 'url' => route("{$prefix}.rapor-karakter"), 'active' => $currentRoute === "{$prefix}.rapor-karakter"],
         ];
 
-        if ($prefix === 'wali-kelas') {
-            $links[] = ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => $currentRoute === 'wali-kelas.rekap-absen'];
+        if (in_array($prefix, ['wali-kelas', 'waka'], true)) {
+            $links[] = ['label' => 'Rekap Absen', 'url' => route("{$prefix}.rekap-absen"), 'active' => $currentRoute === "{$prefix}.rekap-absen"];
         }
 
         return $links;

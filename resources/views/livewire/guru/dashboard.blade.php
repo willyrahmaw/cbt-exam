@@ -61,6 +61,42 @@
     </x-welcome-banner>
 
     <!-- 2. STATISTIC METRIC CARDS -->
+    @if (($extraDuties['is_wali_kelas'] ?? false) || ($extraDuties['is_pengawas'] ?? false) || ($extraDuties['is_bk'] ?? false) || ($extraDuties['is_any_piket'] ?? false))
+        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Tugas Tambahan Saya</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                @if ($extraDuties['is_wali_kelas'] ?? false)
+                    <a href="{{ route('wali-kelas.dashboard') }}" class="p-3.5 rounded-xl border border-blue-200 dark:border-blue-900 bg-blue-50/70 dark:bg-blue-950/30 hover:border-blue-400 transition">
+                        <div class="text-xs font-bold text-blue-800 dark:text-blue-300">Wali Kelas</div>
+                        <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5 truncate">{{ ! empty($extraDuties['wali_kelas_names']) ? implode(', ', $extraDuties['wali_kelas_names']) : 'Portal Wali Kelas' }}</div>
+                        <div class="text-[11px] text-blue-700 dark:text-blue-400 mt-1">Lihat rekap absen &amp; nilai &rarr;</div>
+                    </a>
+                @endif
+                @if ($extraDuties['is_any_piket'] ?? false)
+                    <a href="{{ route('guru.piket') }}" class="p-3.5 rounded-xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/30 hover:border-emerald-400 transition">
+                        <div class="text-xs font-bold text-emerald-800 dark:text-emerald-300">{{ ($extraDuties['is_piket_today'] ?? false) ? 'Piket Hari Ini' : 'Guru Piket' }}</div>
+                        <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5">{{ $extraDuties['piket_done_today'] }} / {{ $extraDuties['total_kelas'] }} kelas</div>
+                        <div class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-1">Buka papan absen piket &rarr;</div>
+                    </a>
+                @endif
+                @if ($extraDuties['is_pengawas'] ?? false)
+                    <a href="{{ route('pengawas.dashboard') }}" class="p-3.5 rounded-xl border border-amber-200 dark:border-amber-900 bg-amber-50/70 dark:bg-amber-950/30 hover:border-amber-400 transition">
+                        <div class="text-xs font-bold text-amber-800 dark:text-amber-300">Pengawas Ruang</div>
+                        <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5">Tugas Mengawas Ujian</div>
+                        <div class="text-[11px] text-amber-700 dark:text-amber-400 mt-1">Buka portal pengawas &rarr;</div>
+                    </a>
+                @endif
+                @if ($extraDuties['is_bk'] ?? false)
+                    <a href="{{ route('guru.bk') }}" class="p-3.5 rounded-xl border border-indigo-200 dark:border-indigo-900 bg-indigo-50/70 dark:bg-indigo-950/30 hover:border-indigo-400 transition">
+                        <div class="text-xs font-bold text-indigo-800 dark:text-indigo-300">Guru BK</div>
+                        <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5">Bimbingan Konseling</div>
+                        <div class="text-[11px] text-indigo-700 dark:text-indigo-400 mt-1">Catat konseling siswa &rarr;</div>
+                    </a>
+                @endif
+            </div>
+        </div>
+    @endif
+
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <x-stat-card
             title="Bank Soal Saya"

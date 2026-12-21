@@ -63,6 +63,34 @@
     </x-welcome-banner>
 
     <!-- 2. REAL-TIME EXAM ACTIVITY SUMMARY (SOLID CARDS) -->
+    @if (($piketSummary['total'] ?? 0) > 0)
+        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1">
+                <div class="text-xs font-bold uppercase tracking-wider text-neutral-500">Status Absen Piket Hari Ini</div>
+                <div class="text-sm font-semibold text-neutral-900 dark:text-white">
+                    <span class="text-emerald-600 font-black">{{ $piketSummary['done'] }}</span> / {{ $piketSummary['total'] }} kelas sudah diabsen
+                </div>
+                @if (! empty($piketSummary['missing']))
+                    <div class="flex flex-wrap gap-1 pt-1">
+                        <span class="text-[11px] text-rose-600 font-semibold mr-1">Belum:</span>
+                        @foreach (array_slice($piketSummary['missing'], 0, 8) as $mName)
+                            <span class="px-1.5 py-0.5 rounded bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 text-[10px] font-semibold border border-rose-200 dark:border-rose-900">{{ $mName }}</span>
+                        @endforeach
+                        @if (count($piketSummary['missing']) > 8)
+                            <span class="text-[10px] text-neutral-500 self-center">+{{ count($piketSummary['missing']) - 8 }} kelas lainnya</span>
+                        @endif
+                    </div>
+                @else
+                    <div class="text-xs text-emerald-600 font-semibold">Seluruh kelas sudah selesai diabsen hari ini.</div>
+                @endif
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <a href="{{ route('guru.piket') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Buka Papan Piket</a>
+                <a href="{{ route('admin.akademik.rekap-absen') }}" class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold">Rekap Absen</a>
+            </div>
+        </div>
+    @endif
+
     <div>
         <div class="flex items-center justify-between mb-3 px-1">
             <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 flex items-center gap-1.5">

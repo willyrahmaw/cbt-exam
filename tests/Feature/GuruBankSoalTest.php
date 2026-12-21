@@ -150,7 +150,10 @@ class GuruBankSoalTest extends TestCase
 
         $response = $this->get(route('guru.soal.template'));
         $response->assertStatus(200);
-        $this->assertStringContainsString('text/csv', $response->headers->get('content-type'));
+        $this->assertStringContainsString(
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            (string) $response->headers->get('content-type')
+        );
     }
 
     public function test_soals_import_preserves_latex_formulas(): void

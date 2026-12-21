@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Portal;
 
 use App\Exports\SimpleArrayExport;
 use App\Http\Controllers\Controller;
+use App\Models\AbsensiPiketDetail;
 use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\ExamCharacterReport;
@@ -36,6 +37,8 @@ class ExecutivePortalController extends Controller
         $attempts = collect();
         $characterReports = collect();
         $gradebookEntries = collect();
+        $attendanceSummary = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0, 'total' => 0];
+        $recentAbsences = collect();
 
         if ($student) {
             $attempts = ExamAttempt::with('ujian.mataPelajaran')
@@ -53,6 +56,27 @@ class ExecutivePortalController extends Controller
                 ->where('siswa_id', $student->id)
                 ->latest('id')
                 ->get();
+
+            $attendanceCounts = AbsensiPiketDetail::where('siswa_id', $student->id)
+                ->selectRaw('status, COUNT(*) as total')
+                ->groupBy('status')
+                ->pluck('total', 'status')
+                ->all();
+
+            $attendanceSummary = [
+                'H' => (int) ($attendanceCounts['H'] ?? 0),
+                'S' => (int) ($attendanceCounts['S'] ?? 0),
+                'I' => (int) ($attendanceCounts['I'] ?? 0),
+                'A' => (int) ($attendanceCounts['A'] ?? 0),
+            ];
+            $attendanceSummary['total'] = array_sum($attendanceSummary);
+
+            $recentAbsences = AbsensiPiketDetail::with('header:id,tanggal,catatan')
+                ->where('siswa_id', $student->id)
+                ->whereIn('status', ['S', 'I', 'A'])
+                ->latest('id')
+                ->take(5)
+                ->get();
         }
 
         return view('portal.orang-tua.index', [
@@ -62,6 +86,8 @@ class ExecutivePortalController extends Controller
             'attempts' => $attempts,
             'characterReports' => $characterReports,
             'gradebookEntries' => $gradebookEntries,
+            'attendanceSummary' => $attendanceSummary,
+            'recentAbsences' => $recentAbsences,
         ]);
     }
 

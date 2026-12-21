@@ -30,6 +30,8 @@
                     <option value="{{ $key }}" @selected($key === $filterStatus)>{{ $label }}</option>
                 @endforeach
             </select>
+            <input type="date" name="dari" value="{{ $filterDari ?? '' }}" title="Dari Tanggal" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm" />
+            <input type="date" name="sampai" value="{{ $filterSampai ?? '' }}" title="Sampai Tanggal" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Filter</button>
         </form>
 

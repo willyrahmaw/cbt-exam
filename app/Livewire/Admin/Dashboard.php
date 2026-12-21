@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin;
 
+use App\Models\AbsensiPiketHarian;
 use App\Models\CbtSetting;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAttempt;
@@ -94,6 +95,17 @@ class Dashboard extends Component
 
         $analytics = $summaryService->getAdminWakaAnalytics();
 
+        $allKelas = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']);
+        $piketDoneIds = AbsensiPiketHarian::whereDate('tanggal', now()->toDateString())
+            ->pluck('kelas_id')
+            ->all();
+        $piketMissingClasses = $allKelas->whereNotIn('id', $piketDoneIds)->pluck('nama')->values()->all();
+        $piketSummary = [
+            'done' => count($piketDoneIds),
+            'total' => $allKelas->count(),
+            'missing' => $piketMissingClasses,
+        ];
+
         return view('livewire.admin.dashboard', compact(
             'schoolSettings',
             'currentZoneLabel',
@@ -102,7 +114,8 @@ class Dashboard extends Component
             'examLiveStats',
             'recentExams',
             'recentViolations',
-            'analytics'
+            'analytics',
+            'piketSummary'
         ));
     }
 }

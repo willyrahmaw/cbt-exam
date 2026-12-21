@@ -33,6 +33,42 @@
             </form>
         </div>
 
+        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-sm">Rekap Kehadiran Anak (Dari Absen Piket)</h3>
+                <span class="text-xs text-neutral-500">Total tercatat: <strong>{{ $attendanceSummary['total'] ?? 0 }} hari</strong></span>
+            </div>
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900">
+                    <div class="text-emerald-700 dark:text-emerald-300 font-semibold">Hadir (H)</div>
+                    <div class="text-xl font-black text-emerald-800 dark:text-emerald-200 mt-0.5">{{ $attendanceSummary['H'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900">
+                    <div class="text-amber-700 dark:text-amber-300 font-semibold">Sakit (S)</div>
+                    <div class="text-xl font-black text-amber-800 dark:text-amber-200 mt-0.5">{{ $attendanceSummary['S'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900">
+                    <div class="text-blue-700 dark:text-blue-300 font-semibold">Izin (I)</div>
+                    <div class="text-xl font-black text-blue-800 dark:text-blue-200 mt-0.5">{{ $attendanceSummary['I'] ?? 0 }}</div>
+                </div>
+                <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900">
+                    <div class="text-rose-700 dark:text-rose-300 font-semibold">Alpa (A)</div>
+                    <div class="text-xl font-black text-rose-800 dark:text-rose-200 mt-0.5">{{ $attendanceSummary['A'] ?? 0 }}</div>
+                </div>
+            </div>
+            @if ($recentAbsences->isNotEmpty())
+                <div class="pt-2 border-t border-neutral-100 dark:border-neutral-800 text-xs space-y-1">
+                    <div class="font-semibold text-neutral-600 dark:text-neutral-300">Riwayat Ketidakhadiran Terakhir:</div>
+                    @foreach ($recentAbsences as $abs)
+                        <div class="flex items-center justify-between gap-2 text-neutral-600 dark:text-neutral-400">
+                            <span>{{ $abs->header?->tanggal?->translatedFormat('d M Y') ?? '-' }} &bull; <strong>{{ \App\Models\AbsensiPiketDetail::STATUS_OPTIONS[$abs->status] ?? $abs->status }}</strong></span>
+                            <span class="truncate">{{ $abs->keterangan ?: '-' }}</span>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
+        </div>
+
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-neutral-100 dark:border-neutral-800 font-bold text-sm">Riwayat Nilai Ujian CBT</div>

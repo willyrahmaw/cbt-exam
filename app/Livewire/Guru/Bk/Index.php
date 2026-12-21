@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Guru\Bk;
 
+use App\Models\AbsensiPiketDetail;
 use App\Models\CatatanBk;
 use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -23,6 +25,10 @@ class Index extends Component
     public string $filterKategori = '';
 
     public string $filterStatus = '';
+
+    public string $filterDari = '';
+
+    public string $filterSampai = '';
 
     public bool $isModalOpen = false;
 
@@ -74,6 +80,16 @@ class Index extends Component
         $this->resetPage();
     }
 
+    public function updatingFilterDari(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterSampai(): void
+    {
+        $this->resetPage();
+    }
+
     public function updatedFormKelasId(): void
     {
         $this->formSiswaId = '';
@@ -86,6 +102,21 @@ class Index extends Component
         $this->jenis_layanan = 'individu';
         $this->kategori = 'pribadi';
         $this->status = 'proses';
+        $this->tampil_di_kesiswaan = true;
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function openCreateForStudent(int $siswaId, ?int $kelasId, int $alpaCount): void
+    {
+        $this->reset(['editingId', 'tindak_lanjut']);
+        $this->formKelasId = $kelasId ? (string) $kelasId : '';
+        $this->formSiswaId = (string) $siswaId;
+        $this->tanggal = now()->toDateString();
+        $this->jenis_layanan = 'individu';
+        $this->kategori = 'kedisiplinan';
+        $this->status = 'pantau';
+        $this->permasalahan = "Tindak lanjut ketidakhadiran: tercatat {$alpaCount} kali Alpa (A) pada rekap absensi piket.";
         $this->tampil_di_kesiswaan = true;
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -201,6 +232,8 @@ class Index extends Component
             ->when($this->filterKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $this->filterKelasId))
             ->when($this->filterKategori !== '', fn ($q) => $q->where('kategori', $this->filterKategori))
             ->when($this->filterStatus !== '', fn ($q) => $q->where('status', $this->filterStatus))
+            ->when($this->filterDari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $this->filterDari))
+            ->when($this->filterSampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $this->filterSampai))
             ->when(trim($this->search) !== '', function ($q): void {
                 $term = '%'.trim($this->search).'%';
                 $q->where(function ($sub) use ($term): void {
@@ -215,6 +248,18 @@ class Index extends Component
         $allFiltered = (clone $baseQuery)->get();
         $records = $baseQuery->paginate(15);
 
+        $highAlpaAlerts = AbsensiPiketDetail::query()
+            ->select('siswa_id', DB::raw('COUNT(*) as alpa_count'))
+            ->where('status', 'A')
+            ->when($this->filterDari !== '', fn ($q) => $q->whereHas('header', fn ($h) => $h->whereDate('tanggal', '>=', $this->filterDari)))
+            ->when($this->filterSampai !== '', fn ($q) => $q->whereHas('header', fn ($h) => $h->whereDate('tanggal', '<=', $this->filterSampai)))
+            ->groupBy('siswa_id')
+            ->havingRaw('COUNT(*) >= 3')
+            ->orderByDesc('alpa_count')
+            ->with('siswa:id,name,nomor_induk,kelas_id', 'siswa.kelas:id,nama')
+            ->take(12)
+            ->get();
+
         $summaryStats = [
             'total' => $allFiltered->count(),
             'proses' => $allFiltered->where('status', 'proses')->count(),
@@ -226,11 +271,22 @@ class Index extends Component
             ? ($kelasList->firstWhere('id', (int) $this->filterKelasId)?->nama ?? 'Semua Kelas')
             : 'Semua Kelas';
 
+        $selectedKategoriLabel = $this->filterKategori !== ''
+            ? (CatatanBk::KATEGORI_OPTIONS[$this->filterKategori] ?? $this->filterKategori)
+            : 'Semua Kategori';
+
+        $selectedStatusLabel = $this->filterStatus !== ''
+            ? (CatatanBk::STATUS_OPTIONS[$this->filterStatus] ?? $this->filterStatus)
+            : 'Semua Status';
+
         return view('livewire.guru.bk.index', [
             'records' => $records,
             'printRecords' => $allFiltered,
+            'highAlpaAlerts' => $highAlpaAlerts,
             'summaryStats' => $summaryStats,
             'selectedKelasName' => $selectedKelasName,
+            'selectedKategoriLabel' => $selectedKategoriLabel,
+            'selectedStatusLabel' => $selectedStatusLabel,
             'kelasList' => $kelasList,
             'siswaOptions' => $siswaOptions,
             'jenisOptions' => CatatanBk::JENIS_LAYANAN_OPTIONS,

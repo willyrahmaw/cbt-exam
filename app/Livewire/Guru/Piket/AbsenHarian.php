@@ -4,6 +4,7 @@ namespace App\Livewire\Guru\Piket;
 
 use App\Models\AbsensiPiketDetail;
 use App\Models\AbsensiPiketHarian;
+use App\Models\AuditLog;
 use App\Models\JadwalPiket;
 use App\Models\Kelas;
 use App\Models\User;
@@ -104,17 +105,26 @@ class AbsenHarian extends Component
         $kelas = Kelas::findOrFail($this->selectedKelasId);
         $petugasId = (int) Auth::id();
 
-        DB::transaction(function () use ($kelas, $petugasId): void {
-            $header = AbsensiPiketHarian::updateOrCreate(
-                [
-                    'kelas_id' => $kelas->id,
-                    'tanggal' => $this->tanggal,
-                ],
-                [
+        $previousHeader = AbsensiPiketHarian::where('kelas_id', $kelas->id)
+            ->whereDate('tanggal', $this->tanggal)
+            ->first();
+        $previousPetugasId = $previousHeader?->petugas_id;
+
+        DB::transaction(function () use ($kelas, $petugasId, $previousHeader): void {
+            $header = $previousHeader;
+            if ($header !== null) {
+                $header->update([
                     'petugas_id' => $petugasId,
                     'catatan' => trim($this->catatan) !== '' ? trim($this->catatan) : null,
-                ]
-            );
+                ]);
+            } else {
+                $header = AbsensiPiketHarian::create([
+                    'kelas_id' => $kelas->id,
+                    'tanggal' => $this->tanggal,
+                    'petugas_id' => $petugasId,
+                    'catatan' => trim($this->catatan) !== '' ? trim($this->catatan) : null,
+                ]);
+            }
 
             foreach ($this->statuses as $siswaId => $status) {
                 $cleanStatus = in_array($status, ['H', 'S', 'I', 'A'], true) ? $status : 'H';
@@ -132,6 +142,15 @@ class AbsenHarian extends Component
                 );
             }
         });
+
+        if ($previousPetugasId !== null && (int) $previousPetugasId !== $petugasId) {
+            AuditLog::record(
+                'piket.override',
+                "Mengoreksi absen piket kelas {$kelas->nama} tanggal {$this->tanggal} (petugas sebelumnya #{$previousPetugasId})",
+                'absensi_piket_harian',
+                $previousHeader?->id
+            );
+        }
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
