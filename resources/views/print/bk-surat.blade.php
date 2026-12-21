@@ -199,16 +199,19 @@
                 "Kepala {$schoolName}",
                 'Wakil Kepala Sekolah Bidang Kesiswaan',
                 "Wali Kelas {$className}",
+                'Arsip Bimbingan dan Konseling (BK)',
             ],
             'peringatan', 'pernyataan' => array_values(array_filter([
                 "Kepala {$schoolName}",
                 'Wakil Kepala Sekolah Bidang Kesiswaan',
                 $isSmk ? 'Ketua Program Keahlian / Jurusan' : null,
                 "Wali Kelas {$className}",
+                'Arsip Bimbingan dan Konseling (BK)',
             ])),
             default => [
                 "Kepala {$schoolName}",
                 'Koordinator BK',
+                'Arsip Bimbingan dan Konseling (BK)',
             ],
         };
 
