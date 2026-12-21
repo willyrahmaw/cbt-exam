@@ -1402,5 +1402,8 @@ class DatabaseSeeder extends Seeder
 
         // 16. GURU BK (TENANT /bk), GURU PIKET (JADWAL & ABSENSI 21 KELAS), DAN PORTAL KESISWAAN
         $this->call(BkPiketKesiswaanSeeder::class);
+
+        // 17. CONTOH AUDIT TRAIL (/admin/audit-logs)
+        $this->call(AuditLogSeeder::class);
     }
 }
