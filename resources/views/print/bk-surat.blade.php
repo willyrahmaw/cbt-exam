@@ -193,6 +193,25 @@
         $guruName = $catatanBk->guruBk?->name ?? auth()->user()?->name ?? 'Guru BK';
         $guruNip = $catatanBk->guruBk?->nomor_induk ?: (auth()->user()?->nomor_induk ?: '-');
 
+        $isSmk = str_contains(strtoupper($schoolName), 'SMK');
+        $tembusanList = match ($form['jenis_surat']) {
+            'panggilan_ortu' => [
+                "Kepala {$schoolName}",
+                'Wakil Kepala Sekolah Bidang Kesiswaan',
+                "Wali Kelas {$className}",
+            ],
+            'peringatan', 'pernyataan' => array_values(array_filter([
+                "Kepala {$schoolName}",
+                'Wakil Kepala Sekolah Bidang Kesiswaan',
+                $isSmk ? 'Ketua Program Keahlian / Jurusan' : null,
+                "Wali Kelas {$className}",
+            ])),
+            default => [
+                "Kepala {$schoolName}",
+                'Koordinator BK',
+            ],
+        };
+
         $perihal = match ($form['jenis_surat']) {
             'home_visit' => 'Pemberitahuan Kunjungan Rumah (Home Visit)',
             'peringatan' => 'Surat Pemberitahuan & Peringatan ('.$form['level_sp'].')',
@@ -262,6 +281,17 @@
                     <div class="font-bold underline">{{ $studentName }}</div>
                     <div class="text-[10pt]">NIS. {{ $studentNis }}</div>
                 </div>
+            </div>
+
+            <div class="mt-6 pt-1 text-[9.5pt] leading-snug text-neutral-800">
+                <div class="underline">Tembusan:</div>
+                @if (count($tembusanList) === 1)
+                    <div>{{ $tembusanList[0] }}</div>
+                @else
+                    @foreach ($tembusanList as $tIdx => $tItem)
+                        <div>{{ $tIdx + 1 }}. {{ $tItem }}</div>
+                    @endforeach
+                @endif
             </div>
         @else
             <!-- Header Surat Dinas Resmi -->
@@ -349,9 +379,13 @@
 
             <div class="mt-4 pt-1 text-[9.5pt] leading-snug text-neutral-800">
                 <div class="underline">Tembusan:</div>
-                <div>1. Kepala Sekolah (sebagai laporan)</div>
-                <div>2. Wali Kelas {{ $className }}</div>
-                <div>3. Arsip Bimbingan dan Konseling (BK)</div>
+                @if (count($tembusanList) === 1)
+                    <div>{{ $tembusanList[0] }}</div>
+                @else
+                    @foreach ($tembusanList as $tIdx => $tItem)
+                        <div>{{ $tIdx + 1 }}. {{ $tItem }}</div>
+                    @endforeach
+                @endif
             </div>
         @endif
     </article>
