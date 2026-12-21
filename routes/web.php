@@ -310,6 +310,18 @@ Route::middleware(['auth', 'role:kesiswaan,admin'])->prefix('kesiswaan')->name('
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
 });
 
+// Cetak Lembar Dialog & Refleksi Restitusi (A4) serta Rekap Per Individu & Per Kelas
+Route::middleware(['auth', 'role:guru,wali_kelas,waka_akademik,kesiswaan,kepala_sekolah,admin'])->group(function () {
+    Route::get('/buku-poin/cetak/kelas', [BukuPoinController::class, 'cetakRekapKelas'])->name('buku-poin.cetak-kelas');
+    Route::get('/buku-poin/cetak/individu/{siswa}', [BukuPoinController::class, 'cetakRekapIndividu'])->name('buku-poin.cetak-individu');
+    Route::get('/buku-poin/{catatanPoin}/restitusi', [BukuPoinController::class, 'cetakRestitusi'])->name('buku-poin.restitusi');
+});
+
+// Simpan Evaluasi / Arahan Pimpinan (Kepala Sekolah, Waka Kesiswaan, Admin)
+Route::middleware(['auth', 'role:kepala_sekolah,kesiswaan,admin'])
+    ->post('/buku-poin/{catatanPoin}/evaluasi', [BukuPoinController::class, 'saveEvaluasi'])
+    ->name('buku-poin.evaluasi');
+
 // Tenant Portal Terpisah: Orang Tua, Kepala Sekolah, & Pengawas Pembina
 Route::prefix('portal')->name('portal.')->group(function () {
     Route::get('/orang-tua', [ExecutivePortalController::class, 'orangTua'])->name('orang-tua');
@@ -318,6 +330,8 @@ Route::prefix('portal')->name('portal.')->group(function () {
 
     Route::middleware(['auth', 'role:kepala_sekolah,admin'])->group(function () {
         Route::get('/kepala-sekolah', [ExecutivePortalController::class, 'kepalaSekolah'])->name('kepala-sekolah');
+        Route::get('/kepala-sekolah/restitusi', [BukuPoinController::class, 'index'])->name('kepala-sekolah.restitusi');
+        Route::get('/kepala-sekolah/restitusi/export', [BukuPoinController::class, 'exportExcel'])->name('kepala-sekolah.restitusi.export');
         Route::post('/kepala-sekolah/supervision/{note}/respond', [ExecutivePortalController::class, 'respondSupervision'])->name('kepala-sekolah.supervision.respond');
     });
 

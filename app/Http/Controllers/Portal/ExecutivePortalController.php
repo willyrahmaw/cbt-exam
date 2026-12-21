@@ -155,6 +155,10 @@ class ExecutivePortalController extends Controller
             'classRows' => $classRows,
             'warnings' => $warnings,
             'notes' => $notes,
+            'navLinks' => [
+                ['label' => 'Dashboard KS', 'url' => route('portal.kepala-sekolah'), 'active' => true],
+                ['label' => 'Catatan Restitusi', 'url' => route('portal.kepala-sekolah.restitusi'), 'active' => false],
+            ],
         ]);
     }
 

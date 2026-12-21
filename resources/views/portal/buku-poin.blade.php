@@ -25,7 +25,8 @@
             @include('print._kop-surat')
         @endif
         <div class="text-center mt-3 mb-4">
-            <h2 class="text-base font-bold uppercase tracking-wide">REKAP BUKU POIN PELANGGARAN &amp; REWARD SISWA</h2>
+            <h2 class="text-base font-bold uppercase tracking-wide">BUKU CATATAN PERILAKU &amp; RESTITUSI SISWA</h2>
+            <p class="text-xs italic text-neutral-600">Berbasis Disiplin Positif &ndash; Kurikulum Merdeka</p>
             <p class="text-xs text-neutral-600">Periode: {{ \Carbon\Carbon::parse($filters['dari'])->translatedFormat('d F Y') }} s/d {{ \Carbon\Carbon::parse($filters['sampai'])->translatedFormat('d F Y') }}</p>
         </div>
     </div>
@@ -33,25 +34,18 @@
     <!-- Header Layar -->
     <div class="no-print flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-            <h1 class="text-xl font-bold text-neutral-900 dark:text-white">Rekap Buku Poin Siswa</h1>
+            <h1 class="text-xl font-bold text-neutral-900 dark:text-white">Rekap Catatan Perilaku &amp; Restitusi</h1>
             <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
-                Ambang aktif: <strong class="text-amber-600">SP 1 &ge; {{ $thresholds['sp1'] }}</strong> &bull;
-                <strong class="text-orange-600">SP 2 &ge; {{ $thresholds['sp2'] }}</strong> &bull;
-                <strong class="text-rose-600">SP 3 &ge; {{ $thresholds['sp3'] }}</strong>
+                Berbasis Disiplin Positif &ndash; Kurikulum Merdeka.
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            @if ($isAdmin)
-                <a href="{{ route('admin.master-poin') }}" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs font-semibold hover:bg-neutral-50">
-                    Atur Master &amp; Ambang SP
-                </a>
-            @endif
             <a href="{{ route($exportRouteName, request()->query()) }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
                 Export Excel (.xlsx)
             </a>
-            <button type="button" onclick="window.print()" class="px-3.5 py-2 rounded-xl bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-semibold cursor-pointer">
-                Cetak (F4)
-            </button>
+            <a href="{{ route('buku-poin.cetak-kelas', request()->query()) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4b] text-white text-xs font-semibold">
+                Cetak Rekap Kelas (F4)
+            </a>
         </div>
     </div>
 
@@ -61,11 +55,35 @@
         </div>
     @endif
 
+    <!-- Ringkasan Statistik Penanganan (Sesuai Sheet 1 Workbook) -->
+    <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-3.5">
+            <div class="text-[10.5px] font-semibold text-neutral-500 uppercase">Total Catatan</div>
+            <div class="text-xl font-black text-neutral-900 dark:text-white mt-0.5">{{ $restitusiStats['total'] }} <span class="text-[11px] font-medium text-neutral-500">Kasus</span></div>
+        </div>
+        <div class="rounded-2xl bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 p-3.5">
+            <div class="text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase">Selesai</div>
+            <div class="text-xl font-black text-emerald-700 dark:text-emerald-300 mt-0.5">{{ $restitusiStats['selesai'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+        </div>
+        <div class="rounded-2xl bg-amber-50/70 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-900 p-3.5">
+            <div class="text-[10.5px] font-semibold text-amber-700 dark:text-amber-400 uppercase">Dalam Pemantauan</div>
+            <div class="text-xl font-black text-amber-700 dark:text-amber-300 mt-0.5">{{ $restitusiStats['dalam_pemantauan'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+        </div>
+        <div class="rounded-2xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900 p-3.5">
+            <div class="text-[10.5px] font-semibold text-rose-700 dark:text-rose-400 uppercase">Perlu Tindak Lanjut</div>
+            <div class="text-xl font-black text-rose-700 dark:text-rose-300 mt-0.5">{{ $restitusiStats['perlu_tindak_lanjut'] }} <span class="text-[11px] font-medium">Kasus</span></div>
+        </div>
+        <div class="rounded-2xl bg-sky-50/70 dark:bg-sky-950/20 border border-sky-200 dark:border-sky-900 p-3.5">
+            <div class="text-[10.5px] font-semibold text-sky-700 dark:text-sky-400 uppercase">Kolaborasi Ortu</div>
+            <div class="text-xl font-black text-sky-700 dark:text-sky-300 mt-0.5">{{ $restitusiStats['kolaborasi'] }} <span class="text-[11px] font-medium">Sesi</span></div>
+        </div>
+    </div>
+
     <!-- Filter -->
-    <form method="GET" class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5 text-xs items-end">
+    <form method="GET" class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs items-end">
         <div>
-            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Cari Siswa / Uraian</label>
-            <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Nama / NIS / uraian..." class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Cari Siswa / Kejadian</label>
+            <input type="text" name="search" value="{{ $filters['search'] }}" placeholder="Nama / NIS / kejadian..." class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Kelas</label>
@@ -77,11 +95,30 @@
             </select>
         </div>
         <div>
-            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Jenis</label>
-            <select name="jenis" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
-                <option value="">Semua</option>
-                <option value="pelanggaran" @selected($filters['jenis'] === 'pelanggaran')>Pelanggaran</option>
-                <option value="reward" @selected($filters['jenis'] === 'reward')>Reward</option>
+            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Kategori Masalah</label>
+            <select name="kategori_masalah" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                <option value="">Semua Kategori</option>
+                @foreach (\App\Models\CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS as $kmKey => $kmLabel)
+                    <option value="{{ $kmKey }}" @selected($filters['kategori_masalah'] === $kmKey)>{{ $kmLabel }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Tingkat Kasus</label>
+            <select name="tingkat_kasus" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                <option value="">Semua Tingkat</option>
+                @foreach (\App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS as $tkKey => $tkLabel)
+                    <option value="{{ $tkKey }}" @selected($filters['tingkat_kasus'] === $tkKey)>{{ $tkLabel }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Status Penanganan</label>
+            <select name="status_restitusi" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                <option value="">Semua Status</option>
+                @foreach (\App\Models\CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS as $srKey => $srLabel)
+                    <option value="{{ $srKey }}" @selected($filters['status_restitusi'] === $srKey)>{{ $srLabel }}</option>
+                @endforeach
             </select>
         </div>
         <div>
@@ -92,119 +129,183 @@
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Sampai Tanggal</label>
             <input type="date" name="sampai" value="{{ $filters['sampai'] }}" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
         </div>
-        <button type="submit" class="px-4 py-2 rounded-lg bg-accent-600 hover:bg-accent-700 text-white font-semibold cursor-pointer">
+        <button type="submit" class="px-4 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] text-white font-semibold cursor-pointer">
             Terapkan Filter
         </button>
     </form>
 
-    <!-- Ringkasan per Siswa -->
+    <!-- Rekap Harian (Sesuai Sheet 3 Workbook) -->
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
-            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Ringkasan Akumulasi Poin per Siswa</h2>
+            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Rekapitulasi Catatan Perilaku &amp; Restitusi Harian ({{ $records->count() }})</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
-                <thead class="bg-neutral-50 dark:bg-neutral-800/60 text-[11px] uppercase text-neutral-600 dark:text-neutral-300 border-b border-neutral-200 dark:border-neutral-800">
+                <thead class="bg-[#1e3a5f] text-white text-[10.5px] uppercase">
                     <tr>
-                        <th class="px-4 py-2.5">No</th>
-                        <th class="px-4 py-2.5">Nama Siswa</th>
-                        <th class="px-4 py-2.5">Kelas</th>
-                        <th class="px-4 py-2.5 text-center">Pelanggaran</th>
-                        <th class="px-4 py-2.5 text-center">Reward</th>
-                        <th class="px-4 py-2.5 text-center">Skor Bersih</th>
-                        <th class="px-4 py-2.5 text-center">Status Peringatan</th>
+                        <th class="px-3.5 py-2.5">No</th>
+                        <th class="px-3.5 py-2.5">Hari / Tanggal</th>
+                        <th class="px-3.5 py-2.5">Nama Siswa</th>
+                        <th class="px-3.5 py-2.5">Deskripsi Kejadian (Fakta Objektif)</th>
+                        <th class="px-3.5 py-2.5">Keyakinan Kelas / Sekolah</th>
+                        <th class="px-3.5 py-2.5">Solusi / Komitmen Perbaikan</th>
+                        <th class="px-3.5 py-2.5 text-center">Status</th>
+                        <th class="px-3.5 py-2.5">Guru</th>
+                        <th class="no-print px-3.5 py-2.5 text-right">Aksi</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
-                    @forelse ($rekapSiswa as $idx => $s)
+                    @forelse ($records as $idx => $row)
                         @php
-                            $badgeClass = match ($s->warning['color']) {
-                                'rose' => 'bg-rose-100 text-rose-800',
-                                'orange' => 'bg-orange-100 text-orange-800',
-                                'amber' => 'bg-amber-100 text-amber-800',
-                                default => 'bg-emerald-100 text-emerald-800',
+                            $statusClass = match ($row->status_restitusi) {
+                                'selesai' => 'bg-emerald-100 text-emerald-800',
+                                'perlu_tindak_lanjut' => 'bg-rose-100 text-rose-800',
+                                default => 'bg-amber-100 text-amber-800',
                             };
                         @endphp
-                        <tr>
-                            <td class="px-4 py-2.5">{{ $idx + 1 }}</td>
-                            <td class="px-4 py-2.5 font-semibold text-neutral-900 dark:text-white">{{ $s->siswa?->name ?? '-' }}</td>
-                            <td class="px-4 py-2.5">{{ $s->siswa?->kelas?->nama ?? '-' }}</td>
-                            <td class="px-4 py-2.5 text-center font-bold text-rose-600">-{{ (int) $s->total_pelanggaran }}</td>
-                            <td class="px-4 py-2.5 text-center font-bold text-emerald-600">+{{ (int) $s->total_reward }}</td>
-                            <td class="px-4 py-2.5 text-center font-bold {{ $s->skor_bersih >= 0 ? 'text-emerald-700' : 'text-rose-700' }}">
-                                {{ $s->skor_bersih > 0 ? '+' : '' }}{{ $s->skor_bersih }}
+                        <tr class="align-top">
+                            <td class="px-3.5 py-2.5">{{ $idx + 1 }}</td>
+                            <td class="px-3.5 py-2.5 whitespace-nowrap">{{ $row->tanggal?->translatedFormat('l, d/m/Y') }}</td>
+                            <td class="px-3.5 py-2.5 whitespace-nowrap">
+                                <div class="font-semibold text-neutral-900 dark:text-white">{{ $row->siswa?->name ?? '-' }}</div>
+                                <div class="text-[11px] text-neutral-500">{{ $row->kelas?->nama ?? '-' }}</div>
                             </td>
-                            <td class="px-4 py-2.5 text-center">
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $badgeClass }}">{{ $s->warning['label'] }}</span>
+                            <td class="px-3.5 py-2.5 max-w-xs">
+                                @php
+                                    $tingkatBadge = match ($row->tingkat_kasus) {
+                                        'berat' => 'bg-rose-100 text-rose-800',
+                                        'sedang' => 'bg-orange-100 text-orange-800',
+                                        default => 'bg-sky-100 text-sky-800',
+                                    };
+                                @endphp
+                                <div class="flex flex-wrap items-center gap-1 mb-1">
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">{{ $row->kategori_masalah ?: 'Kedisiplinan' }}</span>
+                                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold {{ $tingkatBadge }}">{{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$row->tingkat_kasus] ?? 'Ringan' }}</span>
+                                </div>
+                                <div class="font-medium text-neutral-900 dark:text-white">{{ $row->judul }}</div>
+                                @if ($row->keterangan)
+                                    <div class="text-[11px] text-neutral-500 whitespace-pre-line">{{ $row->keterangan }}</div>
+                                @endif
+                                @if ($row->evaluasi_pimpinan)
+                                    <div class="mt-1.5 p-1.5 rounded bg-indigo-50 border border-indigo-200 text-[10.5px] text-indigo-900">
+                                        <strong>Evaluasi Pimpinan:</strong> {{ $row->evaluasi_pimpinan }}
+                                        @if ($row->evaluasiBy)
+                                            <span class="opacity-75">&mdash; {{ $row->evaluasiBy->name }}</span>
+                                        @endif
+                                    </div>
+                                @endif
+                            </td>
+                            <td class="px-3.5 py-2.5 max-w-xs">{{ $row->keyakinan_kelas ?: '-' }}</td>
+                            <td class="px-3.5 py-2.5 max-w-xs">{{ $row->solusi_komitmen ?: '-' }}</td>
+                            <td class="px-3.5 py-2.5 text-center whitespace-nowrap">
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $statusClass }}">
+                                    {{ \App\Models\CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS[$row->status_restitusi] ?? 'Dalam Pemantauan' }}
+                                </span>
+                            </td>
+                            <td class="px-3.5 py-2.5 whitespace-nowrap">{{ $row->pencatat?->name ?? '-' }}</td>
+                            <td class="no-print px-3.5 py-2.5 text-right whitespace-nowrap space-x-1">
+                                <a href="{{ route('buku-poin.cetak-individu', ['siswa' => $row->siswa_id, 'dari' => $filters['dari'], 'sampai' => $filters['sampai']]) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Individu</a>
+                                <a href="{{ route('buku-poin.restitusi', $row->id) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Lembar A4</a>
+                                @if ($canEvaluate)
+                                    <button
+                                        type="button"
+                                        onclick="openEvalModal({{ $row->id }}, @js($row->siswa?->name ?? 'Siswa'), @js($row->evaluasi_pimpinan ?? ''))"
+                                        class="px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer"
+                                    >
+                                        {{ $row->evaluasi_pimpinan ? 'Edit Evaluasi' : 'Beri Evaluasi' }}
+                                    </button>
+                                @endif
+                                @if ($isAdmin)
+                                    <form method="POST" action="{{ route('admin.buku-poin.destroy', $row->id) }}" class="inline-block" onsubmit="return confirm('Hapus catatan restitusi ini?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
+                                    </form>
+                                @endif
                             </td>
                         </tr>
                     @empty
-                        <tr><td colspan="7" class="px-4 py-6 text-center text-neutral-500">Belum ada data poin pada periode ini.</td></tr>
+                        <tr><td colspan="9" class="px-4 py-6 text-center text-neutral-500">Belum ada catatan perilaku &amp; restitusi.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 
-    <!-- Riwayat Detail -->
+    <!-- Catatan Kolaborasi Orang Tua / Wali (Sesuai Sheet 5 Workbook) -->
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
-            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Riwayat Lengkap Catatan Poin ({{ $records->count() }})</h2>
+            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Catatan Kolaborasi Orang Tua / Wali ({{ $kolaborasiList->count() }})</h2>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
-                <thead class="bg-neutral-50 dark:bg-neutral-800/60 text-[11px] uppercase text-neutral-600 dark:text-neutral-300 border-b border-neutral-200 dark:border-neutral-800">
+                <thead class="bg-[#1e3a5f] text-white text-[10.5px] uppercase">
                     <tr>
                         <th class="px-4 py-2.5">Tanggal</th>
                         <th class="px-4 py-2.5">Siswa &amp; Kelas</th>
-                        <th class="px-4 py-2.5">Jenis</th>
-                        <th class="px-4 py-2.5">Uraian</th>
-                        <th class="px-4 py-2.5 text-center">Poin</th>
-                        <th class="px-4 py-2.5">Pencatat</th>
-                        @if ($isAdmin)
-                            <th class="no-print px-4 py-2.5 text-right">Aksi</th>
-                        @endif
+                        <th class="px-4 py-2.5">Bentuk Komunikasi</th>
+                        <th class="px-4 py-2.5">Poin Diskusi &amp; Kesepakatan di Rumah</th>
+                        <th class="px-4 py-2.5">Guru</th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
-                    @forelse ($records as $row)
+                    @forelse ($kolaborasiList as $k)
                         <tr>
-                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $row->tanggal?->format('d/m/Y') }}</td>
+                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $k->tanggal?->format('d/m/Y') }}</td>
                             <td class="px-4 py-2.5">
-                                <div class="font-semibold text-neutral-900 dark:text-white">{{ $row->siswa?->name ?? '-' }}</div>
-                                <div class="text-[11px] text-neutral-500">{{ $row->kelas?->nama ?? '-' }}</div>
+                                <div class="font-semibold text-neutral-900 dark:text-white">{{ $k->siswa?->name ?? '-' }}</div>
+                                <div class="text-[11px] text-neutral-500">{{ $k->kelas?->nama ?? '-' }}</div>
                             </td>
+                            <td class="px-4 py-2.5 whitespace-nowrap">{{ \App\Models\KolaborasiOrtu::BENTUK_OPTIONS[$k->bentuk_komunikasi] ?? $k->bentuk_komunikasi }}</td>
                             <td class="px-4 py-2.5">
-                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold {{ $row->jenis === 'reward' ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800' }}">
-                                    {{ $row->jenis === 'reward' ? 'Reward' : 'Pelanggaran' }}
-                                </span>
-                            </td>
-                            <td class="px-4 py-2.5">
-                                <div class="font-medium text-neutral-900 dark:text-white">{{ $row->judul }}</div>
-                                @if ($row->keterangan)
-                                    <div class="text-[11px] text-neutral-500">{{ $row->keterangan }}</div>
+                                <div>{{ $k->poin_diskusi }}</div>
+                                @if ($k->kesepakatan)
+                                    <div class="text-[11px] text-emerald-700 dark:text-emerald-400 mt-0.5"><strong>Kesepakatan:</strong> {{ $k->kesepakatan }}</div>
                                 @endif
                             </td>
-                            <td class="px-4 py-2.5 text-center font-bold {{ $row->jenis === 'reward' ? 'text-emerald-600' : 'text-rose-600' }}">
-                                {{ $row->jenis === 'reward' ? '+' : '-' }}{{ $row->poin }}
-                            </td>
-                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $row->pencatat?->name ?? '-' }}</td>
-                            @if ($isAdmin)
-                                <td class="no-print px-4 py-2.5 text-right">
-                                    <form method="POST" action="{{ route('admin.buku-poin.destroy', $row->id) }}" onsubmit="return confirm('Hapus catatan poin ini?')">
-                                        @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
-                                    </form>
-                                </td>
-                            @endif
+                            <td class="px-4 py-2.5 whitespace-nowrap">{{ $k->pencatat?->name ?? '-' }}</td>
                         </tr>
                     @empty
-                        <tr><td colspan="{{ $isAdmin ? 7 : 6 }}" class="px-4 py-6 text-center text-neutral-500">Belum ada riwayat catatan poin.</td></tr>
+                        <tr><td colspan="5" class="px-4 py-6 text-center text-neutral-500">Belum ada sesi kolaborasi orang tua pada periode ini.</td></tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
 </div>
+
+@if ($canEvaluate)
+    <div id="eval-modal" class="no-print hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+        <div class="w-full max-w-md rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-xl overflow-hidden">
+            <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between bg-[#1e3a5f] text-white">
+                <h3 class="text-sm font-bold">Evaluasi / Arahan Pimpinan</h3>
+                <button type="button" onclick="closeEvalModal()" class="text-white/80 hover:text-white text-xl cursor-pointer">&times;</button>
+            </div>
+            <form id="eval-form" method="POST" action="" class="p-5 space-y-3 text-xs">
+                @csrf
+                <div class="text-neutral-600 dark:text-neutral-300">Siswa: <strong id="eval-student-name">-</strong></div>
+                <div>
+                    <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Catatan Evaluasi / Arahan</label>
+                    <textarea id="eval-text" name="evaluasi_pimpinan" rows="4" required placeholder="Tuliskan evaluasi, arahan tindak lanjut, atau apresiasi pembinaan..." class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeEvalModal()" class="px-4 py-2 rounded-lg border border-neutral-300 font-semibold cursor-pointer">Batal</button>
+                    <button type="submit" class="px-4 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] text-white font-semibold cursor-pointer">Simpan Evaluasi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+    <script>
+        function openEvalModal(id, studentName, currentEval) {
+            const form = document.getElementById('eval-form');
+            form.action = @js(url('/buku-poin')) + '/' + id + '/evaluasi';
+            document.getElementById('eval-student-name').textContent = studentName;
+            document.getElementById('eval-text').value = currentEval || '';
+            document.getElementById('eval-modal').classList.remove('hidden');
+        }
+        function closeEvalModal() {
+            document.getElementById('eval-modal').classList.add('hidden');
+        }
+    </script>
+@endif
 @endsection

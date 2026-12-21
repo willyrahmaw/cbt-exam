@@ -2,12 +2,15 @@
 
 namespace App\Http\Controllers\Portal;
 
-use App\Exports\SimpleArrayExport;
+use App\Exports\BukuPoinWorkbookExport;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\CatatanPoinSiswa;
 use App\Models\CbtSetting;
 use App\Models\Kelas;
+use App\Models\KolaborasiOrtu;
+use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,34 +30,153 @@ class BukuPoinController extends Controller
     public function exportExcel(Request $request): BinaryFileResponse
     {
         $data = $this->buildReportData($request);
+        $periode = Carbon::parse($data['filters']['dari'])->translatedFormat('d M Y')
+            .' s/d '
+            .Carbon::parse($data['filters']['sampai'])->translatedFormat('d M Y');
 
-        $rows = [];
-        foreach ($data['records'] as $idx => $row) {
-            $rows[] = [
-                $idx + 1,
-                $row->tanggal?->format('Y-m-d') ?? '-',
-                $row->siswa?->name ?? '-',
-                $row->siswa?->nomor_induk ?: '-',
-                $row->kelas?->nama ?? '-',
-                $row->jenis === 'reward' ? 'Reward' : 'Pelanggaran',
-                $row->judul,
-                $row->jenis === 'reward' ? $row->poin : -$row->poin,
-                $row->keterangan ?? '-',
-                $row->pencatat?->name ?? '-',
-                CatatanPoinSiswa::STATUS_OPTIONS[$row->status] ?? $row->status,
-            ];
-        }
+        $meta = [
+            'school_name' => (string) CbtSetting::get('school_name', config('app.name')),
+            'school_address' => (string) CbtSetting::get('school_address', '-'),
+            'academic_year' => (string) CbtSetting::get('academic_year', '2026/2027'),
+            'semester' => (string) CbtSetting::get('semester', 'Ganjil'),
+            'headmaster_name' => (string) CbtSetting::get('headmaster_name', '-'),
+            'headmaster_nip' => (string) CbtSetting::get('headmaster_nip', '-'),
+            'periode' => $periode,
+        ];
 
-        $filename = 'buku-poin-siswa-'.now()->format('Ymd-His').'.xlsx';
+        $filename = 'buku-catatan-poin-restitusi-'.now()->format('Ymd-His').'.xlsx';
 
         return Excel::download(
-            new SimpleArrayExport(
-                ['No', 'Tanggal', 'Nama Siswa', 'NIS', 'Kelas', 'Jenis', 'Uraian', 'Poin (+/-)', 'Keterangan', 'Pencatat', 'Status'],
-                $rows,
-                'Buku Poin'
-            ),
+            new BukuPoinWorkbookExport($data['records'], $data['kolaborasiList'], $meta),
             $filename
         );
+    }
+
+    public function cetakRestitusi(Request $request, CatatanPoinSiswa $catatanPoin): View
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && (
+                $user->isAdmin()
+                || $user->isBk()
+                || $user->isKesiswaan()
+                || $user->role === 'waka_akademik'
+                || $user->role === 'kepala_sekolah'
+                || $user->isWaliKelas()
+                || $catatanPoin->pencatat_id === $user->id
+            ),
+            403
+        );
+
+        $catatanPoin->load(['siswa:id,name,nomor_induk,kelas_id', 'kelas:id,nama', 'pencatat:id,name,nomor_induk']);
+
+        return view('print.lembar-restitusi', [
+            'record' => $catatanPoin,
+        ]);
+    }
+
+    public function cetakRekapIndividu(Request $request, User $siswa): View
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && (
+                $user->isAdmin()
+                || $user->isBk()
+                || $user->isKesiswaan()
+                || $user->role === 'waka_akademik'
+                || $user->role === 'kepala_sekolah'
+                || $user->isWaliKelas()
+                || $user->role === 'guru'
+            ),
+            403
+        );
+        abort_unless($siswa->role === 'siswa', 404);
+
+        $isWaliOnly = $user->isWaliKelas() && ! $user->isAdmin() && ! $user->isKesiswaan() && $user->role !== 'waka_akademik' && $user->role !== 'kepala_sekolah' && ! $user->isBk();
+        if ($isWaliOnly && ! $user->waliKelasOf()->where('id', $siswa->kelas_id)->exists()) {
+            abort(403, 'Anda hanya dapat mencetak rekap siswa di kelas perwalian Anda.');
+        }
+
+        $dari = (string) $request->query('dari', '');
+        $sampai = (string) $request->query('sampai', '');
+        $siswa->load('kelas:id,nama');
+
+        $records = CatatanPoinSiswa::query()
+            ->with(['kelas:id,nama', 'pencatat:id,name'])
+            ->where('siswa_id', $siswa->id)
+            ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+            ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $kolaborasiList = KolaborasiOrtu::query()
+            ->with('pencatat:id,name')
+            ->where('siswa_id', $siswa->id)
+            ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+            ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+            ->orderBy('tanggal')
+            ->orderBy('id')
+            ->get();
+
+        $periodeLabel = ($dari !== '' || $sampai !== '')
+            ? trim(($dari !== '' ? Carbon::parse($dari)->translatedFormat('d M Y') : 'Awal').' s/d '.($sampai !== '' ? Carbon::parse($sampai)->translatedFormat('d M Y') : 'Sekarang'))
+            : 'Semua Periode';
+
+        return view('print.rekap-restitusi-individu', [
+            'siswa' => $siswa,
+            'records' => $records,
+            'kolaborasiList' => $kolaborasiList,
+            'periodeLabel' => $periodeLabel,
+            'printedBy' => $user,
+            'stats' => [
+                'total' => $records->count(),
+                'selesai' => $records->where('status_restitusi', 'selesai')->count(),
+                'dalam_pemantauan' => $records->where('status_restitusi', 'dalam_pemantauan')->count(),
+                'perlu_tindak_lanjut' => $records->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+                'kolaborasi' => $kolaborasiList->count(),
+            ],
+        ]);
+    }
+
+    public function cetakRekapKelas(Request $request): View
+    {
+        $user = $request->user();
+        abort_unless(
+            $user && (
+                $user->isAdmin()
+                || $user->isBk()
+                || $user->isKesiswaan()
+                || $user->role === 'waka_akademik'
+                || $user->role === 'kepala_sekolah'
+                || $user->isWaliKelas()
+                || $user->role === 'guru'
+            ),
+            403
+        );
+
+        $data = $this->buildReportData($request);
+        $kelasId = $data['filters']['kelas_id'];
+        $selectedKelas = $kelasId !== '' && ctype_digit($kelasId)
+            ? Kelas::with('waliKelas:id,name,nomor_induk')->find((int) $kelasId)
+            : null;
+
+        $dari = $data['filters']['dari'];
+        $sampai = $data['filters']['sampai'];
+        $periodeLabel = Carbon::parse($dari)->translatedFormat('d M Y').' s/d '.Carbon::parse($sampai)->translatedFormat('d M Y');
+
+        return view('print.rekap-restitusi-kelas', [
+            'selectedKelas' => $selectedKelas,
+            'kelasLabel' => $selectedKelas ? $selectedKelas->nama : 'Semua Kelas',
+            'periodeLabel' => $periodeLabel,
+            'records' => $data['records'],
+            'kolaborasiList' => $data['kolaborasiList'],
+            'stats' => $data['restitusiStats'],
+            'schoolName' => (string) CbtSetting::get('school_name', config('app.name')),
+            'headmasterName' => (string) CbtSetting::get('headmaster_name', '-'),
+            'headmasterNip' => (string) CbtSetting::get('headmaster_nip', '-'),
+            'printedBy' => $user,
+        ]);
     }
 
     public function destroy(Request $request, CatatanPoinSiswa $catatanPoin): RedirectResponse
@@ -78,13 +200,40 @@ class BukuPoinController extends Controller
         return back()->with('success', "Catatan poin {$siswaNama} berhasil dihapus.");
     }
 
+    public function saveEvaluasi(Request $request, CatatanPoinSiswa $catatanPoin): RedirectResponse
+    {
+        $user = $request->user();
+        abort_unless($user && ($user->role === 'kepala_sekolah' || $user->isKesiswaan() || $user->isAdmin()), 403, 'Hanya Kepala Sekolah, Waka Kesiswaan, atau Admin yang dapat memberi evaluasi.');
+
+        $validated = $request->validate([
+            'evaluasi_pimpinan' => ['required', 'string', 'max:1500'],
+        ]);
+
+        $catatanPoin->load('siswa:id,name');
+        $catatanPoin->update([
+            'evaluasi_pimpinan' => trim($validated['evaluasi_pimpinan']),
+            'evaluasi_by' => $user->id,
+            'evaluasi_at' => now(),
+        ]);
+
+        $siswaNama = $catatanPoin->siswa?->name ?? 'Siswa';
+        AuditLog::record(
+            'restitusi.evaluated',
+            "Memberi evaluasi pimpinan pada catatan restitusi siswa {$siswaNama} (\"{$catatanPoin->judul}\")",
+            'catatan_poin_siswa',
+            $catatanPoin->id
+        );
+
+        return back()->with('success', "Evaluasi pimpinan untuk {$siswaNama} berhasil disimpan.");
+    }
+
     /**
      * @return array<string, mixed>
      */
     private function buildReportData(Request $request): array
     {
         $user = $request->user();
-        $isWaliOnly = $user && $user->isWaliKelas() && ! $user->isAdmin() && ! $user->isKesiswaan() && $user->role !== 'waka_akademik';
+        $isWaliOnly = $user && $user->isWaliKelas() && ! $user->isAdmin() && ! $user->isKesiswaan() && $user->role !== 'waka_akademik' && $user->role !== 'kepala_sekolah';
 
         $kelasQuery = Kelas::orderBy('tingkat')->orderBy('nama');
         if ($isWaliOnly) {
@@ -95,16 +244,20 @@ class BukuPoinController extends Controller
         $allowedKelasIds = $kelasList->pluck('id')->all();
 
         $kelasId = $request->query('kelas_id', '');
-        $jenis = (string) $request->query('jenis', '');
+        $statusRestitusi = (string) $request->query('status_restitusi', '');
+        $kategoriMasalah = (string) $request->query('kategori_masalah', '');
+        $tingkatKasus = (string) $request->query('tingkat_kasus', '');
         $search = trim((string) $request->query('search', ''));
         $dari = (string) $request->query('dari', now()->startOfMonth()->toDateString());
         $sampai = (string) $request->query('sampai', now()->toDateString());
 
         $baseQuery = CatatanPoinSiswa::query()
-            ->with(['siswa:id,name,nomor_induk,kelas_id', 'kelas:id,nama', 'pencatat:id,name'])
+            ->with(['siswa:id,name,nomor_induk,kelas_id', 'kelas:id,nama', 'pencatat:id,name', 'evaluasiBy:id,name'])
             ->when($isWaliOnly, fn ($q) => $q->whereIn('kelas_id', $allowedKelasIds))
             ->when($kelasId !== '' && ctype_digit((string) $kelasId), fn ($q) => $q->where('kelas_id', (int) $kelasId))
-            ->when(in_array($jenis, ['pelanggaran', 'reward'], true), fn ($q) => $q->where('jenis', $jenis))
+            ->when(in_array($statusRestitusi, ['selesai', 'dalam_pemantauan', 'perlu_tindak_lanjut'], true), fn ($q) => $q->where('status_restitusi', $statusRestitusi))
+            ->when($kategoriMasalah !== '', fn ($q) => $q->where('kategori_masalah', $kategoriMasalah))
+            ->when(in_array($tingkatKasus, ['ringan', 'sedang', 'berat'], true), fn ($q) => $q->where('tingkat_kasus', $tingkatKasus))
             ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
             ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
             ->when($search !== '', function ($q) use ($search) {
@@ -112,12 +265,40 @@ class BukuPoinController extends Controller
                 $q->where(function ($sub) use ($s) {
                     $sub->where('judul', 'like', $s)
                         ->orWhere('keterangan', 'like', $s)
+                        ->orWhere('keyakinan_kelas', 'like', $s)
+                        ->orWhere('solusi_komitmen', 'like', $s)
                         ->orWhereHas('siswa', fn ($sq) => $sq->where('name', 'like', $s)->orWhere('nomor_induk', 'like', $s));
                 });
             });
 
         $records = (clone $baseQuery)->orderByDesc('tanggal')->orderByDesc('id')->get();
         $thresholds = CatatanPoinSiswa::thresholds();
+
+        $kolaborasiList = KolaborasiOrtu::query()
+            ->with(['siswa:id,name,nomor_induk', 'kelas:id,nama', 'pencatat:id,name'])
+            ->when($isWaliOnly, fn ($q) => $q->whereIn('kelas_id', $allowedKelasIds))
+            ->when($kelasId !== '' && ctype_digit((string) $kelasId), fn ($q) => $q->where('kelas_id', (int) $kelasId))
+            ->when($dari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $dari))
+            ->when($sampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $sampai))
+            ->when($search !== '', function ($q) use ($search) {
+                $s = '%'.$search.'%';
+                $q->where(function ($sub) use ($s) {
+                    $sub->where('poin_diskusi', 'like', $s)
+                        ->orWhere('kesepakatan', 'like', $s)
+                        ->orWhereHas('siswa', fn ($sq) => $sq->where('name', 'like', $s)->orWhere('nomor_induk', 'like', $s));
+                });
+            })
+            ->orderByDesc('tanggal')
+            ->orderByDesc('id')
+            ->get();
+
+        $restitusiStats = [
+            'total' => $records->count(),
+            'selesai' => $records->where('status_restitusi', 'selesai')->count(),
+            'dalam_pemantauan' => $records->where('status_restitusi', 'dalam_pemantauan')->count(),
+            'perlu_tindak_lanjut' => $records->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+            'kolaborasi' => $kolaborasiList->count(),
+        ];
 
         $rekapSiswa = (clone $baseQuery)
             ->select(
@@ -141,40 +322,46 @@ class BukuPoinController extends Controller
 
         $layout = match (true) {
             $user?->isAdmin() => 'layouts.admin',
-            $user?->role === 'waka_akademik', $user?->isKesiswaan(), $isWaliOnly => 'layouts.portal',
+            $user?->role === 'waka_akademik', $user?->role === 'kepala_sekolah', $user?->isKesiswaan(), $isWaliOnly => 'layouts.portal',
             default => 'layouts.guru',
         };
 
         $portalTitle = match (true) {
-            $user?->isAdmin() => 'Buku Poin Siswa',
+            $user?->isAdmin() => 'Catatan Restitusi',
+            $user?->role === 'kepala_sekolah' => 'Portal Kepala Sekolah',
             $user?->role === 'waka_akademik' => 'Portal Waka Akademik',
             $user?->isKesiswaan() => 'Portal Kesiswaan',
             $isWaliOnly => 'Portal Wali Kelas',
-            default => 'Buku Poin Siswa',
+            default => 'Catatan Restitusi',
         };
 
         $navLinks = match (true) {
+            $user?->role === 'kepala_sekolah' => [
+                ['label' => 'Dashboard KS', 'url' => route('portal.kepala-sekolah'), 'active' => false],
+                ['label' => 'Catatan Restitusi', 'url' => route('portal.kepala-sekolah.restitusi'), 'active' => true],
+            ],
             $user?->role === 'waka_akademik' => [
                 ['label' => 'Dashboard Waka', 'url' => route('waka.dashboard'), 'active' => false],
                 ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => false],
-                ['label' => 'Buku Poin Siswa', 'url' => route('waka.buku-poin'), 'active' => true],
+                ['label' => 'Catatan Restitusi', 'url' => route('waka.buku-poin'), 'active' => true],
             ],
             $user?->isKesiswaan() => [
                 ['label' => 'Leger Rapor', 'url' => route('kesiswaan.leger-rapor'), 'active' => false],
                 ['label' => 'Rekap Absen', 'url' => route('kesiswaan.rekap-absen'), 'active' => false],
                 ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false],
-                ['label' => 'Buku Poin Siswa', 'url' => route('kesiswaan.buku-poin'), 'active' => true],
+                ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => true],
             ],
             $isWaliOnly => [
                 ['label' => 'Dashboard Wali Kelas', 'url' => route('wali-kelas.dashboard'), 'active' => false],
                 ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false],
-                ['label' => 'Buku Poin Kelas', 'url' => route('wali-kelas.buku-poin'), 'active' => true],
+                ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true],
             ],
             default => [],
         };
 
         $exportRouteName = match (true) {
             $user?->isAdmin() => 'admin.buku-poin.export',
+            $user?->role === 'kepala_sekolah' => 'portal.kepala-sekolah.restitusi.export',
             $user?->role === 'waka_akademik' => 'waka.buku-poin.export',
             $user?->isKesiswaan() => 'kesiswaan.buku-poin.export',
             default => 'wali-kelas.buku-poin.export',
@@ -188,16 +375,21 @@ class BukuPoinController extends Controller
             'schoolName' => (string) CbtSetting::get('school_name', config('app.name')),
             'kelasList' => $kelasList,
             'records' => $records,
+            'kolaborasiList' => $kolaborasiList,
+            'restitusiStats' => $restitusiStats,
             'rekapSiswa' => $rekapSiswa,
             'thresholds' => $thresholds,
             'filters' => [
                 'kelas_id' => (string) $kelasId,
-                'jenis' => $jenis,
+                'status_restitusi' => $statusRestitusi,
+                'kategori_masalah' => $kategoriMasalah,
+                'tingkat_kasus' => $tingkatKasus,
                 'search' => $search,
                 'dari' => $dari,
                 'sampai' => $sampai,
             ],
             'isAdmin' => (bool) $user?->isAdmin(),
+            'canEvaluate' => (bool) ($user && ($user->role === 'kepala_sekolah' || $user->isKesiswaan() || $user->isAdmin())),
         ];
     }
 }

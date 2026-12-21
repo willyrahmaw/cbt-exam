@@ -242,37 +242,27 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h3 class="text-xs font-bold uppercase tracking-wider text-amber-900 dark:text-amber-300">
-                        Peringatan Buku Poin: Pelanggaran Tinggi (&ge; {{ $poinThresholds['sp1'] }} Poin)
+                        Catatan Restitusi: Perlu Tindak Lanjut
                     </h3>
                     <p class="text-[11px] text-amber-800/80 dark:text-amber-400/80">
-                        Ambang aktif: SP 1 &ge; {{ $poinThresholds['sp1'] }} &bull; SP 2 &ge; {{ $poinThresholds['sp2'] }} &bull; SP 3 &ge; {{ $poinThresholds['sp3'] }}
+                        Daftar siswa dengan status restitusi <strong>Perlu Tindak Lanjut</strong> dari guru.
                     </p>
                 </div>
-                <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">{{ $highPointAlerts->count() }} siswa</span>
+                <span class="px-2 py-0.5 rounded-full bg-amber-600 text-white text-[11px] font-bold">{{ $highPointAlerts->count() }} kasus</span>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
                 @foreach ($highPointAlerts as $pAlert)
                     @if ($pAlert->siswa)
-                        <div wire:key="poin-alert-{{ $pAlert->siswa_id }}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-amber-200/80 dark:border-amber-900/60">
+                        <div wire:key="restitusi-alert-{{ $pAlert->id }}" class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-white dark:bg-neutral-900 border border-amber-200/80 dark:border-amber-900/60">
                             <div class="min-w-0">
                                 <div class="text-xs font-bold text-neutral-900 dark:text-white truncate">{{ $pAlert->siswa->name }}</div>
-                                <div class="text-[11px] text-neutral-500">
-                                    {{ $pAlert->siswa->kelas?->nama ?? '-' }} &bull;
-                                    <span class="font-bold text-rose-600">{{ (int) $pAlert->total_poin }} poin</span>
-                                    @php
-                                        $poinBadgeClass = match ($pAlert->warning['color']) {
-                                            'rose' => 'bg-rose-100 text-rose-800',
-                                            'orange' => 'bg-orange-100 text-orange-800',
-                                            'amber' => 'bg-amber-100 text-amber-800',
-                                            default => 'bg-emerald-100 text-emerald-800',
-                                        };
-                                    @endphp
-                                    <span class="ml-1 px-1.5 py-0.5 rounded text-[10px] font-bold {{ $poinBadgeClass }}">{{ $pAlert->warning['level'] }}</span>
+                                <div class="text-[11px] text-neutral-500 truncate">
+                                    {{ $pAlert->siswa->kelas?->nama ?? '-' }} &bull; {{ $pAlert->judul }}
                                 </div>
                             </div>
                             <button
                                 type="button"
-                                wire:click="openCreateForPointAlert({{ $pAlert->siswa->id }}, {{ $pAlert->siswa->kelas_id ?? 'null' }}, {{ (int) $pAlert->total_poin }}, @js($pAlert->warning['label']))"
+                                wire:click="openCreateForRestitusiAlert({{ $pAlert->siswa->id }}, {{ $pAlert->siswa->kelas_id ?? 'null' }}, @js($pAlert->judul))"
                                 class="px-2.5 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-[11px] font-bold shrink-0 cursor-pointer"
                             >
                                 + Catatan BK
