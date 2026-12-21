@@ -16,8 +16,8 @@
         }
         .bk-a4-sheet {
             font-family: "Times New Roman", Times, Georgia, serif;
-            font-size: 11.5pt;
-            line-height: 1.55;
+            font-size: 11pt;
+            line-height: 1.45;
             color: #000000;
         }
         .bk-indent {
@@ -31,7 +31,7 @@
         @media print {
             @page {
                 size: 210mm 297mm;
-                margin: 14mm 20mm 16mm 20mm;
+                margin: 12mm 18mm 12mm 18mm;
             }
             body {
                 background: #ffffff !important;
@@ -265,7 +265,7 @@
             </div>
         @else
             <!-- Header Surat Dinas Resmi -->
-            <div class="flex justify-between items-start gap-6 mt-6 mb-7 text-[11pt]">
+            <div class="flex justify-between items-start gap-6 mt-4 mb-5 text-[11pt]">
                 <table class="bk-detail-table">
                     <tr><td style="width: 88px;">Nomor</td><td style="width: 14px;">:</td><td>{{ $form['nomor_surat'] !== '' ? $form['nomor_surat'] : '........................................' }}</td></tr>
                     <tr><td>Sifat</td><td>:</td><td>Penting</td></tr>
@@ -276,7 +276,7 @@
             </div>
 
             <!-- Tujuan Surat -->
-            <div class="mb-6 text-[11.5pt]" style="line-height: 1.45;">
+            <div class="mb-4 text-[11pt]" style="line-height: 1.4;">
                 <div>Kepada</div>
                 <div>Yth. Bapak / Ibu Orang Tua / Wali dari</div>
                 <div class="font-bold">{{ $studentName }}</div>
@@ -284,70 +284,70 @@
                 <div>di Tempat</div>
             </div>
 
-            <p class="mb-3">Dengan hormat,</p>
+            <p class="mb-2.5">Dengan hormat,</p>
 
             @if ($form['jenis_surat'] === 'home_visit')
-                <p class="bk-indent mb-3.5">
+                <p class="bk-indent mb-3">
                     Dalam rangka menjalin komunikasi serta kerja sama antara pihak sekolah dan orang tua/wali dalam pembinaan dan pendampingan peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>), bersama ini kami memberitahukan bahwa Layanan Bimbingan dan Konseling (BK) {{ $schoolName }} bermaksud melaksanakan kegiatan <strong>Kunjungan Rumah (<em>Home Visit</em>)</strong> yang direncanakan pada:
                 </p>
-                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                <table class="bk-detail-table w-full mb-3" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
                     <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
                     <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
                     <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Kediaman Orang Tua / Wali Siswa' }}</td></tr>
                     <tr><td>Petugas BK</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
                     <tr><td>Keperluan</td><td>:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
                 </table>
-                <p class="bk-indent mb-4">
+                <p class="bk-indent mb-3">
                     Kami mohon kesediaan Bapak/Ibu untuk meluangkan waktu guna menerima kunjungan tersebut demi kelancaran pendampingan dan perkembangan belajar ananda di sekolah.
                 </p>
-                <p class="bk-indent mb-10">
+                <p class="bk-indent mb-5">
                     Demikian pemberitahuan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @elseif ($form['jenis_surat'] === 'peringatan')
-                <p class="bk-indent mb-3.5">
+                <p class="bk-indent mb-3">
                     Berdasarkan hasil pemantauan, pencatatan, serta pembinaan pada Layanan Bimbingan dan Konseling (BK) {{ $schoolName }}, bersama ini kami menyampaikan <strong>{{ $spOptions[$form['level_sp']] ?? $form['level_sp'] }}</strong> kepada peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>) sehubungan dengan hal-hal sebagai berikut:
                 </p>
-                <p class="mb-4 text-justify whitespace-pre-line" style="margin-left: 1.15cm; padding-left: 10px; border-left: 2px solid #000000;">{{ $form['isi_alasan'] ?: '-' }}</p>
-                <p class="bk-indent mb-3">
+                <p class="mb-3 text-justify whitespace-pre-line" style="margin-left: 1.15cm; padding-left: 10px; border-left: 2px solid #000000;">{{ $form['isi_alasan'] ?: '-' }}</p>
+                <p class="bk-indent mb-2.5">
                     Sehubungan dengan hal tersebut, kami mengharapkan dukungan dan pengawasan Bapak/Ibu di rumah. Untuk koordinasi serta penyusunan langkah pembinaan bersama, Bapak/Ibu dimohon kehadirannya di sekolah pada:
                 </p>
-                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                <table class="bk-detail-table w-full mb-3" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
                     <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
                     <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
                     <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang Bimbingan dan Konseling (BK)' }}</td></tr>
                     <tr><td>Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
                 </table>
-                <p class="bk-indent mb-10">
+                <p class="bk-indent mb-5">
                     Demikian surat pemberitahuan dan peringatan ini kami sampaikan agar menjadi perhatian bersama. Atas kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @else
-                <p class="bk-indent mb-3.5">
+                <p class="bk-indent mb-3">
                     Dalam rangka pembinaan dan peningkatan perkembangan belajar peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>), kami mengharapkan kehadiran Bapak/Ibu Orang Tua/Wali untuk berkonsultasi bersama Layanan Bimbingan dan Konseling (BK) {{ $schoolName }} pada:
                 </p>
-                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                <table class="bk-detail-table w-full mb-3" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
                     <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
                     <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
                     <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang Bimbingan dan Konseling (BK)' }}</td></tr>
                     <tr><td>Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
                     <tr><td>Keperluan</td><td>:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
                 </table>
-                <p class="bk-indent mb-10">
+                <p class="bk-indent mb-5">
                     Mengingat pentingnya pertemuan tersebut demi kepentingan dan kemajuan belajar putra/putri Bapak/Ibu, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @endif
 
             <!-- Tanda Tangan Tunggal: Hanya Guru BK / Konselor -->
-            <div class="flex justify-end mt-12">
+            <div class="flex justify-end mt-6">
                 <div class="text-center" style="width: 265px;">
                     <div>Hormat kami,</div>
                     <div>Guru Bimbingan dan Konseling (BK)</div>
-                    <div class="h-24"></div>
+                    <div class="h-16"></div>
                     <div class="font-bold underline">{{ $guruName }}</div>
-                    <div class="text-[10.5pt]">NIP. {{ $guruNip }}</div>
+                    <div class="text-[10pt]">NIP. {{ $guruNip }}</div>
                 </div>
             </div>
 
-            <div class="mt-14 pt-2 text-[9.5pt] text-neutral-700">
+            <div class="mt-6 pt-1 text-[9.5pt] text-neutral-700">
                 <div class="underline">Tembusan:</div>
                 <div>1. Arsip Layanan Bimbingan dan Konseling (BK)</div>
             </div>
