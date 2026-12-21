@@ -1,0 +1,148 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\AuditLog;
+use App\Services\DatabaseBackupService;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
+
+class BackupController extends Controller
+{
+    public function __construct(
+        private readonly DatabaseBackupService $backupService,
+    ) {}
+
+    public function index(): View
+    {
+        $backups = $this->backupService->listBackups();
+        $totalSize = array_sum(array_column($backups, 'size'));
+
+        return view('admin.backup.index', [
+            'backups' => $backups,
+            'totalSize' => $totalSize,
+            'dbDriver' => DB::getDriverName(),
+            'totalTables' => count($this->backupService->getAllTables()),
+        ]);
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'note' => ['nullable', 'string', 'max:200'],
+        ]);
+
+        try {
+            $result = $this->backupService->createBackup((string) ($validated['note'] ?? ''));
+
+            AuditLog::record(
+                'backup.created',
+                "Membuat backup database {$result['filename']} ({$result['table_count']} tabel, {$result['row_count']} baris)",
+                'backup',
+                null
+            );
+
+            return back()->with('success', "Backup {$result['filename']} berhasil dibuat ({$result['table_count']} tabel, {$result['row_count']} baris).");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal membuat backup: '.$e->getMessage());
+        }
+    }
+
+    public function download(string $filename): BinaryFileResponse|RedirectResponse
+    {
+        try {
+            $path = $this->backupService->resolveSafePath($filename);
+
+            AuditLog::record(
+                'backup.downloaded',
+                "Mengunduh file backup {$filename}",
+                'backup',
+                null
+            );
+
+            return response()->download($path, basename($path));
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+
+    public function restore(Request $request): RedirectResponse
+    {
+        $validated = $request->validate([
+            'filename' => ['required', 'string'],
+            'confirm_text' => ['required', 'string', 'in:RESTORE'],
+        ], [
+            'confirm_text.in' => 'Ketik persis kata RESTORE untuk mengonfirmasi pemulihan database.',
+        ]);
+
+        try {
+            $path = $this->backupService->resolveSafePath($validated['filename']);
+            $result = $this->backupService->restoreFromFile($path);
+
+            AuditLog::record(
+                'backup.restored',
+                "Memulihkan database dari backup {$validated['filename']} ({$result['table_count']} tabel, {$result['row_count']} baris)",
+                'backup',
+                null
+            );
+
+            return back()->with('success', "Restore selesai ({$result['table_count']} tabel, {$result['row_count']} baris). Backup pengaman otomatis tersimpan sebagai {$result['safety_backup']}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal melakukan restore: '.$e->getMessage());
+        }
+    }
+
+    public function uploadRestore(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'backup_file' => ['required', 'file', 'max:51200'],
+            'confirm_text' => ['required', 'string', 'in:RESTORE'],
+        ], [
+            'confirm_text.in' => 'Ketik persis kata RESTORE untuk mengonfirmasi pemulihan database.',
+            'backup_file.required' => 'Pilih file backup (.json.gz atau .json) terlebih dahulu.',
+        ]);
+
+        $file = $request->file('backup_file');
+        $originalName = strtolower((string) $file?->getClientOriginalName());
+        if (! str_ends_with($originalName, '.json') && ! str_ends_with($originalName, '.json.gz')) {
+            return back()->with('error', 'Format file harus .json.gz atau .json.');
+        }
+
+        try {
+            $result = $this->backupService->restoreFromFile($file->getRealPath());
+
+            AuditLog::record(
+                'backup.restored',
+                "Memulihkan database dari unggahan file {$file->getClientOriginalName()} ({$result['table_count']} tabel, {$result['row_count']} baris)",
+                'backup',
+                null
+            );
+
+            return back()->with('success', "Restore dari file unggahan selesai ({$result['table_count']} tabel, {$result['row_count']} baris). Backup pengaman otomatis tersimpan sebagai {$result['safety_backup']}.");
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Gagal memulihkan file unggahan: '.$e->getMessage());
+        }
+    }
+
+    public function destroy(string $filename): RedirectResponse
+    {
+        try {
+            $this->backupService->deleteBackup($filename);
+
+            AuditLog::record(
+                'backup.deleted',
+                "Menghapus file backup {$filename}",
+                'backup',
+                null
+            );
+
+            return back()->with('success', "File backup {$filename} berhasil dihapus.");
+        } catch (\Throwable $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+}

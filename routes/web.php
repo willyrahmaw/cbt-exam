@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\RekapNilaiExportController;
 use App\Http\Controllers\Admin\UserTemplateController;
 use App\Http\Controllers\Api\LoadTestController;
@@ -158,6 +159,12 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::delete('/buku-poin/{catatanPoin}', [BukuPoinController::class, 'destroy'])->name('buku-poin.destroy');
     Route::get('/audit-logs', AdminAuditLogsIndex::class)->name('audit-logs');
+    Route::get('/backup', [BackupController::class, 'index'])->name('backup');
+    Route::post('/backup', [BackupController::class, 'store'])->name('backup.store');
+    Route::get('/backup/{filename}/download', [BackupController::class, 'download'])->name('backup.download');
+    Route::post('/backup/restore', [BackupController::class, 'restore'])->name('backup.restore');
+    Route::post('/backup/upload-restore', [BackupController::class, 'uploadRestore'])->name('backup.upload-restore');
+    Route::delete('/backup/{filename}', [BackupController::class, 'destroy'])->name('backup.destroy');
 });
 
 // Area Guru
