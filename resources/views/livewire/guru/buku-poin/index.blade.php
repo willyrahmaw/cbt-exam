@@ -52,30 +52,30 @@
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         <div class="p-4 border-b border-neutral-200 dark:border-neutral-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5 text-xs">
             <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari siswa / kejadian..." class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
-            <select wire:model.live="filterKelasId" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <x-searchable-select wire:model.live="filterKelasId" placeholder="Semua Kelas" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Kelas</option>
                 @foreach ($kelasList as $k)
                     <option value="{{ $k->id }}">{{ $k->nama }}</option>
                 @endforeach
-            </select>
-            <select wire:model.live="filterKategori" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            </x-searchable-select>
+            <x-searchable-select wire:model.live="filterKategori" placeholder="Semua Kategori" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Kategori</option>
                 @foreach (\App\Models\CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS as $kmKey => $kmLabel)
                     <option value="{{ $kmKey }}">{{ $kmLabel }}</option>
                 @endforeach
-            </select>
-            <select wire:model.live="filterTingkat" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            </x-searchable-select>
+            <x-searchable-select wire:model.live="filterTingkat" placeholder="Semua Tingkat" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Tingkat</option>
                 @foreach (\App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS as $tkKey => $tkLabel)
                     <option value="{{ $tkKey }}">{{ $tkLabel }}</option>
                 @endforeach
-            </select>
-            <select wire:model.live="filterStatusRestitusi" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            </x-searchable-select>
+            <x-searchable-select wire:model.live="filterStatusRestitusi" placeholder="Semua Status" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Status</option>
                 @foreach (\App\Models\CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS as $srKey => $srLabel)
                     <option value="{{ $srKey }}">{{ $srLabel }}</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
             <input type="date" wire:model.live="filterDari" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
             <input type="date" wire:model.live="filterSampai" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
         </div>
@@ -224,23 +224,23 @@
                         </div>
                         <div>
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Tindak Lanjut / Status</label>
-                            <select wire:model="status_restitusi" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model="status_restitusi" placeholder="Pilih status..." button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 @foreach (\App\Models\CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS as $srKey => $srLabel)
                                     <option value="{{ $srKey }}">{{ $srLabel }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                         </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                         <div>
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Filter Kelas</label>
-                            <select wire:model.live="formKelasId" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model.live="formKelasId" placeholder="Semua Kelas" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 <option value="">Semua Kelas</option>
                                 @foreach ($kelasList as $k)
                                     <option value="{{ $k->id }}">{{ $k->nama }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Cari &amp; Pilih Siswa</label>
@@ -265,29 +265,29 @@
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800/40 border border-neutral-200 dark:border-neutral-700">
                         <div>
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Kategori Masalah</label>
-                            <select wire:model.live="kategori_masalah" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model.live="kategori_masalah" placeholder="Pilih kategori..." button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 @foreach (\App\Models\CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS as $kmKey => $kmLabel)
                                     <option value="{{ $kmKey }}">{{ $kmLabel }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                         </div>
                         <div>
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Tingkat Kasus</label>
-                            <select wire:model="tingkat_kasus" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model="tingkat_kasus" placeholder="Pilih tingkat..." button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 @foreach ($allowedTingkatForm as $atk)
                                     <option value="{{ $atk }}">{{ \App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS[$atk] ?? $atk }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                             @error('tingkat_kasus') <span class="text-rose-600">{{ $message }}</span> @enderror
                         </div>
                         <div class="sm:col-span-2">
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Pilih Cepat Jenis Kejadian (Opsional)</label>
-                            <select wire:model.live="masalahPreset" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model.live="masalahPreset" placeholder="-- Pilih dari daftar atau ketik manual di bawah --" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 <option value="">-- Pilih dari daftar atau ketik manual di bawah --</option>
                                 @foreach ($presetOptions as $pr)
                                     <option value="{{ $pr['label'] }}">[{{ ucfirst($pr['tingkat']) }}] {{ $pr['label'] }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                         </div>
                     </div>
 
@@ -386,11 +386,11 @@
                         </div>
                         <div>
                             <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Bentuk Komunikasi</label>
-                            <select wire:model="kolabBentuk" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                            <x-searchable-select wire:model="kolabBentuk" placeholder="Pilih komunikasi..." button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                                 @foreach (\App\Models\KolaborasiOrtu::BENTUK_OPTIONS as $bk => $bl)
                                     <option value="{{ $bk }}">{{ $bl }}</option>
                                 @endforeach
-                            </select>
+                            </x-searchable-select>
                         </div>
                     </div>
                     <div>

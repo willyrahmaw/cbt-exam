@@ -87,39 +87,39 @@
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Kelas</label>
-            <select name="kelas_id" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <x-searchable-select name="kelas_id" placeholder="Semua Kelas" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Kelas</option>
                 @foreach ($kelasList as $k)
                     <option value="{{ $k->id }}" @selected($filters['kelas_id'] === (string) $k->id)>{{ $k->nama }}</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Kategori Masalah</label>
-            <select name="kategori_masalah" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <x-searchable-select name="kategori_masalah" placeholder="Semua Kategori" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Kategori</option>
                 @foreach (\App\Models\CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS as $kmKey => $kmLabel)
                     <option value="{{ $kmKey }}" @selected($filters['kategori_masalah'] === $kmKey)>{{ $kmLabel }}</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Tingkat Kasus</label>
-            <select name="tingkat_kasus" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <x-searchable-select name="tingkat_kasus" placeholder="Semua Tingkat" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Tingkat</option>
                 @foreach (\App\Models\CatatanPoinSiswa::TINGKAT_KASUS_OPTIONS as $tkKey => $tkLabel)
                     <option value="{{ $tkKey }}" @selected($filters['tingkat_kasus'] === $tkKey)>{{ $tkLabel }}</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Status Penanganan</label>
-            <select name="status_restitusi" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+            <x-searchable-select name="status_restitusi" placeholder="Semua Status" button-class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 flex items-center justify-between text-left cursor-pointer">
                 <option value="">Semua Status</option>
                 @foreach (\App\Models\CatatanPoinSiswa::STATUS_RESTITUSI_OPTIONS as $srKey => $srLabel)
                     <option value="{{ $srKey }}" @selected($filters['status_restitusi'] === $srKey)>{{ $srLabel }}</option>
                 @endforeach
-            </select>
+            </x-searchable-select>
         </div>
         <div>
             <label class="block text-[11px] font-semibold text-neutral-500 mb-1">Dari Tanggal</label>
