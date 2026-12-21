@@ -2,11 +2,12 @@
 set -euo pipefail
 
 # ==============================================================================
-# Skrip Setup Otomatis CBT v3 di Linux Debian VHD (VirtualBox Offline / LAN)
+# Skrip Setup Otomatis CBT v3 di Linux Debian VHDX (Hyper-V / Dual-NIC LAN)
 # Jalankan sebagai root: sudo bash deploy/debian-vhd/setup-vhd.sh
 # Opsi environment:
-#   USE_REDIS=false   -> jalankan tanpa Redis (session/cache file)
-#   SEED_DEMO=true    -> isi dataset demo lengkap (default: AdminOnlySeeder)
+#   USE_REDIS=false       -> jalankan tanpa Redis (session/cache file)
+#   SEED_DEMO=true        -> isi dataset demo lengkap (default: AdminOnlySeeder)
+#   CBT_LAN_INTERFACE=eth0 -> tentukan interface Ethernet khusus LAN Siswa (2 NIC)
 # ==============================================================================
 
 APP_DIR="${APP_DIR:-/var/www/cbt}"
@@ -30,8 +31,10 @@ if [[ "$USE_REDIS" == "true" ]]; then
     apt-get install -y -qq redis-server
 fi
 
-# Pasang Hyper-V Guest Integration Daemons bila tersedia di repo Debian
+# Pasang Hyper-V Guest Integration Daemons & aktifkan bila tersedia
 apt-get install -y -qq hyperv-daemons 2>/dev/null || true
+systemctl enable --now hyperv-daemons.service 2>/dev/null || true
+systemctl enable --now hv-kvp-daemon.service hv-vss-daemon.service hv-fcopy-daemon.service 2>/dev/null || true
 
 # Pastikan PHP >= 8.3 (Laravel 13 membutuhkan PHP 8.3+; Debian 12 default-nya PHP 8.2)
 NEED_SURY=false
@@ -325,7 +328,16 @@ systemctl reload nginx
 LAN_IP=$(grep -E '^APP_URL=' "$APP_DIR/.env" | cut -d'=' -f2-)
 echo ""
 echo "=================================================================="
-echo " CBT Debian VHD siap! Otomatis aktif setiap VirtualBox menyala."
+echo " CBT Debian VHDX (Hyper-V) siap! Otomatis aktif saat VM menyala."
 echo " PHP: ${PHP_VER} | Redis: ${USE_REDIS} | DB: ${DB_NAME}"
-echo " Alamat akses LAN: ${LAN_IP}"
+echo " Alamat APP_URL saat ini: ${LAN_IP}"
+echo ""
+echo " Interface Ethernet terdeteksi (untuk setup 2 Ethernet / Dual-NIC):"
+ip -4 -o addr show scope global 2>/dev/null | awk '$2 !~ /^(lo|docker|br-|veth|virbr)/ {print "   - " $2 " -> " $4}' || true
+echo ""
+echo " Jika memakai 2 Ethernet (misal eth0 = LAN Siswa, eth1 = Internet):"
+echo "   Atur di ${APP_DIR}/.env:"
+echo "     CBT_LAN_INTERFACE=eth0"
+echo "     CBT_LOCK_APP_URL=true   # jika IP LAN Siswa sudah statis"
+echo "   Lalu jalankan: sudo -u www-data php ${APP_DIR}/artisan config:cache"
 echo "=================================================================="

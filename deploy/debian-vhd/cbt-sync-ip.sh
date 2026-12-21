@@ -21,7 +21,16 @@ if [[ -n "$LAN_IFACE" ]]; then
     LAN_IP=$(ip -4 -o addr show dev "$LAN_IFACE" scope global 2>/dev/null | awk '{split($4,a,"/"); print a[1]; exit}' || true)
 fi
 
-# Fallback: ambil IPv4 dari route default; jika offline total, ambil IP LAN non-NAT pertama
+# Dual-NIC Hyper-V fallback: jika tidak ada CBT_LAN_INTERFACE, pilih interface global non-default-gateway dulu (LAN Siswa)
+if [[ -z "$LAN_IP" ]]; then
+    DEFAULT_IFACE=$(ip -4 route show default 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="dev"){print $(i+1); exit}}' || true)
+    if [[ -n "$DEFAULT_IFACE" ]]; then
+        LAN_IP=$(ip -4 -o addr show scope global 2>/dev/null \
+            | awk -v def="$DEFAULT_IFACE" '$2 !~ /^(lo|docker|br-|veth|virbr)/ && $2 != def {split($4,a,"/"); print a[1]; exit}' || true)
+    fi
+fi
+
+# Fallback: ambil IPv4 dari route default; jika offline total, ambil IP LAN pertama
 if [[ -z "$LAN_IP" ]]; then
     LAN_IP=$(ip -4 route get 1.1.1.1 2>/dev/null | awk '{for(i=1;i<=NF;i++) if($i=="src"){print $(i+1); exit}}' || true)
 fi
