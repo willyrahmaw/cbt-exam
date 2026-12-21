@@ -120,6 +120,7 @@ if grep -qE '^APP_KEY=$' "$APP_DIR/.env"; then
     php artisan key:generate --force
 fi
 
+mkdir -p "$APP_DIR/storage/app/backups" "$APP_DIR/storage/app/public"
 chown -R www-data:www-data "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 chmod -R 775 "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 chmod 640 "$APP_DIR/.env"
@@ -144,7 +145,7 @@ server {
     index index.php;
 
     charset utf-8;
-    client_max_body_size 32M;
+    client_max_body_size 64M;
 
     gzip on;
     gzip_vary on;
@@ -196,6 +197,7 @@ if [[ "$TOTAL_RAM_MB" -ge 12288 ]]; then
     FPM_MAX_REQ=1000
     OPCACHE_MEM=512
     OPCACHE_STR=64
+    OPCACHE_JIT="1255"
     OPCACHE_JIT_MEM="128M"
     DB_POOL_SIZE="6G"
     DB_POOL_INSTANCES=4
@@ -208,6 +210,7 @@ else
     FPM_MAX_REQ=500
     OPCACHE_MEM=256
     OPCACHE_STR=32
+    OPCACHE_JIT="disable"
     OPCACHE_JIT_MEM="0"
     DB_POOL_SIZE="1G"
     DB_POOL_INSTANCES=1
@@ -228,15 +231,15 @@ systemctl restart mariadb
 
 cat > "/etc/php/${PHP_VER}/fpm/conf.d/99-cbt-opcache.ini" <<PHP_INI
 memory_limit = 256M
-upload_max_filesize = 32M
-post_max_size = 32M
+upload_max_filesize = 64M
+post_max_size = 64M
 max_execution_time = 60
 opcache.enable = 1
 opcache.memory_consumption = ${OPCACHE_MEM}
 opcache.interned_strings_buffer = ${OPCACHE_STR}
 opcache.max_accelerated_files = 32531
 opcache.validate_timestamps = 0
-opcache.jit = 1255
+opcache.jit = ${OPCACHE_JIT}
 opcache.jit_buffer_size = ${OPCACHE_JIT_MEM}
 PHP_INI
 
@@ -271,6 +274,7 @@ systemctl restart "$PHP_FPM_SERVICE"
 systemctl enable cbt-auto-ip.service
 systemctl start cbt-auto-ip.service || true
 sudo -u www-data php artisan optimize
+chown -R www-data:www-data "$APP_DIR/storage" "$APP_DIR/bootstrap/cache"
 nginx -t
 systemctl enable --now nginx
 systemctl reload nginx

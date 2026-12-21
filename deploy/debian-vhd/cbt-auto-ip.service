@@ -1,5 +1,5 @@
 [Unit]
-Description=Sinkronisasi Otomatis APP_URL CBT dengan IP LAN VirtualBox
+Description=Sinkronisasi Otomatis APP_URL CBT dengan IP LAN (Hyper-V / VirtualBox)
 After=network-online.target mariadb.service mysql.service redis-server.service
 Wants=network-online.target
 Before=nginx.service
