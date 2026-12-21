@@ -27,11 +27,14 @@ class BackupController extends Controller
             'totalSize' => $totalSize,
             'dbDriver' => DB::getDriverName(),
             'totalTables' => count($this->backupService->getAllTables()),
+            'backupEnabled' => $this->isEnabled(),
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureEnabled();
+
         $validated = $request->validate([
             'note' => ['nullable', 'string', 'max:200'],
         ]);
@@ -54,6 +57,8 @@ class BackupController extends Controller
 
     public function download(string $filename): BinaryFileResponse|RedirectResponse
     {
+        $this->ensureEnabled();
+
         try {
             $path = $this->backupService->resolveSafePath($filename);
 
@@ -72,6 +77,8 @@ class BackupController extends Controller
 
     public function restore(Request $request): RedirectResponse
     {
+        $this->ensureEnabled();
+
         $validated = $request->validate([
             'filename' => ['required', 'string'],
             'confirm_text' => ['required', 'string', 'in:RESTORE'],
@@ -98,6 +105,8 @@ class BackupController extends Controller
 
     public function uploadRestore(Request $request): RedirectResponse
     {
+        $this->ensureEnabled();
+
         $request->validate([
             'backup_file' => ['required', 'file', 'max:51200'],
             'confirm_text' => ['required', 'string', 'in:RESTORE'],
@@ -130,6 +139,8 @@ class BackupController extends Controller
 
     public function destroy(string $filename): RedirectResponse
     {
+        $this->ensureEnabled();
+
         try {
             $this->backupService->deleteBackup($filename);
 
@@ -144,5 +155,15 @@ class BackupController extends Controller
         } catch (\Throwable $e) {
             return back()->with('error', $e->getMessage());
         }
+    }
+
+    private function isEnabled(): bool
+    {
+        return (bool) config('cbt.backup_enabled', false);
+    }
+
+    private function ensureEnabled(): void
+    {
+        abort_unless($this->isEnabled(), 403, 'Fitur Backup & Restore sedang dinonaktifkan (mode demo). Aktifkan melalui BACKUP_ENABLED=true di file .env.');
     }
 }

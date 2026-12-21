@@ -29,6 +29,7 @@ class AdminBackupTest extends TestCase
 
     public function test_admin_can_create_download_restore_and_delete_backup(): void
     {
+        config(['cbt.backup_enabled' => true]);
         $admin = User::factory()->create(['role' => 'admin']);
         $kelas = Kelas::create(['nama' => 'X-BACKUP', 'tingkat' => '10']);
 
@@ -116,5 +117,25 @@ class AdminBackupTest extends TestCase
         $this->assertFalse($service->isValidFilename('../.env'));
         $this->assertFalse($service->isValidFilename('..\\config\\app.php'));
         $this->assertTrue($service->isValidFilename('backup_20261221_120000.json.gz'));
+    }
+
+    public function test_backup_actions_are_blocked_when_disabled_in_demo_mode(): void
+    {
+        config(['cbt.backup_enabled' => false]);
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get(route('admin.backup'))
+            ->assertOk()
+            ->assertSee('Mode Demo')
+            ->assertSee('BACKUP_ENABLED=true');
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.store'))
+            ->assertForbidden();
+
+        $this->actingAs($admin)
+            ->post(route('admin.backup.restore'), ['filename' => 'test.json.gz', 'confirm_text' => 'RESTORE'])
+            ->assertForbidden();
     }
 }

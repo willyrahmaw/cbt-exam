@@ -27,4 +27,15 @@ return [
 
     'exam_bundle_ttl_minutes' => (int) env('CBT_EXAM_BUNDLE_TTL_MINUTES', 180),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Fitur Backup & Restore Database Admin
+    |--------------------------------------------------------------------------
+    |
+    | Default nonaktif (mode demo). Set BACKUP_ENABLED=true di .env untuk
+    | mengaktifkan tombol buat backup, download, restore, dan hapus.
+    |
+    */
+    'backup_enabled' => (bool) env('BACKUP_ENABLED', false),
+
 ];

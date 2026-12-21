@@ -12,6 +12,16 @@
         </div>
     </div>
 
+    @if (! $backupEnabled)
+        <div class="px-4 py-3 rounded-xl bg-amber-50 border border-amber-300 text-amber-900 text-xs flex items-start gap-2.5">
+            <span class="font-bold uppercase px-1.5 py-0.5 rounded bg-amber-200 text-amber-900 text-[10px] shrink-0">Mode Demo</span>
+            <div>
+                Fitur <strong>Backup &amp; Restore</strong> saat ini <strong>dinonaktifkan</strong>.
+                Untuk mengaktifkan, tambahkan <code>BACKUP_ENABLED=true</code> pada file <code>.env</code> lalu jalankan <code>php artisan config:clear</code>.
+            </div>
+        </div>
+    @endif
+
     @if (session('success'))
         <div class="px-4 py-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
             {{ session('success') }}
@@ -62,9 +72,9 @@
                 @csrf
                 <div>
                     <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Catatan / Label (Opsional)</label>
-                    <input type="text" name="note" maxlength="200" placeholder="Misal: Sebelum ujian akhir semester..." class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                    <input type="text" name="note" maxlength="200" @disabled(! $backupEnabled) placeholder="Misal: Sebelum ujian akhir semester..." class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 disabled:opacity-60">
                 </div>
-                <button type="submit" class="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold cursor-pointer">
+                <button type="submit" @disabled(! $backupEnabled) class="px-4 py-2.5 rounded-xl bg-primary-600 hover:bg-primary-700 text-white font-semibold cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed">
                     + Buat Backup Sekarang
                 </button>
             </form>
@@ -82,11 +92,11 @@
                 @csrf
                 <div>
                     <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">File Backup (.json.gz / .json, maks. 50 MB)</label>
-                    <input type="file" name="backup_file" accept=".gz,.json" required class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-800">
+                    <input type="file" name="backup_file" accept=".gz,.json" required @disabled(! $backupEnabled) class="w-full px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-800 disabled:opacity-60">
                 </div>
                 <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" name="confirm_text" placeholder="Ketik RESTORE untuk konfirmasi" required class="flex-1 px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-800">
-                    <button type="submit" class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer shrink-0">
+                    <input type="text" name="confirm_text" placeholder="Ketik RESTORE untuk konfirmasi" required @disabled(! $backupEnabled) class="flex-1 px-3 py-2 rounded-lg border border-amber-300 dark:border-amber-800 bg-white dark:bg-neutral-800 disabled:opacity-60">
+                    <button type="submit" @disabled(! $backupEnabled) class="px-4 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-semibold cursor-pointer shrink-0 disabled:opacity-50 disabled:cursor-not-allowed">
                         Upload &amp; Restore
                     </button>
                 </div>
@@ -121,13 +131,17 @@
                             <td class="px-4 py-3 text-neutral-600 dark:text-neutral-300">{{ $b['note'] ?: '-' }}</td>
                             <td class="px-4 py-3 text-right whitespace-nowrap">{{ number_format($b['size'] / 1024, 1) }} KB</td>
                             <td class="px-4 py-3 text-right whitespace-nowrap space-x-1">
-                                <a href="{{ route('admin.backup.download', $b['filename']) }}" class="inline-block px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold">Download</a>
-                                <button type="button" onclick="openRestoreModal(@js($b['filename']))" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 font-semibold cursor-pointer">Restore</button>
-                                <form method="POST" action="{{ route('admin.backup.destroy', $b['filename']) }}" class="inline-block" onsubmit="return confirm('Hapus file backup ini secara permanen?')">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer">Hapus</button>
-                                </form>
+                                @if ($backupEnabled)
+                                    <a href="{{ route('admin.backup.download', $b['filename']) }}" class="inline-block px-2.5 py-1 rounded-lg border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 font-semibold">Download</a>
+                                    <button type="button" onclick="openRestoreModal(@js($b['filename']))" class="px-2.5 py-1 rounded-lg border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 font-semibold cursor-pointer">Restore</button>
+                                    <form method="POST" action="{{ route('admin.backup.destroy', $b['filename']) }}" class="inline-block" onsubmit="return confirm('Hapus file backup ini secara permanen?')">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="px-2.5 py-1 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 font-semibold cursor-pointer">Hapus</button>
+                                    </form>
+                                @else
+                                    <span class="text-[11px] text-neutral-400 italic">Nonaktif (Mode Demo)</span>
+                                @endif
                             </td>
                         </tr>
                     @empty
