@@ -144,9 +144,10 @@ class AbsenHarian extends Component
         });
 
         if ($previousPetugasId !== null && (int) $previousPetugasId !== $petugasId) {
+            $previousPetugasName = User::whereKey((int) $previousPetugasId)->value('name') ?? 'petugas lain';
             AuditLog::record(
                 'piket.override',
-                "Mengoreksi absen piket kelas {$kelas->nama} tanggal {$this->tanggal} (petugas sebelumnya #{$previousPetugasId})",
+                "Mengoreksi absen piket kelas {$kelas->nama} tanggal {$this->tanggal} (petugas sebelumnya: {$previousPetugasName})",
                 'absensi_piket_harian',
                 $previousHeader?->id
             );

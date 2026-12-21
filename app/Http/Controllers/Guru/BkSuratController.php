@@ -108,9 +108,11 @@ class BkSuratController extends Controller
             $surat = SuratBk::create($payload);
         }
 
+        $siswaNama = $catatanBk->siswa?->name ?? "Siswa #{$catatanBk->siswa_id}";
+
         AuditLog::record(
             'bk.surat_saved',
-            'Menyimpan '.(SuratBk::JENIS_OPTIONS[$surat->jenis_surat] ?? $surat->jenis_surat)." untuk siswa #{$catatanBk->siswa_id}".($surat->nomor_surat ? " (No: {$surat->nomor_surat})" : ''),
+            'Menyimpan '.(SuratBk::JENIS_OPTIONS[$surat->jenis_surat] ?? $surat->jenis_surat)." untuk siswa {$siswaNama}".($surat->nomor_surat ? " (No: {$surat->nomor_surat})" : ''),
             'surat_bk',
             $surat->id
         );

@@ -35,16 +35,20 @@ class AuditLogSeeder extends Seeder
         $kelasId = $kelas?->id ?? 1;
         $kelasNama = $kelas?->nama ?? 'VII-A';
         $mapelId = $mapel?->id ?? 1;
+        $mapelNama = $mapel?->nama ?? 'Matematika';
         $siswaId = $siswa?->id ?? 1;
         $siswaNama = $siswa?->name ?? 'Peserta Didik';
         $attemptId = $attempt?->id ?? 1;
         $ujianId = $attempt?->ujian_id ?? 1;
+        $ujianJudul = $attempt?->ujian?->judul ?? "Ujian #{$ujianId}";
         $attemptSiswaNama = $attempt?->user?->name ?? $siswaNama;
         $piketKelasNama = $absenPiket?->kelas?->nama ?? $kelasNama;
         $piketTanggal = $absenPiket?->tanggal instanceof Carbon
             ? $absenPiket->tanggal->toDateString()
             : ($absenPiket?->tanggal ? (string) $absenPiket->tanggal : now()->subDay()->toDateString());
         $prevPetugasId = $absenPiket?->petugas_id ?? ($guruLain?->id ?? 2);
+        $prevPetugasNama = User::whereKey($prevPetugasId)->value('name') ?? ($guruLain?->name ?? 'Guru Piket Sebelumnya');
+        $suratSiswaNama = $suratBk?->catatanBk?->siswa?->name ?? $siswaNama;
 
         $entries = [
             [
@@ -52,7 +56,7 @@ class AuditLogSeeder extends Seeder
                 'action' => 'ijazah.update',
                 'target_type' => 'kelas',
                 'target_id' => $kelasId,
-                'description' => "Memperbarui Nilai Ijazah kelas #{$kelasId} mapel #{$mapelId} ({$tahun})",
+                'description' => "Memperbarui Nilai Ijazah kelas {$kelasNama} mapel {$mapelNama} ({$tahun})",
                 'metadata' => [
                     'mapel_id' => $mapelId,
                     'tahun_pelajaran' => $tahun,
@@ -66,7 +70,7 @@ class AuditLogSeeder extends Seeder
                 'action' => 'piket.override',
                 'target_type' => 'absensi_piket_harian',
                 'target_id' => $absenPiket?->id ?? 1,
-                'description' => "Mengoreksi absen piket kelas {$piketKelasNama} tanggal {$piketTanggal} (petugas sebelumnya #{$prevPetugasId})",
+                'description' => "Mengoreksi absen piket kelas {$piketKelasNama} tanggal {$piketTanggal} (petugas sebelumnya: {$prevPetugasNama})",
                 'metadata' => [
                     'kelas' => $piketKelasNama,
                     'tanggal' => $piketTanggal,
@@ -92,7 +96,7 @@ class AuditLogSeeder extends Seeder
                 'action' => 'exam.reset_attempt',
                 'target_type' => 'exam_attempt',
                 'target_id' => $attemptId,
-                'description' => "Mereset hasil pengerjaan ujian #{$ujianId} milik siswa {$attemptSiswaNama}",
+                'description' => "Mereset hasil pengerjaan {$ujianJudul} milik siswa {$attemptSiswaNama}",
                 'metadata' => [
                     'ujian_id' => $ujianId,
                 ],
@@ -104,7 +108,7 @@ class AuditLogSeeder extends Seeder
                 'action' => 'bk.surat_saved',
                 'target_type' => 'surat_bk',
                 'target_id' => $suratBk?->id ?? 1,
-                'description' => 'Menyimpan Surat Panggilan Orang Tua / Wali untuk siswa #'.($suratBk?->catatanBk?->siswa_id ?? $siswaId),
+                'description' => "Menyimpan Surat Panggilan Orang Tua / Wali untuk siswa {$suratSiswaNama}",
                 'metadata' => [
                     'jenis_surat' => $suratBk?->jenis_surat ?? 'panggilan_ortu',
                 ],

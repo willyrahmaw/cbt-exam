@@ -86,13 +86,13 @@ class Index extends Component
 
     public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
-        $attempt = ExamAttempt::with('user')->findOrFail($attemptId);
-        $ujianId = $attempt->ujian_id;
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $ujianLabel = $attempt->ujian?->judul ?? "Ujian #{$attempt->ujian_id}";
         $studentName = $proctor->resetAttempt($attempt);
 
         AuditLog::record(
             'exam.reset_attempt',
-            "Mereset hasil pengerjaan ujian #{$ujianId} milik siswa {$studentName}",
+            "Mereset hasil pengerjaan {$ujianLabel} milik siswa {$studentName}",
             'exam_attempt',
             $attemptId
         );

@@ -247,9 +247,12 @@ class AcademicPortalController extends Controller
             (int) $request->user()->id
         );
 
+        $kelasNama = Kelas::whereKey((int) $validated['kelas_id'])->value('nama') ?? 'Kelas';
+        $mapelNama = MataPelajaran::whereKey((int) $validated['mata_pelajaran_id'])->value('nama') ?? 'Mapel';
+
         AuditLog::record(
             'ijazah.update',
-            "Memperbarui Nilai Ijazah kelas #{$validated['kelas_id']} mapel #{$validated['mata_pelajaran_id']} ({$validated['tahun_pelajaran']})",
+            "Memperbarui Nilai Ijazah kelas {$kelasNama} mapel {$mapelNama} ({$validated['tahun_pelajaran']})",
             'kelas',
             (int) $validated['kelas_id'],
             ['mapel_id' => (int) $validated['mata_pelajaran_id'], 'tahun_pelajaran' => $validated['tahun_pelajaran'], 'count' => count($validated['entries'])]
