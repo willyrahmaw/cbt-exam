@@ -8,8 +8,8 @@ Folder ini berisi skrip dan template untuk membuat CBT **otomatis berjalan di ja
   - Otomatis memeriksa versi PHP (`>= 8.3`, memasang **PHP 8.4** via repo Sury bila Debian bawaan masih `< 8.3`).
   - Memasang `hyperv-daemons` (integrasi Hyper-V), Nginx, PHP-FPM + OPcache, MariaDB (`cbtv3`), dan Redis (opsional).
   - **Auto-tuning sesuai RAM VM:**
-    - **8 vCPU / 16 GB RAM** (atau `>= 12 GB`): PHP-FPM `pm.max_children = 240` (`start = 32`, `max_spare = 64`), OPcache `512 MB` + JIT `128 MB`, MariaDB `innodb_buffer_pool_size = 6G` (`4` instances), `max_connections = 800`, serta sysctl `somaxconn = 4096`.
-    - **4 vCPU / 4 GB RAM**: PHP-FPM `pm.max_children = 60`, OPcache `256 MB`, MariaDB `innodb_buffer_pool_size = 1G`, `max_connections = 250`.
+    - **8 vCPU / 16 GB RAM** (atau `>= 12 GB`, aman untuk **700 siswa serentak**): Nginx `worker_connections = 4096` + `multi_accept on`, PHP-FPM `pm.max_children = 120` (`start = 32`, `max_spare = 48`, `listen.backlog = 4096`), OPcache `512 MB` + JIT `128 MB`, MariaDB `innodb_buffer_pool_size = 4G` (`4` instances), `max_connections = 400`, Redis `maxmemory 1024mb` (`allkeys-lru`, tanpa jeda RDB snapshot), serta `sysctl` / `nofile = 65535`.
+    - **4 vCPU / 4 GB RAM**: PHP-FPM `pm.max_children = 60`, OPcache `256 MB`, MariaDB `innodb_buffer_pool_size = 1G`, `max_connections = 200`, Redis `maxmemory 256mb`.
   - Menjalankan migrasi DB, `storage:link`, seeder admin, dan `php artisan optimize`.
 - `cbt-sync-ip.sh` & `cbt-auto-ip.service` — layanan systemd yang otomatis menyamakan `APP_URL=http://<IP-LAN>` di `.env` setiap kali VM menyala.
 

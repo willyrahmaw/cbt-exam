@@ -186,22 +186,34 @@ NGINX_CONF
 rm -f /etc/nginx/sites-enabled/default
 ln -sf /etc/nginx/sites-available/cbt /etc/nginx/sites-enabled/cbt
 
-# (OPcache sudah dikonfigurasi dinamis di 99-cbt-opcache.ini di atas)
+# Pastikan worker_connections Nginx cukup tinggi (default Debian 768 terlalu kecil untuk 700 siswa serentak!)
+if grep -qE '^\s*worker_connections\s+' /etc/nginx/nginx.conf; then
+    sed -i -E 's/^\s*worker_connections\s+[0-9]+;/\tworker_connections 4096;/' /etc/nginx/nginx.conf
+fi
+if ! grep -qE '^\s*worker_rlimit_nofile' /etc/nginx/nginx.conf; then
+    sed -i '/^worker_processes/a worker_rlimit_nofile 65535;' /etc/nginx/nginx.conf
+fi
+if grep -qE '^\s*#\s*multi_accept\s+on;' /etc/nginx/nginx.conf; then
+    sed -i -E 's/^\s*#\s*multi_accept\s+on;/\tmulti_accept on;/' /etc/nginx/nginx.conf
+fi
 
+# Auto-tuning aman agar tidak OOM / 502 saat 700 siswa serentak
 TOTAL_RAM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo)
 if [[ "$TOTAL_RAM_MB" -ge 12288 ]]; then
-    FPM_MAX_CHILDREN=240
+    # Profil 8 vCPU / 16 GB RAM: ~4.8G MariaDB + ~6.0G PHP-FPM + 1.0G Redis + 1.2G OS = ~13G peak (sisa ~3G aman)
+    FPM_MAX_CHILDREN=120
     FPM_START=32
     FPM_MIN_SPARE=24
-    FPM_MAX_SPARE=64
+    FPM_MAX_SPARE=48
     FPM_MAX_REQ=1000
     OPCACHE_MEM=512
     OPCACHE_STR=64
     OPCACHE_JIT="1255"
     OPCACHE_JIT_MEM="128M"
-    DB_POOL_SIZE="6G"
+    DB_POOL_SIZE="4G"
     DB_POOL_INSTANCES=4
-    DB_MAX_CONN=800
+    DB_MAX_CONN=400
+    REDIS_MAXMEM="1024mb"
 else
     FPM_MAX_CHILDREN=60
     FPM_START=8
@@ -214,18 +226,22 @@ else
     OPCACHE_JIT_MEM="0"
     DB_POOL_SIZE="1G"
     DB_POOL_INSTANCES=1
-    DB_MAX_CONN=250
+    DB_MAX_CONN=200
+    REDIS_MAXMEM="256mb"
 fi
 
 cat > /etc/mysql/mariadb.conf.d/99-cbt-tuning.cnf <<DB_CNF
 [mysqld]
 max_connections = ${DB_MAX_CONN}
+thread_cache_size = 100
+table_open_cache = 2000
 innodb_buffer_pool_size = ${DB_POOL_SIZE}
 innodb_buffer_pool_instances = ${DB_POOL_INSTANCES}
 innodb_flush_log_at_trx_commit = 2
 innodb_io_capacity = 1000
 tmp_table_size = 128M
 max_heap_table_size = 128M
+open_files_limit = 65535
 DB_CNF
 systemctl restart mariadb
 
@@ -245,17 +261,43 @@ PHP_INI
 
 cat > "/etc/php/${PHP_VER}/fpm/pool.d/z-cbt-pool.conf" <<POOL_INI
 [www]
+listen.backlog = 4096
 pm = dynamic
 pm.max_children = ${FPM_MAX_CHILDREN}
 pm.start_servers = ${FPM_START}
 pm.min_spare_servers = ${FPM_MIN_SPARE}
 pm.max_spare_servers = ${FPM_MAX_SPARE}
 pm.max_requests = ${FPM_MAX_REQ}
+rlimit_files = 65535
 POOL_INI
+
+if [[ "$USE_REDIS" == "true" ]]; then
+    mkdir -p /etc/redis/redis.conf.d 2>/dev/null || true
+    if [[ -f /etc/redis/redis.conf ]]; then
+        grep -q '^# CBT-TUNING' /etc/redis/redis.conf || cat >> /etc/redis/redis.conf <<REDIS_CNF
+
+# CBT-TUNING
+maxmemory ${REDIS_MAXMEM}
+maxmemory-policy allkeys-lru
+save ""
+appendonly no
+tcp-backlog 2048
+REDIS_CNF
+    fi
+fi
+
+cat > /etc/security/limits.d/99-cbt.conf <<'LIMITS_CONF'
+www-data soft nofile 65535
+www-data hard nofile 65535
+mysql soft nofile 65535
+mysql hard nofile 65535
+LIMITS_CONF
 
 cat > /etc/sysctl.d/99-cbt-tuning.conf <<'SYSCTL_CONF'
 net.core.somaxconn = 4096
 net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
 fs.file-max = 2097152
 SYSCTL_CONF
 sysctl --system >/dev/null 2>&1 || true
@@ -268,6 +310,7 @@ echo "==> [6/6] Mengaktifkan auto-start saat VHD boot & optimasi Laravel..."
 systemctl daemon-reload
 if [[ "$USE_REDIS" == "true" ]]; then
     systemctl enable --now redis-server
+    systemctl restart redis-server
 fi
 systemctl enable --now "$PHP_FPM_SERVICE"
 systemctl restart "$PHP_FPM_SERVICE"
