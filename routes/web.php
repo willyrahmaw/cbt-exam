@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\RekapNilaiExportController;
 use App\Http\Controllers\Admin\UserTemplateController;
 use App\Http\Controllers\Api\LoadTestController;
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\Guru\BkSuratController;
 use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
 use App\Http\Controllers\Portal\AcademicPortalController;
@@ -187,6 +188,8 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/bk', GuruBkIndex::class)->name('bk');
+    Route::get('/bk/{catatanBk}/surat', [BkSuratController::class, 'show'])->name('bk.surat');
+    Route::post('/bk/{catatanBk}/surat', [BkSuratController::class, 'store'])->name('bk.surat.store');
 });
 
 // Area Guru Piket Harian (Guru terjadwal piket, Kesiswaan, & Admin)

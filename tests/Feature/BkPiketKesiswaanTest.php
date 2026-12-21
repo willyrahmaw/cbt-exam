@@ -279,4 +279,66 @@ class BkPiketKesiswaanTest extends TestCase
             ->assertOk()
             ->assertSee('piket.override');
     }
+
+    public function test_bk_can_create_save_and_print_a4_letters_while_regular_guru_is_forbidden(): void
+    {
+        $guruBiasa = User::factory()->create(['role' => 'guru', 'is_bk' => false]);
+        $guruBk = User::factory()->create(['role' => 'guru', 'name' => 'Konselor BK', 'is_bk' => true]);
+        $kelas = Kelas::create(['nama' => 'VII-B', 'tingkat' => 7]);
+        $siswa = User::factory()->create(['role' => 'siswa', 'name' => 'Dina Siswa', 'nomor_induk' => '12345678', 'kelas_id' => $kelas->id]);
+
+        $catatan = CatatanBk::create([
+            'guru_bk_id' => $guruBk->id,
+            'siswa_id' => $siswa->id,
+            'kelas_id' => $kelas->id,
+            'tanggal' => '2026-12-21',
+            'jenis_layanan' => 'individu',
+            'kategori' => 'kedisiplinan',
+            'permasalahan' => 'Sering terlambat dan 3x alpa',
+            'tindak_lanjut' => 'Panggilan orang tua',
+            'status' => 'pantau',
+        ]);
+
+        // Guru biasa ditolak
+        $this->actingAs($guruBiasa)->get(route('guru.bk.surat', $catatan->id))->assertForbidden();
+
+        // Guru BK dapat membuka halaman surat A4
+        $this->actingAs($guruBk)
+            ->get(route('guru.bk.surat', $catatan->id))
+            ->assertOk()
+            ->assertSee('210mm 297mm', false)
+            ->assertSee('Dina Siswa')
+            ->assertSee('VII-B');
+
+        // Simpan surat ke arsip surat_bk & audit log
+        $this->actingAs($guruBk)
+            ->post(route('guru.bk.surat.store', $catatan->id), [
+                'jenis_surat' => 'panggilan_ortu',
+                'nomor_surat' => '421.3/009/BK/2026',
+                'tempat_surat' => 'Wonosari',
+                'tanggal_surat' => '2026-12-21',
+                'hari_tanggal_temu' => 'Rabu, 23 Desember 2026',
+                'waktu_temu' => '09.00 WIB',
+                'tempat_temu' => 'Ruang BK',
+                'menghadap' => 'Konselor BK',
+                'isi_alasan' => 'Koordinasi pembinaan kedisiplinan siswa',
+                'action' => 'save_and_print',
+            ])
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('surat_bk', [
+            'catatan_bk_id' => $catatan->id,
+            'siswa_id' => $siswa->id,
+            'nomor_surat' => '421.3/009/BK/2026',
+            'jenis_surat' => 'panggilan_ortu',
+        ]);
+        $this->assertDatabaseHas('audit_logs', ['action' => 'bk.surat_saved']);
+
+        // Buka ulang menampilkan arsip tersimpan
+        $this->actingAs($guruBk)
+            ->get(route('guru.bk.surat', $catatan->id))
+            ->assertOk()
+            ->assertSee('421.3/009/BK/2026')
+            ->assertSee('Rabu, 23 Desember 2026');
+    }
 }

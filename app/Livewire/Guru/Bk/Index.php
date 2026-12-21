@@ -229,6 +229,7 @@ class Index extends Component
             ->get(['id', 'name', 'nomor_induk', 'kelas_id']);
 
         $baseQuery = CatatanBk::with(['siswa:id,name,nomor_induk', 'kelas:id,nama', 'guruBk:id,name'])
+            ->withCount('surats')
             ->when($this->filterKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $this->filterKelasId))
             ->when($this->filterKategori !== '', fn ($q) => $q->where('kategori', $this->filterKategori))
             ->when($this->filterStatus !== '', fn ($q) => $q->where('status', $this->filterStatus))

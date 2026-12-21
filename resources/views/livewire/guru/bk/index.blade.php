@@ -296,6 +296,17 @@
                                 </span>
                             </td>
                             <td class="px-4 py-3 no-print text-right whitespace-nowrap space-x-2">
+                                <a
+                                    href="{{ route('guru.bk.surat', $item->id) }}"
+                                    target="_blank"
+                                    class="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs font-semibold border border-indigo-200"
+                                    title="Buat / Cetak Surat A4"
+                                >
+                                    <span>Surat</span>
+                                    @if (($item->surats_count ?? 0) > 0)
+                                        <span class="px-1.5 rounded-full bg-indigo-600 text-white text-[10px]">{{ $item->surats_count }}</span>
+                                    @endif
+                                </a>
                                 <button type="button" wire:click="openEdit({{ $item->id }})" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Edit</button>
                                 <button
                                     type="button"
