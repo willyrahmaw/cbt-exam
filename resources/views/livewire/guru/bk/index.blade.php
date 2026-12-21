@@ -153,15 +153,8 @@
             $bkTempat = \App\Models\CbtSetting::get('school_kabupaten') ?: '';
             $bkDateLine = ($bkTempat !== '' ? $bkTempat.', ' : '').now()->translatedFormat('d F Y');
         @endphp
-        <div class="grid grid-cols-2 gap-8 pt-6 mt-4 text-[9.5pt] break-inside-avoid">
-            <div class="text-center">
-                <div>Mengetahui,</div>
-                <div class="font-semibold">Kepala Sekolah</div>
-                <div class="h-16"></div>
-                <div class="font-bold underline">{{ \App\Models\CbtSetting::get('headmaster_name', 'Kepala Sekolah') }}</div>
-                <div>NIP. {{ \App\Models\CbtSetting::get('headmaster_nip') ?: '-' }}</div>
-            </div>
-            <div class="text-center">
+        <div class="flex justify-end pt-6 mt-4 text-[9.5pt] break-inside-avoid">
+            <div class="text-center" style="width: 240px;">
                 <div>{{ $bkDateLine }}</div>
                 <div class="font-semibold">Guru BK / Konselor</div>
                 <div class="h-16"></div>

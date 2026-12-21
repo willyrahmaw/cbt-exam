@@ -14,10 +14,24 @@
         .no-print {
             font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
         }
+        .bk-a4-sheet {
+            font-family: "Times New Roman", Times, Georgia, serif;
+            font-size: 11.5pt;
+            line-height: 1.55;
+            color: #000000;
+        }
+        .bk-indent {
+            text-indent: 1.15cm;
+            text-align: justify;
+        }
+        .bk-detail-table td {
+            padding: 2px 0;
+            vertical-align: top;
+        }
         @media print {
             @page {
                 size: 210mm 297mm;
-                margin: 14mm 18mm;
+                margin: 14mm 20mm 16mm 20mm;
             }
             body {
                 background: #ffffff !important;
@@ -187,74 +201,85 @@
         };
     @endphp
 
-    <article class="bk-a4-sheet max-w-[210mm] min-h-[297mm] mx-auto bg-white border border-neutral-300 shadow-sm px-12 py-10 text-[11.5pt] leading-relaxed">
+    <article class="bk-a4-sheet max-w-[210mm] min-h-[297mm] mx-auto bg-white border border-neutral-300 shadow-sm px-14 py-10">
         @include('print._kop-surat')
 
         @if ($form['jenis_surat'] === 'pernyataan')
-            <div class="text-center mt-6 mb-5">
+            <div class="text-center mt-8 mb-6">
                 <h2 class="text-[13pt] font-bold uppercase underline tracking-wide">SURAT PERNYATAAN KOMITMEN PESERTA DIDIK</h2>
                 @if ($form['nomor_surat'] !== '')
-                    <div class="text-[10.5pt] mt-0.5">Nomor: {{ $form['nomor_surat'] }}</div>
+                    <div class="text-[11pt] mt-1">Nomor: {{ $form['nomor_surat'] }}</div>
                 @endif
             </div>
 
-            <p class="mb-2">Yang bertanda tangan di bawah ini, saya:</p>
-            <table class="w-full mb-4 ml-4 text-[11pt]">
-                <tr><td class="w-44 py-0.5">Nama Lengkap</td><td class="w-4">:</td><td class="font-bold">{{ $studentName }}</td></tr>
-                <tr><td class="py-0.5">NIS / NISN</td><td>:</td><td>{{ $studentNis }}</td></tr>
-                <tr><td class="py-0.5">Kelas</td><td>:</td><td>{{ $className }}</td></tr>
-                <tr><td class="py-0.5">Sekolah</td><td>:</td><td>{{ $schoolName }}</td></tr>
+            <p class="mb-2.5 text-justify">Yang bertanda tangan di bawah ini, saya peserta didik {{ $schoolName }}:</p>
+            <table class="bk-detail-table w-full mb-5" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                <tr><td style="width: 155px;">Nama Lengkap</td><td style="width: 16px;">:</td><td class="font-bold">{{ $studentName }}</td></tr>
+                <tr><td>NIS / NISN</td><td>:</td><td>{{ $studentNis }}</td></tr>
+                <tr><td>Kelas</td><td>:</td><td>{{ $className }}</td></tr>
+                <tr><td>Satuan Pendidikan</td><td>:</td><td>{{ $schoolName }}</td></tr>
             </table>
 
-            <p class="mb-2 text-justify">Dengan penuh kesadaran dan tanpa paksaan dari pihak manapun, menyatakan bahwa saya telah menerima bimbingan dan arahan dari Guru Bimbingan Konseling (BK) terkait:</p>
-            <div class="border border-neutral-400 rounded px-4 py-2.5 mb-4 text-[11pt] whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</div>
+            <p class="bk-indent mb-2.5">
+                Dengan penuh kesadaran, kejujuran, dan tanpa paksaan dari pihak manapun, saya menyatakan bahwa saya telah menerima layanan bimbingan dan arahan dari Guru Bimbingan dan Konseling (BK) sehubungan dengan permasalahan berikut:
+            </p>
+            <p class="mb-4 text-justify italic whitespace-pre-line" style="margin-left: 1.15cm; padding-left: 10px; border-left: 2px solid #000000;">{{ $form['isi_alasan'] ?: '-' }}</p>
 
-            <p class="mb-2 text-justify">Sehubungan dengan hal tersebut, saya berjanji dan berkomitmen untuk:</p>
-            <ol class="list-decimal ml-8 mb-4 space-y-1 text-justify">
-                <li>Mematuhi seluruh tata tertib dan peraturan yang berlaku di {{ $schoolName }}.</li>
-                <li>Menjaga sikap disiplin, sopan santun, dan meningkatkan kehadiran serta prestasi belajar.</li>
-                <li>Bersedia menerima tindak lanjut pembinaan sesuai ketentuan sekolah apabila mengulangi perbuatan tersebut.</li>
+            <p class="bk-indent mb-2">
+                Sehubungan dengan hal tersebut, saya berjanji dan berkomitmen dengan sungguh-sungguh untuk:
+            </p>
+            <ol class="list-decimal mb-4 space-y-1.5 text-justify" style="margin-left: 1.85cm;">
+                <li>Mematuhi seluruh tata tertib, norma, dan peraturan yang berlaku di {{ $schoolName }}.</li>
+                <li>Menjaga sikap disiplin, sopan santun, serta meningkatkan kehadiran dan kesungguhan dalam mengikuti kegiatan belajar mengajar.</li>
+                <li>Bersedia menerima tindak lanjut pembinaan sesuai ketentuan sekolah apabila di kemudian hari mengulangi pelanggaran atau mengabaikan komitmen ini.</li>
             </ol>
 
-            <p class="mb-8 text-justify">Demikian surat pernyataan ini saya buat dengan sebenar-benarnya untuk dapat dipergunakan sebagaimana mestinya.</p>
+            <p class="bk-indent mb-10">
+                Demikian surat pernyataan ini saya buat dengan sebenar-benarnya dan penuh rasa tanggung jawab untuk dapat dipergunakan sebagaimana mestinya.
+            </p>
 
-            <div class="text-right mb-3 text-[11pt]">{{ $dateLine }}</div>
-            <div class="grid grid-cols-3 gap-4 text-center text-[10.5pt] mt-2">
+            <div class="flex justify-end mb-2">
+                <div class="text-center" style="width: 240px;">{{ $dateLine }}</div>
+            </div>
+            <div class="grid grid-cols-3 gap-6 text-center text-[10.5pt] mt-2">
                 <div>
                     <div>Mengetahui,</div>
                     <div>Orang Tua / Wali</div>
-                    <div class="h-16"></div>
+                    <div class="h-20"></div>
                     <div class="font-bold">( .............................. )</div>
                 </div>
                 <div>
                     <div>Mengetahui,</div>
                     <div>Guru BK / Konselor</div>
-                    <div class="h-16"></div>
+                    <div class="h-20"></div>
                     <div class="font-bold underline">{{ $guruName }}</div>
-                    <div class="text-[9.5pt]">NIP. {{ $guruNip }}</div>
+                    <div class="text-[10pt]">NIP. {{ $guruNip }}</div>
                 </div>
                 <div>
                     <div>Yang Membuat Pernyataan,</div>
                     <div>Peserta Didik</div>
-                    <div class="h-16"></div>
+                    <div class="h-20"></div>
                     <div class="font-bold underline">{{ $studentName }}</div>
-                    <div class="text-[9.5pt]">NIS. {{ $studentNis }}</div>
+                    <div class="text-[10pt]">NIS. {{ $studentNis }}</div>
                 </div>
             </div>
         @else
-            <!-- Header Surat Dinas -->
-            <div class="flex justify-between items-start gap-6 mt-5 mb-5 text-[11pt]">
-                <table class="text-[11pt]">
-                    <tr><td class="w-24 py-0.5 align-top">Nomor</td><td class="w-3 align-top">:</td><td>{{ $form['nomor_surat'] !== '' ? $form['nomor_surat'] : '........................................' }}</td></tr>
-                    <tr><td class="py-0.5 align-top">Lampiran</td><td class="align-top">:</td><td>-</td></tr>
-                    <tr><td class="py-0.5 align-top">Hal</td><td class="align-top">:</td><td class="font-bold">{{ $perihal }}</td></tr>
+            <!-- Header Surat Dinas Resmi -->
+            <div class="flex justify-between items-start gap-6 mt-6 mb-7 text-[11pt]">
+                <table class="bk-detail-table">
+                    <tr><td style="width: 88px;">Nomor</td><td style="width: 14px;">:</td><td>{{ $form['nomor_surat'] !== '' ? $form['nomor_surat'] : '........................................' }}</td></tr>
+                    <tr><td>Sifat</td><td>:</td><td>Penting</td></tr>
+                    <tr><td>Lampiran</td><td>:</td><td>-</td></tr>
+                    <tr><td>Hal</td><td>:</td><td class="font-bold underline">{{ $perihal }}</td></tr>
                 </table>
                 <div class="text-right shrink-0">{{ $dateLine }}</div>
             </div>
 
-            <div class="mb-5 text-[11pt]">
-                <div>Kepada Yth.</div>
-                <div class="font-bold">Bapak / Ibu Orang Tua / Wali dari {{ $studentName }}</div>
+            <!-- Tujuan Surat -->
+            <div class="mb-6 text-[11.5pt]" style="line-height: 1.45;">
+                <div>Kepada</div>
+                <div>Yth. Bapak / Ibu Orang Tua / Wali dari</div>
+                <div class="font-bold">{{ $studentName }}</div>
                 <div>Kelas {{ $className }} (NIS: {{ $studentNis }})</div>
                 <div>di Tempat</div>
             </div>
@@ -262,67 +287,69 @@
             <p class="mb-3">Dengan hormat,</p>
 
             @if ($form['jenis_surat'] === 'home_visit')
-                <p class="mb-3 text-justify">
-                    Dalam rangka menjalin komunikasi serta kerja sama antara pihak sekolah dan orang tua/wali dalam pembinaan peserta didik atas nama <strong>{{ $studentName }}</strong> (Kelas <strong>{{ $className }}</strong>), bersama ini kami memberitahukan bahwa tim Bimbingan Konseling (BK) bermaksud melaksanakan kegiatan <strong>Kunjungan Rumah (<em>Home Visit</em>)</strong> pada:
+                <p class="bk-indent mb-3.5">
+                    Dalam rangka menjalin komunikasi serta kerja sama antara pihak sekolah dan orang tua/wali dalam pembinaan dan pendampingan peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>), bersama ini kami memberitahukan bahwa Layanan Bimbingan dan Konseling (BK) {{ $schoolName }} bermaksud melaksanakan kegiatan <strong>Kunjungan Rumah (<em>Home Visit</em>)</strong> yang direncanakan pada:
                 </p>
-                <table class="w-full mb-4 ml-6 text-[11pt]">
-                    <tr><td class="w-40 py-0.5">Hari / Tanggal</td><td class="w-4">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Kediaman Orang Tua / Wali Siswa' }}</td></tr>
-                    <tr><td class="py-0.5">Petugas</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
-                    <tr><td class="py-0.5 align-top">Keperluan</td><td class="align-top">:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
+                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                    <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Kediaman Orang Tua / Wali Siswa' }}</td></tr>
+                    <tr><td>Petugas BK</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
+                    <tr><td>Keperluan</td><td>:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
                 </table>
-                <p class="mb-6 text-justify">
-                    Kami mohon kesediaan Bapak/Ibu untuk menerima kunjungan tersebut demi kelancaran pendampingan dan perkembangan belajar ananda. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
+                <p class="bk-indent mb-4">
+                    Kami mohon kesediaan Bapak/Ibu untuk meluangkan waktu guna menerima kunjungan tersebut demi kelancaran pendampingan dan perkembangan belajar ananda di sekolah.
+                </p>
+                <p class="bk-indent mb-10">
+                    Demikian pemberitahuan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @elseif ($form['jenis_surat'] === 'peringatan')
-                <p class="mb-3 text-justify">
-                    Berdasarkan hasil pemantauan dan catatan layanan Bimbingan Konseling (BK) di {{ $schoolName }}, kami menyampaikan <strong>{{ $spOptions[$form['level_sp']] ?? $form['level_sp'] }}</strong> kepada peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>) sehubungan dengan hal berikut:
+                <p class="bk-indent mb-3.5">
+                    Berdasarkan hasil pemantauan, pencatatan, serta pembinaan pada Layanan Bimbingan dan Konseling (BK) {{ $schoolName }}, bersama ini kami menyampaikan <strong>{{ $spOptions[$form['level_sp']] ?? $form['level_sp'] }}</strong> kepada peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>) sehubungan dengan hal-hal sebagai berikut:
                 </p>
-                <div class="border border-neutral-400 rounded px-4 py-2.5 mb-4 text-[11pt] whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</div>
-                <p class="mb-3 text-justify">
-                    Kami mengharapkan kerja sama Bapak/Ibu untuk memberikan pembinaan dan pengawasan lebih lanjut di rumah. Untuk koordinasi lebih lanjut, Bapak/Ibu dimohon hadir di sekolah pada:
+                <p class="mb-4 text-justify whitespace-pre-line" style="margin-left: 1.15cm; padding-left: 10px; border-left: 2px solid #000000;">{{ $form['isi_alasan'] ?: '-' }}</p>
+                <p class="bk-indent mb-3">
+                    Sehubungan dengan hal tersebut, kami mengharapkan dukungan dan pengawasan Bapak/Ibu di rumah. Untuk koordinasi serta penyusunan langkah pembinaan bersama, Bapak/Ibu dimohon kehadirannya di sekolah pada:
                 </p>
-                <table class="w-full mb-4 ml-6 text-[11pt]">
-                    <tr><td class="w-40 py-0.5">Hari / Tanggal</td><td class="w-4">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang BK' }}</td></tr>
-                    <tr><td class="py-0.5">Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
+                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                    <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang Bimbingan dan Konseling (BK)' }}</td></tr>
+                    <tr><td>Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
                 </table>
-                <p class="mb-6 text-justify">
-                    Demikian surat pemberitahuan dan peringatan ini kami sampaikan. Atas perhatian dan kerja sama Bapak/Ibu, kami ucapkan terima kasih.
+                <p class="bk-indent mb-10">
+                    Demikian surat pemberitahuan dan peringatan ini kami sampaikan agar menjadi perhatian bersama. Atas kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @else
-                <p class="mb-3 text-justify">
-                    Mengharap dengan hormat kehadiran Bapak/Ibu Orang Tua/Wali dari peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>) untuk berkonsultasi mengenai perkembangan dan pembinaan putra/putri Bapak/Ibu di sekolah pada:
+                <p class="bk-indent mb-3.5">
+                    Dalam rangka pembinaan dan peningkatan perkembangan belajar peserta didik atas nama <strong>{{ $studentName }}</strong> (NIS: {{ $studentNis }}, Kelas <strong>{{ $className }}</strong>), kami mengharapkan kehadiran Bapak/Ibu Orang Tua/Wali untuk berkonsultasi bersama Layanan Bimbingan dan Konseling (BK) {{ $schoolName }} pada:
                 </p>
-                <table class="w-full mb-4 ml-6 text-[11pt]">
-                    <tr><td class="w-40 py-0.5">Hari / Tanggal</td><td class="w-4">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
-                    <tr><td class="py-0.5">Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang Bimbingan Konseling (BK)' }}</td></tr>
-                    <tr><td class="py-0.5">Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
-                    <tr><td class="py-0.5 align-top">Keperluan</td><td class="align-top">:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
+                <table class="bk-detail-table w-full mb-4" style="margin-left: 1.15cm; width: calc(100% - 1.15cm);">
+                    <tr><td style="width: 155px;">Hari / Tanggal</td><td style="width: 16px;">:</td><td class="font-bold">{{ $form['hari_tanggal_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Waktu</td><td>:</td><td>{{ $form['waktu_temu'] ?: '-' }}</td></tr>
+                    <tr><td>Tempat</td><td>:</td><td>{{ $form['tempat_temu'] ?: 'Ruang Bimbingan dan Konseling (BK)' }}</td></tr>
+                    <tr><td>Menghadap</td><td>:</td><td>{{ $form['menghadap'] ?: $guruName }}</td></tr>
+                    <tr><td>Keperluan</td><td>:</td><td class="whitespace-pre-line">{{ $form['isi_alasan'] ?: '-' }}</td></tr>
                 </table>
-                <p class="mb-6 text-justify">
-                    Mengingat pentingnya hal tersebut demi kebaikan bersama dan kemajuan belajar ananda, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kerja samanya, kami ucapkan terima kasih.
+                <p class="bk-indent mb-10">
+                    Mengingat pentingnya pertemuan tersebut demi kepentingan dan kemajuan belajar putra/putri Bapak/Ibu, kami sangat mengharapkan kehadiran Bapak/Ibu tepat pada waktunya. Atas perhatian dan kerja sama Bapak/Ibu, kami mengucapkan terima kasih.
                 </p>
             @endif
 
-            <div class="grid grid-cols-2 gap-10 mt-10 text-[11pt]">
-                <div class="text-center">
-                    <div>Mengetahui,</div>
-                    <div>Kepala Sekolah</div>
-                    <div class="h-20"></div>
-                    <div class="font-bold underline">{{ $headmasterName }}</div>
-                    <div class="text-[10pt]">NIP. {{ $headmasterNip }}</div>
-                </div>
-                <div class="text-center">
+            <!-- Tanda Tangan Tunggal: Hanya Guru BK / Konselor -->
+            <div class="flex justify-end mt-12">
+                <div class="text-center" style="width: 265px;">
                     <div>Hormat kami,</div>
-                    <div>Guru BK / Konselor</div>
-                    <div class="h-20"></div>
+                    <div>Guru Bimbingan dan Konseling (BK)</div>
+                    <div class="h-24"></div>
                     <div class="font-bold underline">{{ $guruName }}</div>
-                    <div class="text-[10pt]">NIP. {{ $guruNip }}</div>
+                    <div class="text-[10.5pt]">NIP. {{ $guruNip }}</div>
                 </div>
+            </div>
+
+            <div class="mt-14 pt-2 text-[9.5pt] text-neutral-700">
+                <div class="underline">Tembusan:</div>
+                <div>1. Arsip Layanan Bimbingan dan Konseling (BK)</div>
             </div>
         @endif
     </article>

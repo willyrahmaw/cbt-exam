@@ -302,13 +302,15 @@ class BkPiketKesiswaanTest extends TestCase
         // Guru biasa ditolak
         $this->actingAs($guruBiasa)->get(route('guru.bk.surat', $catatan->id))->assertForbidden();
 
-        // Guru BK dapat membuka halaman surat A4
+        // Guru BK dapat membuka halaman surat A4 (hanya TTD Guru BK, tanpa Kepala Sekolah)
         $this->actingAs($guruBk)
             ->get(route('guru.bk.surat', $catatan->id))
             ->assertOk()
             ->assertSee('210mm 297mm', false)
             ->assertSee('Dina Siswa')
-            ->assertSee('VII-B');
+            ->assertSee('VII-B')
+            ->assertSee('Guru Bimbingan dan Konseling (BK)')
+            ->assertDontSee('Mengetahui,');
 
         // Simpan surat ke arsip surat_bk & audit log
         $this->actingAs($guruBk)
