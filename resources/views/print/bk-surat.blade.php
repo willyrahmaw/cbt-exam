@@ -347,9 +347,11 @@
                 </div>
             </div>
 
-            <div class="mt-6 pt-1 text-[9.5pt] text-neutral-700">
+            <div class="mt-4 pt-1 text-[9.5pt] leading-snug text-neutral-800">
                 <div class="underline">Tembusan:</div>
-                <div>1. Arsip Layanan Bimbingan dan Konseling (BK)</div>
+                <div>1. Kepala Sekolah (sebagai laporan)</div>
+                <div>2. Wali Kelas {{ $className }}</div>
+                <div>3. Arsip Bimbingan dan Konseling (BK)</div>
             </div>
         @endif
     </article>
