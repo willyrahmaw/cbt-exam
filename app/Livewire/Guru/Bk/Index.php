@@ -4,6 +4,7 @@ namespace App\Livewire\Guru\Bk;
 
 use App\Models\AbsensiPiketDetail;
 use App\Models\CatatanBk;
+use App\Models\CatatanPoinSiswa;
 use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
@@ -117,6 +118,21 @@ class Index extends Component
         $this->kategori = 'kedisiplinan';
         $this->status = 'pantau';
         $this->permasalahan = "Tindak lanjut ketidakhadiran: tercatat {$alpaCount} kali Alpa (A) pada rekap absensi piket.";
+        $this->tampil_di_kesiswaan = true;
+        $this->resetErrorBag();
+        $this->isModalOpen = true;
+    }
+
+    public function openCreateForPointAlert(int $siswaId, ?int $kelasId, int $totalPoin, string $level): void
+    {
+        $this->reset(['editingId', 'tindak_lanjut']);
+        $this->formKelasId = $kelasId ? (string) $kelasId : '';
+        $this->formSiswaId = (string) $siswaId;
+        $this->tanggal = now()->toDateString();
+        $this->jenis_layanan = 'individu';
+        $this->kategori = 'kedisiplinan';
+        $this->status = 'pantau';
+        $this->permasalahan = "Tindak lanjut Buku Poin: akumulasi poin pelanggaran mencapai {$totalPoin} poin ({$level}).";
         $this->tampil_di_kesiswaan = true;
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -261,6 +277,24 @@ class Index extends Component
             ->take(12)
             ->get();
 
+        $poinThresholds = CatatanPoinSiswa::thresholds();
+        $highPointAlerts = CatatanPoinSiswa::query()
+            ->select('siswa_id', DB::raw('SUM(poin) as total_poin'))
+            ->where('jenis', 'pelanggaran')
+            ->when($this->filterDari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $this->filterDari))
+            ->when($this->filterSampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $this->filterSampai))
+            ->groupBy('siswa_id')
+            ->havingRaw('SUM(poin) >= ?', [$poinThresholds['sp1']])
+            ->orderByDesc('total_poin')
+            ->with('siswa:id,name,nomor_induk,kelas_id', 'siswa.kelas:id,nama')
+            ->take(12)
+            ->get()
+            ->map(function ($row) use ($poinThresholds) {
+                $row->warning = CatatanPoinSiswa::resolveWarningLevel((int) $row->total_poin, $poinThresholds);
+
+                return $row;
+            });
+
         $summaryStats = [
             'total' => $allFiltered->count(),
             'proses' => $allFiltered->where('status', 'proses')->count(),
@@ -284,6 +318,8 @@ class Index extends Component
             'records' => $records,
             'printRecords' => $allFiltered,
             'highAlpaAlerts' => $highAlpaAlerts,
+            'highPointAlerts' => $highPointAlerts,
+            'poinThresholds' => $poinThresholds,
             'summaryStats' => $summaryStats,
             'selectedKelasName' => $selectedKelasName,
             'selectedKategoriLabel' => $selectedKategoriLabel,

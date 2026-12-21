@@ -1408,5 +1408,8 @@ class DatabaseSeeder extends Seeder
 
         // 18. CONTOH SISWA ALPA >= 3 UNTUK PERINGATAN BK (/guru/bk)
         $this->call(BkAlpaAlertSeeder::class);
+
+        // 19. BUKU POIN SISWA (MASTER PELANGGARAN/REWARD, AMBANG SP & CONTOH TRANSAKSI)
+        $this->call(BukuPoinSeeder::class);
     }
 }

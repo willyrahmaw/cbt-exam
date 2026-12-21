@@ -8,6 +8,7 @@ use App\Http\Controllers\Guru\BkSuratController;
 use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
 use App\Http\Controllers\Portal\AcademicPortalController;
+use App\Http\Controllers\Portal\BukuPoinController;
 use App\Http\Controllers\Portal\ExecutivePortalController;
 use App\Http\Controllers\Portal\KesiswaanAndAbsenController;
 use App\Http\Controllers\Print\DokumenUjianController;
@@ -23,6 +24,7 @@ use App\Livewire\Admin\HariLibur\Index as AdminHariLiburIndex;
 use App\Livewire\Admin\JadwalPiket\Index as AdminJadwalPiketIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
 use App\Livewire\Admin\Mapel\Index as MapelIndex;
+use App\Livewire\Admin\MasterPoin\Index as AdminMasterPoinIndex;
 use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
 use App\Livewire\Admin\Mulok\Index as MulokIndex;
 use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
@@ -34,6 +36,7 @@ use App\Livewire\Admin\Ujian\Index as AdminUjianIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Auth\Login;
 use App\Livewire\Guru\Bk\Index as GuruBkIndex;
+use App\Livewire\Guru\BukuPoin\Index as GuruBukuPoinIndex;
 use App\Livewire\Guru\Cetak\KartuPeserta as GuruCetakKartuPeserta;
 use App\Livewire\Guru\Dashboard as GuruDashboard;
 use App\Livewire\Guru\Penilaian\AnalisisSoal;
@@ -150,6 +153,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
     Route::get('/hari-libur', AdminHariLiburIndex::class)->name('hari-libur');
     Route::get('/jadwal-piket', AdminJadwalPiketIndex::class)->name('jadwal-piket');
+    Route::get('/master-poin', AdminMasterPoinIndex::class)->name('master-poin');
+    Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
+    Route::delete('/buku-poin/{catatanPoin}', [BukuPoinController::class, 'destroy'])->name('buku-poin.destroy');
     Route::get('/audit-logs', AdminAuditLogsIndex::class)->name('audit-logs');
 });
 
@@ -188,6 +195,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/bk', GuruBkIndex::class)->name('bk');
+    Route::get('/buku-poin', GuruBukuPoinIndex::class)->name('buku-poin');
     Route::get('/bk/{catatanBk}/surat', [BkSuratController::class, 'show'])->name('bk.surat');
     Route::post('/bk/{catatanBk}/surat', [BkSuratController::class, 'store'])->name('bk.surat.store');
 });
@@ -247,6 +255,8 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
+    Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
 });
 
 // Tenant Waka Akademik & Kurikulum (akses penuh 21 kelas + edit Nilai Ijazah)
@@ -266,6 +276,8 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
+    Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
 });
 
 // Nilai & Akademik di dalam Portal Admin (sidebar & layout Admin, akses penuh)
@@ -294,6 +306,8 @@ Route::middleware(['auth', 'role:kesiswaan,admin'])->prefix('kesiswaan')->name('
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/catatan-bk', [KesiswaanAndAbsenController::class, 'catatanBk'])->name('catatan-bk');
+    Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
 });
 
 // Tenant Portal Terpisah: Orang Tua, Kepala Sekolah, & Pengawas Pembina
