@@ -13,6 +13,7 @@ use App\Models\GradebookEntry;
 use App\Models\Kelas;
 use App\Models\KolaborasiOrtu;
 use App\Models\SupervisionNote;
+use App\Models\Ujian;
 use App\Models\User;
 use App\Services\AcademicSummaryService;
 use App\Services\LoginPageSettingsService;
@@ -80,6 +81,20 @@ class ExecutivePortalController extends Controller
                 ->latest('id')
                 ->paginate(15, ['*'], 'rapor_page')
                 ->withQueryString();
+
+            $ujianIdsFromMap = [];
+            foreach ($gradebookEntries as $entry) {
+                $map = (array) ($entry->gradebook?->sumatif_ujian_map ?? []);
+                foreach ($map as $val) {
+                    $id = is_array($val) ? (int) ($val['ujian_id'] ?? 0) : (int) $val;
+                    if ($id > 0) {
+                        $ujianIdsFromMap[] = $id;
+                    }
+                }
+            }
+            $ujianTitlesMap = $ujianIdsFromMap !== []
+                ? Ujian::whereIn('id', array_unique($ujianIdsFromMap))->pluck('judul', 'id')->all()
+                : [];
 
             $attendanceCounts = AbsensiPiketDetail::where('siswa_id', $student->id)
                 ->selectRaw('status, COUNT(*) as total')
@@ -177,6 +192,7 @@ class ExecutivePortalController extends Controller
             'attempts' => $attempts,
             'characterReports' => $characterReports,
             'gradebookEntries' => $gradebookEntries,
+            'ujianTitlesMap' => $ujianTitlesMap ?? [],
             'attendanceSummary' => $attendanceSummary,
             'recentAbsences' => $recentAbsences,
             'apresiasiRecords' => $apresiasiRecords,

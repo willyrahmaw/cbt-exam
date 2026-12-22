@@ -35,6 +35,7 @@ use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
 use App\Livewire\Admin\Rekap\Index as AdminRekapIndex;
 use App\Livewire\Admin\RuangUjian\Index as RuangUjianIndex;
 use App\Livewire\Admin\Settings\Index as AdminSettingsIndex;
+use App\Livewire\Admin\TahunPelajaran\Index as AdminTahunPelajaranIndex;
 use App\Livewire\Admin\TampilanLogin\Index as AdminTampilanLoginIndex;
 use App\Livewire\Admin\TemaWarna\Index as AdminTemaWarnaIndex;
 use App\Livewire\Admin\Ujian\Editor as AdminUjianEditor;
@@ -157,6 +158,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
     Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
+    Route::get('/tahun-pelajaran', AdminTahunPelajaranIndex::class)->name('tahun-pelajaran');
     Route::get('/tampilan-login', AdminTampilanLoginIndex::class)->name('tampilan-login');
     Route::get('/tema-warna', AdminTemaWarnaIndex::class)->name('tema-warna');
     Route::get('/hak-akses', AdminHakAksesIndex::class)->name('hak-akses');

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Support\AdaptiveCache;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Schema;
 
 class CbtSetting extends Model
 {
@@ -97,6 +98,19 @@ class CbtSetting extends Model
         $years = [];
         for ($y = $currentYear - 4; $y <= $currentYear + 5; $y++) {
             $years[] = $y.'/'.($y + 1);
+        }
+
+        if (Schema::hasTable('tahun_pelajarans')) {
+            try {
+                foreach (TahunPelajaran::query()->orderBy('nama')->pluck('nama') as $namaTp) {
+                    $trimmed = trim((string) $namaTp);
+                    if ($trimmed !== '') {
+                        $years[] = $trimmed;
+                    }
+                }
+            } catch (\Throwable) {
+                // Abaikan jika tabel belum siap
+            }
         }
 
         $active = trim((string) static::get('academic_year', ''));

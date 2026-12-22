@@ -356,7 +356,7 @@
                         <table class="w-full text-xs text-left">
                             <thead class="bg-neutral-50 dark:bg-neutral-800/70">
                                 <tr>
-                                    <th class="px-4 py-3">Mata Pelajaran</th>
+                                    <th class="px-4 py-3">Mata Pelajaran / Ujian</th>
                                     <th class="px-4 py-3 text-center">Semester / Tahun</th>
                                     <th class="px-4 py-3 text-center">Nilai SAS</th>
                                     <th class="px-4 py-3 text-center">Nilai Rapor</th>
@@ -364,9 +364,27 @@
                             </thead>
                             <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
                                 @forelse ($gradebookEntries as $entry)
+                                    @php
+                                        $gbMap = (array) ($entry->gradebook?->sumatif_ujian_map ?? []);
+                                        $gbUjianNames = [];
+                                        foreach ($gbMap as $slot => $val) {
+                                            $uId = is_array($val) ? (int) ($val['ujian_id'] ?? 0) : (int) $val;
+                                            if ($uId > 0 && ! empty($ujianTitlesMap[$uId])) {
+                                                $gbUjianNames[] = $ujianTitlesMap[$uId];
+                                            } elseif (is_array($val) && ! empty($val['judul'])) {
+                                                $gbUjianNames[] = (string) $val['judul'];
+                                            }
+                                        }
+                                        $gbUjianNames = array_values(array_unique($gbUjianNames));
+                                    @endphp
                                     <tr>
-                                        <td class="px-4 py-3 font-semibold text-neutral-900 dark:text-white">
-                                            {{ $entry->gradebook?->mataPelajaran?->nama ?? '-' }}
+                                        <td class="px-4 py-3">
+                                            <div class="font-semibold text-neutral-900 dark:text-white">{{ $entry->gradebook?->mataPelajaran?->nama ?? '-' }}</div>
+                                            @if ($gbUjianNames !== [])
+                                                <div class="text-[11px] text-neutral-500 mt-0.5 leading-snug">
+                                                    {{ implode(' • ', $gbUjianNames) }}
+                                                </div>
+                                            @endif
                                         </td>
                                         <td class="px-4 py-3 text-center text-neutral-500 whitespace-nowrap">
                                             {{ $entry->gradebook?->semester ?? '-' }} &bull; {{ $entry->gradebook?->tahun_pelajaran ?? '-' }}
