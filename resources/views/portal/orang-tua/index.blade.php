@@ -1,77 +1,112 @@
-@extends('layouts.portal')
+@extends($student ? 'layouts.portal' : 'layouts.guest')
 
 @section('content')
     @if (! $student)
-        <div class="max-w-md mx-auto rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 space-y-5 shadow-lg">
-            <div class="flex flex-col items-center text-center pb-4 border-b border-neutral-100 dark:border-neutral-800">
-                @if (!empty($schoolUi['logo_url']))
-                    <img src="{{ $schoolUi['logo_url'] }}" alt="Logo Sekolah" class="h-16 w-16 object-contain mb-2.5" />
-                @elseif (!empty($schoolUi['cover_url']) && ($schoolUi['cover_mode'] ?? 'cover') === 'logo')
-                    <img src="{{ $schoolUi['cover_url'] }}" alt="Logo Sekolah" class="h-16 w-16 object-contain mb-2.5" />
-                @endif
-                <h2 class="text-lg font-black text-neutral-900 dark:text-white tracking-tight">Portal Pemantauan Orang Tua</h2>
-                <p class="text-xs font-semibold text-primary mt-0.5">{{ $schoolUi['school_name'] ?? config('app.name') }}</p>
-                @if (!empty($schoolUi['school_address']))
-                    <p class="text-[11px] text-neutral-500 mt-0.5">{{ $schoolUi['school_address'] }}</p>
-                @endif
-            </div>
-
-            @if (session('error'))
-                <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-medium">
-                    {{ session('error') }}
-                </div>
-            @endif
-
-            @if (session('success'))
-                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
-                    {{ session('success') }}
-                </div>
-            @endif
-
-            <p class="text-xs text-neutral-500 leading-relaxed">
-                Masukkan <strong>NIS / NISN / Nomor Peserta</strong> anak dan <strong>PIN Akses Orang Tua</strong> (default: NIS / Nomor Induk anak jika PIN belum diatur).
-            </p>
-
-            <form method="POST" action="{{ route('portal.orang-tua.login') }}" class="space-y-4" x-data="{ showPin: false }">
-                @csrf
-                <div>
-                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">NIS / NISN / Nomor Peserta Anak</label>
-                    <input
-                        type="text"
-                        name="identifier"
-                        value="{{ old('identifier') }}"
-                        required
-                        placeholder="Contoh: 0012345671 atau CBT26-0001"
-                        class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary"
-                    />
-                </div>
-                <div>
-                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">PIN / Kode Akses</label>
-                    <div class="relative">
-                        <input
-                            :type="showPin ? 'text' : 'password'"
-                            name="pin"
-                            required
-                            placeholder="Masukkan PIN akses"
-                            class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary"
-                        />
-                        <button
-                            type="button"
-                            @click="showPin = !showPin"
-                            class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-neutral-500 hover:text-neutral-800 cursor-pointer"
-                            x-text="showPin ? 'Tutup' : 'Lihat'"
-                        ></button>
+        <div
+            class="min-h-dvh flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-x-hidden"
+            style="background-color: {{ $schoolUi['bg_color'] ?? '#f3f4f6' }};"
+        >
+            @if (($schoolUi['bg_mode'] ?? 'image') === 'text')
+                <div
+                    class="fixed inset-0 overflow-hidden pointer-events-none select-none"
+                    style="opacity: {{ ((int) ($schoolUi['bg_opacity'] ?? 20)) / 100 }};"
+                >
+                    <div
+                        class="absolute -inset-[55%] flex flex-wrap items-center justify-center content-center gap-x-3 gap-y-1"
+                        style="transform: rotate({{ (int) ($schoolUi['bg_text_rotate'] ?? 0) }}deg);"
+                    >
+                        @for ($i = 0; $i < 420; $i++)
+                            <span
+                                class="font-bold tracking-wide whitespace-nowrap leading-tight uppercase"
+                                style="color: {{ $schoolUi['bg_text_color'] ?? '#64748b' }}; font-size: {{ (int) ($schoolUi['bg_text_size'] ?? 14) }}px;"
+                            >{{ $schoolUi['bg_text'] ?? $schoolUi['school_name'] }}</span>
+                        @endfor
                     </div>
                 </div>
-                <button type="submit" class="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white font-bold text-sm transition cursor-pointer shadow-xs">
-                    Lihat Perkembangan Anak
-                </button>
-            </form>
+            @else
+                <div
+                    class="fixed inset-0 {{ !empty($schoolUi['bg_image_is_custom']) ? 'bg-cover bg-center' : 'bg-repeat bg-center' }} pointer-events-none"
+                    style="background-image: url('{{ $schoolUi['bg_image_url'] ?? '/images/doodle-bg.jpg' }}'); {{ !empty($schoolUi['bg_image_is_custom']) ? '' : 'background-size: 520px auto;' }} opacity: {{ ((int) ($schoolUi['bg_opacity'] ?? 40)) / 100 }};"
+                ></div>
+            @endif
 
-            <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 text-center">
-                <a href="{{ route('login') }}" class="text-xs font-semibold text-neutral-500 hover:text-primary transition">
-                    &larr; Kembali ke Halaman Login Utama
-                </a>
+            <div class="relative z-10 w-full max-w-md rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-6 sm:p-8 space-y-5 shadow-2xl">
+                <div class="flex flex-col items-center text-center pb-4 border-b border-neutral-100 dark:border-neutral-800">
+                    @if (!empty($schoolUi['logo_url']))
+                        <img src="{{ $schoolUi['logo_url'] }}" alt="Logo Sekolah" class="h-16 w-16 object-contain mb-2.5" />
+                    @elseif (!empty($schoolUi['cover_url']) && ($schoolUi['cover_mode'] ?? 'cover') === 'logo')
+                        <img src="{{ $schoolUi['cover_url'] }}" alt="Logo Sekolah" class="h-16 w-16 object-contain mb-2.5" />
+                    @else
+                        <div class="w-12 h-12 rounded-2xl bg-primary-100 text-primary-700 flex items-center justify-center mb-2.5">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                            </svg>
+                        </div>
+                    @endif
+                    <h2 class="text-lg font-black text-neutral-900 dark:text-white tracking-tight">Portal Pemantauan Orang Tua</h2>
+                    <p class="text-xs font-semibold text-primary mt-0.5">{{ $schoolUi['school_name'] ?? config('app.name') }}</p>
+                    @if (!empty($schoolUi['school_address']))
+                        <p class="text-[11px] text-neutral-500 mt-0.5">{{ $schoolUi['school_address'] }}</p>
+                    @endif
+                </div>
+
+                @if (session('error'))
+                    <div class="p-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-900 text-rose-700 dark:text-rose-300 text-xs font-medium">
+                        {{ session('error') }}
+                    </div>
+                @endif
+
+                @if (session('success'))
+                    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-900 text-emerald-700 dark:text-emerald-300 text-xs font-medium">
+                        {{ session('success') }}
+                    </div>
+                @endif
+
+                <p class="text-xs text-neutral-500 leading-relaxed">
+                    Masukkan <strong>NIS / NISN / Nomor Peserta</strong> anak dan <strong>PIN Akses Orang Tua</strong> (default: NIS / Nomor Induk anak jika PIN belum diatur).
+                </p>
+
+                <form method="POST" action="{{ route('portal.orang-tua.login') }}" class="space-y-4" x-data="{ showPin: false }">
+                    @csrf
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">NIS / NISN / Nomor Peserta Anak</label>
+                        <input
+                            type="text"
+                            name="identifier"
+                            value="{{ old('identifier') }}"
+                            required
+                            placeholder="Contoh: 0012345671 atau CBT26-0001"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary"
+                        />
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">PIN / Kode Akses</label>
+                        <div class="relative">
+                            <input
+                                :type="showPin ? 'text' : 'password'"
+                                name="pin"
+                                required
+                                placeholder="Masukkan PIN akses"
+                                class="w-full px-3.5 py-2.5 pr-16 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary"
+                            />
+                            <button
+                                type="button"
+                                @click="showPin = !showPin"
+                                class="absolute inset-y-0 right-0 px-3 text-xs font-semibold text-neutral-500 hover:text-neutral-800 cursor-pointer"
+                                x-text="showPin ? 'Tutup' : 'Lihat'"
+                            ></button>
+                        </div>
+                    </div>
+                    <button type="submit" class="w-full py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white font-bold text-sm transition cursor-pointer shadow-xs">
+                        Lihat Perkembangan Anak
+                    </button>
+                </form>
+
+                <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 text-center">
+                    <a href="{{ route('login') }}" class="text-xs font-semibold text-neutral-500 hover:text-primary transition">
+                        &larr; Kembali ke Halaman Login Utama
+                    </a>
+                </div>
             </div>
         </div>
     @else
