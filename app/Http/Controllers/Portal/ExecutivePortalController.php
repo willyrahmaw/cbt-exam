@@ -159,9 +159,18 @@ class ExecutivePortalController extends Controller
             $activeTab = 'ringkasan';
         }
 
+        $navLinks = $student ? [
+            ['label' => 'Dashboard', 'url' => route('portal.orang-tua', ['tab' => 'ringkasan']), 'active' => $activeTab === 'ringkasan'],
+            ['label' => 'Kehadiran', 'url' => route('portal.orang-tua', ['tab' => 'kehadiran']), 'active' => $activeTab === 'kehadiran'],
+            ['label' => 'Nilai Ujian & Rapor', 'url' => route('portal.orang-tua', ['tab' => 'nilai']), 'active' => $activeTab === 'nilai'],
+            ['label' => 'Rapor Karakter', 'url' => route('portal.orang-tua', ['tab' => 'karakter']), 'active' => $activeTab === 'karakter'],
+            ['label' => 'Restitusi & Apresiasi', 'url' => route('portal.orang-tua', ['tab' => 'restitusi']), 'active' => $activeTab === 'restitusi'],
+        ] : [];
+
         return response()->view('portal.orang-tua.index', [
             'portalTitle' => 'Pemantauan Orang Tua',
             'portalSubtitle' => $student ? "Siswa: {$student->name} (Kelas ".($student->kelas?->nama ?? '-').')' : 'Masuk menggunakan NIS / No. Peserta & PIN Anak',
+            'navLinks' => $navLinks,
             'student' => $student,
             'activeTab' => $activeTab,
             'attempts' => $attempts,

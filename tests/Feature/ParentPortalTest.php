@@ -93,8 +93,19 @@ class ParentPortalTest extends TestCase
         $this->get(route('portal.orang-tua'))
             ->assertOk()
             ->assertSee($siswa->name)
+            ->assertSee('Persentase Kehadiran')
+            ->assertSee('Nilai Ujian &amp; Rapor', false)
+            ->assertSee('Restitusi &amp; Apresiasi', false)
+            ->assertDontSee('Membantu merapikan laboratorium')
+            ->assertDontSee('Catatan internal rahasia guru');
+
+        $this->get(route('portal.orang-tua', ['tab' => 'nilai']))
+            ->assertOk()
             ->assertSee('IPA Terpadu')
-            ->assertSee('88.0')
+            ->assertSee('88.0');
+
+        $this->get(route('portal.orang-tua', ['tab' => 'restitusi']))
+            ->assertOk()
             ->assertSee('Membantu merapikan laboratorium')
             ->assertSee('Pendampingan belajar di rumah')
             ->assertDontSee('Catatan internal rahasia guru');

@@ -110,7 +110,7 @@
             </div>
         </div>
     @else
-        <div class="space-y-5" x-data="{ tab: '{{ $activeTab ?? 'ringkasan' }}', setTab(t) { this.tab = t; const u = new URL(window.location.href); u.searchParams.set('tab', t); window.history.replaceState({}, '', u); } }">
+        <div class="space-y-5">
             <!-- Header Profil Anak -->
             <div class="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 shadow-xs">
                 <div class="flex items-center gap-3.5 min-w-0">
@@ -146,28 +146,9 @@
                 </div>
             </div>
 
-            <!-- Navigasi 5 Tab -->
-            <div class="no-print flex flex-wrap gap-2 bg-white dark:bg-neutral-900 p-2 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs">
-                @foreach ([
-                    ['id' => 'ringkasan', 'label' => 'Ringkasan'],
-                    ['id' => 'kehadiran', 'label' => 'Kehadiran'],
-                    ['id' => 'nilai', 'label' => 'Nilai Ujian & Rapor'],
-                    ['id' => 'karakter', 'label' => 'Rapor Karakter'],
-                    ['id' => 'restitusi', 'label' => 'Restitusi & Apresiasi'],
-                ] as $navTab)
-                    <button
-                        type="button"
-                        @click="setTab('{{ $navTab['id'] }}')"
-                        :class="tab === '{{ $navTab['id'] }}' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
-                        class="px-4 py-2 rounded-xl text-xs font-bold transition cursor-pointer"
-                    >
-                        {{ $navTab['label'] }}
-                    </button>
-                @endforeach
-            </div>
-
-            <!-- 1. RINGKASAN -->
-            <div x-show="tab === 'ringkasan'" class="print-only-block space-y-4">
+            <!-- 1. DASHBOARD (RINGKASAN SAJA) -->
+            @if (($activeTab ?? 'ringkasan') === 'ringkasan')
+            <div class="space-y-5">
                 @if (!empty($summaryStats['has_alpa_alert']) || ($summaryStats['total_perlu_tindak_lanjut'] ?? 0) > 0)
                     <div class="rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 p-4 text-xs text-amber-900 dark:text-amber-200 space-y-1">
                         <p class="font-bold">Perhatian &amp; Pendampingan Anak</p>
@@ -210,10 +191,32 @@
                         <div class="text-[11px] text-neutral-400 mt-0.5">Pendampingan karakter</div>
                     </div>
                 </div>
+
+                <!-- Pintasan Menu Portal Orang Tua -->
+                <div class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'kehadiran']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
+                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Kehadiran</p>
+                        <p class="text-xs text-neutral-500 mt-1">Lihat rekap H/S/I/A dan seluruh riwayat ketidakhadiran.</p>
+                    </a>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'nilai']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
+                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Nilai Ujian &amp; Rapor</p>
+                        <p class="text-xs text-neutral-500 mt-1">Lihat seluruh riwayat nilai CBT &amp; nilai buku rapor.</p>
+                    </a>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'karakter']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
+                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Rapor Karakter</p>
+                        <p class="text-xs text-neutral-500 mt-1">Pantau kejujuran, kedisiplinan, tanggung jawab &amp; integritas.</p>
+                    </a>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'restitusi']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
+                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Restitusi &amp; Apresiasi</p>
+                        <p class="text-xs text-neutral-500 mt-1">Lihat catatan positif, restitusi &amp; kolaborasi orang tua.</p>
+                    </a>
+                </div>
             </div>
+            @endif
 
             <!-- 2. KEHADIRAN -->
-            <div x-show="tab === 'kehadiran' || tab === 'ringkasan'" class="print-only-block rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 space-y-4">
+            @if (($activeTab ?? 'ringkasan') === 'kehadiran')
+            <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 space-y-4">
                 <div class="flex items-center justify-between">
                     <h3 class="font-bold text-sm text-neutral-900 dark:text-white">Rekap Kehadiran Anak (Dari Absen Piket)</h3>
                     <span class="text-xs text-neutral-500">Total tercatat: <strong>{{ $attendanceSummary['total'] }} hari</strong></span>
@@ -253,9 +256,11 @@
                     </div>
                 @endif
             </div>
+            @endif
 
             <!-- 3. NILAI UJIAN & RAPOR -->
-            <div x-show="tab === 'nilai' || tab === 'ringkasan'" class="print-only-block grid grid-cols-1 lg:grid-cols-2 gap-5">
+            @if (($activeTab ?? 'ringkasan') === 'nilai')
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                 <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                     <div class="px-5 py-3.5 border-b border-neutral-100 dark:border-neutral-800 font-bold text-sm">Riwayat Nilai Ujian CBT</div>
                     <div class="overflow-x-auto">
@@ -335,9 +340,11 @@
                     @endif
                 </div>
             </div>
+            @endif
 
             <!-- 4. RAPOR KARAKTER -->
-            <div x-show="tab === 'karakter'" class="print-only-block rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+            @if (($activeTab ?? 'ringkasan') === 'karakter')
+            <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
                 <div class="px-5 py-3.5 border-b border-neutral-100 dark:border-neutral-800 font-bold text-sm">Rapor Karakter Saat Ujian</div>
                 <div class="divide-y divide-neutral-100 dark:divide-neutral-800">
                     @forelse ($characterReports as $rep)
@@ -364,9 +371,11 @@
                     <div class="no-print p-4 border-t border-neutral-100 dark:border-neutral-800">{{ $characterReports->appends(['tab' => 'karakter'])->links() }}</div>
                 @endif
             </div>
+            @endif
 
             <!-- 5. RESTITUSI & APRESIASI -->
-            <div x-show="tab === 'restitusi'" class="print-only-block space-y-5">
+            @if (($activeTab ?? 'ringkasan') === 'restitusi')
+            <div class="space-y-5">
                 <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
                     <!-- Apresiasi / Reward -->
                     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
@@ -450,6 +459,7 @@
                     @endif
                 </div>
             </div>
+            @endif
         </div>
     @endif
 @endsection
