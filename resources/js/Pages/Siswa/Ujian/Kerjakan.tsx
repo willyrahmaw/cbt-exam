@@ -335,6 +335,16 @@ export default function Kerjakan({
         onViolation: (type, desc) => {
             void handleViolation(type, desc);
         },
+        onSilentLog: (type, desc) => {
+            void postJson(
+                endpoints.activity,
+                {
+                    event_type: type,
+                    description: desc,
+                },
+                'POST',
+            ).catch(() => {});
+        },
         onFullscreenEntered: () => {
             void postJson(
                 endpoints.activity,

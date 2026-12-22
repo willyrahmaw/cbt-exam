@@ -168,20 +168,36 @@ class ExecutivePortalController extends Controller
             ];
         }
 
-        $allowedTabs = ['ringkasan', 'kehadiran', 'ujian', 'rapor', 'karakter', 'restitusi'];
+        $showParentCognitive = (bool) CbtSetting::get('show_parent_cognitive_score', true);
+        $showParentCharacter = (bool) CbtSetting::get('show_parent_character_score', true);
+
+        $allowedTabs = ['ringkasan', 'kehadiran', 'restitusi'];
+        if ($showParentCognitive) {
+            $allowedTabs[] = 'ujian';
+            $allowedTabs[] = 'rapor';
+        }
+        if ($showParentCharacter) {
+            $allowedTabs[] = 'karakter';
+        }
+
         $activeTab = (string) $request->query('tab', 'ringkasan');
         if (! in_array($activeTab, $allowedTabs, true)) {
             $activeTab = 'ringkasan';
         }
 
-        $navLinks = $student ? [
-            ['label' => 'Dashboard', 'url' => route('portal.orang-tua', ['tab' => 'ringkasan']), 'active' => $activeTab === 'ringkasan'],
-            ['label' => 'Kehadiran', 'url' => route('portal.orang-tua', ['tab' => 'kehadiran']), 'active' => $activeTab === 'kehadiran'],
-            ['label' => 'Nilai Ujian CBT', 'url' => route('portal.orang-tua', ['tab' => 'ujian']), 'active' => $activeTab === 'ujian'],
-            ['label' => 'Nilai Rapor', 'url' => route('portal.orang-tua', ['tab' => 'rapor']), 'active' => $activeTab === 'rapor'],
-            ['label' => 'Rapor Karakter', 'url' => route('portal.orang-tua', ['tab' => 'karakter']), 'active' => $activeTab === 'karakter'],
-            ['label' => 'Restitusi & Apresiasi', 'url' => route('portal.orang-tua', ['tab' => 'restitusi']), 'active' => $activeTab === 'restitusi'],
-        ] : [];
+        $navLinks = [];
+        if ($student) {
+            $navLinks[] = ['label' => 'Dashboard', 'url' => route('portal.orang-tua', ['tab' => 'ringkasan']), 'active' => $activeTab === 'ringkasan'];
+            $navLinks[] = ['label' => 'Kehadiran', 'url' => route('portal.orang-tua', ['tab' => 'kehadiran']), 'active' => $activeTab === 'kehadiran'];
+            if ($showParentCognitive) {
+                $navLinks[] = ['label' => 'Nilai Ujian CBT', 'url' => route('portal.orang-tua', ['tab' => 'ujian']), 'active' => $activeTab === 'ujian'];
+                $navLinks[] = ['label' => 'Nilai Rapor', 'url' => route('portal.orang-tua', ['tab' => 'rapor']), 'active' => $activeTab === 'rapor'];
+            }
+            if ($showParentCharacter) {
+                $navLinks[] = ['label' => 'Rapor Karakter', 'url' => route('portal.orang-tua', ['tab' => 'karakter']), 'active' => $activeTab === 'karakter'];
+            }
+            $navLinks[] = ['label' => 'Restitusi & Apresiasi', 'url' => route('portal.orang-tua', ['tab' => 'restitusi']), 'active' => $activeTab === 'restitusi'];
+        }
 
         return response()->view('portal.orang-tua.index', [
             'portalTitle' => 'Pemantauan Orang Tua',
@@ -189,9 +205,11 @@ class ExecutivePortalController extends Controller
             'navLinks' => $navLinks,
             'student' => $student,
             'activeTab' => $activeTab,
-            'attempts' => $attempts,
-            'characterReports' => $characterReports,
-            'gradebookEntries' => $gradebookEntries,
+            'showParentCognitive' => $showParentCognitive,
+            'showParentCharacter' => $showParentCharacter,
+            'attempts' => $showParentCognitive ? $attempts : collect(),
+            'characterReports' => $showParentCharacter ? $characterReports : collect(),
+            'gradebookEntries' => $showParentCognitive ? $gradebookEntries : collect(),
             'ujianTitlesMap' => $ujianTitlesMap ?? [],
             'attendanceSummary' => $attendanceSummary,
             'recentAbsences' => $recentAbsences,

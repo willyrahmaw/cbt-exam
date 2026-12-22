@@ -145,6 +145,10 @@ class Login extends Component
 
     private function rejectIfStudentAlreadyLoggedIn(User $user): bool
     {
+        if (! (bool) CbtSetting::get('enable_device_binding', true)) {
+            return false;
+        }
+
         if ($user->role === 'siswa' && $user->hasActiveOtherSession(session()->getId())) {
             $msg = 'Akun siswa ini masih aktif login di perangkat atau browser lain. Silakan logout terlebih dahulu sebelum login kembali.';
             $this->dispatch('swal:alert', [

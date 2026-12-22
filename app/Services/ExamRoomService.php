@@ -706,6 +706,27 @@ class ExamRoomService
      */
     public function finishExam(ExamAttempt $attempt, string $reason = 'selesai'): string
     {
+        if ($reason === 'selesai' && $attempt->started_at !== null) {
+            $criteria = CharacterReportService::getCriteria();
+            $threshold = (int) ($criteria['fast_submit_threshold_seconds'] ?? 5);
+            $elapsedSeconds = max(0, (int) $attempt->started_at->diffInSeconds(Carbon::now()));
+
+            if ($threshold > 0 && $elapsedSeconds < $threshold) {
+                ExamActivityLog::create([
+                    'exam_attempt_id' => $attempt->id,
+                    'event_type' => 'submit_terlalu_cepat',
+                    'description' => "Siswa menyelesaikan ujian sangat cepat ({$elapsedSeconds} detik, di bawah batas {$threshold} detik) — terindikasi kurang bersungguh-sungguh.",
+                    'ip_address' => request()->ip(),
+                    'user_agent' => request()->userAgent(),
+                    'payload' => [
+                        'elapsed_seconds' => $elapsedSeconds,
+                        'threshold_seconds' => $threshold,
+                    ],
+                    'created_at' => Carbon::now(),
+                ]);
+            }
+        }
+
         $this->scoringService->gradeAttempt($attempt, $reason);
 
         if ($reason === 'waktu_habis') {

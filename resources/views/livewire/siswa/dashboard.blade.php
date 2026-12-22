@@ -297,7 +297,7 @@
                                             <span class="w-1.5 h-1.5 rounded-full bg-warning-500 animate-pulse"></span>
                                             <span>Menunggu Koreksi Guru</span>
                                         </span>
-                                    @elseif ($attempt->ujian->tampilkan_nilai)
+                                    @elseif ($attempt->ujian->isScoreVisibleToStudent())
                                         <div class="text-right">
                                             <span class="text-base font-black {{ ($attempt->score_total ?? 0) >= ($attempt->ujian->kkm ?? 75) ? 'text-success-700 dark:text-success-400' : 'text-danger-600 dark:text-danger-400' }}">
                                                 {{ $attempt->score_total ?? 0 }}

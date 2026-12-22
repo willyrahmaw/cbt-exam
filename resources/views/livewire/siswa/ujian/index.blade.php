@@ -330,7 +330,7 @@
                                 </td>
                                 <td class="px-5 py-4 whitespace-nowrap text-center">
                                     @if ($attempt && in_array($attempt->status, ['selesai', 'waktu_habis']))
-                                        @if ($ujian->tampilkan_nilai)
+                                        @if ($ujian->isScoreVisibleToStudent())
                                             <span class="text-base font-black text-neutral-900 dark:text-white">
                                                 {{ number_format($attempt->score_total, 1) }}
                                             </span>
@@ -338,7 +338,13 @@
                                                 <span class="text-[10px] text-warning-700 dark:text-warning-400 block">(Koreksi essay berjalan)</span>
                                             @endif
                                         @else
-                                            <span class="text-xs text-neutral-500 dark:text-neutral-400 italic">Disembunyikan guru</span>
+                                            <span class="text-xs text-neutral-500 dark:text-neutral-400 italic block">
+                                                @if ($ujian->isWaitingScheduledRelease())
+                                                    Rilis: {{ $ujian->nilai_dirilis_pada->translatedFormat('d M Y, H:i') }}
+                                                @else
+                                                    Disembunyikan guru
+                                                @endif
+                                            </span>
                                         @endif
                                     @else
                                         <span class="text-neutral-400 dark:text-neutral-500">-</span>

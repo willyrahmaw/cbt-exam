@@ -51,8 +51,8 @@
 
         <x-stat-card
             title="Rata-Rata Nilai"
-            :value="number_format($stats['avg_score'], 1)"
-            subtitle="Akumulasi seluruh ujian"
+            :value="$stats['visible_count'] > 0 ? number_format($stats['avg_score'], 1) : '-'"
+            :subtitle="$stats['visible_count'] > 0 ? 'Dari ujian yang telah dirilis' : 'Menunggu pengumuman nilai'"
             tone="primary"
             valueClass="!text-primary dark:!text-primary-400"
         >
@@ -63,8 +63,8 @@
 
         <x-stat-card
             title="Nilai Tertinggi"
-            :value="number_format($stats['max_score'], 1)"
-            subtitle="Skor capaian terbaik Anda"
+            :value="$stats['visible_count'] > 0 ? number_format($stats['max_score'], 1) : '-'"
+            :subtitle="$stats['visible_count'] > 0 ? 'Skor capaian terbaik Anda' : 'Menunggu pengumuman nilai'"
             tone="success"
             valueClass="!text-success dark:!text-success-400"
         >
@@ -75,8 +75,8 @@
 
         <x-stat-card
             title="Tuntas KKM"
-            :value="$stats['tuntas_percent'] . '%'"
-            subtitle="Tingkat kelulusan standar"
+            :value="$stats['visible_count'] > 0 ? $stats['tuntas_percent'] . '%' : '-'"
+            :subtitle="$stats['visible_count'] > 0 ? 'Tingkat kelulusan standar' : 'Menunggu pengumuman nilai'"
             tone="accent"
             valueClass="!text-accent dark:!text-accent-400"
         >
@@ -148,6 +148,7 @@
                             $kkm = (float) ($ujian->kkm ?? 75);
                             $nilai = (float) $att->score_total;
                             $isLulus = $nilai >= $kkm;
+                            $showScore = $ujian ? $ujian->isScoreVisibleToStudent($globalShowScore) : false;
                         @endphp
                         <tr class="hover:bg-neutral-50/75 transition-colors">
                             <td class="px-5 py-4 text-center font-medium text-neutral-500">
@@ -166,18 +167,23 @@
                                 {{ $kkm }}
                             </td>
                             <td class="px-5 py-4 text-center font-mono text-neutral-700">
-                                {{ number_format($att->score_auto, 1) }}
+                                {{ $showScore ? number_format($att->score_auto, 1) : '-' }}
                             </td>
                             <td class="px-5 py-4 text-center font-mono text-neutral-700">
-                                {{ number_format($att->score_essay, 1) }}
+                                {{ $showScore ? number_format($att->score_essay, 1) : '-' }}
                             </td>
                             <td class="px-5 py-4 text-center">
-                                @if ($ujian->tampilkan_nilai)
+                                @if ($showScore)
                                     <span class="text-base font-black font-mono {{ $isLulus ? 'text-success' : 'text-danger' }}">
                                         {{ number_format($nilai, 1) }}
                                     </span>
                                 @else
-                                    <span class="text-xs text-neutral-400 italic">Disembunyikan</span>
+                                    <span class="text-xs text-neutral-400 italic block">Disembunyikan</span>
+                                    @if ($ujian && $ujian->isWaitingScheduledRelease($globalShowScore))
+                                        <span class="text-[10px] text-amber-600 block mt-0.5">
+                                            Rilis: {{ $ujian->nilai_dirilis_pada->translatedFormat('d M Y, H:i') }}
+                                        </span>
+                                    @endif
                                 @endif
                             </td>
                             <td class="px-5 py-4 text-center whitespace-nowrap">
@@ -188,6 +194,10 @@
                                 @elseif ($att->needs_grading)
                                     <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-semibold bg-warning-100 text-warning-800">
                                         Koreksi Essay
+                                    </span>
+                                @elseif (! $showScore)
+                                    <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-semibold bg-neutral-100 text-neutral-600">
+                                        Menunggu Rilis
                                     </span>
                                 @elseif ($isLulus)
                                     <span class="inline-block px-2.5 py-1 rounded-full text-[10px] font-bold bg-success-100 text-success-800">

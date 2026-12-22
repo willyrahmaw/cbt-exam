@@ -323,11 +323,29 @@
                     <label class="flex items-center gap-2.5 text-xs text-neutral-800 cursor-pointer select-none">
                         <input
                             type="checkbox"
-                            wire:model="tampilkan_nilai"
+                            wire:model.live="tampilkan_nilai"
                             class="rounded border-neutral-300 text-accent-700 focus:ring-accent-700"
                         >
-                        <span><strong>Tampilkan Nilai</strong> langsung kepada siswa setelah ujian selesai</span>
+                        <span><strong>Tampilkan Nilai</strong> kepada siswa (langsung atau sesuai jadwal rilis)</span>
                     </label>
+
+                    @if ($tampilkan_nilai)
+                        <div class="pl-6 space-y-1">
+                            <label for="nilai_dirilis_pada" class="block text-[11px] font-semibold text-neutral-700">
+                                Jadwal Rilis Nilai Otomatis <span class="text-neutral-400 font-normal">(Opsional)</span>
+                            </label>
+                            <input
+                                type="datetime-local"
+                                id="nilai_dirilis_pada"
+                                wire:model="nilai_dirilis_pada"
+                                class="w-full sm:w-72 px-3 py-1.5 text-xs rounded-lg border border-neutral-300 bg-white focus:outline-none focus:border-primary"
+                            />
+                            <p class="text-[11px] text-neutral-500">
+                                Kosongkan jika nilai langsung tampil saat siswa selesai submit. Jika diisi, nilai otomatis tersembunyi sampai waktu tersebut tiba.
+                            </p>
+                            @error('nilai_dirilis_pada') <p class="text-xs text-danger-600">{{ $message }}</p> @enderror
+                        </div>
+                    @endif
 
                     <label class="flex items-center gap-2.5 text-xs text-neutral-800 cursor-pointer select-none">
                         <input
@@ -419,6 +437,33 @@
                         </button>
                     </div>
                 </div>
+
+                @if (! empty($qualityReport['missing_key']) || ! empty($qualityReport['missing_poin']) || ! empty($qualityReport['duplicates']))
+                    <div class="rounded-xl border border-amber-300 bg-amber-50 p-3.5 text-xs text-amber-950 space-y-2">
+                        <div class="font-bold flex items-center gap-2 text-amber-900">
+                            <span>⚠</span>
+                            <span>Peringatan Kualitas Soal Sebelum Ujian Diaktifkan</span>
+                        </div>
+                        @if (! empty($qualityReport['missing_key']))
+                            <div>
+                                <span class="font-semibold text-rose-700">Kunci jawaban kosong ({{ count($qualityReport['missing_key']) }}):</span>
+                                <span class="text-amber-900">{{ implode(' • ', array_column($qualityReport['missing_key'], 'label')) }}</span>
+                            </div>
+                        @endif
+                        @if (! empty($qualityReport['missing_poin']))
+                            <div>
+                                <span class="font-semibold text-rose-700">Bobot poin 0 ({{ count($qualityReport['missing_poin']) }}):</span>
+                                <span class="text-amber-900">{{ implode(' • ', array_column($qualityReport['missing_poin'], 'label')) }}</span>
+                            </div>
+                        @endif
+                        @if (! empty($qualityReport['duplicates']))
+                            <div>
+                                <span class="font-semibold text-amber-800">Teks soal duplikat ({{ count($qualityReport['duplicates']) }}):</span>
+                                <span class="text-amber-900">{{ implode(' • ', $qualityReport['duplicates']) }}</span>
+                            </div>
+                        @endif
+                    </div>
+                @endif
 
                 <!-- Daftar Soal Terpilih -->
                 <div class="space-y-3">

@@ -167,6 +167,41 @@ class Monitoring extends Component
         $this->activeLogs = [];
     }
 
+    public function allowDeviceSwitch(int $attemptId, ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+        $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
+        $result = $proctor->allowDeviceSwitch($attempt, 'Pengawas Ruang');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pindah Device Diizinkan',
+            'message' => "Sesi lama {$result['student_name']} telah diputus. Siswa dapat login dari perangkat baru tanpa kehilangan jawaban atau sisa waktu.",
+        ]);
+    }
+
+    public function allowDeviceSwitchAll(ProctorService $proctor): void
+    {
+        $this->ensureAuthorizedProctor();
+
+        $studentIds = null;
+        if ($this->ruangId) {
+            $studentIds = UjianRuangSiswa::where('ujian_ruang_id', $this->ruangId)
+                ->pluck('siswa_id')
+                ->all();
+        }
+
+        $count = $proctor->allowDeviceSwitchAll($this->ujian, 'Pengawas Ruang', $studentIds);
+
+        $this->dispatch('swal:alert', [
+            'type' => $count > 0 ? 'success' : 'info',
+            'title' => $count > 0 ? 'Pindah Device 1 Ruang Berhasil' : 'Tidak Ada Peserta Aktif',
+            'message' => $count > 0
+                ? "Sesi lama {$count} siswa aktif telah diputus. Seluruh jawaban & sisa waktu tetap utuh."
+                : 'Tidak ada siswa berstatus berlangsung di ruang ini.',
+        ]);
+    }
+
     public function allowResume(int $attemptId, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
@@ -368,16 +403,27 @@ class Monitoring extends Component
             ->get()
             ->unique('user_id');
 
+        $fastSubmitUserIds = ExamAttempt::query()
+            ->where('ujian_id', $this->ujian->id)
+            ->whereHas('activityLogs', fn ($lq) => $lq->where('event_type', 'submit_terlalu_cepat'))
+            ->whereIn('user_id', (clone $baseQuery)->select('users.id'))
+            ->pluck('user_id')
+            ->unique()
+            ->all();
+
         $stats = [
             'total' => $totalStudents,
             'belum_mulai' => max(0, $totalStudents - $latestAttempts->count()),
             'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
             'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
             'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
+            'submit_cepat' => count($fastSubmitUserIds),
         ];
 
         $studentsQuery = clone $baseQuery;
-        if ($this->filterStatus === 'belum_mulai') {
+        if ($this->filterStatus === 'submit_cepat') {
+            $studentsQuery->whereIn('id', $fastSubmitUserIds ?: [0]);
+        } elseif ($this->filterStatus === 'belum_mulai') {
             $attemptedIds = $latestAttempts->pluck('user_id')->all();
             if (! empty($attemptedIds)) {
                 $studentsQuery->whereNotIn('id', $attemptedIds);

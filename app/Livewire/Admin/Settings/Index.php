@@ -80,6 +80,14 @@ class Index extends Component
 
     public bool $show_score_after_exam = true;
 
+    public bool $show_student_character_score = true;
+
+    public bool $show_parent_cognitive_score = true;
+
+    public bool $show_parent_character_score = true;
+
+    public bool $enable_device_binding = true;
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -116,6 +124,10 @@ class Index extends Component
         $this->token_lifetime_minutes = (int) CbtSetting::get('token_lifetime_minutes', 120);
         $this->allow_late_submit = (bool) CbtSetting::get('allow_late_submit', false);
         $this->show_score_after_exam = (bool) CbtSetting::get('show_score_after_exam', true);
+        $this->show_student_character_score = (bool) CbtSetting::get('show_student_character_score', true);
+        $this->show_parent_cognitive_score = (bool) CbtSetting::get('show_parent_cognitive_score', true);
+        $this->show_parent_character_score = (bool) CbtSetting::get('show_parent_character_score', true);
+        $this->enable_device_binding = (bool) CbtSetting::get('enable_device_binding', true);
     }
 
     public function saveSettings(): void
@@ -133,8 +145,6 @@ class Index extends Component
             'school_fax' => ['nullable', 'string', 'max:100'],
             'school_email' => ['nullable', 'email', 'max:150'],
             'school_website' => ['nullable', 'string', 'max:200'],
-            'academic_year' => ['required', 'string', 'max:20'],
-            'semester' => ['required', 'string', 'in:Ganjil,Genap'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
             'headmaster_nip' => ['nullable', 'string', 'max:50'],
             'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -193,8 +203,6 @@ class Index extends Component
         CbtSetting::set('school_fax', $this->school_fax, 'school', 'string');
         CbtSetting::set('school_email', $this->school_email, 'school', 'string');
         CbtSetting::set('school_website', $this->school_website, 'school', 'string');
-        CbtSetting::set('academic_year', $this->academic_year, 'school', 'string');
-        CbtSetting::set('semester', $this->semester, 'school', 'string');
         CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
         CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
@@ -211,6 +219,10 @@ class Index extends Component
         CbtSetting::set('token_lifetime_minutes', $this->token_lifetime_minutes, 'exam', 'integer');
         CbtSetting::set('allow_late_submit', $this->allow_late_submit, 'exam', 'boolean');
         CbtSetting::set('show_score_after_exam', $this->show_score_after_exam, 'exam', 'boolean');
+        CbtSetting::set('show_student_character_score', $this->show_student_character_score, 'exam', 'boolean');
+        CbtSetting::set('show_parent_cognitive_score', $this->show_parent_cognitive_score, 'exam', 'boolean');
+        CbtSetting::set('show_parent_character_score', $this->show_parent_character_score, 'exam', 'boolean');
+        CbtSetting::set('enable_device_binding', $this->enable_device_binding, 'exam', 'boolean');
 
         $this->dispatch('swal:alert', [
             'type' => 'success',

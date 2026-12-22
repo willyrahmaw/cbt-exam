@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Guru\Penilaian;
 
+use App\Models\AuditLog;
 use App\Models\ExamAttempt;
+use App\Models\GuruMapel;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -31,7 +33,8 @@ class KoreksiAttempt extends Component
         /** @var User|null $user */
         $user = Auth::user();
         abort_unless($user && $user->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Koreksi Essay.');
-        $this->authorize('manage', $attempt->ujian);
+        $attempt->loadMissing(['user', 'ujian']);
+        abort_unless($this->canGradeAttempt($user, $attempt), 403, 'Anda tidak memiliki akses untuk mengoreksi lembar jawaban ini.');
 
         $attempt->load([
             'user.kelas',
@@ -65,7 +68,8 @@ class KoreksiAttempt extends Component
         /** @var User|null $user */
         $user = Auth::user();
         abort_unless($user && $user->canModule('koreksi_nilai', 'update'), 403, 'Peran Anda tidak memiliki izin menyimpan nilai koreksi.');
-        $this->authorize('manage', $this->attempt->ujian);
+        $this->attempt->loadMissing(['user', 'ujian']);
+        abort_unless($this->canGradeAttempt($user, $this->attempt), 403, 'Anda tidak memiliki akses untuk menyimpan nilai koreksi ini.');
 
         // Validasi setiap skor essay
         $rules = [];
@@ -80,7 +84,12 @@ class KoreksiAttempt extends Component
 
         $this->validate($rules, $messages);
 
-        DB::transaction(function () {
+        $oldEssay = (float) $this->attempt->score_essay;
+        $oldTotal = (float) $this->attempt->score_total;
+        $newEssay = 0.0;
+        $newTotal = 0.0;
+
+        DB::transaction(function () use (&$newEssay, &$newTotal): void {
             $totalEssay = 0.0;
             $allGraded = true;
 
@@ -105,12 +114,28 @@ class KoreksiAttempt extends Component
             $scoreAuto = (float) $this->attempt->score_auto;
             $scoreTotal = $scoreAuto + $totalEssay;
 
+            $newEssay = $totalEssay;
+            $newTotal = $scoreTotal;
+
             $this->attempt->update([
                 'score_essay' => $totalEssay,
                 'score_total' => $scoreTotal,
                 'needs_grading' => false,
             ]);
         });
+
+        AuditLog::record(
+            'nilai.koreksi_updated',
+            "Menyimpan koreksi essay {$this->attempt->user?->name} ({$this->attempt->ujian?->judul}): Essay {$oldEssay} → {$newEssay}, Total {$oldTotal} → {$newTotal}",
+            'exam_attempts',
+            $this->attempt->id,
+            [
+                'old_essay' => $oldEssay,
+                'new_essay' => $newEssay,
+                'old_total' => $oldTotal,
+                'new_total' => $newTotal,
+            ]
+        );
 
         $this->attempt->refresh();
 
@@ -121,6 +146,28 @@ class KoreksiAttempt extends Component
         ]);
 
         $this->redirect(route('guru.penilaian.koreksi-list'), navigate: true);
+    }
+
+    private function canGradeAttempt(User $user, ExamAttempt $attempt): bool
+    {
+        if ($user->isAdmin() || $user->canAccessAllMapel() || (int) $attempt->ujian?->guru_id === (int) $user->id) {
+            return true;
+        }
+
+        if (! $attempt->ujian) {
+            return false;
+        }
+
+        return GuruMapel::query()
+            ->where('guru_id', $user->id)
+            ->where('mata_pelajaran_id', $attempt->ujian->mata_pelajaran_id)
+            ->where(function ($q) use ($attempt): void {
+                $q->whereNull('kelas_id');
+                if ($attempt->user?->kelas_id) {
+                    $q->orWhere('kelas_id', $attempt->user->kelas_id);
+                }
+            })
+            ->exists();
     }
 
     public function render()

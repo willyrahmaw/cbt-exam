@@ -1418,5 +1418,8 @@ class DatabaseSeeder extends Seeder
 
         // 21. TAHUN PELAJARAN (TP) STANDALONE
         $this->call(TahunPelajaranSeeder::class);
+
+        // 22. CONTOH SOAL BERBASIS WACANA
+        $this->call(WacanaUjianSeeder::class);
     }
 }

@@ -308,6 +308,43 @@ class Monitoring extends Component
         ]);
     }
 
+    public function allowDeviceSwitch(int $attemptId, ProctorService $proctor): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $this->authorize('manage', $attempt->ujian);
+
+        $result = $proctor->allowDeviceSwitch($attempt, 'Guru Pengampu');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pindah Device Diizinkan',
+            'message' => "Sesi lama {$result['student_name']} telah diputus. Siswa dapat login dari perangkat baru tanpa kehilangan jawaban atau sisa waktu.",
+        ]);
+    }
+
+    public function allowDeviceSwitchAll(ProctorService $proctor): void
+    {
+        $this->authorize('manage', $this->ujian);
+
+        $studentIds = null;
+        if ($this->filterKelasId) {
+            $studentIds = User::where('role', 'siswa')
+                ->where('kelas_id', (int) $this->filterKelasId)
+                ->pluck('id')
+                ->all();
+        }
+
+        $count = $proctor->allowDeviceSwitchAll($this->ujian, 'Guru Pengampu', $studentIds);
+
+        $this->dispatch('swal:alert', [
+            'type' => $count > 0 ? 'success' : 'info',
+            'title' => $count > 0 ? 'Pindah Device Massal Berhasil' : 'Tidak Ada Peserta Aktif',
+            'message' => $count > 0
+                ? "Sesi lama {$count} siswa aktif telah diputus. Seluruh jawaban & sisa waktu tetap utuh."
+                : 'Tidak ada siswa berstatus berlangsung untuk dipindahkan.',
+        ]);
+    }
+
     public function allowResumeAllViolated(): void
     {
         $this->authorize('manage', $this->ujian);
@@ -410,12 +447,20 @@ class Monitoring extends Component
         // Ambil status attempt terbaru tiap peserta secara ringan (tanpa hydrate ratusan model User)
         $totalStudents = (clone $baseQuery)->count();
         $latestAttempts = ExamAttempt::query()
-            ->select('user_id', 'status')
+            ->select('id', 'user_id', 'status')
             ->where('ujian_id', $this->ujian->id)
             ->whereIn('user_id', (clone $baseQuery)->select('users.id'))
             ->orderBy('id', 'desc')
             ->get()
             ->unique('user_id');
+
+        $fastSubmitUserIds = ExamAttempt::query()
+            ->where('ujian_id', $this->ujian->id)
+            ->whereHas('activityLogs', fn ($lq) => $lq->where('event_type', 'submit_terlalu_cepat'))
+            ->whereIn('user_id', (clone $baseQuery)->select('users.id'))
+            ->pluck('user_id')
+            ->unique()
+            ->all();
 
         // Hitung statistik peserta
         $stats = [
@@ -424,12 +469,15 @@ class Monitoring extends Component
             'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
             'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
             'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
+            'submit_cepat' => count($fastSubmitUserIds),
         ];
 
         // Terapkan filter status di level SQL sebelum pagination
         $studentsQuery = clone $baseQuery;
 
-        if ($this->filterStatus === 'belum_mulai') {
+        if ($this->filterStatus === 'submit_cepat') {
+            $studentsQuery->whereIn('id', $fastSubmitUserIds ?: [0]);
+        } elseif ($this->filterStatus === 'belum_mulai') {
             $attemptedUserIds = $latestAttempts->pluck('user_id')->all();
             if (! empty($attemptedUserIds)) {
                 $studentsQuery->whereNotIn('id', $attemptedUserIds);

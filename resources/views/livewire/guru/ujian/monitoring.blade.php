@@ -187,6 +187,26 @@
                 x-data
                 @click="
                     window.swalConfirm({
+                        title: 'Izinkan Pindah Device Semua Peserta Aktif?',
+                        message: 'Sesi lama seluruh siswa yang sedang berlangsung (sesuai filter kelas aktif) akan diputus agar dapat login di perangkat baru. Jawaban & sisa waktu tetap utuh.',
+                        confirmText: 'Ya, Pindah Device'
+                    }).then(confirmed => {
+                        if (confirmed) {
+                            $wire.allowDeviceSwitchAll();
+                        }
+                    })
+                "
+                class="px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-semibold text-sm transition flex items-center gap-2 cursor-pointer shadow-sm"
+                title="Putus sesi lama seluruh siswa berlangsung (jawaban & timer tetap utuh)"
+            >
+                Pindah Device Massal
+            </button>
+
+            <button
+                type="button"
+                x-data
+                @click="
+                    window.swalConfirm({
                         title: 'Generate Token Baru?',
                         message: 'Token lama tidak akan dapat digunakan lagi. Siswa yang sedang mengerjakan atau akan masuk harus menggunakan token baru ini.',
                         confirmText: 'Ya, Buat Token Baru',
@@ -317,6 +337,23 @@
             </button>
         </div>
     @endif
+
+    <!-- Sorotan Cepat Peserta Bermasalah (1-Klik Filter) -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-neutral-500 mr-1">Sorotan Cepat:</span>
+        <button type="button" wire:click="$set('filterStatus', '')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === '' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+            Semua ({{ $stats['total'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'belum_mulai')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'belum_mulai' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
+            Belum Mulai ({{ $stats['belum_mulai'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'dilanggar')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'dilanggar' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' }}">
+            Terkunci / Pelanggaran ({{ $stats['dilanggar'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'submit_cepat')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'submit_cepat' ? 'bg-orange-600 text-white border-orange-600' : 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }}">
+            Submit Terlalu Cepat ({{ $stats['submit_cepat'] ?? 0 }})
+        </button>
+    </div>
 
     <!-- Filter & Pencarian Peserta -->
     <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -529,6 +566,25 @@
                                                 Reset
                                             </button>
                                         @elseif ($attempt->status === 'berlangsung')
+                                            <button
+                                                type="button"
+                                                x-data
+                                                @click="
+                                                    window.swalConfirm({
+                                                        title: 'Izinkan Pindah Device?',
+                                                        message: 'Sesi lama {{ addslashes($student->name) }} akan diputus agar bisa login di komputer/perangkat baru. Seluruh jawaban & sisa waktu tetap utuh.',
+                                                        confirmText: 'Ya, Pindah Device'
+                                                    }).then(confirmed => {
+                                                        if (confirmed) {
+                                                            $wire.allowDeviceSwitch({{ $attempt->id }});
+                                                        }
+                                                    })
+                                                "
+                                                title="Putus sesi lama agar siswa bisa pindah perangkat (jawaban & timer tetap utuh)"
+                                                class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold transition cursor-pointer shadow-xs"
+                                            >
+                                                Pindah Device
+                                            </button>
                                             <button
                                                 type="button"
                                                 x-data

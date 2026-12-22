@@ -30,7 +30,12 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Tampilkan</button>
         </form>
 
-        <div class="flex items-center gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.export-arsip-zip"))
+                <a href="{{ route("{$routePrefix}.export-arsip-zip", ['kelas' => $selectedKelas->id]) }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
+                    Arsip ZIP Kelas
+                </a>
+            @endif
             <a href="{{ route("{$routePrefix}.export-matrix", ['kelas_id' => $selectedKelas->id, 'semester' => $semester, 'tahun_pelajaran' => $tahunPelajaran, 'metric' => $metric]) }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold">
                 Export Excel (.xlsx)
             </a>

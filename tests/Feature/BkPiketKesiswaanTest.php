@@ -245,7 +245,7 @@ class BkPiketKesiswaanTest extends TestCase
         // 3. Kehadiran anak di Portal Orang Tua
         $this->post(route('portal.orang-tua.login'), ['identifier' => '99887766', 'pin' => '99887766'])
             ->assertRedirect(route('portal.orang-tua'));
-        $this->get(route('portal.orang-tua'))
+        $this->get(route('portal.orang-tua', ['tab' => 'kehadiran']))
             ->assertOk()
             ->assertSee('Rekap Kehadiran Anak')
             ->assertSee('Alpa (A)');

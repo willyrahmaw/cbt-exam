@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Siswa\Nilai;
 
+use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\MataPelajaran;
 use Illuminate\Support\Facades\Auth;
@@ -51,36 +52,41 @@ class Index extends Component
             $attempts = $attempts->filter(fn ($att) => (int) ($att->ujian->mata_pelajaran_id ?? 0) === (int) $this->filterMapelId);
         }
 
-        $totalSelesai = $allAttempts->count();
-        $avgScore = $totalSelesai > 0 ? round((float) $allAttempts->avg('score_total'), 1) : 0;
-        $maxScore = $totalSelesai > 0 ? round((float) $allAttempts->max('score_total'), 1) : 0;
+        $globalShowScore = (bool) CbtSetting::get('show_score_after_exam', true);
+        $visibleAttempts = $allAttempts->filter(fn ($att) => $att->ujian && $att->ujian->isScoreVisibleToStudent($globalShowScore));
 
-        $tuntasCount = $allAttempts->filter(function ($att) {
+        $totalSelesai = $allAttempts->count();
+        $visibleCount = $visibleAttempts->count();
+        $avgScore = $visibleCount > 0 ? round((float) $visibleAttempts->avg('score_total'), 1) : 0;
+        $maxScore = $visibleCount > 0 ? round((float) $visibleAttempts->max('score_total'), 1) : 0;
+
+        $tuntasCount = $visibleAttempts->filter(function ($att) {
             $kkm = (float) ($att->ujian->kkm ?? 75);
 
             return $att->score_total >= $kkm && ! $att->needs_grading && $att->status !== 'dilanggar';
         })->count();
 
-        $tuntasPercent = $totalSelesai > 0 ? round(($tuntasCount / $totalSelesai) * 100) : 0;
+        $tuntasPercent = $visibleCount > 0 ? round(($tuntasCount / $visibleCount) * 100) : 0;
 
         $stats = [
             'total_selesai' => $totalSelesai,
+            'visible_count' => $visibleCount,
             'avg_score' => $avgScore,
             'max_score' => $maxScore,
             'tuntas_percent' => $tuntasPercent,
         ];
 
-        // Filter status kelulusan di memori koleksi jika dipilih
+        // Filter status kelulusan hanya untuk ujian yang nilainya boleh dilihat siswa
         if ($this->filterStatus === 'lulus') {
-            $attempts = $attempts->filter(fn ($att) => $att->score_total >= (float) ($att->ujian->kkm ?? 75) && ! $att->needs_grading && $att->status !== 'dilanggar');
+            $attempts = $attempts->filter(fn ($att) => $att->ujian && $att->ujian->isScoreVisibleToStudent($globalShowScore) && $att->score_total >= (float) ($att->ujian->kkm ?? 75) && ! $att->needs_grading && $att->status !== 'dilanggar');
         } elseif ($this->filterStatus === 'remidi') {
-            $attempts = $attempts->filter(fn ($att) => $att->score_total < (float) ($att->ujian->kkm ?? 75) && ! $att->needs_grading && $att->status !== 'dilanggar');
+            $attempts = $attempts->filter(fn ($att) => $att->ujian && $att->ujian->isScoreVisibleToStudent($globalShowScore) && $att->score_total < (float) ($att->ujian->kkm ?? 75) && ! $att->needs_grading && $att->status !== 'dilanggar');
         } elseif ($this->filterStatus === 'menunggu') {
             $attempts = $attempts->filter(fn ($att) => $att->needs_grading);
         }
 
         $mapels = MataPelajaran::orderBy('nama')->get();
 
-        return view('livewire.siswa.nilai.index', compact('siswa', 'attempts', 'stats', 'mapels'));
+        return view('livewire.siswa.nilai.index', compact('siswa', 'attempts', 'stats', 'mapels', 'globalShowScore'));
     }
 }

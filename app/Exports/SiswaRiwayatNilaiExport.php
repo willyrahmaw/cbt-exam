@@ -2,6 +2,7 @@
 
 namespace App\Exports;
 
+use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
@@ -47,6 +48,7 @@ class SiswaRiwayatNilaiExport implements FromCollection, WithHeadings
             ->orderBy('finished_at', 'desc')
             ->get();
 
+        $globalShowScore = (bool) CbtSetting::get('show_score_after_exam', true);
         $rows = [];
         $no = 1;
 
@@ -54,12 +56,15 @@ class SiswaRiwayatNilaiExport implements FromCollection, WithHeadings
             $ujian = $attempt->ujian;
             $kkm = (float) ($ujian->kkm ?? 75);
             $nilai = (float) $attempt->score_total;
+            $showScore = $ujian ? $ujian->isScoreVisibleToStudent($globalShowScore) : false;
 
             $statusLulus = 'Tuntas / Lulus';
             if ($attempt->status === 'dilanggar') {
                 $statusLulus = 'DILANGGAR';
             } elseif ($attempt->needs_grading) {
                 $statusLulus = 'Menunggu Koreksi Essay';
+            } elseif (! $showScore) {
+                $statusLulus = 'Menunggu Rilis';
             } elseif ($nilai < $kkm) {
                 $statusLulus = 'Belum Tuntas (Remidi)';
             }
@@ -71,11 +76,11 @@ class SiswaRiwayatNilaiExport implements FromCollection, WithHeadings
                 'Guru Pengampu' => $ujian->guru->name ?? '-',
                 'Tanggal Selesai' => $attempt->finished_at ? $attempt->finished_at->format('d/m/Y H:i') : '-',
                 'KKM' => $kkm,
-                'Skor Objektif' => number_format($attempt->score_auto, 2),
-                'Skor Essay' => number_format($attempt->score_essay, 2),
-                'Nilai Akhir' => number_format($nilai, 2),
+                'Skor Objektif' => $showScore ? number_format($attempt->score_auto, 2) : 'Disembunyikan',
+                'Skor Essay' => $showScore ? number_format($attempt->score_essay, 2) : 'Disembunyikan',
+                'Nilai Akhir' => $showScore ? number_format($nilai, 2) : 'Disembunyikan',
                 'Status Kelulusan' => $statusLulus,
-                'Keterangan' => $ujian->tampilkan_nilai ? 'Nilai Dipublikasi' : 'Disembunyikan Guru',
+                'Keterangan' => $showScore ? 'Nilai Dipublikasi' : 'Disembunyikan',
             ];
         }
 

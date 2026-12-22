@@ -84,6 +84,93 @@ class KriteriaKarakterTest extends TestCase
         $this->assertTrue(AuditLog::where('action', 'karakter.recalculated')->exists());
     }
 
+    public function test_fast_submit_under_threshold_applies_penalty_and_note(): void
+    {
+        $guru = User::factory()->create(['role' => 'guru']);
+        $kelas = Kelas::create(['nama' => 'IX-B', 'tingkat' => '9']);
+        $mapel = MataPelajaran::create(['kode' => 'IPA', 'nama' => 'IPA']);
+        $siswa = User::factory()->create(['role' => 'siswa', 'kelas_id' => $kelas->id]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $guru->id,
+            'mata_pelajaran_id' => $mapel->id,
+            'judul' => 'UH IPA',
+            'durasi_menit' => 30,
+            'token' => 'IPA123',
+            'kategori_evaluasi' => 'harian',
+            'waktu_mulai' => now(),
+            'waktu_selesai' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $fastAttempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'IPA123',
+            'status' => 'selesai',
+            'started_at' => now()->subSeconds(3),
+            'finished_at' => now(),
+            'violation_count' => 0,
+        ]);
+
+        $service = app(CharacterReportService::class);
+        $fastReport = $service->generateForAttempt($fastAttempt);
+        $this->assertSame(75, $fastReport->tanggung_jawab);
+        $this->assertStringContainsString('kurang bersungguh-sungguh', $fastReport->catatan_deskripsi);
+
+        $normalAttempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'IPA123',
+            'status' => 'selesai',
+            'started_at' => now()->subSeconds(60),
+            'finished_at' => now(),
+            'violation_count' => 0,
+        ]);
+
+        $normalReport = $service->generateForAttempt($normalAttempt);
+        $this->assertSame(100, $normalReport->tanggung_jawab);
+        $this->assertStringNotContainsString('kurang bersungguh-sungguh', $normalReport->catatan_deskripsi);
+    }
+
+    public function test_silent_shortcut_audit_logs_connect_to_character_report(): void
+    {
+        $guru = User::factory()->create(['role' => 'guru']);
+        $kelas = Kelas::create(['nama' => 'IX-C', 'tingkat' => '9']);
+        $mapel = MataPelajaran::create(['kode' => 'IPS', 'nama' => 'IPS']);
+        $siswa = User::factory()->create(['role' => 'siswa', 'kelas_id' => $kelas->id]);
+
+        $ujian = Ujian::create([
+            'guru_id' => $guru->id,
+            'mata_pelajaran_id' => $mapel->id,
+            'judul' => 'UH IPS',
+            'durasi_menit' => 30,
+            'token' => 'IPS123',
+            'kategori_evaluasi' => 'harian',
+            'waktu_mulai' => now(),
+            'waktu_selesai' => now()->addHour(),
+            'is_active' => true,
+        ]);
+
+        $attempt = ExamAttempt::create([
+            'ujian_id' => $ujian->id,
+            'user_id' => $siswa->id,
+            'token_used' => 'IPS123',
+            'status' => 'selesai',
+            'started_at' => now()->subMinutes(10),
+            'finished_at' => now(),
+            'violation_count' => 0,
+        ]);
+
+        ExamActivityLog::create(['exam_attempt_id' => $attempt->id, 'event_type' => 'context_menu', 'description' => 'Klik kanan']);
+        ExamActivityLog::create(['exam_attempt_id' => $attempt->id, 'event_type' => 'copy', 'description' => 'Copy']);
+
+        $report = app(CharacterReportService::class)->generateForAttempt($attempt);
+        $this->assertSame(90, $report->kejujuran);
+        $this->assertStringContainsString('1x klik kanan', $report->catatan_deskripsi);
+        $this->assertStringContainsString('1x copy/cut/paste', $report->catatan_deskripsi);
+    }
+
     public function test_non_admin_cannot_access_kriteria_karakter_page(): void
     {
         $guru = User::factory()->create(['role' => 'guru']);

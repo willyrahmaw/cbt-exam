@@ -15,9 +15,46 @@
         </div>
     </div>
 
-    <form wire:submit.prevent="saveSettings" class="space-y-6">
+    <form wire:submit.prevent="saveSettings" class="space-y-6" x-data="{ activeTab: 'identitas' }">
+        <!-- Tab Navigasi Pengaturan -->
+        <div class="bg-white dark:bg-neutral-900 p-1.5 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-wrap gap-1.5">
+            <button
+                type="button"
+                @click="activeTab = 'identitas'"
+                :class="activeTab === 'identitas' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
+                class="flex-1 min-w-[150px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/>
+                </svg>
+                <span>Identitas &amp; Kop</span>
+            </button>
+            <button
+                type="button"
+                @click="activeTab = 'ujian'"
+                :class="activeTab === 'ujian' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
+                class="flex-1 min-w-[150px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                </svg>
+                <span>Ujian, Device &amp; Nilai</span>
+            </button>
+            <button
+                type="button"
+                @click="activeTab = 'akun'"
+                :class="activeTab === 'akun' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
+                class="flex-1 min-w-[150px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                </svg>
+                <span>Akun &amp; Password</span>
+            </button>
+        </div>
+
         <!-- 1. IDENTITAS SEKOLAH & TAHUN AJARAN -->
-        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+        <div x-show="activeTab === 'identitas'" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
             <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
                 <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                     <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -289,35 +326,25 @@
                     @error('school_website') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
                 </div>
 
-                <div>
-                    <label for="academic_year" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        Tahun Ajaran Aktif <span class="text-danger">*</span>
-                    </label>
-                    <x-searchable-select
-                        id="academic_year"
-                        wire:model="academic_year"
-                        placeholder="Pilih Tahun Ajaran"
+                <div class="sm:col-span-2 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="space-y-0.5">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-300">
+                            Tahun Pelajaran &amp; Semester Aktif (Read-Only)
+                        </span>
+                        <div class="text-sm font-bold text-neutral-900 dark:text-white">
+                            {{ $academic_year }} &bull; Semester {{ $semester }}
+                        </div>
+                        <p class="text-[11px] text-neutral-500 dark:text-neutral-400">
+                            Dikelola terpusat agar seluruh portal, buku nilai, dan kop surat selalu sinkron.
+                        </p>
+                    </div>
+                    <a
+                        href="{{ route('admin.tahun-pelajaran') }}"
+                        class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold transition shrink-0 shadow-xs"
                     >
-                        @foreach ($academicYearOptions as $yearOption)
-                            <option value="{{ $yearOption }}">{{ $yearOption }}</option>
-                        @endforeach
-                    </x-searchable-select>
-                    @error('academic_year') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
-                </div>
-
-                <div>
-                    <label for="semester" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
-                        Semester Aktif <span class="text-danger">*</span>
-                    </label>
-                    <x-searchable-select
-                        id="semester"
-                        wire:model="semester"
-                        placeholder="Pilih Semester"
-                    >
-                        <option value="Ganjil">Semester Ganjil</option>
-                        <option value="Genap">Semester Genap</option>
-                    </x-searchable-select>
-                    @error('semester') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                        <span>Kelola di Tahun Pelajaran (TP)</span>
+                        <span>&rarr;</span>
+                    </a>
                 </div>
 
                 <div>
@@ -384,7 +411,7 @@
         </div>
 
         <!-- 2. KEBIJAKAN UJIAN & ANTI-CHEAT -->
-        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+        <div x-show="activeTab === 'ujian'" style="display: none;" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
             <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
                 <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                     <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -432,6 +459,63 @@
                     </label>
                 </div>
 
+                <!-- Toggle Binding 1 Perangkat (Device Lock) -->
+                <div class="flex items-center justify-between p-4 rounded-xl border border-amber-200/80 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/20 hover:border-amber-300 dark:hover:border-amber-800 transition">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Binding 1 Perangkat Siswa (Device Lock)</span>
+                        <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">Jika aktif, siswa hanya boleh login &amp; ujian di 1 perangkat. Bila HP mati mendadak, Admin/Guru/Pengawas dapat menekan tombol <strong>Pindah Device</strong> di Monitoring tanpa menghapus jawaban.</p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0 ml-4">
+                        <input type="checkbox" wire:model="enable_device_binding" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <!-- Pengaturan Tampilan Nilai ke Siswa -->
+                <div class="p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 space-y-3">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Visibilitas Nilai di Akun Siswa</span>
+                        <p class="text-xs text-neutral-600 dark:text-neutral-400 mt-0.5">
+                            Secara default mengikuti pengaturan <strong>Tampilkan Nilai</strong> pada masing-masing ujian. Jika salah satu atau keduanya dimatikan di sini, nilai terkait otomatis disembunyikan dari seluruh halaman &amp; export siswa.
+                        </p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                        <label class="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 cursor-pointer hover:border-primary/60 transition">
+                            <input type="checkbox" wire:model="show_score_after_exam" class="mt-0.5 rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4">
+                            <span>
+                                <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Nilai Kognitif</span>
+                                <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Skor objektif, skor essay, nilai akhir, status lulus/remidi &amp; statistik (mengikuti setting ujian).</span>
+                            </span>
+                        </label>
+                        <label class="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 cursor-pointer hover:border-primary/60 transition">
+                            <input type="checkbox" wire:model="show_student_character_score" class="mt-0.5 rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4">
+                            <span>
+                                <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Nilai Karakter</span>
+                                <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Mengizinkan nilai/predikat karakter tampil ke siswa apabila fitur karakter ditampilkan.</span>
+                            </span>
+                        </label>
+                    </div>
+                    <div class="pt-3 border-t border-primary-200/60 dark:border-primary-900/50 space-y-2">
+                        <span class="text-xs font-bold text-neutral-900 dark:text-white block">Visibilitas Nilai di Portal Orang Tua</span>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <label class="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 cursor-pointer hover:border-primary/60 transition">
+                                <input type="checkbox" wire:model="show_parent_cognitive_score" class="mt-0.5 rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4">
+                                <span>
+                                    <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Nilai Kognitif (Ortu)</span>
+                                    <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Menu &amp; angka Nilai Ujian CBT serta Nilai Rapor di portal orang tua.</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 cursor-pointer hover:border-primary/60 transition">
+                                <input type="checkbox" wire:model="show_parent_character_score" class="mt-0.5 rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4">
+                                <span>
+                                    <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Rapor Karakter (Ortu)</span>
+                                    <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Menu &amp; predikat Rapor Karakter di portal orang tua.</span>
+                                </span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Batas Pelanggaran & Token Lifetime -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                     <div>
@@ -467,14 +551,14 @@
                             />
                             <span class="text-xs text-neutral-500 dark:text-neutral-400 font-medium shrink-0">Menit</span>
                         </div>
-                        <p class="mt-1 text-[11px] text-neutral-400 dark:text-neutral-500">Durasi keaktifan token sebelum perlu digenerate ulang.</p>
+                        <p class="mt-1 text-[11px] text-amber-600 dark:text-amber-400">Referensi default saja — token ujian tetap aktif sepanjang <strong>waktu mulai s.d. waktu selesai</strong> ujian (termasuk ujian 3 jam), kecuali digenerate ulang manual oleh Admin/Guru/Pengawas.</p>
                     </div>
                 </div>
             </div>
         </div>
 
         <!-- 3. AUTENTIKASI & PASSWORD DEFAULT PENGGUNA -->
-        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+        <div x-show="activeTab === 'akun'" style="display: none;" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
             <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
                 <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
                     <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">

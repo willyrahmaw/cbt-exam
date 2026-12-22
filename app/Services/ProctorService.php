@@ -85,6 +85,66 @@ class ProctorService
         return $count;
     }
 
+    /**
+     * Izinkan siswa yang sedang ujian pindah ke perangkat lain tanpa menghapus jawaban atau mereset timer.
+     *
+     * @return array{student_name: string}
+     */
+    public function allowDeviceSwitch(ExamAttempt $attempt, string $actorLabel = 'Pengawas/Proktor'): array
+    {
+        $attempt->loadMissing(['user', 'ujian']);
+
+        $attempt->update([
+            'device_id' => null,
+        ]);
+
+        $attempt->user?->clearActiveSession();
+
+        ExamActivityLog::create([
+            'exam_attempt_id' => $attempt->id,
+            'event_type' => 'pindah_perangkat',
+            'description' => "{$actorLabel} mengizinkan siswa pindah perangkat (sesi lama diputus, jawaban & sisa waktu tetap utuh).",
+            'ip_address' => request()->ip(),
+            'user_agent' => request()->userAgent(),
+            'payload' => [
+                'allowed_by' => Auth::user()?->name,
+                'allowed_role' => Auth::user()?->role,
+                'allowed_at' => Carbon::now()->toIso8601String(),
+            ],
+            'created_at' => Carbon::now(),
+        ]);
+
+        return [
+            'student_name' => $attempt->user->name ?? 'Siswa',
+        ];
+    }
+
+    /**
+     * Izinkan seluruh peserta yang sedang berlangsung pada ujian/ruang tertentu untuk pindah perangkat sekaligus.
+     *
+     * @param  array<int, int>|null  $studentIds
+     */
+    public function allowDeviceSwitchAll(Ujian $ujian, string $actorLabel = 'Pengawas/Proktor', ?array $studentIds = null): int
+    {
+        $query = ExamAttempt::with(['user', 'ujian'])
+            ->where('ujian_id', $ujian->id)
+            ->where('status', 'berlangsung');
+
+        if ($studentIds !== null) {
+            $query->whereIn('user_id', $studentIds);
+        }
+
+        $attempts = $query->get();
+        $count = 0;
+
+        foreach ($attempts as $attempt) {
+            $this->allowDeviceSwitch($attempt, $actorLabel);
+            $count++;
+        }
+
+        return $count;
+    }
+
     public function resetAttempt(ExamAttempt $attempt): string
     {
         $attempt->loadMissing('user');

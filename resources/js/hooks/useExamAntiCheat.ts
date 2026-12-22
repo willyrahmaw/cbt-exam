@@ -29,6 +29,7 @@ interface UseExamAntiCheatOptions {
     enabled: boolean;
     modalOpen: boolean;
     onViolation: (eventType: string, description: string) => void;
+    onSilentLog?: (eventType: string, description: string) => void;
     onFullscreenEntered?: () => void;
 }
 
@@ -36,6 +37,7 @@ export function useExamAntiCheat({
     enabled,
     modalOpen,
     onViolation,
+    onSilentLog,
     onFullscreenEntered,
 }: UseExamAntiCheatOptions) {
     const [needsFullscreenPrompt, setNeedsFullscreenPrompt] = useState(false);
@@ -44,10 +46,13 @@ export function useExamAntiCheat({
     const initializingRef = useRef(true);
     const modalOpenRef = useRef(modalOpen);
     const onViolationRef = useRef(onViolation);
+    const onSilentLogRef = useRef(onSilentLog);
     const onFullscreenEnteredRef = useRef(onFullscreenEntered);
+    const lastSilentLogRef = useRef<Record<string, number>>({});
 
     modalOpenRef.current = modalOpen;
     onViolationRef.current = onViolation;
+    onSilentLogRef.current = onSilentLog;
     onFullscreenEnteredRef.current = onFullscreenEntered;
 
     const disarmAndExitFullscreen = useCallback(() => {
@@ -55,6 +60,81 @@ export function useExamAntiCheat({
         setNeedsFullscreenPrompt(false);
         exitFullscreenSafely();
     }, []);
+
+    // Silent audit logging untuk klik kanan, copy/cut/paste & shortcut berbahaya
+    // Tetap berjalan diam-diam (tanpa notifikasi ke siswa), dibatasi maks 1 log / 5 detik per jenis aksi.
+    useEffect(() => {
+        const controller = new AbortController();
+        const { signal } = controller;
+
+        const isInputFocused = () => {
+            const active = document.activeElement;
+            if (!active) return false;
+            const tag = active.tagName.toLowerCase();
+            return tag === 'input' || tag === 'textarea' || (active as HTMLElement).isContentEditable;
+        };
+
+        const emitSilentLog = (eventType: string, description: string) => {
+            if (disarmedRef.current || !onSilentLogRef.current) return;
+            const now = Date.now();
+            const last = lastSilentLogRef.current[eventType] ?? 0;
+            if (now - last < 5000) return;
+            lastSilentLogRef.current[eventType] = now;
+            onSilentLogRef.current(eventType, description);
+        };
+
+        document.addEventListener(
+            'contextmenu',
+            (e) => {
+                if (enabled && !isInputFocused()) e.preventDefault();
+                emitSilentLog('context_menu', 'Siswa menekan klik kanan (Context Menu) di halaman ujian.');
+            },
+            { signal },
+        );
+
+        (['copy', 'cut', 'paste'] as const).forEach((evt) => {
+            document.addEventListener(
+                evt,
+                (e) => {
+                    if (enabled && !isInputFocused()) e.preventDefault();
+                    emitSilentLog(evt, `Siswa mencoba melakukan aksi ${evt.toUpperCase()} di halaman ujian.`);
+                },
+                { signal },
+            );
+        });
+
+        document.addEventListener(
+            'keydown',
+            (e) => {
+                if (disarmedRef.current) return;
+                const key = e.key.toLowerCase();
+                if (e.key === 'F12') {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('dev_tools', 'Siswa menekan tombol F12 (Developer Tools).');
+                } else if (e.key === 'PrintScreen') {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('print_screen', 'Siswa menekan tombol PrintScreen.');
+                } else if (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('dev_tools', `Siswa menekan shortcut Ctrl+Shift+${key.toUpperCase()}.`);
+                } else if (e.ctrlKey && key === 'u') {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('view_source', 'Siswa menekan shortcut Ctrl+U (View Source).');
+                } else if (e.ctrlKey && key === 'p') {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('print_attempt', 'Siswa menekan shortcut Ctrl+P (Cetak).');
+                } else if (e.ctrlKey && key === 's') {
+                    if (enabled) e.preventDefault();
+                    emitSilentLog('save_attempt', 'Siswa menekan shortcut Ctrl+S (Simpan halaman).');
+                }
+            },
+            { signal },
+        );
+
+        return () => {
+            controller.abort();
+        };
+    }, [enabled]);
 
     useEffect(() => {
         if (!enabled) return;
@@ -130,41 +210,6 @@ export function useExamAntiCheat({
             'focus',
             () => {
                 if (blurTimer) window.clearTimeout(blurTimer);
-            },
-            { signal },
-        );
-
-        document.addEventListener(
-            'contextmenu',
-            (e) => {
-                if (!isInputFocused()) e.preventDefault();
-            },
-            { signal },
-        );
-
-        (['copy', 'cut', 'paste'] as const).forEach((evt) => {
-            document.addEventListener(
-                evt,
-                (e) => {
-                    if (!isInputFocused()) e.preventDefault();
-                },
-                { signal },
-            );
-        });
-
-        document.addEventListener(
-            'keydown',
-            (e) => {
-                if (disarmedRef.current) return;
-                const key = e.key.toLowerCase();
-                if (
-                    e.key === 'F12' ||
-                    e.key === 'PrintScreen' ||
-                    (e.ctrlKey && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
-                    (e.ctrlKey && ['u', 's', 'p'].includes(key))
-                ) {
-                    e.preventDefault();
-                }
             },
             { signal },
         );

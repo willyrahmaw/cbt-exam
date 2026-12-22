@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Guru\Penilaian;
 
+use App\Models\AuditLog;
 use App\Models\CbtSetting;
 use App\Models\Gradebook;
 use App\Models\GuruMapel;
@@ -171,12 +172,15 @@ class BukuNilai extends Component
         $gradebook = Gradebook::findOrFail($this->gradebookId);
         $this->authorize('manage', $gradebook);
 
-        DB::transaction(function () use ($gradebook, $calculator): void {
+        $changedCount = 0;
+
+        DB::transaction(function () use ($gradebook, $calculator, &$changedCount): void {
             $existingEntries = $gradebook->entries()->get()->keyBy('siswa_id');
 
             foreach ($this->entries as $siswaId => $state) {
                 $existing = $existingEntries->get((int) $siswaId);
                 $sumatifs = (array) ($state['sumatifs'] ?? []);
+                $rowChanged = $existing === null;
 
                 // Jika sel Ttls diubah nilainya secara manual dari nilai sebelumnya yang berasal dari CBT, tandai manual
                 if ($existing) {
@@ -185,16 +189,26 @@ class BukuNilai extends Component
                         $slotKey = (string) $i;
                         $newTtls = $calculator->sanitizeScore($sumatifs[$slotKey]['ttls'] ?? null);
                         $oldTtls = $calculator->sanitizeScore($oldSumatifs[$slotKey]['ttls'] ?? null);
-                        if ($newTtls !== $oldTtls && ! isset($this->pendingUjianMap["s{$i}"])) {
-                            $sumatifs[$slotKey]['source'] = 'manual';
+                        if ($newTtls !== $oldTtls) {
+                            $rowChanged = true;
+                            if (! isset($this->pendingUjianMap["s{$i}"])) {
+                                $sumatifs[$slotKey]['source'] = 'manual';
+                            }
                         }
                     }
 
                     $newSasTtls = $calculator->sanitizeScore($state['sas_tes_ttls'] ?? null);
                     $oldSasTtls = $calculator->sanitizeScore($existing->sas_tes_ttls);
-                    if ($newSasTtls !== $oldSasTtls && ! isset($this->pendingUjianMap['sas_tes'])) {
-                        $state['sas_tes_source'] = 'manual';
+                    if ($newSasTtls !== $oldSasTtls) {
+                        $rowChanged = true;
+                        if (! isset($this->pendingUjianMap['sas_tes'])) {
+                            $state['sas_tes_source'] = 'manual';
+                        }
                     }
+                }
+
+                if ($rowChanged) {
+                    $changedCount++;
                 }
 
                 $calculator->upsertStudentEntry(
@@ -214,6 +228,16 @@ class BukuNilai extends Component
                 $gradebook->update(['sumatif_ujian_map' => $mergedMap]);
             }
         });
+
+        if ($changedCount > 0) {
+            AuditLog::record(
+                'nilai.buku_nilai_updated',
+                "Memperbarui {$changedCount} baris nilai pada Buku Nilai (Kelas ".($gradebook->kelas?->nama ?? '-').', Mapel '.($gradebook->mataPelajaran?->nama ?? '-').')',
+                'gradebooks',
+                $gradebook->id,
+                ['updated_students' => $changedCount, 'semester' => $gradebook->semester, 'tahun_pelajaran' => $gradebook->tahun_pelajaran]
+            );
+        }
 
         $this->pendingUjianMap = [];
         $this->hasUnsavedChanges = false;

@@ -47,6 +47,13 @@
             @endphp
             <button
                 type="button"
+                @click="Swal.fire({ title: 'Izinkan Pindah Device 1 Ruang?', text: 'Sesi lama seluruh siswa berlangsung di ruang ini akan diputus agar dapat pindah ke komputer lain. Jawaban & sisa waktu tetap utuh.', icon: 'question', showCancelButton: true, confirmButtonText: 'Ya, Pindah Device 1 Ruang', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.allowDeviceSwitchAll(); })"
+                class="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs sm:text-sm font-bold transition cursor-pointer shadow-xs"
+            >
+                Pindah Device 1 Ruang
+            </button>
+            <button
+                type="button"
                 wire:click="openBroadcastModal"
                 class="px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs sm:text-sm font-bold transition cursor-pointer shadow-xs flex items-center gap-1.5"
             >
@@ -129,6 +136,23 @@
         <x-stat-card title="Pelanggaran" :value="$stats['dilanggar']" subtitle="Terkunci anti-cheat" tone="danger" :compact="true">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
         </x-stat-card>
+    </div>
+
+    <!-- Sorotan Cepat Peserta Bermasalah (1-Klik Filter) -->
+    <div class="flex flex-wrap items-center gap-2 text-xs">
+        <span class="font-bold text-neutral-500 mr-1">Sorotan Cepat:</span>
+        <button type="button" wire:click="$set('filterStatus', '')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === '' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+            Semua ({{ $stats['total'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'belum_mulai')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'belum_mulai' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
+            Belum Mulai ({{ $stats['belum_mulai'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'dilanggar')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'dilanggar' ? 'bg-rose-600 text-white border-rose-600' : 'bg-rose-50 text-rose-800 border-rose-200 hover:bg-rose-100' }}">
+            Terkunci / Pelanggaran ({{ $stats['dilanggar'] }})
+        </button>
+        <button type="button" wire:click="$set('filterStatus', 'submit_cepat')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'submit_cepat' ? 'bg-orange-600 text-white border-orange-600' : 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }}">
+            Submit Terlalu Cepat ({{ $stats['submit_cepat'] ?? 0 }})
+        </button>
     </div>
 
     <!-- Filter & Tombol Unlock Massal -->
@@ -241,6 +265,16 @@
                                             <span class="px-2 py-1 rounded bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 font-bold text-[10px]">
                                                 +{{ $attempt->extra_minutes }} mnt
                                             </span>
+                                        @endif
+                                        @if ($attempt->status === 'berlangsung')
+                                            <button
+                                                type="button"
+                                                @click="Swal.fire({ title: 'Izinkan Pindah Device?', text: 'Sesi lama {{ addslashes($student->name) }} akan diputus agar bisa login di komputer/perangkat baru. Jawaban & sisa waktu tetap utuh.', icon: 'question', showCancelButton: true, confirmButtonText: 'Ya, Pindah Device', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.allowDeviceSwitch({{ $attempt->id }}); })"
+                                                class="px-2.5 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-bold cursor-pointer"
+                                                title="Putus sesi lama agar siswa bisa pindah perangkat (jawaban & timer tetap utuh)"
+                                            >
+                                                Pindah Device
+                                            </button>
                                         @endif
                                         @if (in_array($attempt->status, ['dilanggar', 'waktu_habis', 'berlangsung', 'selesai'], true))
                                             <button type="button" wire:click="allowResume({{ $attempt->id }})" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer" title="Reset & lanjutkan dengan sisa waktu berjalan">

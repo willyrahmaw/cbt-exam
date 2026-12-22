@@ -12,6 +12,7 @@ use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\ExamQualityService;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
@@ -55,6 +56,8 @@ class Editor extends Component
     public bool $acak_opsi = false;
 
     public bool $tampilkan_nilai = true;
+
+    public string $nilai_dirilis_pada = '';
 
     public bool $is_anti_cheat = true;
 
@@ -180,6 +183,7 @@ class Editor extends Component
             $this->acak_soal = (bool) $ujian->acak_soal;
             $this->acak_opsi = (bool) $ujian->acak_opsi;
             $this->tampilkan_nilai = (bool) $ujian->tampilkan_nilai;
+            $this->nilai_dirilis_pada = $ujian->nilai_dirilis_pada ? $ujian->nilai_dirilis_pada->format('Y-m-d\TH:i') : '';
             $this->is_anti_cheat = (bool) ($ujian->is_anti_cheat ?? true);
             $this->is_active = (bool) $ujian->is_active;
             $this->target_agama = (string) ($ujian->target_agama ?? '');
@@ -447,6 +451,7 @@ class Editor extends Component
             'waktu_mulai' => ['required', 'date'],
             'waktu_selesai' => ['required', 'date', 'after:waktu_mulai'],
             'kkm' => ['required', 'numeric', 'min:0', 'max:100'],
+            'nilai_dirilis_pada' => ['nullable', 'date'],
             'token' => ['required', 'string', 'min:4', 'max:10'],
             'selectedKelasIds' => ['required', 'array', 'min:1'],
             'selectedSoalIds' => ['required', 'array', 'min:1'],
@@ -489,6 +494,7 @@ class Editor extends Component
                 'acak_soal' => $this->acak_soal,
                 'acak_opsi' => $this->acak_opsi,
                 'tampilkan_nilai' => $this->tampilkan_nilai,
+                'nilai_dirilis_pada' => ($this->tampilkan_nilai && trim($this->nilai_dirilis_pada) !== '') ? Carbon::parse($this->nilai_dirilis_pada) : null,
                 'is_anti_cheat' => $this->is_anti_cheat,
                 'is_active' => $this->is_active,
                 'is_mapel_agama' => $effectiveTargetAgama !== null,
@@ -643,8 +649,10 @@ class Editor extends Component
                 ->get(['id', 'name', 'nomor_induk', 'kelas_id'])
             : collect();
 
+        $qualityReport = app(ExamQualityService::class)->analyzeSoalIds($this->selectedSoalIds);
+
         return view('livewire.guru.ujian.editor', array_merge(
-            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama', 'kategoriEvaluasiOptions', 'remedialStudents'),
+            compact('mapels', 'kelasList', 'selectedSoals', 'totalPoin', 'bankSoals', 'kategoris', 'selectedMapelAgama', 'kategoriEvaluasiOptions', 'remedialStudents', 'qualityReport'),
             ['title' => ($this->ujianId ? 'Edit Ujian' : 'Buat Ujian Baru').' - CBT']
         ));
     }

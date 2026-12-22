@@ -171,9 +171,10 @@ class Kerjakan extends Component
         $this->ujianJudul = (string) $attempt->ujian->judul;
         $this->ujianMapelNama = (string) ($attempt->ujian->mataPelajaran?->nama ?? 'Umum');
 
-        // Anti-Cheat: Deteksi sesi ganda jika proteksi anti-cheat aktif
+        // Anti-Cheat: Deteksi sesi ganda jika proteksi anti-cheat & binding 1 perangkat aktif
         $sessionId = session()->getId();
-        if ($this->isAntiCheat) {
+        $isDeviceBinding = (bool) CbtSetting::get('enable_device_binding', true);
+        if ($this->isAntiCheat && $isDeviceBinding) {
             if (! $attempt->device_id) {
                 $attempt->update(['device_id' => $sessionId]);
             } elseif ($attempt->device_id !== $sessionId) {

@@ -36,6 +36,7 @@ class Ujian extends Model
         'acak_soal',
         'acak_opsi',
         'tampilkan_nilai',
+        'nilai_dirilis_pada',
         'is_anti_cheat',
         'is_active',
         'is_mapel_agama',
@@ -53,12 +54,45 @@ class Ujian extends Model
             'acak_soal' => 'boolean',
             'acak_opsi' => 'boolean',
             'tampilkan_nilai' => 'boolean',
+            'nilai_dirilis_pada' => 'datetime',
             'is_anti_cheat' => 'boolean',
             'is_active' => 'boolean',
             'is_mapel_agama' => 'boolean',
             'is_remedial' => 'boolean',
             'is_susulan' => 'boolean',
         ];
+    }
+
+    /**
+     * Cek apakah nilai kognitif ujian ini boleh ditampilkan kepada siswa.
+     * Default mengikuti pengaturan per ujian (`tampilkan_nilai`), namun dapat
+     * disembunyikan secara global oleh Admin melalui `show_score_after_exam`.
+     */
+    public function isScoreVisibleToStudent(?bool $globalAllowed = null): bool
+    {
+        $allowed = $globalAllowed ?? (bool) CbtSetting::get('show_score_after_exam', true);
+        if (! $allowed || ! $this->tampilkan_nilai) {
+            return false;
+        }
+
+        if ($this->nilai_dirilis_pada !== null && now()->lt($this->nilai_dirilis_pada)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Cek apakah nilai ujian masih menunggu jadwal rilis otomatis.
+     */
+    public function isWaitingScheduledRelease(?bool $globalAllowed = null): bool
+    {
+        $allowed = $globalAllowed ?? (bool) CbtSetting::get('show_score_after_exam', true);
+
+        return $allowed
+            && (bool) $this->tampilkan_nilai
+            && $this->nilai_dirilis_pada !== null
+            && now()->lt($this->nilai_dirilis_pada);
     }
 
     public function scopeVisibleForStudent(Builder $query, User $student): Builder

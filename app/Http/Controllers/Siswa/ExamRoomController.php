@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Siswa;
 
 use App\Http\Controllers\Controller;
+use App\Models\CbtSetting;
 use App\Models\ExamActivityLog;
 use App\Models\ExamAnswer;
 use App\Models\ExamAttempt;
@@ -103,10 +104,11 @@ class ExamRoomController extends Controller
 
         $attempt->loadMissing(['ujian.mataPelajaran', 'user']);
 
-        // Anti-Cheat: Deteksi sesi ganda jika proteksi anti-cheat aktif
+        // Anti-Cheat: Deteksi sesi ganda jika proteksi anti-cheat & binding 1 perangkat aktif
         $sessionId = $request->session()->getId();
         $isAntiCheat = (bool) ($attempt->ujian?->is_anti_cheat ?? true);
-        if ($isAntiCheat) {
+        $isDeviceBinding = (bool) CbtSetting::get('enable_device_binding', true);
+        if ($isAntiCheat && $isDeviceBinding) {
             if (! $attempt->device_id) {
                 $attempt->update(['device_id' => $sessionId]);
             } elseif ($attempt->device_id !== $sessionId) {
@@ -235,21 +237,36 @@ class ExamRoomController extends Controller
             abort(403, 'Anda tidak memiliki akses ke sesi ujian ini.');
         }
 
-        $attempt->loadMissing('ujian');
-        if (! ($attempt->ujian?->is_anti_cheat ?? true)) {
-            return response()->json(['logged' => false]);
-        }
-
         $validated = $request->validate([
             'event_type' => ['required', 'string', 'max:64'],
             'description' => ['required', 'string', 'max:500'],
             'payload' => ['nullable', 'array'],
         ]);
 
+        $silentAuditTypes = [
+            'context_menu',
+            'copy',
+            'cut',
+            'paste',
+            'dev_tools',
+            'print_screen',
+            'view_source',
+            'print_attempt',
+            'save_attempt',
+        ];
+
+        $attempt->loadMissing('ujian');
+        $isAntiCheat = (bool) ($attempt->ujian?->is_anti_cheat ?? true);
+        if (! $isAntiCheat && ! in_array($validated['event_type'], $silentAuditTypes, true)) {
+            return response()->json(['logged' => false]);
+        }
+
         ExamActivityLog::create([
             'exam_attempt_id' => $attempt->id,
             'event_type' => $validated['event_type'],
             'description' => $validated['description'],
+            'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(),
             'payload' => $validated['payload'] ?? [],
             'created_at' => Carbon::now(),
         ]);

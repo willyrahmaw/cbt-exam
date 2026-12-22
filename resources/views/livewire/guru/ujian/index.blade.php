@@ -238,6 +238,21 @@
                                         </a>
                                     @endif
 
+                                    <!-- Salin / Duplikasi Ujian -->
+                                    @if (auth()->user()?->canModule('ujian', 'create'))
+                                        <button
+                                            type="button"
+                                            wire:click="duplicateUjian({{ $ujian->id }})"
+                                            wire:confirm="Salin ujian '{{ addslashes($ujian->judul) }}' beserta seluruh soal & bobotnya?"
+                                            title="Salin / Duplikasi Ujian (1-Klik)"
+                                            class="p-1.5 rounded text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                                            </svg>
+                                        </button>
+                                    @endif
+
                                     <!-- Cetak Soal -->
                                     <a
                                         href="{{ auth()->user()->isAdmin() ? route('admin.ujian.cetak-soal', $ujian) : route('guru.ujian.cetak-soal', $ujian) }}"

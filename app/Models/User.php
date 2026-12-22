@@ -431,6 +431,13 @@ class User extends Authenticatable
 
     public function clearActiveSession(): void
     {
+        $oldSessionId = $this->active_session_id;
+        if (! empty($oldSessionId) && config('session.driver') === 'database' && Schema::hasTable(config('session.table', 'sessions'))) {
+            DB::table(config('session.table', 'sessions'))
+                ->where('id', $oldSessionId)
+                ->delete();
+        }
+
         $this->forceFill([
             'active_session_id' => null,
             'last_seen_at' => null,

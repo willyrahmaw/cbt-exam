@@ -3,6 +3,7 @@
 namespace App\Livewire\Guru\Ujian;
 
 use App\Enums\KategoriEvaluasi;
+use App\Models\AuditLog;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Models\User;
@@ -10,6 +11,7 @@ use App\Services\ExamTokenService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -67,6 +69,54 @@ class Index extends Component
             'type' => 'success',
             'title' => 'Token Diperbarui',
             'message' => "Token ujian '{$ujian->judul}' berhasil diperbarui menjadi {$newToken}.",
+        ]);
+    }
+
+    public function duplicateUjian(int $id, ExamTokenService $tokenService): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('ujian', 'create'), 403, 'Peran Anda tidak memiliki izin menyalin Ujian.');
+
+        $source = Ujian::with(['kelas', 'soals'])->findOrFail($id);
+        $this->authorize('view', $source);
+
+        $copy = DB::transaction(function () use ($source, $user, $tokenService): Ujian {
+            $newUjian = $source->replicate(['token', 'created_at', 'updated_at']);
+            $newUjian->guru_id = $user->isAdmin() ? $source->guru_id : $user->id;
+            $newUjian->judul = $source->judul.' (Salinan)';
+            $newUjian->token = $tokenService->generateUniqueToken();
+            $newUjian->is_active = false;
+            $newUjian->save();
+
+            $newUjian->kelas()->sync($source->kelas->pluck('id')->all());
+
+            $soalPivot = [];
+            foreach ($source->soals as $soal) {
+                $soalPivot[$soal->id] = [
+                    'urutan' => (int) ($soal->pivot->urutan ?? 0),
+                    'poin_override' => $soal->pivot->poin_override,
+                ];
+            }
+            if ($soalPivot !== []) {
+                $newUjian->soals()->sync($soalPivot);
+            }
+
+            return $newUjian;
+        });
+
+        AuditLog::record(
+            'ujian.duplicated',
+            "Menyalin ujian \"{$source->judul}\" menjadi \"{$copy->judul}\" (Draft Nonaktif, Token: {$copy->token})",
+            'ujian',
+            $copy->id,
+            ['source_ujian_id' => $source->id, 'soal_count' => $source->soals->count()]
+        );
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Ujian Berhasil Disalin',
+            'message' => "Salinan \"{$copy->judul}\" dibuat dalam status Nonaktif dengan token baru {$copy->token}. Silakan sesuaikan jadwal lalu aktifkan.",
         ]);
     }
 

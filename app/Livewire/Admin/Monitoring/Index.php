@@ -192,6 +192,36 @@ class Index extends Component
         ]);
     }
 
+    public function allowDeviceSwitch(int $attemptId, ProctorService $proctor): void
+    {
+        $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
+        $result = $proctor->allowDeviceSwitch($attempt, 'Administrator');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pindah Device Diizinkan',
+            'message' => "Sesi lama {$result['student_name']} telah diputus. Siswa dapat login dari perangkat baru tanpa kehilangan jawaban atau sisa waktu.",
+        ]);
+    }
+
+    public function allowDeviceSwitchAll(ProctorService $proctor): void
+    {
+        if (! $this->selectedUjianId) {
+            return;
+        }
+
+        $ujian = Ujian::findOrFail($this->selectedUjianId);
+        $count = $proctor->allowDeviceSwitchAll($ujian, 'Administrator');
+
+        $this->dispatch('swal:alert', [
+            'type' => $count > 0 ? 'success' : 'info',
+            'title' => $count > 0 ? 'Pindah Device Massal Berhasil' : 'Tidak Ada Peserta Aktif',
+            'message' => $count > 0
+                ? "Sesi lama {$count} siswa aktif telah diputus. Seluruh jawaban & sisa waktu tetap utuh."
+                : 'Tidak ada siswa berstatus berlangsung untuk dipindahkan.',
+        ]);
+    }
+
     public function allowResumeAllViolated(): void
     {
         if (! $this->selectedUjianId) {

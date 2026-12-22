@@ -247,6 +247,24 @@
                         <button
                             type="button"
                             x-data
+                            @click="
+                                window.swalConfirm({
+                                    title: 'Izinkan Pindah Device Semua Peserta Aktif?',
+                                    message: 'Sesi lama seluruh peserta yang sedang berlangsung akan diputus agar dapat login di perangkat baru. Jawaban & sisa waktu tetap utuh.',
+                                    confirmText: 'Ya, Pindah Device Semua'
+                                }).then(confirmed => {
+                                    if (confirmed) {
+                                        $wire.allowDeviceSwitchAll();
+                                    }
+                                })
+                            "
+                            class="px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white text-xs font-bold transition cursor-pointer shadow-xs"
+                        >
+                            Pindah Device Semua
+                        </button>
+                        <button
+                            type="button"
+                            x-data
                             @click="window.cbtOpenBulkExtraTimeModal($wire, @js($selectedUjian->judul . ' (Semua Peserta Aktif)'))"
                             class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer shadow-xs"
                         >
@@ -393,6 +411,25 @@
                                                     Reset
                                                 </button>
                                             @elseif ($att->status === 'berlangsung')
+                                                <button
+                                                    type="button"
+                                                    x-data
+                                                    @click="
+                                                        window.swalConfirm({
+                                                            title: 'Izinkan Pindah Device?',
+                                                            message: 'Sesi lama {{ addslashes($att->user->name ?? 'Siswa') }} akan diputus agar bisa login di komputer/perangkat baru. Seluruh jawaban & sisa waktu tetap utuh.',
+                                                            confirmText: 'Ya, Pindah Device'
+                                                        }).then(confirmed => {
+                                                            if (confirmed) {
+                                                                $wire.allowDeviceSwitch({{ $att->id }});
+                                                            }
+                                                        })
+                                                    "
+                                                    class="px-2 py-1 rounded bg-amber-500 hover:bg-amber-600 text-white font-semibold text-[10px] transition cursor-pointer shadow-xs"
+                                                    title="Putus sesi lama agar siswa bisa pindah perangkat (jawaban & timer tetap utuh)"
+                                                >
+                                                    Pindah Device
+                                                </button>
                                                 <button
                                                     type="button"
                                                     x-data

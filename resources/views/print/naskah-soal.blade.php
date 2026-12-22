@@ -47,10 +47,9 @@
             break-inside: avoid !important;
             -webkit-column-break-inside: avoid !important;
             page-break-inside: avoid !important;
-            display: inline-block !important;
+            display: block !important;
             width: 100% !important;
             box-sizing: border-box !important;
-            vertical-align: top;
             margin-bottom: 1.25rem;
         }
 
@@ -105,7 +104,7 @@
                 break-inside: avoid !important;
                 -webkit-column-break-inside: avoid !important;
                 page-break-inside: avoid !important;
-                display: inline-block !important;
+                display: block !important;
                 width: 100% !important;
                 margin-bottom: 1rem !important;
             }
@@ -143,7 +142,6 @@
                 <div class="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-300 text-xs font-semibold">
                     <button type="button"
                             id="btnLayout1"
-                            onclick="setPrintLayout('1')"
                             @click="layout = '1'; setPrintLayout('1')"
                             :class="layout === '1' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900'"
                             class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer {{ $layout === '1' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900' }}">
@@ -152,7 +150,6 @@
                     </button>
                     <button type="button"
                             id="btnLayout2"
-                            onclick="setPrintLayout('2')"
                             @click="layout = '2'; setPrintLayout('2')"
                             :class="layout === '2' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900'"
                             class="px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1.5 cursor-pointer {{ $layout === '2' ? 'bg-white text-primary shadow-xs' : 'text-neutral-600 hover:text-neutral-900' }}">
@@ -161,10 +158,18 @@
                     </button>
                 </div>
 
+                <!-- Toggle Kop Naskah -->
+                <button type="button"
+                        id="btnToggleKop"
+                        @click="showKop = !showKop"
+                        :class="showKop ? 'bg-primary-50 text-primary border-primary/40 ring-1 ring-primary/30' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
+                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shadow-xs {{ $showKop ? 'bg-primary-50 text-primary border-primary/40 ring-1 ring-primary/30' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+                    <span x-text="showKop ? 'Kop: On' : 'Kop: Off'">{{ $showKop ? 'Kop: On' : 'Kop: Off' }}</span>
+                </button>
+
                 <!-- Toggle Kunci Jawaban (Guru & Admin) -->
                 <button type="button"
                         id="btnToggleKunci"
-                        onclick="toggleKunci()"
                         @click="showKunci = !showKunci; toggleKunci(showKunci)"
                         :class="showKunci ? 'bg-success-50 text-success-800 border-success-300 ring-1 ring-success-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
                         class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs {{ $showKunci ? 'bg-success-50 text-success-800 border-success-300 ring-1 ring-success-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
@@ -175,7 +180,6 @@
                 <!-- Toggle Bobot Poin -->
                 <button type="button"
                         id="btnTogglePoin"
-                        onclick="togglePoin()"
                         @click="showPoin = !showPoin; togglePoin(showPoin)"
                         :class="showPoin ? 'bg-neutral-800 text-white border-neutral-800' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
                         class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1 cursor-pointer shadow-xs {{ $showPoin ? 'bg-neutral-800 text-white border-neutral-800' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
@@ -186,19 +190,16 @@
                 <div class="inline-flex rounded-xl p-1 bg-neutral-100 border border-neutral-300 text-xs font-semibold">
                     <button type="button"
                             id="btnFontSm"
-                            onclick="setFontSize('sm')"
                             @click="fontSize = 'sm'; setFontSize('sm')"
                             :class="fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
                             class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'sm' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A- (10pt)</button>
                     <button type="button"
                             id="btnFontMd"
-                            onclick="setFontSize('md')"
                             @click="fontSize = 'md'; setFontSize('md')"
                             :class="fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
                             class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'md' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A (11pt)</button>
                     <button type="button"
                             id="btnFontLg"
-                            onclick="setFontSize('lg')"
                             @click="fontSize = 'lg'; setFontSize('lg')"
                             :class="fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600'"
                             class="px-2.5 py-1 rounded-lg cursor-pointer {{ $fontSize === 'lg' ? 'bg-white text-primary shadow-xs font-bold' : 'text-neutral-600' }}">A+ (12pt)</button>

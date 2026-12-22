@@ -66,6 +66,19 @@
                     />
                     @error('penalty_double_session') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
+                <div class="sm:col-span-2">
+                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                        Klik Kanan / Copy-Paste / Pintasan Terlarang (poin / kejadian, 0 = catatan saja)
+                    </label>
+                    <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        wire:model="penalty_shortcut_audit"
+                        class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-semibold"
+                    />
+                    @error('penalty_shortcut_audit') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
             </div>
         </div>
 
@@ -138,6 +151,32 @@
                     />
                     @error('penalty_timeout_incomplete') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                 </div>
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                        Batas Submit Terlalu Cepat (detik, 0 = nonaktif)
+                    </label>
+                    <input
+                        type="number"
+                        min="0"
+                        max="3600"
+                        wire:model="fast_submit_threshold_seconds"
+                        class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-semibold"
+                    />
+                    @error('fast_submit_threshold_seconds') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">
+                        Penalti Submit Terlalu Cepat (poin)
+                    </label>
+                    <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        wire:model="penalty_fast_submit"
+                        class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-semibold"
+                    />
+                    @error('penalty_fast_submit') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+                </div>
             </div>
         </div>
 
@@ -201,6 +240,7 @@
                     <code class="px-1 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">{rincian}</code>
                     <code class="px-1 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">{terjawab}</code>
                     <code class="px-1 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">{total_soal}</code>
+                    <code class="px-1 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">{durasi_detik}</code>
                     <code class="px-1 py-0.5 rounded bg-neutral-100 dark:bg-neutral-800">{predikat}</code>
                 </p>
             </div>
@@ -225,6 +265,16 @@
                 <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Kalimat Penutup Predikat</label>
                 <input type="text" wire:model.live.debounce.300ms="template_closing" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs" />
                 @error('template_closing') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Kalimat Submit Terlalu Cepat (Kurang Bersungguh-sungguh)</label>
+                <input type="text" wire:model.live.debounce.300ms="template_fast_submit" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs" />
+                @error('template_fast_submit') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
+            </div>
+            <div class="lg:col-span-2">
+                <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Kalimat Aktivitas Pintasan (Klik Kanan / Copy-Paste / DevTools) — Placeholder: <code class="px-1 rounded bg-neutral-100">{rincian_pintasan}</code></label>
+                <input type="text" wire:model.live.debounce.300ms="template_shortcut_audit" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs" />
+                @error('template_shortcut_audit') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
             </div>
         </div>
         @php
