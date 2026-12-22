@@ -30,7 +30,7 @@
         style="display: none;"
     ></div>
 
-    <div class="flex h-screen overflow-hidden">
+    <div class="flex h-dvh overflow-hidden">
         <!-- Sidebar Pengawas -->
         <aside
             class="cbt-role-pengawas cbt-sidebar fixed inset-y-0 left-0 z-50 flex flex-col bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl text-neutral-800 dark:text-neutral-100 lg:static lg:inset-auto shrink-0 border-r border-neutral-200/80 dark:border-neutral-800/90"
@@ -135,10 +135,10 @@
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
             <x-navbar roleTitle="Pengawas Ujian" roleBadgeClass="bg-amber-600 text-white" />
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 cbt-fluid-main cbt-page-pengawas">
+            <main class="flex-1 p-4 pb-24 sm:p-6 sm:pb-12 lg:p-8 lg:pb-8 cbt-fluid-main cbt-page-pengawas">
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>

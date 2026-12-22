@@ -36,7 +36,7 @@
                 print-color-adjust: exact;
                 -webkit-print-color-adjust: exact;
             }
-            .h-screen, .overflow-y-auto, .overflow-x-auto {
+            .h-screen, .h-dvh, .overflow-y-auto, .overflow-x-auto {
                 height: auto !important;
                 overflow: visible !important;
                 display: block !important;
@@ -104,7 +104,7 @@
         style="display: none;"
     ></div>
 
-    <div class="flex h-screen overflow-hidden">
+    <div class="flex h-dvh overflow-hidden">
         <!-- Sidebar Portal -->
         <aside
             class="cbt-sidebar fixed inset-y-0 left-0 z-50 flex flex-col bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl text-neutral-800 dark:text-neutral-100 lg:static lg:inset-auto shrink-0 border-r border-neutral-200/80 dark:border-neutral-800/90"
@@ -213,7 +213,7 @@
         </aside>
 
         <!-- Main Content Area -->
-        <div class="flex-1 flex flex-col min-w-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
+        <div class="flex-1 flex flex-col min-w-0 min-h-0 overflow-y-auto overflow-x-hidden cbt-custom-scrollbar">
             @auth
                 <x-navbar :roleTitle="$portalTitle ?? 'Akademik'" roleBadgeClass="bg-blue-600 text-white" />
             @else
@@ -226,7 +226,7 @@
                 </header>
             @endauth
 
-            <main class="flex-1 p-4 sm:p-6 lg:p-8 cbt-fluid-main space-y-6">
+            <main class="flex-1 p-4 pb-24 sm:p-6 sm:pb-12 lg:p-8 lg:pb-8 cbt-fluid-main space-y-6">
                 <!-- Kop Surat Resmi Landscape (Hanya Tampil Saat Cetak) -->
                 <div class="print-only pb-3 mb-4 border-b-4 border-double border-neutral-900">
                     @php

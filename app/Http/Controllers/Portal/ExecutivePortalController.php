@@ -5,17 +5,21 @@ namespace App\Http\Controllers\Portal;
 use App\Exports\SimpleArrayExport;
 use App\Http\Controllers\Controller;
 use App\Models\AbsensiPiketDetail;
+use App\Models\CatatanPoinSiswa;
 use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\ExamCharacterReport;
 use App\Models\GradebookEntry;
 use App\Models\Kelas;
+use App\Models\KolaborasiOrtu;
 use App\Models\SupervisionNote;
 use App\Models\User;
 use App\Services\AcademicSummaryService;
+use App\Services\LoginPageSettingsService;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -27,35 +31,55 @@ class ExecutivePortalController extends Controller
         private readonly AcademicSummaryService $summaryService,
     ) {}
 
-    public function orangTua(Request $request): View
+    public function orangTua(Request $request): Response
     {
         $studentId = $request->session()->get('parent_portal_student_id');
         $student = $studentId
-            ? User::with('kelas')->where('role', 'siswa')->find($studentId)
+            ? User::with(['kelas.waliKelas:id,name'])->where('role', 'siswa')->find($studentId)
             : null;
 
         $attempts = collect();
         $characterReports = collect();
         $gradebookEntries = collect();
-        $attendanceSummary = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0, 'total' => 0];
+        $attendanceSummary = ['H' => 0, 'S' => 0, 'I' => 0, 'A' => 0, 'total' => 0, 'percent_hadir' => null];
         $recentAbsences = collect();
+        $apresiasiRecords = collect();
+        $restitusiRecords = collect();
+        $kolaborasiList = collect();
+        $summaryStats = [
+            'percent_hadir' => null,
+            'avg_ujian' => null,
+            'total_ujian' => 0,
+            'total_apresiasi' => 0,
+            'total_restitusi' => 0,
+            'total_perlu_tindak_lanjut' => 0,
+            'has_alpa_alert' => false,
+        ];
 
         if ($student) {
+            $attemptsAll = ExamAttempt::where('user_id', $student->id)
+                ->whereIn('status', ['selesai', 'waktu_habis']);
+            $avgUjian = (clone $attemptsAll)->avg('score_total');
+            $totalUjian = (clone $attemptsAll)->count();
+
             $attempts = ExamAttempt::with('ujian.mataPelajaran')
                 ->where('user_id', $student->id)
                 ->whereIn('status', ['selesai', 'waktu_habis'])
                 ->latest('finished_at')
-                ->get();
+                ->paginate(15, ['*'], 'ujian_page')
+                ->withQueryString();
 
             $characterReports = ExamCharacterReport::with('ujian')
                 ->where('user_id', $student->id)
                 ->latest('id')
-                ->get();
+                ->paginate(10, ['*'], 'karakter_page')
+                ->withQueryString();
 
             $gradebookEntries = GradebookEntry::with('gradebook.mataPelajaran')
                 ->where('siswa_id', $student->id)
                 ->latest('id')
-                ->get();
+                ->paginate(15, ['*'], 'rapor_page')
+                ->withQueryString();
 
             $attendanceCounts = AbsensiPiketDetail::where('siswa_id', $student->id)
                 ->selectRaw('status, COUNT(*) as total')
@@ -63,32 +87,96 @@ class ExecutivePortalController extends Controller
                 ->pluck('total', 'status')
                 ->all();
 
+            $h = (int) ($attendanceCounts['H'] ?? 0);
+            $s = (int) ($attendanceCounts['S'] ?? 0);
+            $i = (int) ($attendanceCounts['I'] ?? 0);
+            $a = (int) ($attendanceCounts['A'] ?? 0);
+            $total = $h + $s + $i + $a;
+            $percentHadir = $total > 0 ? round(($h / $total) * 100, 1) : null;
+
             $attendanceSummary = [
-                'H' => (int) ($attendanceCounts['H'] ?? 0),
-                'S' => (int) ($attendanceCounts['S'] ?? 0),
-                'I' => (int) ($attendanceCounts['I'] ?? 0),
-                'A' => (int) ($attendanceCounts['A'] ?? 0),
+                'H' => $h,
+                'S' => $s,
+                'I' => $i,
+                'A' => $a,
+                'total' => $total,
+                'percent_hadir' => $percentHadir,
             ];
-            $attendanceSummary['total'] = array_sum($attendanceSummary);
 
             $recentAbsences = AbsensiPiketDetail::with('header:id,tanggal,catatan')
                 ->where('siswa_id', $student->id)
                 ->whereIn('status', ['S', 'I', 'A'])
                 ->latest('id')
-                ->take(5)
-                ->get();
+                ->paginate(15, ['*'], 'absen_page')
+                ->withQueryString();
+
+            $baseParentNotes = CatatanPoinSiswa::with('pencatat:id,name')
+                ->where('siswa_id', $student->id)
+                ->where('tampil_di_ortu', true);
+
+            $totalApresiasi = (clone $baseParentNotes)->where('jenis', 'reward')->count();
+            $totalRestitusi = (clone $baseParentNotes)->where('jenis', 'pelanggaran')->count();
+            $totalPerluTindakLanjut = (clone $baseParentNotes)
+                ->where('jenis', 'pelanggaran')
+                ->where('status_restitusi', 'perlu_tindak_lanjut')
+                ->count();
+
+            $apresiasiRecords = (clone $baseParentNotes)
+                ->where('jenis', 'reward')
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->paginate(10, ['*'], 'apresiasi_page')
+                ->withQueryString();
+
+            $restitusiRecords = (clone $baseParentNotes)
+                ->where('jenis', 'pelanggaran')
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->paginate(10, ['*'], 'restitusi_page')
+                ->withQueryString();
+
+            $kolaborasiList = KolaborasiOrtu::with('pencatat:id,name')
+                ->where('siswa_id', $student->id)
+                ->orderByDesc('tanggal')
+                ->orderByDesc('id')
+                ->paginate(10, ['*'], 'kolab_page')
+                ->withQueryString();
+
+            $summaryStats = [
+                'percent_hadir' => $percentHadir,
+                'avg_ujian' => $avgUjian !== null ? round((float) $avgUjian, 1) : null,
+                'total_ujian' => $totalUjian,
+                'total_apresiasi' => $totalApresiasi,
+                'total_restitusi' => $totalRestitusi,
+                'total_perlu_tindak_lanjut' => $totalPerluTindakLanjut,
+                'has_alpa_alert' => $a >= 3,
+            ];
         }
 
-        return view('portal.orang-tua.index', [
+        $allowedTabs = ['ringkasan', 'kehadiran', 'nilai', 'karakter', 'restitusi'];
+        $activeTab = (string) $request->query('tab', 'ringkasan');
+        if (! in_array($activeTab, $allowedTabs, true)) {
+            $activeTab = 'ringkasan';
+        }
+
+        return response()->view('portal.orang-tua.index', [
             'portalTitle' => 'Pemantauan Orang Tua',
             'portalSubtitle' => $student ? "Siswa: {$student->name} (Kelas ".($student->kelas?->nama ?? '-').')' : 'Masuk menggunakan NIS / No. Peserta & PIN Anak',
             'student' => $student,
+            'activeTab' => $activeTab,
             'attempts' => $attempts,
             'characterReports' => $characterReports,
             'gradebookEntries' => $gradebookEntries,
             'attendanceSummary' => $attendanceSummary,
             'recentAbsences' => $recentAbsences,
-        ]);
+            'apresiasiRecords' => $apresiasiRecords,
+            'restitusiRecords' => $restitusiRecords,
+            'kolaborasiList' => $kolaborasiList,
+            'summaryStats' => $summaryStats,
+            'schoolUi' => app(LoginPageSettingsService::class)->getSettings(),
+        ])
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+            ->header('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
     }
 
     public function orangTuaLogin(Request $request): RedirectResponse
@@ -110,29 +198,43 @@ class ExecutivePortalController extends Controller
             ->where('is_active', true)
             ->where(function ($q) use ($identifier) {
                 $q->where('nomor_induk', $identifier)
+                    ->orWhere('nis', $identifier)
                     ->orWhere('nomor_peserta', $identifier);
             })
             ->first();
 
-        $expectedPin = $student?->parent_access_code ?: $student?->nomor_induk;
+        $expectedPin = $student?->parent_access_code ?: ($student?->nomor_induk ?: $student?->nis);
 
         if (! $student || ! $expectedPin || $pin !== (string) $expectedPin) {
             RateLimiter::hit($throttleKey, 60);
+            $request->session()->forget('parent_portal_student_id');
 
-            return back()->with('error', 'NIS / No. Peserta atau PIN Akses Orang Tua tidak cocok.');
+            return back()
+                ->withInput(['identifier' => $identifier])
+                ->with('error', 'NIS / No. Peserta atau PIN Akses Orang Tua tidak cocok.');
         }
 
         RateLimiter::clear($throttleKey);
+        $request->session()->forget('parent_portal_student_id');
+        $request->session()->regenerate();
+        $request->session()->regenerateToken();
         $request->session()->put('parent_portal_student_id', $student->id);
 
-        return redirect()->route('portal.orang-tua')->with('success', "Berhasil terhubung ke data {$student->name}.");
+        return redirect()->route('portal.orang-tua')
+            ->with('success', "Berhasil terhubung ke data {$student->name}.")
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+            ->header('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
     }
 
     public function orangTuaLogout(Request $request): RedirectResponse
     {
         $request->session()->forget('parent_portal_student_id');
+        $request->session()->regenerateToken();
 
-        return redirect()->route('portal.orang-tua');
+        return redirect()->route('portal.orang-tua')
+            ->with('success', 'Anda telah keluar dari data siswa.')
+            ->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private')
+            ->header('X-LiteSpeed-Cache-Control', 'no-cache, no-store');
     }
 
     public function kepalaSekolah(Request $request): View

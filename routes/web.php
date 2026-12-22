@@ -365,6 +365,7 @@ Route::prefix('portal')->name('portal.')->group(function () {
     Route::get('/orang-tua', [ExecutivePortalController::class, 'orangTua'])->name('orang-tua');
     Route::post('/orang-tua/login', [ExecutivePortalController::class, 'orangTuaLogin'])->name('orang-tua.login');
     Route::post('/orang-tua/logout', [ExecutivePortalController::class, 'orangTuaLogout'])->name('orang-tua.logout');
+    Route::get('/orang-tua/logout', fn () => redirect()->route('portal.orang-tua'));
 
     Route::middleware(['auth', 'role:kepala_sekolah,admin'])->group(function () {
         Route::get('/kepala-sekolah', [ExecutivePortalController::class, 'kepalaSekolah'])->name('kepala-sekolah');
