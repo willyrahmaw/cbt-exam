@@ -137,6 +137,7 @@ class Monitoring extends Component
     public function regenerateToken(ExamTokenService $tokenService): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
 
         $newToken = $tokenService->regenerateForUjian($this->ujian);
         $this->ujian->refresh();
@@ -170,6 +171,7 @@ class Monitoring extends Component
     public function allowDeviceSwitch(int $attemptId, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $result = $proctor->allowDeviceSwitch($attempt, 'Pengawas Ruang');
 
@@ -183,6 +185,7 @@ class Monitoring extends Component
     public function allowDeviceSwitchAll(ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
 
         $studentIds = null;
         if ($this->ruangId) {
@@ -205,6 +208,7 @@ class Monitoring extends Component
     public function allowResume(int $attemptId, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $result = $proctor->allowResume($attempt, 'Pengawas Ruang');
 
@@ -218,6 +222,7 @@ class Monitoring extends Component
     public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $studentName = $proctor->resetAttempt($attempt);
 
@@ -231,6 +236,7 @@ class Monitoring extends Component
     public function addExtraTime(int $attemptId, int $minutes, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $result = $proctor->addExtraTime($attempt, $minutes, 'Pengawas Ruang');
 
@@ -244,6 +250,7 @@ class Monitoring extends Component
     public function setExtraTime(int $attemptId, int $totalMinutes, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $result = $proctor->setExtraTime($attempt, $totalMinutes, 'Pengawas Ruang');
 
@@ -257,6 +264,7 @@ class Monitoring extends Component
     public function addExtraTimeAll(int $minutes, ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
 
         $kelasId = $this->filterKelasId ? (int) $this->filterKelasId : null;
         $count = $proctor->addExtraTimeAll($this->ujian, $minutes, 'Pengawas Ruang', $kelasId);
@@ -281,6 +289,7 @@ class Monitoring extends Component
     public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::where('ujian_id', $this->ujian->id)->findOrFail($attemptId);
         $result = $proctor->forceFinish($attempt, $scoring, 'Pengawas Ruang');
 
@@ -294,6 +303,7 @@ class Monitoring extends Component
     public function forceFinishAll(ProctorService $proctor, ExamScoringService $scoring): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
 
         $kelasId = $this->filterKelasId ? (int) $this->filterKelasId : null;
         $count = $proctor->forceFinishAll($this->ujian, $scoring, 'Pengawas Ruang', $kelasId);
@@ -318,6 +328,7 @@ class Monitoring extends Component
     public function allowResumeAllViolated(ProctorService $proctor): void
     {
         $this->ensureAuthorizedProctor();
+        $this->ensureCanUpdateMonitoring();
         $count = $proctor->allowResumeAllViolated($this->ujian, 'Pengawas Ruang');
 
         if ($count === 0) {
@@ -335,6 +346,13 @@ class Monitoring extends Component
             'title' => 'Izin Massal Berhasil!',
             'message' => "Sebanyak {$count} siswa terkunci telah diizinkan melanjutkan ujian kembali.",
         ]);
+    }
+
+    protected function ensureCanUpdateMonitoring(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('monitoring_ujian', 'update'), 403, 'Peran Anda hanya memiliki izin lihat (read-only) pada Monitoring Ujian.');
     }
 
     protected function ensureAuthorizedProctor(): void

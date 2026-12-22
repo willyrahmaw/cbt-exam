@@ -157,6 +157,7 @@ class Monitoring extends Component
 
     public function regenerateToken(ExamTokenService $tokenService): void
     {
+        $this->ensureCanUpdateMonitoring();
         $this->authorize('manage', $this->ujian);
 
         $newToken = $tokenService->regenerateForUjian($this->ujian);
@@ -192,6 +193,7 @@ class Monitoring extends Component
 
     public function allowResume(int $attemptId, ProctorService $proctor): void
     {
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
@@ -206,6 +208,7 @@ class Monitoring extends Component
 
     public function resetAttempt(int $attemptId, ProctorService $proctor): void
     {
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
@@ -272,6 +275,7 @@ class Monitoring extends Component
 
     public function forceFinish(int $attemptId, ProctorService $proctor, ExamScoringService $scoring): void
     {
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
@@ -286,6 +290,7 @@ class Monitoring extends Component
 
     public function forceFinishAll(ProctorService $proctor, ExamScoringService $scoring): void
     {
+        $this->ensureCanUpdateMonitoring();
         $this->authorize('manage', $this->ujian);
 
         $kelasId = $this->filterKelasId ? (int) $this->filterKelasId : null;
@@ -310,6 +315,7 @@ class Monitoring extends Component
 
     public function allowDeviceSwitch(int $attemptId, ProctorService $proctor): void
     {
+        $this->ensureCanUpdateMonitoring();
         $attempt = ExamAttempt::with(['user', 'ujian'])->findOrFail($attemptId);
         $this->authorize('manage', $attempt->ujian);
 
@@ -324,6 +330,7 @@ class Monitoring extends Component
 
     public function allowDeviceSwitchAll(ProctorService $proctor): void
     {
+        $this->ensureCanUpdateMonitoring();
         $this->authorize('manage', $this->ujian);
 
         $studentIds = null;
@@ -347,6 +354,7 @@ class Monitoring extends Component
 
     public function allowResumeAllViolated(): void
     {
+        $this->ensureCanUpdateMonitoring();
         $this->authorize('manage', $this->ujian);
 
         $violatedAttempts = ExamAttempt::with('user')
@@ -411,6 +419,13 @@ class Monitoring extends Component
             'title' => 'Izin Massal Berhasil!',
             'message' => "Sebanyak {$count} siswa yang terkunci telah berhasil diizinkan melanjutkan ujian kembali dengan token yang sama.",
         ]);
+    }
+
+    private function ensureCanUpdateMonitoring(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('monitoring_ujian', 'update'), 403, 'Peran Anda hanya memiliki izin lihat (read-only) pada Monitoring Ujian.');
     }
 
     public function render()

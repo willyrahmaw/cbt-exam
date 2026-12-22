@@ -45,6 +45,7 @@
             @php
                 $printParams = ! empty($activeRuang) ? ['ujian' => $ujian, 'ruang_id' => $activeRuang->id] : $ujian;
             @endphp
+            @if (auth()->user()?->canModule('monitoring_ujian', 'update'))
             <button
                 type="button"
                 @click="Swal.fire({ title: 'Izinkan Pindah Device 1 Ruang?', text: 'Sesi lama seluruh siswa berlangsung di ruang ini akan diputus agar dapat pindah ke komputer lain. Jawaban & sisa waktu tetap utuh.', icon: 'question', showCancelButton: true, confirmButtonText: 'Ya, Pindah Device 1 Ruang', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.allowDeviceSwitchAll(); })"
@@ -52,6 +53,7 @@
             >
                 Pindah Device 1 Ruang
             </button>
+            @endif
             <button
                 type="button"
                 wire:click="openBroadcastModal"
@@ -266,6 +268,7 @@
                                                 +{{ $attempt->extra_minutes }} mnt
                                             </span>
                                         @endif
+                                        @if (auth()->user()?->canModule('monitoring_ujian', 'update'))
                                         @if ($attempt->status === 'berlangsung')
                                             <button
                                                 type="button"
@@ -302,6 +305,8 @@
                                         <button type="button" wire:click="openLogs({{ $attempt->id }})" class="px-2.5 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 font-semibold cursor-pointer">
                                             Log
                                         </button>
+                                        @endif
+                                        @if (auth()->user()?->canModule('monitoring_ujian', 'update'))
                                         <button
                                             type="button"
                                             @click="Swal.fire({ title: 'Reset Mengulang dari Awal?', text: 'Seluruh jawaban {{ addslashes($student->name) }} akan dihapus dan waktu kembali utuh.', icon: 'warning', showCancelButton: true, confirmButtonText: 'Ya, Ulang Awal', cancelButtonText: 'Batal' }).then((r) => { if (r.isConfirmed) $wire.resetAttempt({{ $attempt->id }}); })"
@@ -310,6 +315,7 @@
                                         >
                                             Reset Ulang
                                         </button>
+                                        @endif
                                     @endif
                                     <button type="button" wire:click="resetPasswordSiswa({{ $student->id }})" class="px-2.5 py-1 rounded border border-amber-300 text-amber-700 hover:bg-amber-50 font-semibold cursor-pointer">
                                         Reset Password

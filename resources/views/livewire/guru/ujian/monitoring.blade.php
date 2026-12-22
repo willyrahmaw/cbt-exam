@@ -182,6 +182,7 @@
                 </button>
             </div>
 
+            @if (auth()->user()?->canModule('monitoring_ujian', 'update'))
             <button
                 type="button"
                 x-data
@@ -201,6 +202,7 @@
             >
                 Pindah Device Massal
             </button>
+            @endif
 
             <button
                 type="button"
@@ -522,6 +524,7 @@
                                             </svg>
                                         </button>
 
+                                        @if (auth()->user()?->canModule('monitoring_ujian', 'update'))
                                         @if ($attempt->status === 'dilanggar')
                                             <!-- Tombol Izinkan Lanjut (Token Lama / Jawaban Utuh) -->
                                             <button
@@ -710,6 +713,7 @@
                                             >
                                                 Reset Ulang
                                             </button>
+                                        @endif
                                         @endif
 
                                         <!-- Tombol Reset Password Siswa Cepat -->
