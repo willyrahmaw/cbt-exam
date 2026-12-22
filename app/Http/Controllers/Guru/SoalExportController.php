@@ -83,6 +83,7 @@ class SoalExportController extends Controller
 
     public function export(Request $request)
     {
+        abort_unless($request->user()?->canModule('bank_soal', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor Bank Soal.');
         $guruId = Auth::id();
         $mapelId = $request->query('mapel_id') ? (int) $request->query('mapel_id') : null;
         $kategoriId = $request->query('kategori_id') ? (int) $request->query('kategori_id') : null;

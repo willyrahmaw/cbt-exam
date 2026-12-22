@@ -85,7 +85,9 @@ class BukuNilai extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
         $user = Auth::user();
+        abort_unless($user && $user->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Buku Nilai.');
         $defaultYear = (string) CbtSetting::get('academic_year', '2026/2027');
         $rawSemester = strtolower((string) CbtSetting::get('semester', 'Ganjil'));
 

@@ -59,13 +59,15 @@
                 </svg>
                 <span>Cetak Rekap (F4)</span>
             </button>
-            <button
-                type="button"
-                wire:click="openCreate"
-                class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
-            >
-                + Tambah Catatan BK
-            </button>
+            @if (auth()->user()?->canModule('bk_konseling', 'create'))
+                <button
+                    type="button"
+                    wire:click="openCreate"
+                    class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white text-sm font-semibold shadow-sm cursor-pointer"
+                >
+                    + Tambah Catatan BK
+                </button>
+            @endif
         </div>
     </div>
 
@@ -337,12 +339,16 @@
                                         <span class="px-1.5 rounded-full bg-indigo-600 text-white text-[10px]">{{ $item->surats_count }}</span>
                                     @endif
                                 </a>
-                                <button type="button" wire:click="openEdit({{ $item->id }})" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Edit</button>
-                                <button
-                                    type="button"
-                                    @click="swalConfirm({ title: 'Hapus Catatan BK?', text: 'Catatan konseling yang dihapus tidak dapat dikembalikan.', confirmText: 'Ya, Hapus' }).then(ok => { if (ok) $wire.delete({{ $item->id }}) })"
-                                    class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
-                                >Hapus</button>
+                                @if (auth()->user()?->canModule('bk_konseling', 'update'))
+                                    <button type="button" wire:click="openEdit({{ $item->id }})" class="text-xs font-semibold text-primary hover:underline cursor-pointer">Edit</button>
+                                @endif
+                                @if (auth()->user()?->canModule('bk_konseling', 'delete'))
+                                    <button
+                                        type="button"
+                                        @click="swalConfirm({ title: 'Hapus Catatan BK?', text: 'Catatan konseling yang dihapus tidak dapat dikembalikan.', confirmText: 'Ya, Hapus' }).then(ok => { if (ok) $wire.delete({{ $item->id }}) })"
+                                        class="text-xs font-semibold text-rose-600 hover:underline cursor-pointer"
+                                    >Hapus</button>
+                                @endif
                             </td>
                         </tr>
                     @empty

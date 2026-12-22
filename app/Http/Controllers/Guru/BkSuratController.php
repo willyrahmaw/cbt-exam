@@ -18,7 +18,11 @@ class BkSuratController extends Controller
     {
         /** @var User|null $user */
         $user = $request->user();
-        abort_unless($user && ($user->isAdmin() || $user->isBk()), 403, 'Hanya Guru BK / Admin yang dapat membuat surat BK.');
+        abort_unless(
+            $user && ($user->isAdmin() || $user->isBk()) && $user->canModule('bk_konseling', 'read'),
+            403,
+            'Hanya Guru BK / Admin dengan izin akses BK yang dapat membuka surat BK.'
+        );
 
         $catatanBk->load(['siswa.kelas', 'kelas', 'guruBk', 'surats']);
         $savedSurats = $catatanBk->surats;
@@ -68,7 +72,12 @@ class BkSuratController extends Controller
     {
         /** @var User|null $user */
         $user = $request->user();
-        abort_unless($user && ($user->isAdmin() || $user->isBk()), 403, 'Hanya Guru BK / Admin yang dapat menyimpan surat BK.');
+        $requiredAction = (int) $request->input('surat_id', 0) > 0 ? 'update' : 'create';
+        abort_unless(
+            $user && ($user->isAdmin() || $user->isBk()) && $user->canModule('bk_konseling', $requiredAction),
+            403,
+            'Hanya Guru BK / Admin dengan izin simpan yang dapat menyimpan surat BK.'
+        );
 
         $validated = $request->validate([
             'surat_id' => ['nullable', 'integer'],

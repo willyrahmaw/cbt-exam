@@ -57,6 +57,7 @@ class Dashboard extends Component
             'wali_kelas_names' => $waliKelasList->pluck('nama')->all(),
             'is_pengawas' => $user?->isPengawasRuang() ?? false,
             'is_bk' => $user?->isBk() ?? false,
+            'is_sekretaris' => $user?->isSekretarisAkademik() ?? false,
             'is_piket_today' => $isPiketToday && $todayIso >= 1 && $todayIso <= 5,
             'is_any_piket' => $isAnyPiket,
             'piket_done_today' => $piketDoneToday,

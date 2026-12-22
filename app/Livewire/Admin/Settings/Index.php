@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\Settings;
 
 use App\Models\CbtSetting;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -80,6 +82,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('pengaturan_sistem', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Pengaturan Sistem.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('pengaturan_sistem', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Pengaturan Sistem.');
         $this->school_header_pemerintah = CbtSetting::get('school_header_pemerintah', '');
         $this->school_header_dinas = CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN');
         $this->school_name = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');

@@ -52,6 +52,10 @@ class AgendaHarian extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('agenda_harian', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Agenda Harian.');
+
         $this->filterBulan = now()->format('Y-m');
         $this->agenda = '';
         $this->tanggal = now()->format('Y-m-d');
@@ -90,7 +94,7 @@ class AgendaHarian extends Component
 
         $this->editingId = $agenda->id;
         $this->agenda = (string) ($agenda->agenda ?? '');
-        $this->tanggal = $agenda->tanggal->format('Y-m-d');
+        $this->tanggal = Carbon::parse($agenda->tanggal)->format('Y-m-d');
         $this->kelas_id = (int) $agenda->kelas_id;
         $this->mata_pelajaran_id = (int) $agenda->mata_pelajaran_id;
         $this->jam_ke_waktu = (string) ($agenda->jam_ke_waktu ?? '');
@@ -111,6 +115,10 @@ class AgendaHarian extends Component
 
     public function save(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $requiredAction = $this->editingId ? 'update' : 'create';
+        abort_unless($user && $user->canModule('agenda_harian', $requiredAction), 403, 'Peran Anda tidak memiliki izin menyimpan Agenda Harian.');
         $this->validate([
             'agenda' => ['nullable', 'string'],
             'tanggal' => ['required', 'date'],
@@ -168,6 +176,9 @@ class AgendaHarian extends Component
 
     public function delete(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('agenda_harian', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Agenda Harian.');
         AgendaHarianModel::where('guru_id', Auth::id())->findOrFail($id)->delete();
 
         $this->dispatch('swal:alert', [

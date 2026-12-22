@@ -22,6 +22,7 @@ class BukuPoinController extends Controller
 {
     public function index(Request $request): View
     {
+        abort_unless($request->user()?->canModule('restitusi', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Catatan Restitusi.');
         $data = $this->buildReportData($request);
 
         return view('portal.buku-poin', $data);
@@ -29,6 +30,7 @@ class BukuPoinController extends Controller
 
     public function exportExcel(Request $request): BinaryFileResponse
     {
+        abort_unless($request->user()?->canModule('restitusi', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor Catatan Restitusi.');
         $data = $this->buildReportData($request);
         $periode = Carbon::parse($data['filters']['dari'])->translatedFormat('d M Y')
             .' s/d '
@@ -56,7 +58,7 @@ class BukuPoinController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $user && (
+            $user && $user->canModule('restitusi', 'read') && (
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
@@ -79,7 +81,7 @@ class BukuPoinController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $user && (
+            $user && $user->canModule('restitusi', 'read') && (
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
@@ -144,7 +146,7 @@ class BukuPoinController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $user && (
+            $user && $user->canModule('restitusi', 'read') && (
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
@@ -183,7 +185,7 @@ class BukuPoinController extends Controller
     public function destroy(Request $request, CatatanPoinSiswa $catatanPoin): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user && $user->isAdmin(), 403);
+        abort_unless($user && $user->isAdmin() && $user->canModule('restitusi', 'delete'), 403);
 
         $siswaNama = $catatanPoin->siswa?->name ?? 'Siswa';
         $judul = $catatanPoin->judul;
@@ -204,7 +206,11 @@ class BukuPoinController extends Controller
     public function saveEvaluasi(Request $request, CatatanPoinSiswa $catatanPoin): RedirectResponse
     {
         $user = $request->user();
-        abort_unless($user && ($user->role === 'kepala_sekolah' || $user->isKesiswaan() || $user->isAdmin()), 403, 'Hanya Kepala Sekolah, Waka Kesiswaan, atau Admin yang dapat memberi evaluasi.');
+        abort_unless(
+            $user && ($user->canModule('evaluasi_pimpinan', 'create') || $user->canModule('evaluasi_pimpinan', 'update')),
+            403,
+            'Peran Anda tidak memiliki izin memberi evaluasi pimpinan.'
+        );
 
         $validated = $request->validate([
             'evaluasi_pimpinan' => ['required', 'string', 'max:1500'],
@@ -340,26 +346,26 @@ class BukuPoinController extends Controller
         };
 
         $navLinks = match (true) {
-            $user?->role === 'kepala_sekolah' => [
+            $user?->role === 'kepala_sekolah' => array_values(array_filter([
                 ['label' => 'Dashboard KS', 'url' => route('portal.kepala-sekolah'), 'active' => false],
-                ['label' => 'Catatan Restitusi', 'url' => route('portal.kepala-sekolah.restitusi'), 'active' => true],
-            ],
-            $user?->role === 'waka_akademik' => [
+                $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('portal.kepala-sekolah.restitusi'), 'active' => true] : null,
+            ])),
+            $user?->role === 'waka_akademik' => array_values(array_filter([
                 ['label' => 'Dashboard Waka', 'url' => route('waka.dashboard'), 'active' => false],
-                ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => false],
-                ['label' => 'Catatan Restitusi', 'url' => route('waka.buku-poin'), 'active' => true],
-            ],
-            $user?->isKesiswaan() => [
-                ['label' => 'Leger Rapor', 'url' => route('kesiswaan.leger-rapor'), 'active' => false],
-                ['label' => 'Rekap Absen', 'url' => route('kesiswaan.rekap-absen'), 'active' => false],
-                ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false],
-                ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => true],
-            ],
-            $isWaliOnly => [
+                $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => false] : null,
+                $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('waka.buku-poin'), 'active' => true] : null,
+            ])),
+            $user?->isKesiswaan() => array_values(array_filter([
+                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('kesiswaan.leger-rapor'), 'active' => false] : null,
+                $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('kesiswaan.rekap-absen'), 'active' => false] : null,
+                $user->canModule('bk_konseling', 'read') ? ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false] : null,
+                $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => true] : null,
+            ])),
+            $isWaliOnly => array_values(array_filter([
                 ['label' => 'Dashboard Wali Kelas', 'url' => route('wali-kelas.dashboard'), 'active' => false],
-                ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false],
-                ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true],
-            ],
+                $user?->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false] : null,
+                $user?->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true] : null,
+            ])),
             default => [],
         };
 

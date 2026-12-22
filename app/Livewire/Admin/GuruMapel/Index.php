@@ -7,6 +7,7 @@ use App\Models\Kelas;
 use App\Models\MataPelajaran;
 use App\Models\User;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -37,6 +38,13 @@ class Index extends Component
     public array $selectedKelasIds = [];
 
     public bool $assignAllKelas = false;
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
+    }
 
     public bool $can_manage_central_exam = false;
 
@@ -97,7 +105,7 @@ class Index extends Component
         $this->editingMapelId = $mapelId;
         $this->guru_id = $guruId;
         $this->mata_pelajaran_id = $mapelId;
-        $this->assignAllKelas = $rows->contains(fn (GuruMapel $r): bool => $r->kelas_id === null);
+        $this->assignAllKelas = $rows->contains(fn ($r): bool => $r->kelas_id === null);
         $this->selectedKelasIds = $this->assignAllKelas
             ? []
             : $rows->pluck('kelas_id')->filter()->map(fn ($id) => (int) $id)->values()->all();

@@ -12,6 +12,7 @@ use App\Http\Controllers\Portal\AcademicPortalController;
 use App\Http\Controllers\Portal\BukuPoinController;
 use App\Http\Controllers\Portal\ExecutivePortalController;
 use App\Http\Controllers\Portal\KesiswaanAndAbsenController;
+use App\Http\Controllers\Portal\SekretarisController;
 use App\Http\Controllers\Print\DokumenUjianController;
 use App\Http\Controllers\Print\KartuPesertaController;
 use App\Http\Controllers\Siswa\ExamRoomController;
@@ -21,9 +22,11 @@ use App\Livewire\Admin\AuditLogs\Index as AdminAuditLogsIndex;
 use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
 use App\Livewire\Admin\GuruMapel\Index as GuruMapelIndex;
+use App\Livewire\Admin\HakAkses\Index as AdminHakAksesIndex;
 use App\Livewire\Admin\HariLibur\Index as AdminHariLiburIndex;
 use App\Livewire\Admin\JadwalPiket\Index as AdminJadwalPiketIndex;
 use App\Livewire\Admin\Kelas\Index as KelasIndex;
+use App\Livewire\Admin\KriteriaKarakter\Index as AdminKriteriaKarakterIndex;
 use App\Livewire\Admin\Mapel\Index as MapelIndex;
 use App\Livewire\Admin\MasterPoin\Index as AdminMasterPoinIndex;
 use App\Livewire\Admin\Monitoring\Index as AdminMonitoringIndex;
@@ -32,6 +35,8 @@ use App\Livewire\Admin\NaikKelas\Index as NaikKelasIndex;
 use App\Livewire\Admin\Rekap\Index as AdminRekapIndex;
 use App\Livewire\Admin\RuangUjian\Index as RuangUjianIndex;
 use App\Livewire\Admin\Settings\Index as AdminSettingsIndex;
+use App\Livewire\Admin\TampilanLogin\Index as AdminTampilanLoginIndex;
+use App\Livewire\Admin\TemaWarna\Index as AdminTemaWarnaIndex;
 use App\Livewire\Admin\Ujian\Editor as AdminUjianEditor;
 use App\Livewire\Admin\Ujian\Index as AdminUjianIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
@@ -152,6 +157,10 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
     Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
     Route::get('/settings', AdminSettingsIndex::class)->name('settings');
+    Route::get('/tampilan-login', AdminTampilanLoginIndex::class)->name('tampilan-login');
+    Route::get('/tema-warna', AdminTemaWarnaIndex::class)->name('tema-warna');
+    Route::get('/hak-akses', AdminHakAksesIndex::class)->name('hak-akses');
+    Route::get('/kriteria-karakter', AdminKriteriaKarakterIndex::class)->name('kriteria-karakter');
     Route::get('/hari-libur', AdminHariLiburIndex::class)->name('hari-libur');
     Route::get('/jadwal-piket', AdminJadwalPiketIndex::class)->name('jadwal-piket');
     Route::get('/master-poin', AdminMasterPoinIndex::class)->name('master-poin');
@@ -304,6 +313,28 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/catatan-bk', [KesiswaanAndAbsenController::class, 'catatanBk'])->name('catatan-bk');
+});
+
+// Tenant Sekretaris Akademik (guru dengan flag is_sekretaris_akademik = true + Admin)
+Route::middleware(['auth', 'role:guru,admin'])->prefix('sekretaris')->name('sekretaris.')->group(function () {
+    Route::get('/', [SekretarisController::class, 'index'])->name('index');
+    Route::get('/kartu-peserta', GuruCetakKartuPeserta::class)->name('kartu-peserta');
+    Route::get('/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('kartu-peserta.print');
+    Route::get('/ujian/{ujian}/cetak-daftar-hadir', [DokumenUjianController::class, 'daftarHadir'])->name('ujian.cetak-daftar-hadir');
+    Route::get('/ujian/{ujian}/cetak-berita-acara', [DokumenUjianController::class, 'beritaAcara'])->name('ujian.cetak-berita-acara');
+    Route::get('/ujian/{ujian}/cetak-soal', [DokumenUjianController::class, 'cetakSoal'])->name('ujian.cetak-soal');
+    Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
+    Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
+    Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
+    Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
+    Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
+    Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
+    Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
+    Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
 });
 
 // Tenant Kesiswaan (Nilai Rapor Global, Rekap Kehadiran Piket, Catatan BK)

@@ -9,6 +9,7 @@
     @include('layouts.partials._layout-head')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('layouts.partials._brand-theme')
     @livewireStyles
 </head>
 <body
@@ -88,89 +89,135 @@
                     </svg>
                 </x-sidebar-item>
 
+                @php
+                    $guruUser = auth()->user();
+                    $canBankSoalRead = $guruUser?->canModule('bank_soal', 'read') ?? false;
+                    $canBankSoalCreate = $guruUser?->canModule('bank_soal', 'create') ?? false;
+                    $canUjianRead = $guruUser?->canModule('ujian', 'read') ?? false;
+                    $canKoreksiRead = $guruUser?->canModule('koreksi_nilai', 'read') ?? false;
+                    $canAdminUjianRead = $guruUser?->canModule('administrasi_ujian', 'read') ?? false;
+                    $canDaftarHadirRead = $guruUser?->canModule('daftar_hadir_mapel', 'read') ?? false;
+                    $canAgendaRead = $guruUser?->canModule('agenda_harian', 'read') ?? false;
+                    $canAbsenPiketRead = $guruUser?->canModule('absen_piket', 'read') ?? false;
+                    $canRestitusiRead = $guruUser?->canModule('restitusi', 'read') ?? false;
+                    $canBkRead = ($guruUser?->isBk() || $guruUser?->isAdmin()) && ($guruUser?->canModule('bk_konseling', 'read') ?? false);
+                @endphp
+
                 <!-- Grup BANK SOAL -->
-                <x-sidebar-group title="Bank Soal" />
-                <x-sidebar-item href="{{ route('guru.soal.index') }}" :active="request()->routeIs('guru.soal.index')" title="Kategori & Bank Soal">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.soal.create') }}" :active="request()->routeIs('guru.soal.create')" title="Buat Soal Baru">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                    </svg>
-                </x-sidebar-item>
+                @if ($canBankSoalRead || $canBankSoalCreate)
+                    <x-sidebar-group title="Bank Soal" />
+                    @if ($canBankSoalRead)
+                        <x-sidebar-item href="{{ route('guru.soal.index') }}" :active="request()->routeIs('guru.soal.index')" title="Kategori & Bank Soal">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canBankSoalCreate)
+                        <x-sidebar-item href="{{ route('guru.soal.create') }}" :active="request()->routeIs('guru.soal.create')" title="Buat Soal Baru">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3-3H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                @endif
 
                 <!-- Grup UJIAN & PENILAIAN -->
-                <x-sidebar-group title="Ujian & Penilaian" />
-                <x-sidebar-item href="{{ route('guru.ujian.index') }}" :active="request()->routeIs('guru.ujian.*')" title="Jadwal & Token Ujian">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.penilaian.koreksi-list') }}" :active="request()->routeIs('guru.penilaian.koreksi*')" title="Koreksi Essay">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.penilaian.rekap') }}" :active="request()->routeIs('guru.penilaian.rekap')" title="Rekap Nilai Siswa">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.penilaian.analisis') }}" :active="request()->routeIs('guru.penilaian.analisis*')" title="Analisis Soal 0 & 1">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.penilaian.buku-nilai') }}" :active="request()->routeIs('guru.penilaian.buku-nilai*')" title="Buku Nilai & e-Rapor">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.cetak.kartu-peserta') }}" :active="request()->routeIs('guru.cetak.kartu-peserta*')" title="Cetak Kartu Siswa">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
-                    </svg>
-                </x-sidebar-item>
+                @if ($canUjianRead || $canKoreksiRead || $canAdminUjianRead)
+                    <x-sidebar-group title="Ujian & Penilaian" />
+                    @if ($canUjianRead)
+                        <x-sidebar-item href="{{ route('guru.ujian.index') }}" :active="request()->routeIs('guru.ujian.*')" title="Jadwal & Token Ujian">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canKoreksiRead)
+                        <x-sidebar-item href="{{ route('guru.penilaian.koreksi-list') }}" :active="request()->routeIs('guru.penilaian.koreksi*')" title="Koreksi Essay">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                        <x-sidebar-item href="{{ route('guru.penilaian.rekap') }}" :active="request()->routeIs('guru.penilaian.rekap')" title="Rekap Nilai Siswa">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                        <x-sidebar-item href="{{ route('guru.penilaian.analisis') }}" :active="request()->routeIs('guru.penilaian.analisis*')" title="Analisis Soal 0 & 1">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 3.055A9.001 9.001 0 1020.945 13H11V3.055z"/>
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.488 9H15V3.512A9.025 9.025 0 0120.488 9z"/>
+                            </svg>
+                        </x-sidebar-item>
+                        <x-sidebar-item href="{{ route('guru.penilaian.buku-nilai') }}" :active="request()->routeIs('guru.penilaian.buku-nilai*')" title="Buku Nilai & e-Rapor">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canAdminUjianRead)
+                        <x-sidebar-item href="{{ route('guru.cetak.kartu-peserta') }}" :active="request()->routeIs('guru.cetak.kartu-peserta*')" title="Cetak Kartu Siswa">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V8a2 2 0 00-2-2h-5m-4 0V5a2 2 0 114 0v1m-4 0a2 2 0 104 0m-5 8a2 2 0 100-4 2 2 0 000 4zm0 0c1.306 0 2.417.835 2.83 2M9 14a3.001 3.001 0 00-2.83 2M15 11h3m-3 4h2"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                @endif
 
-                <x-sidebar-group title="Presensi & Agenda" />
-                <x-sidebar-item href="{{ route('guru.presensi.daftar-hadir') }}" :active="request()->routeIs('guru.presensi.daftar-hadir')" title="Daftar Hadir Siswa">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.presensi.agenda-harian') }}" :active="request()->routeIs('guru.presensi.agenda-harian')" title="Agenda Harian">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.rekap-absen') }}" :active="request()->routeIs('guru.rekap-absen')" title="Rekap Absen Harian">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-                    </svg>
-                </x-sidebar-item>
-                <x-sidebar-item href="{{ route('guru.buku-poin') }}" :active="request()->routeIs('guru.buku-poin*')" title="Catatan Restitusi">
-                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
-                    </svg>
-                </x-sidebar-item>
-                @if (auth()->user()?->isBk() || auth()->user()?->isAdmin())
-                    <x-sidebar-item href="{{ route('guru.bk') }}" :active="request()->routeIs('guru.bk*')" title="Bimbingan Konseling">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
-                        </svg>
-                    </x-sidebar-item>
+                @if ($canDaftarHadirRead || $canAgendaRead || $canAbsenPiketRead || $canRestitusiRead || $canBkRead)
+                    <x-sidebar-group title="Presensi & Agenda" />
+                    @if ($canDaftarHadirRead)
+                        <x-sidebar-item href="{{ route('guru.presensi.daftar-hadir') }}" :active="request()->routeIs('guru.presensi.daftar-hadir')" title="Daftar Hadir Siswa">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canAgendaRead)
+                        <x-sidebar-item href="{{ route('guru.presensi.agenda-harian') }}" :active="request()->routeIs('guru.presensi.agenda-harian')" title="Agenda Harian">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canAbsenPiketRead)
+                        <x-sidebar-item href="{{ route('guru.rekap-absen') }}" :active="request()->routeIs('guru.rekap-absen')" title="Rekap Absen Harian">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canRestitusiRead)
+                        <x-sidebar-item href="{{ route('guru.buku-poin') }}" :active="request()->routeIs('guru.buku-poin*')" title="Catatan Restitusi">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
+                    @if ($canBkRead)
+                        <x-sidebar-item href="{{ route('guru.bk') }}" :active="request()->routeIs('guru.bk*')" title="Bimbingan Konseling">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
                 @endif
 
                 @php
-                    $showPengawasTask = auth()->user()?->isPengawasRuang() ?? false;
-                    $showPiketTask = (auth()->user()?->isAnyPiketOfficer() || auth()->user()?->isAdmin() || auth()->user()?->isKesiswaan());
-                    $showWaliKelasTask = auth()->user()?->isWaliKelas() ?? false;
+                    $showPengawasTask = ($guruUser?->isPengawasRuang() ?? false) && (($guruUser?->canModule('monitoring_ujian', 'read') ?? false) || $canAdminUjianRead);
+                    $showPiketTask = ($guruUser?->isAnyPiketOfficer() || $guruUser?->isAdmin() || $guruUser?->isKesiswaan()) && $canAbsenPiketRead;
+                    $showWaliKelasTask = $guruUser?->isWaliKelas() ?? false;
+                    $showSekretarisTask = $guruUser?->isSekretarisAkademik() ?? false;
                 @endphp
-                @if ($showPengawasTask || $showPiketTask || $showWaliKelasTask)
+                @if ($showPengawasTask || $showPiketTask || $showWaliKelasTask || $showSekretarisTask)
                     <x-sidebar-group title="Tugas Tambahan" />
+                    @if ($showSekretarisTask)
+                        <x-sidebar-item href="{{ route('sekretaris.index') }}" :active="request()->routeIs('sekretaris.*')" title="Sekretaris Akademik">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                            </svg>
+                        </x-sidebar-item>
+                    @endif
                     @if ($showWaliKelasTask)
                         <x-sidebar-item href="{{ route('wali-kelas.dashboard') }}" :active="false" title="Portal Wali Kelas">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">

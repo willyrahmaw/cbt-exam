@@ -5,6 +5,7 @@ namespace App\Livewire\Guru\Ujian;
 use App\Enums\KategoriEvaluasi;
 use App\Models\MataPelajaran;
 use App\Models\Ujian;
+use App\Models\User;
 use App\Services\ExamTokenService;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -27,6 +28,13 @@ class Index extends Component
     public string $filterStatus = '';
 
     public string $filterKategoriEvaluasi = '';
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('ujian', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Jadwal & Ujian.');
+    }
 
     public function updatingSearch(): void
     {
@@ -64,6 +72,10 @@ class Index extends Component
 
     public function toggleStatus(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('ujian', 'update'), 403, 'Peran Anda tidak memiliki izin mengubah status Ujian.');
+
         $ujian = Ujian::findOrFail($id);
         $this->authorize('update', $ujian);
 
@@ -82,6 +94,10 @@ class Index extends Component
 
     public function delete(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('ujian', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Ujian.');
+
         $ujian = Ujian::findOrFail($id);
         $this->authorize('delete', $ujian);
 
@@ -96,6 +112,7 @@ class Index extends Component
 
     public function render()
     {
+        /** @var User $user */
         $user = Auth::user();
         $guruId = $user->id;
         $now = Carbon::now();

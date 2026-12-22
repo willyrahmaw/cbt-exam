@@ -61,7 +61,7 @@
     </x-welcome-banner>
 
     <!-- 2. STATISTIC METRIC CARDS -->
-    @if (($extraDuties['is_wali_kelas'] ?? false) || ($extraDuties['is_pengawas'] ?? false) || ($extraDuties['is_bk'] ?? false) || ($extraDuties['is_any_piket'] ?? false))
+    @if (($extraDuties['is_wali_kelas'] ?? false) || ($extraDuties['is_pengawas'] ?? false) || ($extraDuties['is_bk'] ?? false) || ($extraDuties['is_sekretaris'] ?? false) || ($extraDuties['is_any_piket'] ?? false))
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
             <h2 class="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">Tugas Tambahan Saya</h2>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
@@ -91,6 +91,13 @@
                         <div class="text-xs font-bold text-indigo-800 dark:text-indigo-300">Guru BK</div>
                         <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5">Bimbingan Konseling</div>
                         <div class="text-[11px] text-indigo-700 dark:text-indigo-400 mt-1">Catat konseling siswa &rarr;</div>
+                    </a>
+                @endif
+                @if ($extraDuties['is_sekretaris'] ?? false)
+                    <a href="{{ route('sekretaris.index') }}" class="p-3.5 rounded-xl border border-sky-200 dark:border-sky-900 bg-sky-50/70 dark:bg-sky-950/30 hover:border-sky-400 transition">
+                        <div class="text-xs font-bold text-sky-800 dark:text-sky-300">Sekretaris Akademik</div>
+                        <div class="text-sm font-black text-neutral-900 dark:text-white mt-0.5">Administrasi &amp; Nilai</div>
+                        <div class="text-[11px] text-sky-700 dark:text-sky-400 mt-1">Cetak kartu, dadir &amp; ijazah &rarr;</div>
                     </a>
                 @endif
             </div>

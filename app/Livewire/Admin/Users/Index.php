@@ -39,6 +39,13 @@ class Index extends Component
 
     public string $name = '';
 
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
+    }
+
     public string $email = '';
 
     public string $role = 'siswa';
@@ -66,6 +73,8 @@ class Index extends Component
     public bool $can_manage_central_exam = false;
 
     public bool $is_bk = false;
+
+    public bool $is_sekretaris_akademik = false;
 
     /** @var TemporaryUploadedFile|null */
     public $foto = null;
@@ -100,6 +109,7 @@ class Index extends Component
             'can_access_all_mapel' => ['boolean'],
             'can_manage_central_exam' => ['boolean'],
             'is_bk' => ['boolean'],
+            'is_sekretaris_akademik' => ['boolean'],
         ];
     }
 
@@ -140,7 +150,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -166,6 +176,7 @@ class Index extends Component
         $this->can_access_all_mapel = (bool) ($user->can_access_all_mapel ?? false);
         $this->can_manage_central_exam = (bool) ($user->can_manage_central_exam ?? false);
         $this->is_bk = (bool) ($user->is_bk ?? false);
+        $this->is_sekretaris_akademik = (bool) ($user->is_sekretaris_akademik ?? false);
         $this->current_foto = $user->foto ?? null;
         $this->foto = null;
         $this->resetErrorBag();
@@ -175,7 +186,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'foto', 'current_foto']);
         $this->resetErrorBag();
     }
 
@@ -223,6 +234,7 @@ class Index extends Component
             'can_access_all_mapel' => $this->role === 'guru' && $this->can_access_all_mapel,
             'can_manage_central_exam' => $this->role === 'guru' && ($this->can_manage_central_exam || $this->can_access_all_mapel),
             'is_bk' => $this->role === 'guru' && $this->is_bk,
+            'is_sekretaris_akademik' => $this->role === 'guru' && $this->is_sekretaris_akademik,
         ];
 
         if (! empty($this->password)) {

@@ -51,6 +51,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
         abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
 
         $this->selectedUjianId = Ujian::latest('id')->value('id');
@@ -199,7 +205,7 @@ class Index extends Component
         ]);
     }
 
-    public function updatePengawas(int $ujianRuangId, $pengawasId): void
+    public function updatePengawas(int $ujianRuangId, int|string|null $pengawasId): void
     {
         $ur = UjianRuang::findOrFail($ujianRuangId);
         $ur->update(['pengawas_id' => $pengawasId ? (int) $pengawasId : null]);

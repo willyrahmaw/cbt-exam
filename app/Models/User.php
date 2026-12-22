@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Services\RolePermissionService;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -48,6 +49,7 @@ class User extends Authenticatable
         'can_access_all_mapel',
         'can_manage_central_exam',
         'is_bk',
+        'is_sekretaris_akademik',
         'active_session_id',
         'last_seen_at',
         'password',
@@ -125,6 +127,7 @@ class User extends Authenticatable
             'can_access_all_mapel' => 'boolean',
             'can_manage_central_exam' => 'boolean',
             'is_bk' => 'boolean',
+            'is_sekretaris_akademik' => 'boolean',
         ];
     }
 
@@ -161,6 +164,46 @@ class User extends Authenticatable
     public function isBk(): bool
     {
         return (bool) $this->is_bk;
+    }
+
+    public function isSekretarisAkademik(): bool
+    {
+        return (bool) $this->is_sekretaris_akademik;
+    }
+
+    /**
+     * Semua role efektif pengguna (mendukung guru multi-peran).
+     *
+     * @return array<int, string>
+     */
+    public function effectiveRoleKeys(): array
+    {
+        $keys = [];
+        if ($this->role) {
+            $keys[] = $this->role;
+        }
+        if ($this->role === 'guru' && $this->isWaliKelas()) {
+            $keys[] = 'wali_kelas';
+        }
+        if ($this->isBk()) {
+            $keys[] = 'bk';
+        }
+        if ($this->isSekretarisAkademik()) {
+            $keys[] = 'sekretaris_akademik';
+        }
+        if ($this->role === 'guru' && $this->isPengawasRuang()) {
+            $keys[] = 'pengawas';
+        }
+
+        return array_values(array_unique($keys));
+    }
+
+    /**
+     * Cek hak akses CRUD dinamis berdasarkan matriks /admin/hak-akses.
+     */
+    public function canModule(string $moduleKey, string $action = 'read'): bool
+    {
+        return app(RolePermissionService::class)->can($this, $moduleKey, $action);
     }
 
     public function isKesiswaan(): bool

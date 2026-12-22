@@ -36,9 +36,9 @@ class AbsenHarian extends Component
         /** @var User|null $user */
         $user = Auth::user();
         abort_unless(
-            $user && ($user->isAdmin() || $user->isKesiswaan() || $user->isAnyPiketOfficer()),
+            $user && ($user->isAdmin() || $user->isKesiswaan() || $user->isAnyPiketOfficer()) && $user->canModule('absen_piket', 'read'),
             403,
-            'Anda tidak terdaftar sebagai Guru Piket.'
+            'Anda tidak memiliki akses ke halaman Absen Piket.'
         );
 
         $this->tanggal = now()->toDateString();
@@ -102,6 +102,8 @@ class AbsenHarian extends Component
             return;
         }
 
+        /** @var User|null $user */
+        $user = Auth::user();
         $kelas = Kelas::findOrFail($this->selectedKelasId);
         $petugasId = (int) Auth::id();
 
@@ -109,6 +111,14 @@ class AbsenHarian extends Component
             ->whereDate('tanggal', $this->tanggal)
             ->first();
         $previousPetugasId = $previousHeader?->petugas_id;
+
+        $requiredAction = $previousHeader ? 'update' : 'create';
+        $canWritePiket = $user && (
+            $user->isAdmin()
+            || $user->canModule('absen_piket', $requiredAction)
+            || ($user->isAnyPiketOfficer() && $user->canModule('absen_piket', 'read'))
+        );
+        abort_unless($canWritePiket, 403, 'Peran Anda tidak memiliki izin menyimpan Absen Piket.');
 
         DB::transaction(function () use ($kelas, $petugasId, $previousHeader): void {
             $header = $previousHeader;

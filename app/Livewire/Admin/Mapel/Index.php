@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Mapel;
 
 use App\Models\MataPelajaran;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -26,6 +27,13 @@ class Index extends Component
     public string $agama = '';
 
     public string $deskripsi = '';
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
+    }
 
     protected function rules(): array
     {

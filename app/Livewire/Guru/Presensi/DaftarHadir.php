@@ -55,6 +55,10 @@ class DaftarHadir extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('daftar_hadir_mapel', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Daftar Hadir Mapel.');
+
         $this->tanggal = now()->format('Y-m-d');
         $this->rekapBulan = now()->format('Y-m');
         $this->tanggalTtd = now()->format('Y-m-d');
@@ -166,6 +170,10 @@ class DaftarHadir extends Component
 
     public function save(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $requiredAction = $this->editingSesiId ? 'update' : 'create';
+        abort_unless($user && $user->canModule('daftar_hadir_mapel', $requiredAction), 403, 'Peran Anda tidak memiliki izin menyimpan Daftar Hadir Mapel.');
         $this->validate([
             'kelasId' => ['required', 'exists:kelas,id'],
             'mapelId' => ['required', 'exists:mata_pelajaran,id'],
@@ -226,6 +234,9 @@ class DaftarHadir extends Component
 
     public function deleteSesi(int $sesiId): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('daftar_hadir_mapel', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Daftar Hadir Mapel.');
         $sesi = AbsensiSesi::where('guru_id', Auth::id())->findOrFail($sesiId);
         $sesi->delete();
 

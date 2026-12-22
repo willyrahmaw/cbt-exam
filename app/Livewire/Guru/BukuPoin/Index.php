@@ -91,6 +91,10 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('restitusi', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Catatan Restitusi.');
+
         $this->tanggal = now()->toDateString();
         $this->kolabTanggal = now()->toDateString();
         $this->filterDari = now()->startOfMonth()->toDateString();
@@ -192,6 +196,10 @@ class Index extends Component
 
     public function openCreate(string $defaultJenis = 'pelanggaran'): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('restitusi', 'create'), 403, 'Peran Anda tidak memiliki izin menambah Catatan Restitusi.');
+
         $this->reset([
             'editingId',
             'formKelasId',
@@ -221,7 +229,7 @@ class Index extends Component
         $record = CatatanPoinSiswa::with('siswa')->findOrFail($id);
 
         abort_unless(
-            $user && ($user->isAdmin() || ($record->pencatat_id === $user->id && $record->status === 'aktif')),
+            $user && $user->canModule('restitusi', 'update') && ($user->isAdmin() || ($record->pencatat_id === $user->id && $record->status === 'aktif')),
             403,
             'Anda hanya dapat mengedit catatan yang Anda buat sendiri dan belum diproses BK.'
         );
@@ -250,7 +258,12 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user && ($user->role === 'guru' || $user->role === 'wali_kelas' || $user->isKesiswaan() || $user->isAdmin()), 403);
+        $requiredAction = $this->editingId ? 'update' : 'create';
+        abort_unless(
+            $user && $user->canModule('restitusi', $requiredAction) && ($user->role === 'guru' || $user->role === 'wali_kelas' || $user->isKesiswaan() || $user->isAdmin()),
+            403,
+            'Peran Anda tidak memiliki izin menyimpan Catatan Restitusi.'
+        );
 
         $isReward = $this->jenis === 'reward';
 
@@ -344,7 +357,7 @@ class Index extends Component
         $record = CatatanPoinSiswa::with('siswa')->findOrFail($id);
 
         abort_unless(
-            $user && ($user->isAdmin() || ($record->pencatat_id === $user->id && $record->status === 'aktif')),
+            $user && $user->canModule('restitusi', 'delete') && ($user->isAdmin() || ($record->pencatat_id === $user->id && $record->status === 'aktif')),
             403,
             'Anda hanya dapat menghapus catatan yang Anda buat sendiri dan belum diproses BK.'
         );
@@ -373,7 +386,7 @@ class Index extends Component
         $user = Auth::user();
         $record = CatatanPoinSiswa::with('siswa')->findOrFail($id);
         abort_unless(
-            $user && ($user->isAdmin() || $user->isBk() || $user->isKesiswaan() || $user->isWaliKelas() || $record->pencatat_id === $user->id),
+            $user && $user->canModule('restitusi', 'update') && ($user->isAdmin() || $user->isBk() || $user->isKesiswaan() || $user->isWaliKelas() || $record->pencatat_id === $user->id),
             403
         );
 
@@ -414,7 +427,7 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user && ($user->role === 'guru' || $user->isAdmin()), 403);
+        abort_unless($user && $user->canModule('restitusi', 'create') && ($user->role === 'guru' || $user->isAdmin()), 403, 'Peran Anda tidak memiliki izin menambah Kolaborasi Orang Tua.');
 
         $this->validate([
             'kolabSiswaId' => ['required', 'integer', 'exists:users,id'],

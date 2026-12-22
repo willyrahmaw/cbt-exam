@@ -16,7 +16,7 @@
                 </svg>
                 <span>Export Excel</span>
             </a>
-            @if (auth()->user()->canManageCentralExam())
+            @if (auth()->user()->canManageCentralExam() && auth()->user()->canModule('bank_soal', 'create'))
                 <button
                     type="button"
                     wire:click="openImportModal"
@@ -50,26 +50,28 @@
                     <span>Copas dari Word</span>
                 </button>
             @endif
-            <button
-                type="button"
-                wire:click="openCreateWacanaModal"
-                class="inline-flex items-center space-x-1.5 px-3 py-2 bg-sky-50 border border-sky-300 hover:bg-sky-100 text-sky-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
-            >
-                <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                </svg>
-                <span>+ Buat Wacana</span>
-            </button>
-            <button
-                type="button"
-                wire:click="openCreatePaketModal"
-                class="inline-flex items-center space-x-2 px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition shadow-xs cursor-pointer"
-            >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                <span>+ Buat Paket Bank Soal</span>
-            </button>
+            @if (auth()->user()->canModule('bank_soal', 'create'))
+                <button
+                    type="button"
+                    wire:click="openCreateWacanaModal"
+                    class="inline-flex items-center space-x-1.5 px-3 py-2 bg-sky-50 border border-sky-300 hover:bg-sky-100 text-sky-800 rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+                >
+                    <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                    </svg>
+                    <span>+ Buat Wacana</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="openCreatePaketModal"
+                    class="inline-flex items-center space-x-2 px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition shadow-xs cursor-pointer"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    <span>+ Buat Paket Bank Soal</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -176,28 +178,37 @@
                                 </span>
                             </div>
                             <div class="flex items-center space-x-1">
-                                @if ($p->guru_id === auth()->id() || auth()->user()->isAdmin() || auth()->user()->canAccessAllMapel())
-                                    <button
-                                        type="button"
-                                        wire:click="openEditPaketModal({{ $p->id }})"
-                                        class="p-1.5 text-neutral-400 hover:text-primary hover:bg-primary-50 rounded-lg transition cursor-pointer"
-                                        title="Edit Paket"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
-                                        </svg>
-                                    </button>
-                                    <button
-                                        type="button"
-                                        wire:click="deletePaket({{ $p->id }})"
-                                        wire:confirm="PERINGATAN: Menghapus paket ini akan menghapus semua butir soal di dalamnya! Apakah Anda yakin?"
-                                        class="p-1.5 text-neutral-400 hover:text-danger hover:bg-danger-50 rounded-lg transition cursor-pointer"
-                                        title="Hapus Paket"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                        </svg>
-                                    </button>
+                                @php
+                                    $isOwnerOrLead = $p->guru_id === auth()->id() || auth()->user()->isAdmin() || auth()->user()->canAccessAllMapel();
+                                    $canUpdatePaket = $isOwnerOrLead && auth()->user()->canModule('bank_soal', 'update');
+                                    $canDeletePaket = $isOwnerOrLead && auth()->user()->canModule('bank_soal', 'delete');
+                                @endphp
+                                @if ($canUpdatePaket || $canDeletePaket)
+                                    @if ($canUpdatePaket)
+                                        <button
+                                            type="button"
+                                            wire:click="openEditPaketModal({{ $p->id }})"
+                                            class="p-1.5 text-neutral-400 hover:text-primary hover:bg-primary-50 rounded-lg transition cursor-pointer"
+                                            title="Edit Paket"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/>
+                                            </svg>
+                                        </button>
+                                    @endif
+                                    @if ($canDeletePaket)
+                                        <button
+                                            type="button"
+                                            wire:click="deletePaket({{ $p->id }})"
+                                            wire:confirm="PERINGATAN: Menghapus paket ini akan menghapus semua butir soal di dalamnya! Apakah Anda yakin?"
+                                            class="p-1.5 text-neutral-400 hover:text-danger hover:bg-danger-50 rounded-lg transition cursor-pointer"
+                                            title="Hapus Paket"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    @endif
                                 @else
                                     <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-neutral-100 text-neutral-600 border border-neutral-200">
                                         Hanya Lihat
@@ -259,13 +270,15 @@
                     <p class="text-xs text-neutral-500 mt-1 max-w-sm mx-auto">
                         Buat paket bank soal pertama Anda (misal: "Bank Soal UTS Matematika X" atau "Ulangan Harian 1") untuk memisahkan butir soal secara teratur.
                     </p>
-                    <button
-                        type="button"
-                        wire:click="openCreatePaketModal"
-                        class="mt-4 px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition cursor-pointer"
-                    >
-                        + Buat Paket Bank Soal Baru
-                    </button>
+                    @if (auth()->user()->canModule('bank_soal', 'create'))
+                        <button
+                            type="button"
+                            wire:click="openCreatePaketModal"
+                            class="mt-4 px-4 py-2 bg-primary hover:bg-primary-700 text-white rounded-md text-xs font-medium transition cursor-pointer"
+                        >
+                            + Buat Paket Bank Soal Baru
+                        </button>
+                    @endif
                 </div>
             @endforelse
         </div>
@@ -306,13 +319,15 @@
                     @endforeach
                 </select>
             </div>
-            <button
-                type="button"
-                wire:click="openCreateWacanaModal"
-                class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-sm font-semibold cursor-pointer shrink-0"
-            >
-                + Wacana Baru
-            </button>
+            @if (auth()->user()->canModule('bank_soal', 'create'))
+                <button
+                    type="button"
+                    wire:click="openCreateWacanaModal"
+                    class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-sm font-semibold cursor-pointer shrink-0"
+                >
+                    + Wacana Baru
+                </button>
+            @endif
         </div>
 
         <div class="space-y-4">
@@ -336,27 +351,33 @@
                             <h3 class="text-base font-bold text-neutral-900 dark:text-white">{{ $w->judul }}</h3>
                         </div>
                         <div class="flex items-center gap-2 shrink-0">
-                            <a
-                                href="{{ route('guru.soal.create', ['wacana_id' => $w->id]) }}"
-                                class="px-3 py-1.5 rounded bg-primary hover:bg-primary-700 text-white text-xs font-semibold transition"
-                            >
-                                + Tambah Soal Anak
-                            </a>
-                            <button
-                                type="button"
-                                wire:click="openEditWacanaModal({{ $w->id }})"
-                                class="px-2.5 py-1.5 rounded border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
-                            >
-                                Edit
-                            </button>
-                            <button
-                                type="button"
-                                wire:click="deleteWacana({{ $w->id }})"
-                                wire:confirm="Hapus wacana ini? Soal anak di dalamnya tidak ikut terhapus dan akan menjadi soal mandiri."
-                                class="px-2.5 py-1.5 rounded border border-red-200 text-xs font-semibold text-danger hover:bg-red-50 cursor-pointer"
-                            >
-                                Hapus
-                            </button>
+                            @if (auth()->user()->canModule('bank_soal', 'create'))
+                                <a
+                                    href="{{ route('guru.soal.create', ['wacana_id' => $w->id]) }}"
+                                    class="px-3 py-1.5 rounded bg-primary hover:bg-primary-700 text-white text-xs font-semibold transition"
+                                >
+                                    + Tambah Soal Anak
+                                </a>
+                            @endif
+                            @if (auth()->user()->canModule('bank_soal', 'update'))
+                                <button
+                                    type="button"
+                                    wire:click="openEditWacanaModal({{ $w->id }})"
+                                    class="px-2.5 py-1.5 rounded border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50 cursor-pointer"
+                                >
+                                    Edit
+                                </button>
+                            @endif
+                            @if (auth()->user()->canModule('bank_soal', 'delete'))
+                                <button
+                                    type="button"
+                                    wire:click="deleteWacana({{ $w->id }})"
+                                    wire:confirm="Hapus wacana ini? Soal anak di dalamnya tidak ikut terhapus dan akan menjadi soal mandiri."
+                                    class="px-2.5 py-1.5 rounded border border-red-200 text-xs font-semibold text-danger hover:bg-red-50 cursor-pointer"
+                                >
+                                    Hapus
+                                </button>
+                            @endif
                         </div>
                     </div>
                     <p class="text-xs text-neutral-600 dark:text-neutral-300 line-clamp-3 leading-relaxed">
@@ -367,13 +388,15 @@
                 <div class="bg-white border border-neutral-200 rounded-lg p-12 text-center space-y-2">
                     <p class="text-sm font-semibold text-neutral-700">Belum ada Wacana Terpadu Multisoal.</p>
                     <p class="text-xs text-neutral-500">Buat 1 wacana bacaan/stimulus untuk menaungi beberapa butir soal sekaligus (AKM / Multisoal).</p>
-                    <button
-                        type="button"
-                        wire:click="openCreateWacanaModal"
-                        class="mt-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-xs font-semibold cursor-pointer"
-                    >
-                        + Buat Wacana Pertama
-                    </button>
+                    @if (auth()->user()->canModule('bank_soal', 'create'))
+                        <button
+                            type="button"
+                            wire:click="openCreateWacanaModal"
+                            class="mt-2 px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-xs font-semibold cursor-pointer"
+                        >
+                            + Buat Wacana Pertama
+                        </button>
+                    @endif
                 </div>
             @endforelse
         </div>

@@ -9,6 +9,7 @@
     @include('layouts.partials._layout-head')
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('layouts.partials._brand-theme')
     @livewireStyles
 
     <style>

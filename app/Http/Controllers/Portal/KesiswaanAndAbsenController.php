@@ -21,6 +21,7 @@ class KesiswaanAndAbsenController extends Controller
     public function rekapAbsen(Request $request): View
     {
         $scope = $this->resolveAbsenScope($request);
+        abort_unless($request->user()?->canModule('absen_piket', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rekap Absen Piket.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mode = $request->query('mode') === 'semester' ? 'semester' : 'bulanan';
         $bulan = (string) $request->query('bulan', now()->format('Y-m'));
@@ -72,6 +73,7 @@ class KesiswaanAndAbsenController extends Controller
     public function exportAbsenCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveAbsenScope($request);
+        abort_unless($request->user()?->canModule('absen_piket', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor Rekap Absen Piket.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mode = $request->query('mode') === 'semester' ? 'semester' : 'bulanan';
 
@@ -148,7 +150,11 @@ class KesiswaanAndAbsenController extends Controller
     public function catatanBk(Request $request): View
     {
         $user = $request->user();
-        abort_unless($user && in_array($user->role, ['kesiswaan', 'admin'], true), 403);
+        abort_unless(
+            $user && in_array($user->role, ['kesiswaan', 'admin'], true) && $user->canModule('bk_konseling', 'read'),
+            403,
+            'Peran Anda tidak memiliki izin melihat Catatan BK.'
+        );
 
         $routeName = (string) $request->route()?->getName();
         $isAdminRoute = str_starts_with($routeName, 'admin.');
@@ -470,12 +476,15 @@ class KesiswaanAndAbsenController extends Controller
      */
     private function buildKesiswaanNav(string $currentRoute): array
     {
-        return [
-            ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $currentRoute === 'kesiswaan.leger-rapor'],
-            ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => $currentRoute === 'kesiswaan.rekap-absen'],
-            ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => $currentRoute === 'kesiswaan.catatan-bk'],
-            ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false],
-        ];
+        $user = request()->user();
+
+        return array_values(array_filter([
+            $user?->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $currentRoute === 'kesiswaan.leger-rapor'] : null,
+            $user?->canModule('absen_piket', 'read') ? ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => $currentRoute === 'kesiswaan.rekap-absen'] : null,
+            $user?->canModule('bk_konseling', 'read') ? ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => $currentRoute === 'kesiswaan.catatan-bk'] : null,
+            $user?->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => $currentRoute === 'kesiswaan.buku-poin'] : null,
+            $user?->canModule('absen_piket', 'read') ? ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false] : null,
+        ]));
     }
 
     /**

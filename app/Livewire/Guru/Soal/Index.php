@@ -58,7 +58,7 @@ class Index extends Component
     // Modal Import State
     public bool $isImportModalOpen = false;
 
-    public $importFile = null;
+    public mixed $importFile = null;
 
     public array $importErrors = [];
 
@@ -77,9 +77,16 @@ class Index extends Component
 
     public string $wacanaKonten = '';
 
-    public $wacanaMediaFile = null;
+    public mixed $wacanaMediaFile = null;
 
     public ?string $existingWacanaMediaPath = null;
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Bank Soal.');
+    }
 
     public function updatingSearch(): void
     {
@@ -115,6 +122,10 @@ class Index extends Component
     // --- Manajemen Wacana Terpadu Multisoal ---
     public function openCreateWacanaModal(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'create'), 403, 'Peran Anda tidak memiliki izin menambah Wacana / Bank Soal.');
+
         $this->reset([
             'editingWacanaId', 'wacanaJudul', 'wacanaMapelId', 'wacanaKategoriId',
             'wacanaKonten', 'wacanaMediaFile', 'existingWacanaMediaPath',
@@ -128,6 +139,10 @@ class Index extends Component
 
     public function openEditWacanaModal(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'update'), 403, 'Peran Anda tidak memiliki izin mengubah Wacana / Bank Soal.');
+
         $wacana = Wacana::where('guru_id', Auth::id())->findOrFail($id);
         $this->editingWacanaId = $wacana->id;
         $this->wacanaJudul = $wacana->judul;
@@ -150,6 +165,10 @@ class Index extends Component
 
     public function removeWacanaMedia(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'update'), 403, 'Peran Anda tidak memiliki izin mengubah Wacana / Bank Soal.');
+
         if ($this->existingWacanaMediaPath && Storage::disk('public')->exists($this->existingWacanaMediaPath)) {
             Storage::disk('public')->delete($this->existingWacanaMediaPath);
         }
@@ -163,6 +182,10 @@ class Index extends Component
 
     public function saveWacana(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', $this->editingWacanaId ? 'update' : 'create'), 403, 'Peran Anda tidak memiliki izin menyimpan Wacana / Bank Soal.');
+
         $this->validate([
             'wacanaJudul' => ['required', 'string', 'max:200'],
             'wacanaMapelId' => ['required', 'exists:mata_pelajaran,id'],
@@ -217,6 +240,10 @@ class Index extends Component
 
     public function deleteWacana(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Wacana / Bank Soal.');
+
         $wacana = Wacana::where('guru_id', Auth::id())->findOrFail($id);
         $childCount = $wacana->soals()->count();
         if ($wacana->media_path && Storage::disk('public')->exists($wacana->media_path)) {
@@ -234,6 +261,10 @@ class Index extends Component
     // --- Manajemen Paket Bank Soal ---
     public function openCreatePaketModal(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'create'), 403, 'Peran Anda tidak memiliki izin membuat Paket Bank Soal.');
+
         $this->reset(['editingPaketId', 'paketNama', 'paketMapelId', 'paketDeskripsi']);
         $this->paketKategoriEvaluasi = KategoriEvaluasi::LainLain->value;
         $firstMapel = MataPelajaran::whereHas('guruMapels', fn ($q) => $q->where('guru_id', Auth::id()))->first()
@@ -244,6 +275,10 @@ class Index extends Component
 
     public function openEditPaketModal(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'update'), 403, 'Peran Anda tidak memiliki izin mengubah Paket Bank Soal.');
+
         $paket = KategoriSoal::where('guru_id', Auth::id())->findOrFail($id);
         $this->editingPaketId = $paket->id;
         $this->paketNama = $paket->nama;
@@ -262,7 +297,14 @@ class Index extends Component
 
     public function savePaket(): void
     {
-        $allowedKategori = Auth::user()->canManageCentralExam()
+        /** @var User|null $currentUser */
+        $currentUser = Auth::user();
+        abort_unless(
+            $currentUser && $currentUser->canModule('bank_soal', $this->editingPaketId ? 'update' : 'create'),
+            403,
+            'Peran Anda tidak memiliki izin menyimpan Paket Bank Soal.'
+        );
+        $allowedKategori = $currentUser->canManageCentralExam()
             ? KategoriEvaluasi::values()
             : KategoriEvaluasi::dailyValues();
 
@@ -310,6 +352,10 @@ class Index extends Component
 
     public function deletePaket(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Paket Bank Soal.');
+
         $paket = KategoriSoal::where('guru_id', Auth::id())->findOrFail($id);
 
         $soalCount = Soal::where('kategori_soal_id', $paket->id)->count();
@@ -329,7 +375,7 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
+        abort_unless($user && $user->canModule('bank_soal', 'create') && $user->canManageCentralExam(), 403, 'Peran Anda tidak memiliki izin mengupload soal.');
 
         $this->reset(['importFile', 'importErrors', 'importedCount']);
         $this->isImportModalOpen = true;
@@ -345,7 +391,7 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user?->canManageCentralExam(), 403, 'Hanya Koordinator / Admin yang diizinkan mengupload soal.');
+        abort_unless($user && $user->canModule('bank_soal', 'create') && $user->canManageCentralExam(), 403, 'Peran Anda tidak memiliki izin mengupload soal.');
 
         $this->validate([
             'importFile' => ['required', 'file', 'mimes:xlsx,csv,xls', 'max:5120'],
@@ -380,6 +426,9 @@ class Index extends Component
 
     public function delete(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus Bank Soal.');
         $soal = Soal::findOrFail($id);
         $this->authorize('delete', $soal);
 
@@ -490,6 +539,12 @@ class Index extends Component
         return view('livewire.guru.soal.index', compact('pakets', 'soals', 'wacanas', 'mapels', 'kategoris', 'kategoriEvaluasiOptions', 'paketKategoriOptions'));
     }
 
+    /**
+     * @template TModel of \Illuminate\Database\Eloquent\Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
+     */
     private function applyVisibilityScope(Builder $query, User $user, bool $isKategoriModel = false): Builder
     {
         if ($user->isAdmin() || $user->canAccessAllMapel()) {

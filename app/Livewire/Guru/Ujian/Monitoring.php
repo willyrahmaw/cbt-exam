@@ -50,6 +50,9 @@ class Monitoring extends Component
 
     public function mount(Ujian $ujian): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('monitoring_ujian', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Monitoring Ujian.');
         $this->authorize('manage', $ujian);
         $this->ujian = $ujian;
     }
@@ -84,6 +87,9 @@ class Monitoring extends Component
 
     public function sendBroadcast(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('monitoring_ujian', 'update'), 403, 'Peran Anda tidak memiliki izin mengirim pengumuman ujian.');
         $this->authorize('manage', $this->ujian);
 
         $this->validate([

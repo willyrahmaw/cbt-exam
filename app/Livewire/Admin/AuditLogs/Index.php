@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin\AuditLogs;
 
 use App\Models\AuditLog;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -16,6 +18,13 @@ class Index extends Component
     public string $search = '';
 
     public string $filterAction = '';
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('audit_logs', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Audit Trail.');
+    }
 
     public function updatingSearch(): void
     {

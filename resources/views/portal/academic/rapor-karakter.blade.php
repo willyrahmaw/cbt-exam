@@ -23,32 +23,32 @@
             <p class="text-xs text-neutral-500">Kejujuran, Kedisiplinan, Tanggung Jawab, dan Integritas berdasarkan perilaku saat ujian.</p>
         </div>
         <div class="overflow-x-auto">
-            <table class="w-full text-xs sm:text-sm text-left border-collapse">
-                <thead class="bg-neutral-50 dark:bg-neutral-800/70">
+            <table class="w-full text-xs text-left border-collapse">
+                <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-[11px] font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-300">
                     <tr>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">NIS</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">Siswa</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">Ujian</th>
-                        <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Kejujuran</th>
-                        <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Kedisiplinan</th>
-                        <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Tanggung Jawab</th>
-                        <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Integritas</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Predikat</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">Catatan Deskripsi</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap">NIS</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[150px]">Siswa</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[140px]">Ujian</th>
+                        <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center whitespace-nowrap">Kejujuran</th>
+                        <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center whitespace-nowrap">Kedisiplinan</th>
+                        <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center whitespace-nowrap">Tanggung Jawab</th>
+                        <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center whitespace-nowrap">Integritas</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center whitespace-nowrap">Predikat</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[240px]">Catatan Deskripsi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse ($reports as $rep)
                         <tr>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono text-xs">{{ $rep->user?->nis ?: ($rep->user?->nomor_induk ?? '-') }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-semibold">{{ $rep->user?->name ?? '-' }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800">{{ $rep->ujian?->judul ?? '-' }}</td>
-                            <td class="px-2 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $rep->kejujuran }}</td>
-                            <td class="px-2 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $rep->kedisiplinan }}</td>
-                            <td class="px-2 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $rep->tanggung_jawab }}</td>
-                            <td class="px-2 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-black text-emerald-600">{{ $rep->integritas }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $rep->predikat }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-xs">{{ $rep->catatan_manual ?: $rep->catatan_deskripsi }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono whitespace-nowrap">{{ $rep->user?->nis ?: ($rep->user?->nomor_induk ?? '-') }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-semibold text-neutral-900 dark:text-neutral-100">{{ $rep->user?->name ?? '-' }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-neutral-700 dark:text-neutral-300">{{ $rep->ujian?->judul ?? '-' }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold tabular-nums">{{ $rep->kejujuran }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold tabular-nums">{{ $rep->kedisiplinan }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold tabular-nums">{{ $rep->tanggung_jawab }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-black tabular-nums text-emerald-600">{{ $rep->integritas }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold whitespace-nowrap">{{ $rep->predikat }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-300 leading-relaxed">{{ $rep->catatan_manual ?: $rep->catatan_deskripsi }}</td>
                         </tr>
                     @empty
                         <tr>

@@ -3,7 +3,10 @@
 namespace App\Livewire\Admin\HariLibur;
 
 use App\Models\HariLibur;
+use App\Models\User;
 use App\Services\IndonesianHolidayService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
@@ -30,6 +33,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('jadwal_piket', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Hari Libur.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('jadwal_piket', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Hari Libur.');
         $this->filterTahun = (int) now()->format('Y');
         $this->tanggal = now()->format('Y-m-d');
     }
@@ -50,7 +59,7 @@ class Index extends Component
         $this->resetValidation();
         $libur = HariLibur::findOrFail($id);
         $this->editingId = $libur->id;
-        $this->tanggal = $libur->tanggal->format('Y-m-d');
+        $this->tanggal = Carbon::parse($libur->tanggal)->format('Y-m-d');
         $this->nama = $libur->nama;
         $this->tipe = $libur->tipe;
         $this->is_active = (bool) $libur->is_active;

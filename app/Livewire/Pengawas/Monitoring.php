@@ -48,6 +48,9 @@ class Monitoring extends Component
 
     public function mount(Ujian $ujian): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('monitoring_ujian', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Monitoring Ujian.');
         $this->ujian = $ujian;
         $requestedRuang = request()->integer('ruang_id') ?: null;
         $this->ruangId = $requestedRuang;

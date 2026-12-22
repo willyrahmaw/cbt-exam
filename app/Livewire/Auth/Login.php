@@ -4,6 +4,7 @@ namespace App\Livewire\Auth;
 
 use App\Models\CbtSetting;
 use App\Models\User;
+use App\Services\LoginPageSettingsService;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cookie;
@@ -349,6 +350,8 @@ class Login extends Component
         $featuredPengawas = User::where('role', 'pengawas')->where('is_active', true)->first();
         $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
 
+        $loginUi = app(LoginPageSettingsService::class)->getSettings();
+
         return view('livewire.auth.login', [
             'users' => $users,
             'roleCounts' => $roleCounts,
@@ -360,6 +363,7 @@ class Login extends Component
             'featuredGuru' => $featuredGuru,
             'featuredPengawas' => $featuredPengawas,
             'featuredSiswa' => $featuredSiswa,
+            'loginUi' => $loginUi,
         ]);
     }
 }

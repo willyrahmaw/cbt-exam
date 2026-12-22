@@ -4,6 +4,7 @@ namespace App\Livewire\Guru\Penilaian;
 
 use App\Models\Kelas;
 use App\Models\Ujian;
+use App\Models\User;
 use App\Services\ItemAnalysisService;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
@@ -24,7 +25,10 @@ class AnalisisSoal extends Component
 
     public function mount(): void
     {
+        /** @var User|null $guru */
+        /** @var User|null $guru */
         $guru = Auth::user();
+        abort_unless($guru && $guru->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Analisis Soal.');
         $requestedUjianId = (int) request()->query('ujian', 0);
 
         if ($requestedUjianId > 0) {

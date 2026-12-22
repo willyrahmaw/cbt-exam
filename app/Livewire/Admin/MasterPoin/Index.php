@@ -6,6 +6,8 @@ use App\Models\AuditLog;
 use App\Models\CatatanPoinSiswa;
 use App\Models\CbtSetting;
 use App\Models\MasterPoinSiswa;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -48,6 +50,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('pengaturan_sistem', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Master Poin.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('pengaturan_sistem', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Master Poin.');
         $thresholds = CatatanPoinSiswa::thresholds();
         $this->thresholdSp1 = $thresholds['sp1'];
         $this->thresholdSp2 = $thresholds['sp2'];

@@ -6,6 +6,7 @@ use App\Models\KategoriSoal;
 use App\Models\MataPelajaran;
 use App\Models\Soal;
 use App\Models\SoalOpsi;
+use App\Models\User;
 use App\Models\Wacana;
 use App\Services\DynamicQuestionService;
 use App\Services\ImageOptimizerService;
@@ -142,6 +143,9 @@ class Editor extends Component
 
     public function mount(?int $soal = null)
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', $soal ? 'update' : 'create'), 403, 'Peran Anda tidak memiliki izin mengelola Bank Soal.');
         if ($soal) {
             $existing = Soal::with('opsis')->findOrFail($soal);
             $this->authorize('update', $existing);
@@ -997,6 +1001,9 @@ class Editor extends Component
 
     public function save()
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', $this->soalId ? 'update' : 'create'), 403, 'Peran Anda tidak memiliki izin menyimpan Bank Soal.');
         $this->poin = str_replace(',', '.', trim((string) $this->poin));
         $this->validate();
 
@@ -1275,8 +1282,11 @@ class Editor extends Component
     {
         $guruId = Auth::id();
 
+        /** @var User|null $currentUser */
+        $currentUser = Auth::user();
+
         // Ambil hanya mata pelajaran yang aktif dan diampu oleh guru ini (kecuali Koordinator Semua Mapel)
-        if (Auth::user()?->canAccessAllMapel()) {
+        if ($currentUser?->canAccessAllMapel()) {
             $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
         } else {
             $assignedMapels = MataPelajaran::where('is_active', true)

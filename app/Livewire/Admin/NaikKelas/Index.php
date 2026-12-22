@@ -38,6 +38,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('naik_kelas', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Kenaikan Kelas.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('naik_kelas', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Kenaikan Kelas.');
         abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
 
         // Pilih kelas asal pertama secara default jika ada

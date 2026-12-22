@@ -6,6 +6,7 @@ use App\Models\ExamAttempt;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\Ujian;
+use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -25,6 +26,13 @@ class KoreksiList extends Component
     public string $filterStatus = 'menunggu'; // 'menunggu', 'selesai', 'semua'
 
     public string $search = '';
+
+    public function mount(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Koreksi Nilai.');
+    }
 
     public function updatingSearch(): void
     {
@@ -50,6 +58,7 @@ class KoreksiList extends Component
     {
         $guruId = Auth::id();
 
+        /** @var User|null $guru */
         $guru = Auth::user();
 
         $query = ExamAttempt::query()

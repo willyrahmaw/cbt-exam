@@ -22,12 +22,13 @@ class DokumenUjianController extends Controller
     {
         // Otorisasi: Admin, Pengawas, Guru pemilik ujian, atau Guru yang ditugaskan mengawas ruang
         $user = $request->user();
-        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
+        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true) || ! $user->canModule('administrasi_ujian', 'read')) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
+        $isSekretaris = $user->isSekretarisAkademik();
         $isAssignedGuru = $user->role === 'guru'
             && UjianRuang::where('ujian_id', $ujian->id)->where('pengawas_id', $user->id)->exists();
-        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru) {
+        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru && ! $isSekretaris) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
 
@@ -93,12 +94,12 @@ class DokumenUjianController extends Controller
     public function daftarHadir(Request $request, Ujian $ujian)
     {
         $user = $request->user();
-        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true)) {
+        if (! in_array($user->role, ['admin', 'guru', 'pengawas'], true) || ! $user->canModule('administrasi_ujian', 'read')) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
         $isAssignedGuru = $user->role === 'guru'
             && UjianRuang::where('ujian_id', $ujian->id)->where('pengawas_id', $user->id)->exists();
-        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru) {
+        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $isAssignedGuru && ! $user->isSekretarisAkademik()) {
             abort(403, 'Anda tidak berhak mengakses dokumen ujian ini.');
         }
 
@@ -166,7 +167,7 @@ class DokumenUjianController extends Controller
         $ujianRuangs = $ujian
             ? UjianRuang::with(['ruangUjian:id,kode,nama,jenis', 'pengawas:id,name,role,nomor_induk'])
                 ->where('ujian_id', $ujian->id)
-                ->when($user && $user->role !== 'admin' && ($user->role === 'pengawas' || $ujian->guru_id !== $user->id), fn ($q) => $q->where('pengawas_id', $user->id))
+                ->when($user && $user->role !== 'admin' && ! $user->isSekretarisAkademik() && ($user->role === 'pengawas' || $ujian->guru_id !== $user->id), fn ($q) => $q->where('pengawas_id', $user->id))
                 ->orderBy('sesi')
                 ->orderBy('id')
                 ->get()
@@ -208,11 +209,11 @@ class DokumenUjianController extends Controller
     public function cetakSoal(Request $request, Ujian $ujian)
     {
         $user = $request->user();
-        if (! in_array($user->role, ['admin', 'guru'])) {
+        if (! in_array($user->role, ['admin', 'guru']) || ! $user->canModule('administrasi_ujian', 'read')) {
             abort(403, 'Akses naskah soal hanya diperuntukkan bagi Guru dan Administrator.');
         }
 
-        if ($user->role === 'guru' && $ujian->guru_id !== $user->id) {
+        if ($user->role === 'guru' && $ujian->guru_id !== $user->id && ! $user->isSekretarisAkademik()) {
             abort(403, 'Anda tidak berhak mengakses naskah soal ujian ini.');
         }
 

@@ -6,15 +6,17 @@
             <p class="text-sm text-neutral-500 mt-1">Kelola jadwal pelaksanaan ujian, buat token, dan pantau status pengerjaan siswa.</p>
         </div>
         <div class="flex items-center gap-3">
-            <a
-                href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create') : route('guru.ujian.create') }}"
-                class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white font-medium text-sm transition-colors cursor-pointer shadow-sm"
-            >
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-                Buat Ujian Baru
-            </a>
+            @if (auth()->user()?->canModule('ujian', 'create'))
+                <a
+                    href="{{ auth()->user()->isAdmin() ? route('admin.ujian.create') : route('guru.ujian.create') }}"
+                    class="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg bg-accent-700 hover:bg-accent-800 text-white font-medium text-sm transition-colors cursor-pointer shadow-sm"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                    </svg>
+                    Buat Ujian Baru
+                </a>
+            @endif
         </div>
     </div>
 
@@ -224,15 +226,17 @@
                                     </a>
 
                                     <!-- Edit -->
-                                    <a
-                                        href="{{ auth()->user()->isAdmin() ? route('admin.ujian.edit', $ujian) : route('guru.ujian.edit', $ujian) }}"
-                                        title="Edit Ujian"
-                                        class="p-1.5 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
-                                        </svg>
-                                    </a>
+                                    @if (auth()->user()?->canModule('ujian', 'update'))
+                                        <a
+                                            href="{{ auth()->user()->isAdmin() ? route('admin.ujian.edit', $ujian) : route('guru.ujian.edit', $ujian) }}"
+                                            title="Edit Ujian"
+                                            class="p-1.5 rounded text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+                                            </svg>
+                                        </a>
+                                    @endif
 
                                     <!-- Cetak Soal -->
                                     <a
@@ -247,40 +251,44 @@
                                     </a>
 
                                     <!-- Toggle Active -->
-                                    <button
-                                        type="button"
-                                        wire:click="toggleStatus({{ $ujian->id }})"
-                                        title="{{ $ujian->is_active ? 'Nonaktifkan Ujian' : 'Aktifkan Ujian' }}"
-                                        class="p-1.5 rounded {{ $ujian->is_active ? 'text-success-700 hover:bg-success-50' : 'text-neutral-400 hover:bg-neutral-100' }} transition cursor-pointer"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                        </svg>
-                                    </button>
+                                    @if (auth()->user()?->canModule('ujian', 'update'))
+                                        <button
+                                            type="button"
+                                            wire:click="toggleStatus({{ $ujian->id }})"
+                                            title="{{ $ujian->is_active ? 'Nonaktifkan Ujian' : 'Aktifkan Ujian' }}"
+                                            class="p-1.5 rounded {{ $ujian->is_active ? 'text-success-700 hover:bg-success-50' : 'text-neutral-400 hover:bg-neutral-100' }} transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                        </button>
+                                    @endif
 
                                     <!-- Hapus -->
-                                    <button
-                                        type="button"
-                                        x-data
-                                        @click="
-                                            window.swalConfirm({
-                                                title: 'Hapus Ujian?',
-                                                message: 'Ujian {{ addslashes($ujian->judul) }} beserta data kaitannya akan dihapus permanen.',
-                                                confirmText: 'Ya, Hapus Ujian',
-                                                danger: true
-                                            }).then(confirmed => {
-                                                if (confirmed) {
-                                                    $wire.delete({{ $ujian->id }});
-                                                }
-                                            })
-                                        "
-                                        title="Hapus Ujian"
-                                        class="p-1.5 rounded text-danger-600 hover:bg-danger-50 transition cursor-pointer"
-                                    >
-                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
-                                        </svg>
-                                    </button>
+                                    @if (auth()->user()?->canModule('ujian', 'delete'))
+                                        <button
+                                            type="button"
+                                            x-data
+                                            @click="
+                                                window.swalConfirm({
+                                                    title: 'Hapus Ujian?',
+                                                    message: 'Ujian {{ addslashes($ujian->judul) }} beserta data kaitannya akan dihapus permanen.',
+                                                    confirmText: 'Ya, Hapus Ujian',
+                                                    danger: true
+                                                }).then(confirmed => {
+                                                    if (confirmed) {
+                                                        $wire.delete({{ $ujian->id }});
+                                                    }
+                                                })
+                                            "
+                                            title="Hapus Ujian"
+                                            class="p-1.5 rounded text-danger-600 hover:bg-danger-50 transition cursor-pointer"
+                                        >
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
+                                            </svg>
+                                        </button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

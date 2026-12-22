@@ -12,18 +12,22 @@
             <button type="button" wire:click="$set('isPanduanOpen', true)" class="px-3 py-2 rounded-xl border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100 text-xs font-semibold cursor-pointer">
                 Panduan Guru
             </button>
-            <button type="button" wire:click="openKolaborasi()" class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold cursor-pointer">
-                + Kolaborasi Ortu
-            </button>
+            @if (auth()->user()?->canModule('restitusi', 'create'))
+                <button type="button" wire:click="openKolaborasi()" class="px-3 py-2 rounded-xl border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 text-xs font-semibold cursor-pointer">
+                    + Kolaborasi Ortu
+                </button>
+            @endif
             <a href="{{ route('buku-poin.cetak-kelas', array_filter(['kelas_id' => $filterKelasId, 'dari' => $filterDari, 'sampai' => $filterSampai, 'status_restitusi' => $filterStatusRestitusi])) }}" target="_blank" class="px-3 py-2 rounded-xl border border-neutral-300 bg-white text-neutral-800 hover:bg-neutral-50 text-xs font-semibold">
                 Cetak Per Kelas (F4)
             </a>
-            <button type="button" wire:click="openCreate('reward')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
-                + Catat Apresiasi
-            </button>
-            <button type="button" wire:click="openCreate('pelanggaran')" class="px-4 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4b] text-white text-xs font-semibold cursor-pointer">
-                + Catat Restitusi
-            </button>
+            @if (auth()->user()?->canModule('restitusi', 'create'))
+                <button type="button" wire:click="openCreate('reward')" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold cursor-pointer">
+                    + Catat Apresiasi
+                </button>
+                <button type="button" wire:click="openCreate('pelanggaran')" class="px-4 py-2 rounded-xl bg-[#1e3a5f] hover:bg-[#162d4b] text-white text-xs font-semibold cursor-pointer">
+                    + Catat Restitusi
+                </button>
+            @endif
         </div>
     </div>
 
@@ -173,13 +177,17 @@
                                 <a href="{{ route('buku-poin.cetak-individu', ['siswa' => $row->siswa_id, 'dari' => $filterDari, 'sampai' => $filterSampai]) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100">Individu</a>
                                 @if ($row->jenis !== 'reward')
                                     <a href="{{ route('buku-poin.restitusi', $row->id) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Lembar A4</a>
-                                    @if ($row->status_restitusi !== 'perlu_tindak_lanjut')
+                                    @if ($row->status_restitusi !== 'perlu_tindak_lanjut' && auth()->user()?->canModule('restitusi', 'update'))
                                         <button type="button" wire:click="eskalasiKeBk({{ $row->id }})" wire:confirm="Eskalasi catatan ini ke Guru BK?" class="px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer">Eskalasi BK</button>
                                     @endif
                                 @endif
                                 @if (auth()->user()?->isAdmin() || ($row->pencatat_id === auth()->id() && $row->status === 'aktif'))
-                                    <button type="button" wire:click="openEdit({{ $row->id }})" class="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">Edit</button>
-                                    <button type="button" wire:click="delete({{ $row->id }})" wire:confirm="Hapus catatan restitusi ini?" class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
+                                    @if (auth()->user()?->canModule('restitusi', 'update'))
+                                        <button type="button" wire:click="openEdit({{ $row->id }})" class="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">Edit</button>
+                                    @endif
+                                    @if (auth()->user()?->canModule('restitusi', 'delete'))
+                                        <button type="button" wire:click="delete({{ $row->id }})" wire:confirm="Hapus catatan restitusi ini?" class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
+                                    @endif
                                 @endif
                             </td>
                         </tr>

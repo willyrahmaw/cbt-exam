@@ -160,6 +160,10 @@ class Editor extends Component
 
     public function mount(?Ujian $ujian, ExamTokenService $tokenService): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $isEdit = $ujian && $ujian->exists;
+        abort_unless($user && $user->canModule('ujian', $isEdit ? 'update' : 'create'), 403, 'Peran Anda tidak memiliki izin mengelola Ujian.');
         if ($ujian && $ujian->exists) {
             $this->authorize('update', $ujian);
             $this->ujianId = $ujian->id;
@@ -407,6 +411,9 @@ class Editor extends Component
 
     public function save(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('ujian', $this->ujianId ? 'update' : 'create'), 403, 'Peran Anda tidak memiliki izin menyimpan Ujian.');
         $user = $this->currentUser();
         $guruId = $user->id;
 
@@ -670,7 +677,7 @@ class Editor extends Component
             ->when($mapelId, fn ($q) => $q->where('mata_pelajaran_id', $mapelId))
             ->get(['kelas_id']);
 
-        if ($rows->contains(fn (GuruMapel $r): bool => $r->kelas_id === null)) {
+        if ($rows->contains(fn ($r): bool => $r->kelas_id === null)) {
             return null;
         }
 

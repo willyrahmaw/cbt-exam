@@ -22,15 +22,17 @@
             >
                 Kembali
             </a>
-            <button
-                type="button"
-                wire:click="saveGrades"
-                wire:loading.attr="disabled"
-                class="px-5 py-2 rounded-lg bg-accent-700 hover:bg-accent-800 text-white font-semibold text-sm transition cursor-pointer shadow-sm disabled:opacity-50 flex items-center gap-2"
-            >
-                <span wire:loading.remove wire:target="saveGrades">Simpan Nilai Koreksi</span>
-                <span wire:loading wire:target="saveGrades">Menyimpan...</span>
-            </button>
+            @if (auth()->user()?->canModule('koreksi_nilai', 'update'))
+                <button
+                    type="button"
+                    wire:click="saveGrades"
+                    wire:loading.attr="disabled"
+                    class="px-5 py-2 rounded-lg bg-accent-700 hover:bg-accent-800 text-white font-semibold text-sm transition cursor-pointer shadow-sm disabled:opacity-50 flex items-center gap-2"
+                >
+                    <span wire:loading.remove wire:target="saveGrades">Simpan Nilai Koreksi</span>
+                    <span wire:loading wire:target="saveGrades">Menyimpan...</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -260,7 +262,7 @@
     </div>
 
     <!-- Tombol Simpan Bawah -->
-    @if ($essayAnswers->count() > 0)
+    @if ($essayAnswers->count() > 0 && auth()->user()?->canModule('koreksi_nilai', 'update'))
         <div class="flex justify-end pt-4">
             <button
                 type="button"

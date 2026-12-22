@@ -64,6 +64,7 @@ class AcademicPortalController extends Controller
     public function exportMatrixCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat/mengekspor Rekap Nilai.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $metric = $request->query('metric') === 'nilai_rapor' ? 'nilai_rapor' : 'na_sas';
         $semester = (string) $request->query('semester', '1(Ganjil)');
@@ -98,6 +99,7 @@ class AcademicPortalController extends Controller
     public function rekapSemester(Request $request): View
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rapor Semester 1–6.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
         $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
@@ -119,6 +121,7 @@ class AcademicPortalController extends Controller
     public function exportSemesterCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor Rapor Semester 1–6.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mapelId = (int) $request->query('mapel_id');
         $mapel = MataPelajaran::findOrFail($mapelId);
@@ -150,6 +153,7 @@ class AcademicPortalController extends Controller
     public function nilaiIjazah(Request $request): View
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('nilai_ijazah', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Nilai Ijazah.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
         $mode = $request->query('mode') === 'detail' ? 'detail' : 'leger';
@@ -186,7 +190,8 @@ class AcademicPortalController extends Controller
     public function pullIjazahNr(Request $request): RedirectResponse
     {
         $scope = $this->resolveScope($request);
-        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+        $user = $request->user();
+        abort_unless($scope['canEditIjazah'] && $user->canModule('nilai_ijazah', 'create'), 403, 'Peran Anda tidak memiliki izin Create/Tarik pada Nilai Ijazah.');
 
         $validated = $request->validate([
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
@@ -207,7 +212,8 @@ class AcademicPortalController extends Controller
     public function pullIjazahUtCbt(Request $request): RedirectResponse
     {
         $scope = $this->resolveScope($request);
-        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+        $user = $request->user();
+        abort_unless($scope['canEditIjazah'] && $user->canModule('nilai_ijazah', 'create'), 403, 'Peran Anda tidak memiliki izin Create/Tarik pada Nilai Ijazah.');
 
         $validated = $request->validate([
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
@@ -230,7 +236,8 @@ class AcademicPortalController extends Controller
     public function saveIjazah(Request $request): RedirectResponse
     {
         $scope = $this->resolveScope($request);
-        abort_unless($scope['canEditIjazah'], 403, 'Hanya Admin atau Waka Akademik yang dapat mengubah Nilai Ijazah.');
+        $user = $request->user();
+        abort_unless($scope['canEditIjazah'] && $user->canModule('nilai_ijazah', 'update'), 403, 'Peran Anda tidak memiliki izin Update pada Nilai Ijazah.');
 
         $validated = $request->validate([
             'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
@@ -264,6 +271,7 @@ class AcademicPortalController extends Controller
     public function exportIjazahCsv(Request $request): BinaryFileResponse
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('nilai_ijazah', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor Nilai Ijazah.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
         $mapelId = (int) $request->query('mapel_id', 0);
@@ -327,6 +335,7 @@ class AcademicPortalController extends Controller
     public function raporKarakter(Request $request): View
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rapor_karakter', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rapor Karakter.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $reports = $this->summaryService->getCharacterReports($kelas->id, 150);
 
@@ -344,6 +353,7 @@ class AcademicPortalController extends Controller
     public function cetakSkl(Request $request): View
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('nilai_ijazah', 'read'), 403, 'Peran Anda tidak memiliki izin mencetak SKL.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
         $siswaId = (int) $request->query('siswa_id', 0);
@@ -438,6 +448,7 @@ class AcademicPortalController extends Controller
     private function renderMatrix(Request $request, string $metric, string $activeTab, string $pageTitle): View
     {
         $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rekap Nilai.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $semester = (string) $request->query('semester', '1(Ganjil)');
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
@@ -505,13 +516,37 @@ class AcademicPortalController extends Controller
                 'portalTitle' => 'Kesiswaan',
                 'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
                 'kelasList' => $kelasList,
-                'navLinks' => [
-                    ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $routeName === 'kesiswaan.leger-rapor'],
-                    ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => false],
-                    ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false],
-                    ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => $routeName === 'kesiswaan.buku-poin'],
-                    ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false],
-                ],
+                'navLinks' => array_values(array_filter([
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Rapor Global', 'url' => route('kesiswaan.leger-rapor'), 'active' => $routeName === 'kesiswaan.leger-rapor'] : null,
+                    $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Kehadiran', 'url' => route('kesiswaan.rekap-absen'), 'active' => false] : null,
+                    $user->canModule('bk_konseling', 'read') ? ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => false] : null,
+                    $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => $routeName === 'kesiswaan.buku-poin'] : null,
+                    $user->canModule('absen_piket', 'read') ? ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false] : null,
+                ])),
+            ];
+        }
+
+        if (str_starts_with($routeName, 'sekretaris.')) {
+            abort_unless($user->isAdmin() || $user->isSekretarisAkademik(), 403, 'Hanya Sekretaris Akademik atau Admin yang dapat mengakses portal ini.');
+            $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
+
+            return [
+                'layout' => 'layouts.portal',
+                'isWaka' => true,
+                'canEditIjazah' => $user->canModule('nilai_ijazah', 'update') || $user->canModule('nilai_ijazah', 'create'),
+                'routePrefix' => 'sekretaris',
+                'portalTitle' => 'Sekretaris Akademik',
+                'portalSubtitle' => $user->name.' • Administrasi Ujian & Rekap Nilai ('.$kelasList->count().' Kelas)',
+                'kelasList' => $kelasList,
+                'navLinks' => array_values(array_filter([
+                    $user->canModule('administrasi_ujian', 'read') ? ['label' => 'Administrasi Ujian', 'url' => route('sekretaris.index'), 'active' => $routeName === 'sekretaris.index'] : null,
+                    $user->canModule('administrasi_ujian', 'read') ? ['label' => 'Kartu Peserta', 'url' => route('sekretaris.kartu-peserta'), 'active' => $routeName === 'sekretaris.kartu-peserta'] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('sekretaris.rekap-murni'), 'active' => $routeName === 'sekretaris.rekap-murni'] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('sekretaris.leger-rapor'), 'active' => $routeName === 'sekretaris.leger-rapor'] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-6', 'url' => route('sekretaris.rekap-semester'), 'active' => $routeName === 'sekretaris.rekap-semester'] : null,
+                    $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah & SKL', 'url' => route('sekretaris.nilai-ijazah'), 'active' => str_starts_with($routeName, 'sekretaris.nilai-ijazah')] : null,
+                    $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('sekretaris.rapor-karakter'), 'active' => $routeName === 'sekretaris.rapor-karakter'] : null,
+                ])),
             ];
         }
 
@@ -524,7 +559,7 @@ class AcademicPortalController extends Controller
             return [
                 'layout' => 'layouts.portal',
                 'isWaka' => true,
-                'canEditIjazah' => true,
+                'canEditIjazah' => $user->canModule('nilai_ijazah', 'update') || $user->canModule('nilai_ijazah', 'create'),
                 'routePrefix' => 'waka',
                 'portalTitle' => 'Waka Akademik & Kurikulum',
                 'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
@@ -556,18 +591,30 @@ class AcademicPortalController extends Controller
      */
     private function buildNavLinks(string $prefix, string $currentRoute): array
     {
+        $user = request()->user();
         $links = [
             ['label' => 'Dashboard', 'url' => route("{$prefix}.dashboard"), 'active' => $currentRoute === "{$prefix}.dashboard"],
-            ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"],
-            ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"],
-            ['label' => 'Rapor Sem 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"],
-            ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")],
-            ['label' => 'Rapor Karakter', 'url' => route("{$prefix}.rapor-karakter"), 'active' => $currentRoute === "{$prefix}.rapor-karakter"],
         ];
 
+        if ($user?->canModule('rekap_nilai', 'read')) {
+            $links[] = ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"];
+            $links[] = ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"];
+            $links[] = ['label' => 'Rapor Sem 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"];
+        }
+        if ($user?->canModule('nilai_ijazah', 'read')) {
+            $links[] = ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")];
+        }
+        if ($user?->canModule('rapor_karakter', 'read')) {
+            $links[] = ['label' => 'Rapor Karakter', 'url' => route("{$prefix}.rapor-karakter"), 'active' => $currentRoute === "{$prefix}.rapor-karakter"];
+        }
+
         if (in_array($prefix, ['wali-kelas', 'waka'], true)) {
-            $links[] = ['label' => 'Rekap Absen', 'url' => route("{$prefix}.rekap-absen"), 'active' => $currentRoute === "{$prefix}.rekap-absen"];
-            $links[] = ['label' => 'Catatan Restitusi', 'url' => route("{$prefix}.buku-poin"), 'active' => $currentRoute === "{$prefix}.buku-poin"];
+            if ($user?->canModule('absen_piket', 'read')) {
+                $links[] = ['label' => 'Rekap Absen', 'url' => route("{$prefix}.rekap-absen"), 'active' => $currentRoute === "{$prefix}.rekap-absen"];
+            }
+            if ($user?->canModule('restitusi', 'read')) {
+                $links[] = ['label' => 'Catatan Restitusi', 'url' => route("{$prefix}.buku-poin"), 'active' => $currentRoute === "{$prefix}.buku-poin"];
+            }
         }
 
         return $links;

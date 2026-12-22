@@ -57,7 +57,11 @@ class Index extends Component
     {
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user && ($user->isAdmin() || $user->isBk()), 403, 'Halaman ini khusus Guru BK (Bimbingan Konseling).');
+        abort_unless(
+            $user && ($user->isAdmin() || $user->isBk()) && $user->canModule('bk_konseling', 'read'),
+            403,
+            'Halaman ini khusus Guru BK (Bimbingan Konseling) dengan izin akses BK.'
+        );
         $this->tanggal = now()->toDateString();
     }
 
@@ -98,6 +102,10 @@ class Index extends Component
 
     public function openCreate(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bk_konseling', 'create'), 403, 'Peran Anda tidak memiliki izin membuat catatan konseling BK.');
+
         $this->reset(['editingId', 'formKelasId', 'formSiswaId', 'permasalahan', 'tindak_lanjut']);
         $this->tanggal = now()->toDateString();
         $this->jenis_layanan = 'individu';
@@ -143,7 +151,7 @@ class Index extends Component
         $record = CatatanBk::findOrFail($id);
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user && ($user->isAdmin() || $record->guru_bk_id === $user->id), 403);
+        abort_unless($user && $user->canModule('bk_konseling', 'update') && ($user->isAdmin() || $record->guru_bk_id === $user->id), 403);
 
         $this->editingId = $record->id;
         $this->formKelasId = (string) ($record->kelas_id ?? '');
@@ -167,6 +175,11 @@ class Index extends Component
 
     public function save(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        $requiredAction = $this->editingId ? 'update' : 'create';
+        abort_unless($user && $user->canModule('bk_konseling', $requiredAction), 403, 'Peran Anda tidak memiliki izin menyimpan catatan konseling BK.');
+
         $this->validate([
             'formSiswaId' => ['required', 'exists:users,id'],
             'tanggal' => ['required', 'date'],
@@ -224,7 +237,7 @@ class Index extends Component
         $record = CatatanBk::findOrFail($id);
         /** @var User|null $user */
         $user = Auth::user();
-        abort_unless($user && ($user->isAdmin() || $record->guru_bk_id === $user->id), 403);
+        abort_unless($user && $user->canModule('bk_konseling', 'delete') && ($user->isAdmin() || $record->guru_bk_id === $user->id), 403);
 
         $record->delete();
         $this->dispatch('swal:alert', [

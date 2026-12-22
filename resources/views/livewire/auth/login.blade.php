@@ -1,45 +1,134 @@
+@php
+    $loginBgSvg = ($loginUi['bg_mode'] ?? 'image') === 'text'
+        ? \App\Services\LoginPageSettingsService::buildLoopingTextSvgUri(
+            (string) ($loginUi['bg_text'] ?? ''),
+            (string) ($loginUi['bg_text_color'] ?? '#64748b'),
+            (int) ($loginUi['bg_text_size'] ?? 22),
+            (int) ($loginUi['bg_text_rotate'] ?? -20)
+        )
+        : null;
+@endphp
 <div
-    class="min-h-screen flex flex-col items-center justify-start p-4 sm:p-6 lg:p-8 bg-neutral-100 relative overflow-x-hidden"
+    class="min-h-screen flex flex-col items-center {{ !empty($loginUi['show_demo_accounts']) ? 'justify-start' : 'justify-center' }} p-4 sm:p-6 lg:p-8 relative overflow-x-hidden"
+    style="background-color: {{ $loginUi['bg_color'] ?? '#f3f4f6' }};"
     x-data
 >
-    <!-- Background Doodle Edukasi dengan Opacity 40% (Transparan) -->
-    <div
-        class="fixed inset-0 bg-repeat bg-center opacity-40 pointer-events-none"
-        style="background-image: url('/images/doodle-bg.jpg'); background-size: 520px auto;"
-    ></div>
+    <!-- Background Halaman Login (Gambar atau Teks Looping Penuh Layar) -->
+    @if (($loginUi['bg_mode'] ?? 'image') === 'text')
+        @php
+            $loginLoopText = trim((string) ($loginUi['bg_text'] ?? $loginUi['school_name'] ?? 'CBT SEKOLAH'));
+            $loginLoopSize = (int) ($loginUi['bg_text_size'] ?? 22);
+            $loginLoopColor = (string) ($loginUi['bg_text_color'] ?? '#64748b');
+            $loginLoopRotate = (int) ($loginUi['bg_text_rotate'] ?? -20);
+        @endphp
+        <div
+            class="fixed inset-0 overflow-hidden pointer-events-none select-none"
+            style="opacity: {{ ((int) ($loginUi['bg_opacity'] ?? 40)) / 100 }};"
+        >
+            <div
+                class="absolute -inset-[55%] flex flex-wrap items-center justify-center content-center gap-x-3 gap-y-1"
+                style="transform: rotate({{ $loginLoopRotate }}deg);"
+            >
+                @for ($i = 0; $i < 500; $i++)
+                    <span
+                        class="font-bold tracking-wide whitespace-nowrap leading-tight uppercase"
+                        style="color: {{ $loginLoopColor }}; font-size: {{ $loginLoopSize }}px;"
+                    >{{ $loginLoopText }}</span>
+                @endfor
+            </div>
+        </div>
+    @else
+        <div
+            class="fixed inset-0 {{ !empty($loginUi['bg_image_is_custom']) ? 'bg-cover bg-center' : 'bg-repeat bg-center' }} pointer-events-none"
+            style="background-image: url('{{ $loginUi['bg_image_url'] ?? '/images/doodle-bg.jpg' }}'); {{ !empty($loginUi['bg_image_is_custom']) ? '' : 'background-size: 520px auto;' }} opacity: {{ ((int) ($loginUi['bg_opacity'] ?? 40)) / 100 }};"
+        ></div>
+    @endif
 
     <div class="w-full max-w-5xl flex flex-col gap-8 relative z-10 py-4 sm:py-6">
         
         <!-- Container Login 2 Sisi -->
         <div class="w-full bg-white rounded-2xl shadow-2xl border border-neutral-200/80 overflow-hidden flex flex-col lg:flex-row min-h-[600px] transition">
             
-            <!-- Sisi Kiri: Gambar Edukasi & CBT (Disembunyikan di Mobile) -->
-            <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-neutral-900 min-h-[600px]">
-                <!-- Gambar Full Cover CBT & Education (Siswa di lab komputer ujian & toga) -->
-                <img
-                    src="{{ asset('images/login-cover-compressed.jpg') }}"
-                    alt="CBT & Digital School Education"
-                    class="absolute inset-0 w-full h-full object-cover object-center"
-                >
-                
-                <!-- Subtle Overlay Gradasi & Info Kaki -->
-                <div class="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/20 to-transparent flex flex-col justify-between p-8 text-white">
-                    <div class="flex items-center space-x-2">
-                        <span class="px-3 py-1 rounded-full bg-neutral-900/85 backdrop-blur-sm border border-white/20 text-xs font-semibold text-accent-300">
-                            CBT System &bull; Asesmen Sekolah
-                        </span>
-                    </div>
-
-                    <div class="space-y-1">
-                        <p class="text-xs text-neutral-300 font-medium">Tahun Ajaran {{ date('Y') }}/{{ date('Y') + 1 }}</p>
-                        <p class="text-[11px] text-neutral-400">Pastikan koneksi internet stabil & patuhi tata tertib ujian.</p>
+            <!-- Sisi Kiri: Gambar Edukasi / Logo Sekolah Elegan (Disembunyikan di Mobile) -->
+            @if (($loginUi['cover_mode'] ?? 'cover') === 'logo')
+                <div class="hidden lg:flex lg:w-1/2 relative overflow-hidden min-h-[600px] flex-col items-center justify-center text-center p-10 text-white bg-gradient-to-br from-primary-700 via-primary-800 to-primary-950">
+                    <div class="relative z-10 flex flex-col items-center max-w-sm">
+                        <div class="mb-6">
+                            <img
+                                src="{{ $loginUi['cover_url'] ?? asset('images/login-cover-compressed.jpg') }}"
+                                alt="{{ $loginUi['school_name'] ?? 'Logo Sekolah' }}"
+                                class="w-56 h-56 object-contain drop-shadow-2xl"
+                            >
+                        </div>
+                        <h2 class="text-2xl font-black tracking-tight leading-snug">
+                            {{ $loginUi['app_title'] ?? 'CBT System • Asesmen Sekolah' }}
+                        </h2>
+                        <p class="text-sm font-semibold text-white/90 mt-2">
+                            {{ $loginUi['school_name'] ?? config('app.name') }}
+                        </p>
+                        @if (!empty($loginUi['school_address']))
+                            <p class="text-xs text-white/75 mt-1 leading-relaxed">
+                                {{ $loginUi['school_address'] }}
+                            </p>
+                        @endif
+                        @if (!empty($loginUi['school_vision']))
+                            <p class="mt-4 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-xs italic text-white/95 leading-relaxed">
+                                &ldquo;{{ $loginUi['school_vision'] }}&rdquo;
+                            </p>
+                        @endif
+                        <div class="mt-6 pt-5 border-t border-white/20 w-full space-y-1">
+                            <p class="text-xs text-white/85 font-medium">Tahun Ajaran {{ date('Y') }}/{{ date('Y') + 1 }}</p>
+                            <p class="text-[11px] text-white/65">Pastikan koneksi internet stabil &amp; patuhi tata tertib ujian.</p>
+                        </div>
                     </div>
                 </div>
-            </div>
+            @else
+                <div class="hidden lg:block lg:w-1/2 relative overflow-hidden bg-neutral-900 min-h-[600px]">
+                    <!-- Gambar Full Cover CBT & Education (dapat diubah dari Admin -> Tampilan Login) -->
+                    <img
+                        src="{{ $loginUi['cover_url'] ?? asset('images/login-cover-compressed.jpg') }}"
+                        alt="{{ $loginUi['school_name'] ?? 'CBT & Digital School Education' }}"
+                        class="absolute inset-0 w-full h-full object-cover object-center"
+                    >
+                    
+                    <!-- Subtle Overlay Gradasi & Info Kaki -->
+                    <div class="absolute inset-0 bg-gradient-to-t from-neutral-950/90 via-neutral-950/20 to-transparent flex flex-col justify-between p-8 text-white">
+                        <div class="flex items-center space-x-2">
+                            <span class="px-3 py-1 rounded-full bg-neutral-900/85 backdrop-blur-sm border border-white/20 text-xs font-semibold text-accent-300">
+                                {{ $loginUi['app_title'] ?? 'CBT System • Asesmen Sekolah' }}
+                            </span>
+                        </div>
+
+                        <div class="space-y-1">
+                            <p class="text-xs text-neutral-300 font-medium">Tahun Ajaran {{ date('Y') }}/{{ date('Y') + 1 }}</p>
+                            <p class="text-[11px] text-neutral-400">Pastikan koneksi internet stabil & patuhi tata tertib ujian.</p>
+                        </div>
+                    </div>
+                </div>
+            @endif
 
             <!-- Sisi Kanan: Form Login -->
             <div class="w-full lg:w-1/2 p-8 sm:p-12 flex flex-col justify-center bg-white" id="login-form-section">
                 <div class="w-full max-w-md mx-auto">
+                    @if (!empty($loginUi['show_school_header']))
+                        <div class="{{ ($loginUi['cover_mode'] ?? 'cover') === 'logo' ? 'lg:hidden' : '' }} mb-6 pb-5 border-b border-neutral-200/80 flex flex-col items-center text-center">
+                            @if (!empty($loginUi['logo_url']))
+                                <img
+                                    src="{{ $loginUi['logo_url'] }}"
+                                    alt="Logo {{ $loginUi['school_name'] ?? 'Sekolah' }}"
+                                    class="h-16 w-16 object-contain mb-2.5 drop-shadow-xs"
+                                />
+                            @endif
+                            <h1 class="text-base sm:text-lg font-black text-neutral-900 uppercase tracking-tight leading-snug">
+                                {{ $loginUi['school_name'] ?? config('app.name') }}
+                            </h1>
+                            @if (!empty($loginUi['school_address']))
+                                <p class="text-xs text-neutral-500 mt-1 leading-relaxed max-w-sm">
+                                    {{ $loginUi['school_address'] }}
+                                </p>
+                            @endif
+                        </div>
+                    @endif
                     <div class="mb-6 flex items-start justify-between gap-2">
                         <div>
                             <div class="flex items-center space-x-2 mb-2 lg:hidden">
@@ -47,7 +136,13 @@
                                 <span class="font-bold text-lg text-neutral-900">CBT System</span>
                             </div>
                             <h2 class="text-2xl font-black text-neutral-900 tracking-tight">Masuk ke Akun</h2>
-                            <p class="text-sm text-neutral-500 mt-1">Masukkan kredensial Anda atau pilih akun demo di bawah untuk masuk langsung.</p>
+                            <p class="text-sm text-neutral-500 mt-1">
+                                @if (!empty($loginUi['show_demo_accounts']))
+                                    Masukkan kredensial Anda atau pilih akun demo di bawah untuk masuk langsung.
+                                @else
+                                    Masukkan email, NISN/NIP, atau nomor peserta dan kata sandi Anda.
+                                @endif
+                            </p>
                         </div>
                         <a
                             href="{{ route('docs') }}"
@@ -154,6 +249,7 @@
                         </div>
                     </form>
 
+                    @if (!empty($loginUi['show_demo_accounts']))
                     <!-- Akses Cepat Demo 1-Klik (Admin, Guru, Siswa Utama) -->
                     <div class="mt-6 pt-5 border-t border-neutral-200">
                         <div class="flex items-center justify-between mb-2.5">
@@ -331,11 +427,20 @@
                             CBT System Terpadu &bull; Silakan klik salah satu akun di bawah untuk mencoba sistem dengan berbagai hak akses.
                         </p>
                     </div>
+                    @else
+                        <div class="mt-6 pt-4 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-500">
+                            <span>Akses wali murid:</span>
+                            <a href="{{ route('portal.orang-tua') }}" class="font-semibold text-primary hover:underline">
+                                Portal Orang Tua &rarr;
+                            </a>
+                        </div>
+                    @endif
                 </div>
             </div>
 
         </div>
 
+        @if (!empty($loginUi['show_demo_accounts']))
         <!-- Section Direktori Semua Pengguna & Akses Cepat Login -->
         <div id="daftar-semua-user" class="w-full bg-white rounded-2xl shadow-xl border border-neutral-200/80 overflow-hidden transition">
             
@@ -681,6 +786,7 @@
             @endif
 
         </div>
+        @endif
 
     </div>
 </div>

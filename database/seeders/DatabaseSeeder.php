@@ -1411,5 +1411,9 @@ class DatabaseSeeder extends Seeder
 
         // 19. BUKU POIN SISWA (MASTER PELANGGARAN/REWARD, AMBANG SP & CONTOH TRANSAKSI)
         $this->call(BukuPoinSeeder::class);
+
+        // 20. SEKRETARIS AKADEMIK & MATRIKS HAK AKSES (CRUD) 20 MODUL × 8 ROLE
+        $this->call(SekretarisAkademikSeeder::class);
+        $this->call(RolePermissionSeeder::class);
     }
 }

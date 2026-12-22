@@ -24,6 +24,7 @@ class NilaiExportController extends Controller
 
     public function export(Request $request, Ujian $ujian)
     {
+        abort_unless($request->user()?->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor nilai.');
         $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
@@ -41,6 +42,7 @@ class NilaiExportController extends Controller
 
     public function exportPdf(Request $request, Ujian $ujian)
     {
+        abort_unless($request->user()?->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor nilai.');
         $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;
@@ -71,6 +73,7 @@ class NilaiExportController extends Controller
 
     public function exportAnalisis(Request $request, Ujian $ujian, ItemAnalysisService $service)
     {
+        abort_unless($request->user()?->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin mengekspor analisis soal.');
         $this->authorize('view', $ujian);
 
         $kelasId = $request->input('kelas_id') ? (int) $request->input('kelas_id') : null;

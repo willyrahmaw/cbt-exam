@@ -41,6 +41,7 @@ class PaketDetail extends Component
     {
         /** @var User $user */
         $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Bank Soal.');
         $isOwner = $kategoriSoal->guru_id === $user->id;
         $isCentralPacket = KategoriEvaluasi::isCentralValue($kategoriSoal->kategori_evaluasi);
         $isCentralAllowed = $user->canManageCentralExam() && $isCentralPacket;
@@ -69,6 +70,7 @@ class PaketDetail extends Component
     {
         /** @var User $user */
         $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'create'), 403, 'Peran Anda tidak memiliki izin mengimport soal.');
         if ($this->paket->guru_id !== $user->id && ! $user->isAdmin() && ! $user->canAccessAllMapel()) {
             abort(403, 'Anda hanya memiliki akses lihat pada paket bank soal ini.');
         }
@@ -87,6 +89,7 @@ class PaketDetail extends Component
     {
         /** @var User $user */
         $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'create'), 403, 'Peran Anda tidak memiliki izin mengimport soal.');
         if ($this->paket->guru_id !== $user->id && ! $user->isAdmin() && ! $user->canAccessAllMapel()) {
             abort(403, 'Anda hanya memiliki akses lihat pada paket bank soal ini.');
         }
@@ -132,6 +135,10 @@ class PaketDetail extends Component
 
     public function deleteSoal(int $id): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('bank_soal', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus soal.');
+
         $soal = Soal::where('kategori_soal_id', $this->paket->id)->findOrFail($id);
         $this->authorize('delete', $soal);
 
@@ -178,8 +185,12 @@ class PaketDetail extends Component
 
         /** @var User $user */
         $user = Auth::user();
-        $canManagePaket = $this->paket->guru_id === $user->id || $user->isAdmin() || $user->canAccessAllMapel();
+        $isOwnerOrLead = $this->paket->guru_id === $user->id || $user->isAdmin() || $user->canAccessAllMapel();
+        $canCreateSoal = $isOwnerOrLead && $user->canModule('bank_soal', 'create');
+        $canUpdateSoal = $isOwnerOrLead && $user->canModule('bank_soal', 'update');
+        $canDeleteSoal = $isOwnerOrLead && $user->canModule('bank_soal', 'delete');
+        $canManagePaket = $canCreateSoal;
 
-        return view('livewire.guru.soal.paket-detail', compact('soals', 'stats', 'canManagePaket'));
+        return view('livewire.guru.soal.paket-detail', compact('soals', 'stats', 'canManagePaket', 'canCreateSoal', 'canUpdateSoal', 'canDeleteSoal'));
     }
 }

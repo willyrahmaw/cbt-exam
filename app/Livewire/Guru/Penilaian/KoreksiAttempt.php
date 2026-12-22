@@ -3,6 +3,7 @@
 namespace App\Livewire\Guru\Penilaian;
 
 use App\Models\ExamAttempt;
+use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
@@ -27,6 +28,9 @@ class KoreksiAttempt extends Component
 
     public function mount(ExamAttempt $attempt): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Koreksi Essay.');
         $this->authorize('manage', $attempt->ujian);
 
         $attempt->load([
@@ -58,6 +62,9 @@ class KoreksiAttempt extends Component
 
     public function saveGrades(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('koreksi_nilai', 'update'), 403, 'Peran Anda tidak memiliki izin menyimpan nilai koreksi.');
         $this->authorize('manage', $this->attempt->ujian);
 
         // Validasi setiap skor essay

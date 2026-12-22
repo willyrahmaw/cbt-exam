@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\JadwalPiket;
 
 use App\Models\JadwalPiket;
 use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Livewire\Attributes\Layout;
@@ -21,6 +22,12 @@ class Index extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('jadwal_piket', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Jadwal Piket.');
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('jadwal_piket', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Jadwal Piket.');
         $this->loadHari($this->selectedHari);
     }
 

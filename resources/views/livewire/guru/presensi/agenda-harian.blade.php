@@ -16,13 +16,15 @@
                 </svg>
                 <span>Cetak Agenda (F4)</span>
             </button>
-            <button
-                type="button"
-                wire:click="openCreateModal"
-                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs"
-            >
-                <span>+ Tambah Agenda</span>
-            </button>
+            @if (auth()->user()?->canModule('agenda_harian', 'create'))
+                <button
+                    type="button"
+                    wire:click="openCreateModal"
+                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs"
+                >
+                    <span>+ Tambah Agenda</span>
+                </button>
+            @endif
         </div>
     </div>
 
@@ -123,8 +125,12 @@
                             </td>
                             <td class="no-print agenda-td" style="text-align: center;">
                                 <div style="display: flex; flex-direction: column; gap: 3px; align-items: center;">
-                                    <button type="button" wire:click="openEditModal({{ $ag->id }})" class="px-1.5 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold cursor-pointer" style="font-size: 9px;">Edit</button>
-                                    <button type="button" wire:click="delete({{ $ag->id }})" wire:confirm="Hapus catatan agenda ini?" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer" style="font-size: 9px;">Hapus</button>
+                                    @if (auth()->user()?->canModule('agenda_harian', 'update'))
+                                        <button type="button" wire:click="openEditModal({{ $ag->id }})" class="px-1.5 py-0.5 rounded bg-neutral-100 hover:bg-neutral-200 text-neutral-700 font-semibold cursor-pointer" style="font-size: 9px;">Edit</button>
+                                    @endif
+                                    @if (auth()->user()?->canModule('agenda_harian', 'delete'))
+                                        <button type="button" wire:click="delete({{ $ag->id }})" wire:confirm="Hapus catatan agenda ini?" class="px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 font-semibold cursor-pointer" style="font-size: 9px;">Hapus</button>
+                                    @endif
                                 </div>
                             </td>
                         </tr>

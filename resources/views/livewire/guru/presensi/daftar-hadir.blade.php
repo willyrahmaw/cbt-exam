@@ -146,20 +146,22 @@
                     <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">A: {{ $counts['A'] }}</span>
                 </div>
                 <div class="flex items-center gap-2">
-                    <button
-                        type="button"
-                        wire:click="markAllPresent"
-                        class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer transition"
-                    >
-                        Tandai Semua Hadir
-                    </button>
-                    <button
-                        type="button"
-                        wire:click="save"
-                        class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs"
-                    >
-                        Simpan Daftar Hadir
-                    </button>
+                    @if (auth()->user()?->canModule('daftar_hadir_mapel', $editingSesiId ? 'update' : 'create'))
+                        <button
+                            type="button"
+                            wire:click="markAllPresent"
+                            class="px-3 py-1.5 rounded-lg border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-semibold cursor-pointer transition"
+                        >
+                            Tandai Semua Hadir
+                        </button>
+                        <button
+                            type="button"
+                            wire:click="save"
+                            class="px-4 py-1.5 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs"
+                        >
+                            Simpan Daftar Hadir
+                        </button>
+                    @endif
                 </div>
             </div>
 
@@ -225,13 +227,15 @@
                             class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800"
                         >
                     </div>
-                    <button
-                        type="button"
-                        wire:click="save"
-                        class="px-5 py-2 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs shrink-0"
-                    >
-                        Simpan Daftar Hadir
-                    </button>
+                    @if (auth()->user()?->canModule('daftar_hadir_mapel', $editingSesiId ? 'update' : 'create'))
+                        <button
+                            type="button"
+                            wire:click="save"
+                            class="px-5 py-2 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer transition shadow-xs shrink-0"
+                        >
+                            Simpan Daftar Hadir
+                        </button>
+                    @endif
                 </div>
             @endif
         </div>
@@ -307,15 +311,17 @@
                                 @if ($holidayName)
                                     <div style="font-size: 4.5pt; font-weight: 800; line-height: 1;">LBR</div>
                                 @endif
-                                <button
-                                    type="button"
-                                    wire:click="deleteSesi({{ $s->id }})"
-                                    wire:confirm="Hapus sesi daftar hadir tanggal {{ $s->tanggal->format('d/m/Y') }}?"
-                                    class="no-print text-rose-600 hover:text-rose-800 text-[9px] font-bold cursor-pointer leading-none"
-                                    title="Hapus sesi {{ $s->tanggal->format('d/m/Y') }}"
-                                >
-                                    &times;
-                                </button>
+                                @if (auth()->user()?->canModule('daftar_hadir_mapel', 'delete'))
+                                    <button
+                                        type="button"
+                                        wire:click="deleteSesi({{ $s->id }})"
+                                        wire:confirm="Hapus sesi daftar hadir tanggal {{ $s->tanggal->format('d/m/Y') }}?"
+                                        class="no-print text-rose-600 hover:text-rose-800 text-[9px] font-bold cursor-pointer leading-none"
+                                        title="Hapus sesi {{ $s->tanggal->format('d/m/Y') }}"
+                                    >
+                                        &times;
+                                    </button>
+                                @endif
                             </th>
                         @endforeach
                         @for ($b = 0; $b < $blankCols; $b++)

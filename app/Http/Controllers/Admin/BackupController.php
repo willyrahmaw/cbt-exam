@@ -17,8 +17,9 @@ class BackupController extends Controller
         private readonly DatabaseBackupService $backupService,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Backup Database.');
         $backups = $this->backupService->listBackups();
         $totalSize = array_sum(array_column($backups, 'size'));
 
@@ -33,6 +34,7 @@ class BackupController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'create'), 403, 'Peran Anda tidak memiliki izin membuat Backup Database.');
         $this->ensureEnabled();
 
         $validated = $request->validate([
@@ -55,8 +57,9 @@ class BackupController extends Controller
         }
     }
 
-    public function download(string $filename): BinaryFileResponse|RedirectResponse
+    public function download(Request $request, string $filename): BinaryFileResponse|RedirectResponse
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'read'), 403, 'Peran Anda tidak memiliki izin mengunduh Backup Database.');
         $this->ensureEnabled();
 
         try {
@@ -77,6 +80,7 @@ class BackupController extends Controller
 
     public function restore(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'update'), 403, 'Peran Anda tidak memiliki izin memulihkan database.');
         $this->ensureEnabled();
 
         $validated = $request->validate([
@@ -105,6 +109,7 @@ class BackupController extends Controller
 
     public function uploadRestore(Request $request): RedirectResponse
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'update'), 403, 'Peran Anda tidak memiliki izin memulihkan database.');
         $this->ensureEnabled();
 
         $request->validate([
@@ -137,8 +142,9 @@ class BackupController extends Controller
         }
     }
 
-    public function destroy(string $filename): RedirectResponse
+    public function destroy(Request $request, string $filename): RedirectResponse
     {
+        abort_unless($request->user()?->canModule('backup_restore', 'delete'), 403, 'Peran Anda tidak memiliki izin menghapus file backup.');
         $this->ensureEnabled();
 
         try {

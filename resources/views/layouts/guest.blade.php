@@ -7,6 +7,7 @@
     <title>{{ $title ?? 'CBT System - Masuk' }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @include('layouts.partials._brand-theme')
     @livewireStyles
 </head>
 <body class="h-full antialiased text-neutral-800 bg-neutral-100 font-sans">

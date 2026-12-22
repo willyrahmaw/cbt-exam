@@ -28,6 +28,10 @@ class Rekap extends Component
 
     public function mount(): void
     {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('koreksi_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rekap Nilai.');
+
         $guruId = Auth::id();
         $firstUjian = Ujian::accessibleForGuru(Auth::user())->latest('id')->first();
         if ($firstUjian) {

@@ -558,6 +558,16 @@
                                     <strong>Guru BK (Bimbingan Konseling)</strong> — Selain mengajar &amp; asesmen biasa, mengaktifkan menu <em>Bimbingan Konseling</em> untuk mencatat layanan konseling anak.
                                 </span>
                             </label>
+                            <label class="flex items-start gap-2 text-xs text-neutral-700 cursor-pointer pt-1 border-t border-indigo-200/70">
+                                <input
+                                    type="checkbox"
+                                    wire:model="is_sekretaris_akademik"
+                                    class="mt-0.5 rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4"
+                                />
+                                <span>
+                                    <strong>Sekretaris Akademik</strong> — Mencetak seluruh administrasi ujian (kartu login, daftar hadir, berita acara), rekap nilai rapor semester 1&ndash;6, serta <em>mengedit &amp; mencetak</em> Nilai Ijazah/SKL.
+                                </span>
+                            </label>
                         </div>
                     @endif
 
