@@ -153,7 +153,7 @@ class ExecutivePortalController extends Controller
             ];
         }
 
-        $allowedTabs = ['ringkasan', 'kehadiran', 'nilai', 'karakter', 'restitusi'];
+        $allowedTabs = ['ringkasan', 'kehadiran', 'ujian', 'rapor', 'karakter', 'restitusi'];
         $activeTab = (string) $request->query('tab', 'ringkasan');
         if (! in_array($activeTab, $allowedTabs, true)) {
             $activeTab = 'ringkasan';
@@ -162,7 +162,8 @@ class ExecutivePortalController extends Controller
         $navLinks = $student ? [
             ['label' => 'Dashboard', 'url' => route('portal.orang-tua', ['tab' => 'ringkasan']), 'active' => $activeTab === 'ringkasan'],
             ['label' => 'Kehadiran', 'url' => route('portal.orang-tua', ['tab' => 'kehadiran']), 'active' => $activeTab === 'kehadiran'],
-            ['label' => 'Nilai Ujian & Rapor', 'url' => route('portal.orang-tua', ['tab' => 'nilai']), 'active' => $activeTab === 'nilai'],
+            ['label' => 'Nilai Ujian CBT', 'url' => route('portal.orang-tua', ['tab' => 'ujian']), 'active' => $activeTab === 'ujian'],
+            ['label' => 'Nilai Rapor', 'url' => route('portal.orang-tua', ['tab' => 'rapor']), 'active' => $activeTab === 'rapor'],
             ['label' => 'Rapor Karakter', 'url' => route('portal.orang-tua', ['tab' => 'karakter']), 'active' => $activeTab === 'karakter'],
             ['label' => 'Restitusi & Apresiasi', 'url' => route('portal.orang-tua', ['tab' => 'restitusi']), 'active' => $activeTab === 'restitusi'],
         ] : [];

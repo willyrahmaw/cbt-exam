@@ -193,7 +193,7 @@
                 </div>
 
                 <!-- Pintasan Menu Portal Orang Tua -->
-                <div class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="no-print grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4">
                     <a href="{{ route('portal.orang-tua', ['tab' => 'kehadiran']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-emerald-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
                         <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
@@ -203,13 +203,22 @@
                             <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Rekap H/S/I/A &amp; riwayat ketidakhadiran.</p>
                         </div>
                     </a>
-                    <a href="{{ route('portal.orang-tua', ['tab' => 'nilai']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'ujian']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
                         <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-primary transition">Nilai Ujian CBT</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Lihat seluruh riwayat nilai ujian CBT anak.</p>
+                        </div>
+                    </a>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'rapor']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-sky-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                         </div>
                         <div class="min-w-0">
-                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-primary transition">Nilai Ujian &amp; Rapor</p>
-                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Riwayat nilai CBT &amp; nilai buku rapor.</p>
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-sky-700 transition">Nilai Rapor</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Lihat nilai rapor per mata pelajaran &amp; semester.</p>
                         </div>
                     </a>
                     <a href="{{ route('portal.orang-tua', ['tab' => 'karakter']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-teal-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
@@ -278,88 +287,107 @@
             </div>
             @endif
 
-            <!-- 3. NILAI UJIAN & RAPOR -->
-            @if (($activeTab ?? 'ringkasan') === 'nilai')
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
-                <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-neutral-100 dark:border-neutral-800 font-bold text-sm">Riwayat Nilai Ujian CBT</div>
+            <!-- 3. NILAI UJIAN CBT -->
+            @if (($activeTab ?? 'ringkasan') === 'ujian')
+                <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-xs">
+                    <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-base text-neutral-900 dark:text-white">Riwayat Nilai Ujian CBT</h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">Menampilkan seluruh hasil ujian CBT yang telah diselesaikan anak.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-primary-50 text-primary text-xs font-bold shrink-0">
+                            {{ method_exists($attempts, 'total') ? $attempts->total() : $attempts->count() }} Ujian
+                        </span>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
                             <thead class="bg-neutral-50 dark:bg-neutral-800/70">
                                 <tr>
-                                    <th class="px-4 py-2.5">Ujian / Mapel</th>
-                                    <th class="px-4 py-2.5 text-center">Nilai</th>
-                                    <th class="px-4 py-2.5 text-center">Status</th>
+                                    <th class="px-4 py-3">Ujian / Mapel</th>
+                                    <th class="px-4 py-3 text-center">Tanggal</th>
+                                    <th class="px-4 py-3 text-center">Nilai</th>
+                                    <th class="px-4 py-3 text-center">Status</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
                                 @forelse ($attempts as $att)
                                     <tr>
-                                        <td class="px-4 py-2.5">
+                                        <td class="px-4 py-3">
                                             <div class="font-semibold text-neutral-900 dark:text-white">{{ $att->ujian?->judul ?? '-' }}</div>
-                                            <div class="text-[11px] text-neutral-400">
-                                                {{ $att->ujian?->mataPelajaran?->nama ?? '-' }}
-                                                @if ($att->finished_at)
-                                                    &bull; {{ $att->finished_at->translatedFormat('d M Y') }}
-                                                @endif
-                                            </div>
+                                            <div class="text-[11px] text-neutral-400">{{ $att->ujian?->mataPelajaran?->nama ?? '-' }}</div>
                                         </td>
-                                        <td class="px-4 py-2.5 text-center font-black text-primary tabular-nums">
+                                        <td class="px-4 py-3 text-center text-neutral-500 whitespace-nowrap">
+                                            {{ $att->finished_at ? $att->finished_at->translatedFormat('d M Y') : '-' }}
+                                        </td>
+                                        <td class="px-4 py-3 text-center font-black text-sm text-primary tabular-nums">
                                             {{ number_format((float) $att->score_total, 2) }}
                                         </td>
-                                        <td class="px-4 py-2.5 text-center">
-                                            {{ $att->status === 'waktu_habis' ? 'Waktu Habis' : 'Selesai' }}
+                                        <td class="px-4 py-3 text-center whitespace-nowrap">
+                                            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold {{ $att->status === 'waktu_habis' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800' }}">
+                                                {{ $att->status === 'waktu_habis' ? 'Waktu Habis' : 'Selesai' }}
+                                            </span>
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="px-4 py-6 text-center text-neutral-500">Belum ada ujian selesai.</td></tr>
+                                    <tr><td colspan="4" class="px-4 py-8 text-center text-neutral-500">Belum ada ujian selesai.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                     @if (method_exists($attempts, 'hasPages') && $attempts->hasPages())
-                        <div class="no-print p-4 border-t border-neutral-100 dark:border-neutral-800">{{ $attempts->appends(['tab' => 'nilai'])->links() }}</div>
+                        <div class="no-print p-4 border-t border-neutral-100 dark:border-neutral-800">{{ $attempts->appends(['tab' => 'ujian'])->links() }}</div>
                     @endif
                 </div>
+            @endif
 
-                <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-                    <div class="px-5 py-3.5 border-b border-neutral-100 dark:border-neutral-800 font-bold text-sm">Nilai Rapor &amp; Buku Nilai</div>
+            <!-- 4. NILAI RAPOR -->
+            @if (($activeTab ?? 'ringkasan') === 'rapor')
+                <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-xs">
+                    <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between gap-2">
+                        <div>
+                            <h3 class="font-bold text-base text-neutral-900 dark:text-white">Nilai Rapor &amp; Buku Nilai</h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">Rekap nilai akhir per mata pelajaran dan semester.</p>
+                        </div>
+                        <span class="px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold shrink-0">
+                            {{ method_exists($gradebookEntries, 'total') ? $gradebookEntries->total() : $gradebookEntries->count() }} Mapel
+                        </span>
+                    </div>
                     <div class="overflow-x-auto">
                         <table class="w-full text-xs text-left">
                             <thead class="bg-neutral-50 dark:bg-neutral-800/70">
                                 <tr>
-                                    <th class="px-4 py-2.5">Mata Pelajaran</th>
-                                    <th class="px-4 py-2.5 text-center">Nilai SAS</th>
-                                    <th class="px-4 py-2.5 text-center">Nilai Rapor</th>
+                                    <th class="px-4 py-3">Mata Pelajaran</th>
+                                    <th class="px-4 py-3 text-center">Semester / Tahun</th>
+                                    <th class="px-4 py-3 text-center">Nilai SAS</th>
+                                    <th class="px-4 py-3 text-center">Nilai Rapor</th>
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
                                 @forelse ($gradebookEntries as $entry)
                                     <tr>
-                                        <td class="px-4 py-2.5">
-                                            <div class="font-semibold text-neutral-900 dark:text-white">{{ $entry->gradebook?->mataPelajaran?->nama ?? '-' }}</div>
-                                            <div class="text-[11px] text-neutral-400">
-                                                {{ $entry->gradebook?->semester ?? '-' }} &bull; {{ $entry->gradebook?->tahun_pelajaran ?? '-' }}
-                                            </div>
+                                        <td class="px-4 py-3 font-semibold text-neutral-900 dark:text-white">
+                                            {{ $entry->gradebook?->mataPelajaran?->nama ?? '-' }}
                                         </td>
-                                        <td class="px-4 py-2.5 text-center font-semibold tabular-nums">
+                                        <td class="px-4 py-3 text-center text-neutral-500 whitespace-nowrap">
+                                            {{ $entry->gradebook?->semester ?? '-' }} &bull; {{ $entry->gradebook?->tahun_pelajaran ?? '-' }}
+                                        </td>
+                                        <td class="px-4 py-3 text-center font-semibold tabular-nums">
                                             {{ $entry->na_sas !== null ? number_format((float) $entry->na_sas, 1) : '-' }}
                                         </td>
-                                        <td class="px-4 py-2.5 text-center font-black text-emerald-600 tabular-nums">
+                                        <td class="px-4 py-3 text-center font-black text-sm text-emerald-600 tabular-nums">
                                             {{ $entry->nilai_rapor !== null ? number_format((float) $entry->nilai_rapor, 1) : '-' }}
                                         </td>
                                     </tr>
                                 @empty
-                                    <tr><td colspan="3" class="px-4 py-6 text-center text-neutral-500">Belum ada rekap nilai rapor tercatat.</td></tr>
+                                    <tr><td colspan="4" class="px-4 py-8 text-center text-neutral-500">Belum ada rekap nilai rapor tercatat.</td></tr>
                                 @endforelse
                             </tbody>
                         </table>
                     </div>
                     @if (method_exists($gradebookEntries, 'hasPages') && $gradebookEntries->hasPages())
-                        <div class="no-print p-4 border-t border-neutral-100 dark:border-neutral-800">{{ $gradebookEntries->appends(['tab' => 'nilai'])->links() }}</div>
+                        <div class="no-print p-4 border-t border-neutral-100 dark:border-neutral-800">{{ $gradebookEntries->appends(['tab' => 'rapor'])->links() }}</div>
                     @endif
                 </div>
-            </div>
             @endif
 
             <!-- 4. RAPOR KARAKTER -->
