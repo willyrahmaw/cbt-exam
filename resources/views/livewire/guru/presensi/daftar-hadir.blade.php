@@ -145,7 +145,16 @@
                     <span class="px-2 py-0.5 rounded-full bg-sky-100 text-sky-800 font-bold">I: {{ $counts['I'] }}</span>
                     <span class="px-2 py-0.5 rounded-full bg-rose-100 text-rose-800 font-bold">A: {{ $counts['A'] }}</span>
                 </div>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                    <input
+                        type="text"
+                        wire:model.live.debounce.300ms="search"
+                        placeholder="Cari nama / NIS siswa..."
+                        class="px-3 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 w-48 sm:w-56"
+                    />
+                    @if ($search !== '')
+                        <button type="button" wire:click="$set('search', '')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+                    @endif
                     @if (auth()->user()?->canModule('daftar_hadir_mapel', $editingSesiId ? 'update' : 'create'))
                         <button
                             type="button"

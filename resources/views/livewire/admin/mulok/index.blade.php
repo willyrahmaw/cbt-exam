@@ -109,9 +109,27 @@
         </div>
     </div>
 
+    <!-- Filter & Pencarian -->
+    <div class="bg-white dark:bg-neutral-900 p-4 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col sm:flex-row gap-3">
+        <div class="relative flex-1">
+            <svg class="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 115 11a6 6 0 0112 0z"/>
+            </svg>
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari kode, nama bahasa, atau deskripsi..." class="w-full pl-9 pr-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm" />
+        </div>
+        <select wire:model.live="filterStatus" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm sm:w-40">
+            <option value="">Semua Status</option>
+            <option value="active">Aktif</option>
+            <option value="inactive">Nonaktif</option>
+        </select>
+        @if ($search !== '' || $filterStatus !== '')
+            <button type="button" wire:click="resetFilters" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold cursor-pointer shrink-0">Reset</button>
+        @endif
+    </div>
+
     <!-- Grid Daftar Kartu Modul Mulok -->
     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-        @foreach ($modules as $code => $modul)
+        @forelse ($filteredModules as $code => $modul)
             <div
                 class="cbt-card-lift group bg-gradient-to-br from-white via-white to-primary-50/35 dark:from-neutral-900 dark:via-neutral-900 dark:to-primary-950/20 rounded-2xl border shadow-xs flex flex-col justify-between overflow-hidden relative @if ($modul['is_active']) border-neutral-300/80 dark:border-neutral-700 @else border-neutral-200/80 dark:border-neutral-800 opacity-75 @endif"
             >
@@ -198,7 +216,11 @@
                     </div>
                 </div>
             </div>
-        @endforeach
+        @empty
+            <div class="md:col-span-2 lg:col-span-3 rounded-2xl border border-neutral-200 dark:border-neutral-800 bg-white dark:bg-neutral-900 p-10 text-center text-xs text-neutral-500">
+                Tidak ada modul muatan lokal atau bahasa yang cocok dengan filter pencarian.
+            </div>
+        @endforelse
     </div>
 </div>
 

@@ -62,6 +62,19 @@
             </div>
         </div>
 
+        <!-- Pencarian Kelas -->
+        <div class="flex flex-col sm:flex-row gap-2">
+            <input
+                type="text"
+                wire:model.live.debounce.300ms="searchKelas"
+                placeholder="Cari nama kelas..."
+                class="w-full sm:max-w-xs px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs sm:text-sm"
+            />
+            @if ($searchKelas !== '')
+                <button type="button" wire:click="$set('searchKelas', '')" class="px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+            @endif
+        </div>
+
         <!-- Papan 21 Kartu Kelas -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
             @foreach ($kelasList as $kelas)
@@ -110,13 +123,21 @@
                     <h2 class="text-lg font-bold text-neutral-900 dark:text-white">Kelas {{ $selectedKelas->nama }}</h2>
                     <p class="text-xs text-neutral-500">{{ count($students) }} siswa &bull; Tanggal {{ $dateLabel }} (output cetak otomatis: Hadir = titik <strong>.</strong>, S/I/A)</p>
                 </div>
-                <button
-                    type="button"
-                    wire:click="markAllHadir"
-                    class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
-                >
-                    &#10003; Centang Semua Masuk (H)
-                </button>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input
+                        type="text"
+                        wire:model.live.debounce.300ms="searchSiswa"
+                        placeholder="Cari nama / NIS siswa..."
+                        class="px-3 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs w-48 sm:w-56"
+                    />
+                    <button
+                        type="button"
+                        wire:click="markAllHadir"
+                        class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs cursor-pointer"
+                    >
+                        &#10003; Centang Semua Masuk (H)
+                    </button>
+                </div>
             </div>
 
             <div class="overflow-x-auto">

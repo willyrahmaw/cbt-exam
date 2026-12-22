@@ -17,7 +17,7 @@
                 wire:click="$set('activeTab', 'master')"
                 class="px-4 py-2 rounded-lg text-xs font-bold transition cursor-pointer {{ $activeTab === 'master' ? 'bg-primary text-white shadow-xs' : 'bg-white dark:bg-neutral-900 border border-neutral-300 dark:border-neutral-700 text-neutral-700 dark:text-neutral-200' }}"
             >
-                Master Ruang &amp; Lab ({{ $ruangList->count() }})
+                Master Ruang &amp; Lab ({{ $ruangTotalCount }})
             </button>
         </div>
     </div>
@@ -36,6 +36,23 @@
                         Generate dari Rombel Kelas (Kap. 36)
                     </button>
                 </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
+                <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari kode, nama ruang, atau lokasi..." class="flex-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm" />
+                <select wire:model.live="filterJenis" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm sm:w-40">
+                    <option value="">Semua Jenis</option>
+                    <option value="lab">Lab Komputer</option>
+                    <option value="kelas">Ruang Kelas</option>
+                </select>
+                <select wire:model.live="filterStatus" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm sm:w-36">
+                    <option value="">Semua Status</option>
+                    <option value="active">Aktif</option>
+                    <option value="inactive">Non-aktif</option>
+                </select>
+                @if ($search !== '' || $filterJenis !== '' || $filterStatus !== '')
+                    <button type="button" wire:click="resetFilters" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+                @endif
             </div>
 
             <div class="overflow-x-auto">
@@ -98,7 +115,7 @@
                     <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Ruang / Lab</label>
                     <x-searchable-select wire:model="plotRuangId" placeholder="-- Pilih Ruang --">
                         <option value="">-- Pilih Ruang --</option>
-                        @foreach ($ruangList->where('is_active', true) as $ruang)
+                        @foreach ($allActiveRuangs as $ruang)
                             <option value="{{ $ruang->id }}">{{ $ruang->kode }} — {{ $ruang->nama }} (Kap: {{ $ruang->kapasitas }})</option>
                         @endforeach
                     </x-searchable-select>
@@ -138,6 +155,13 @@
                             Reset Plotting Siswa
                         </button>
                     </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" wire:model.live.debounce.300ms="searchPlotting" placeholder="Cari ruang, sesi, atau nama pengawas..." class="flex-1 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs sm:text-sm" />
+                    @if ($searchPlotting !== '')
+                        <button type="button" wire:click="$set('searchPlotting', '')" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+                    @endif
                 </div>
 
                 <div class="overflow-x-auto pb-64 -mb-64">

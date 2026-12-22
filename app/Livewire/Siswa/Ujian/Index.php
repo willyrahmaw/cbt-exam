@@ -21,6 +21,8 @@ class Index extends Component
     #[Url]
     public string $activeTab = 'tersedia'; // 'tersedia', 'mendatang', 'riwayat'
 
+    public string $search = '';
+
     public function mount(): void
     {
         if (request()->has('tab') && in_array(request()->query('tab'), ['tersedia', 'mendatang', 'riwayat'])) {
@@ -287,12 +289,20 @@ class Index extends Component
         $user->loadMissing('kelas');
         $now = Carbon::now();
 
+        $search = trim($this->search);
         // Ambil semua ujian yang ditugaskan ke kelas siswa ini & sesuai agama siswa
         $allUjians = Ujian::with(['mataPelajaran', 'guru'])
             ->withCount('soals')
             ->whereHas('kelas', fn ($q) => $q->where('kelas.id', $user->kelas_id))
             ->where('is_active', true)
             ->visibleForStudent($user)
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('judul', 'like', "%{$search}%")
+                        ->orWhereHas('mataPelajaran', fn ($mq) => $mq->where('nama', 'like', "%{$search}%"))
+                        ->orWhereHas('guru', fn ($gq) => $gq->where('name', 'like', "%{$search}%"));
+                });
+            })
             ->orderBy('waktu_mulai', 'asc')
             ->get();
 

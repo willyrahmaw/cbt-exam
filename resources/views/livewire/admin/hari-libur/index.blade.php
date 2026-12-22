@@ -23,9 +23,13 @@
         </div>
     </div>
 
-    <!-- Filter -->
-    <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3">
-        <div>
+    <!-- Filter & Pencarian -->
+    <div class="bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Cari Hari Libur</label>
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari nama hari libur..." class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+        </div>
+        <div class="lg:col-span-2">
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Tahun</label>
             <select wire:model.live="filterTahun" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
                 @foreach ($yearOptions as $y)
@@ -33,7 +37,7 @@
                 @endforeach
             </select>
         </div>
-        <div>
+        <div class="lg:col-span-3">
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Jenis Libur</label>
             <select wire:model.live="filterTipe" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
                 <option value="">Semua Jenis</option>
@@ -42,6 +46,21 @@
                 @endforeach
             </select>
         </div>
+        <div class="lg:col-span-2">
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Status</label>
+            <select wire:model.live="filterStatus" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                <option value="">Semua Status</option>
+                <option value="active">Aktif</option>
+                <option value="inactive">Nonaktif</option>
+            </select>
+        </div>
+        @if ($search !== '' || $filterTipe !== '' || $filterStatus !== '')
+            <div class="lg:col-span-1">
+                <button type="button" wire:click="resetFilters" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 text-xs font-semibold cursor-pointer">
+                    Reset
+                </button>
+            </div>
+        @endif
     </div>
 
     <!-- Tabel -->

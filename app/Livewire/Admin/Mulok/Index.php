@@ -14,6 +14,10 @@ class Index extends Component
 {
     public array $modules = [];
 
+    public string $search = '';
+
+    public string $filterStatus = '';
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -116,6 +120,11 @@ class Index extends Component
         ]);
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'filterStatus']);
+    }
+
     #[Layout('layouts.admin')]
     #[Title('Manajemen Modul Muatan Lokal & Bahasa - CBT Admin')]
     public function render()
@@ -124,10 +133,28 @@ class Index extends Component
         $inactiveCount = count($this->modules) - $activeCount;
         $totalQuestions = array_sum(array_column($this->modules, 'soals_count'));
 
+        $search = mb_strtolower(trim($this->search));
+        $filteredModules = array_filter($this->modules, function (array $m) use ($search): bool {
+            if ($this->filterStatus === 'active' && ! $m['is_active']) {
+                return false;
+            }
+            if ($this->filterStatus === 'inactive' && $m['is_active']) {
+                return false;
+            }
+            if ($search !== '') {
+                $haystack = mb_strtolower("{$m['kode']} {$m['nama']} {$m['alias']} {$m['deskripsi']}");
+
+                return str_contains($haystack, $search);
+            }
+
+            return true;
+        });
+
         return view('livewire.admin.mulok.index', [
             'activeCount' => $activeCount,
             'inactiveCount' => $inactiveCount,
             'totalQuestions' => $totalQuestions,
+            'filteredModules' => $filteredModules,
         ]);
     }
 }

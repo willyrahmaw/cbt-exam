@@ -20,6 +20,14 @@ class Index extends Component
 {
     public string $activeTab = 'plotting'; // 'plotting' | 'master'
 
+    public string $search = '';
+
+    public string $filterJenis = '';
+
+    public string $filterStatus = '';
+
+    public string $searchPlotting = '';
+
     // Master Ruang form
     public bool $isRuangModalOpen = false;
 
@@ -322,9 +330,31 @@ class Index extends Component
         ]);
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'filterJenis', 'filterStatus', 'searchPlotting']);
+    }
+
     public function render()
     {
-        $ruangList = RuangUjian::orderBy('jenis')->orderBy('kode')->get();
+        $search = trim($this->search);
+        $ruangList = RuangUjian::query()
+            ->when($this->filterJenis !== '' && in_array($this->filterJenis, ['lab', 'kelas'], true), fn ($q) => $q->where('jenis', $this->filterJenis))
+            ->when($this->filterStatus === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($this->filterStatus === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('kode', 'like', "%{$search}%")
+                        ->orWhere('nama', 'like', "%{$search}%")
+                        ->orWhere('lokasi', 'like', "%{$search}%");
+                });
+            })
+            ->orderBy('jenis')
+            ->orderBy('kode')
+            ->get();
+
+        $allActiveRuangs = RuangUjian::where('is_active', true)->orderBy('jenis')->orderBy('kode')->get();
+        $ruangTotalCount = RuangUjian::count();
         $ujians = Ujian::with(['mataPelajaran:id,nama', 'kelas:id,nama'])->latest('id')->get();
         $pengawasCandidates = User::whereIn('role', ['pengawas', 'guru'])
             ->where('is_active', true)
@@ -332,11 +362,19 @@ class Index extends Component
             ->orderBy('name')
             ->get(['id', 'name', 'role', 'nomor_induk']);
 
+        $searchPlotting = trim($this->searchPlotting);
         $selectedUjian = $this->selectedUjianId ? $ujians->firstWhere('id', $this->selectedUjianId) : null;
         $plottings = $selectedUjian
             ? UjianRuang::with(['ruangUjian', 'pengawas:id,name,role,nomor_induk'])
                 ->withCount('siswaAllocations')
                 ->where('ujian_id', $selectedUjian->id)
+                ->when($searchPlotting !== '', function ($q) use ($searchPlotting): void {
+                    $q->where(function ($sub) use ($searchPlotting): void {
+                        $sub->where('sesi', 'like', "%{$searchPlotting}%")
+                            ->orWhereHas('ruangUjian', fn ($rq) => $rq->where('kode', 'like', "%{$searchPlotting}%")->orWhere('nama', 'like', "%{$searchPlotting}%"))
+                            ->orWhereHas('pengawas', fn ($pq) => $pq->where('name', 'like', "%{$searchPlotting}%"));
+                    });
+                })
                 ->orderBy('sesi')
                 ->orderBy('id')
                 ->get()
@@ -360,6 +398,8 @@ class Index extends Component
 
         return view('livewire.admin.ruang-ujian.index', compact(
             'ruangList',
+            'allActiveRuangs',
+            'ruangTotalCount',
             'ujians',
             'pengawasCandidates',
             'selectedUjian',

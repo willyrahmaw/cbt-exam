@@ -21,6 +21,10 @@ class AbsenHarian extends Component
 {
     public string $tanggal = '';
 
+    public string $searchKelas = '';
+
+    public string $searchSiswa = '';
+
     public ?int $selectedKelasId = null;
 
     public string $catatan = '';
@@ -199,7 +203,12 @@ class AbsenHarian extends Component
                 ->get()
             : collect();
 
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama', 'tingkat']);
+        $searchKelas = trim($this->searchKelas);
+        $kelasList = Kelas::query()
+            ->when($searchKelas !== '', fn ($q) => $q->where('nama', 'like', "%{$searchKelas}%"))
+            ->orderBy('tingkat')
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'tingkat']);
         $savedToday = AbsensiPiketHarian::with(['petugas:id,name', 'details:id,absensi_piket_harian_id,status'])
             ->whereDate('tanggal', $this->tanggal)
             ->get()
@@ -212,11 +221,19 @@ class AbsenHarian extends Component
             ->pluck('total', 'kelas_id')
             ->all();
 
-        $selectedKelas = $this->selectedKelasId ? $kelasList->firstWhere('id', $this->selectedKelasId) : null;
+        $totalClasses = Kelas::count();
+        $selectedKelas = $this->selectedKelasId ? Kelas::find($this->selectedKelasId, ['id', 'nama', 'tingkat']) : null;
+        $searchSiswa = trim($this->searchSiswa);
         $students = $selectedKelas
             ? User::where('role', 'siswa')
                 ->where('kelas_id', $selectedKelas->id)
                 ->where('is_active', true)
+                ->when($searchSiswa !== '', function ($q) use ($searchSiswa): void {
+                    $q->where(function ($sub) use ($searchSiswa): void {
+                        $sub->where('name', 'like', "%{$searchSiswa}%")
+                            ->orWhere('nomor_induk', 'like', "%{$searchSiswa}%");
+                    });
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'nomor_induk', 'jenis_kelamin'])
             : collect();
@@ -232,7 +249,7 @@ class AbsenHarian extends Component
             'students' => $students,
             'statusOptions' => AbsensiPiketDetail::STATUS_OPTIONS,
             'doneCount' => $savedToday->count(),
-            'totalClasses' => $kelasList->count(),
+            'totalClasses' => $totalClasses,
             'dateLabel' => $date->translatedFormat('l, d F Y'),
         ])->with('title', 'Absen Piket Harian - CBT Guru');
     }

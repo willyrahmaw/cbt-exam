@@ -15,9 +15,13 @@ use Livewire\Component;
 #[Title('Hari Libur & Kalender Sekolah - CBT Admin')]
 class Index extends Component
 {
+    public string $search = '';
+
     public int $filterTahun;
 
     public string $filterTipe = '';
+
+    public string $filterStatus = '';
 
     public bool $isModalOpen = false;
 
@@ -141,11 +145,20 @@ class Index extends Component
         ]);
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'filterTipe', 'filterStatus']);
+    }
+
     public function render()
     {
+        $search = trim($this->search);
         $holidays = HariLibur::query()
             ->whereYear('tanggal', $this->filterTahun)
             ->when($this->filterTipe !== '', fn ($q) => $q->where('tipe', $this->filterTipe))
+            ->when($this->filterStatus === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($this->filterStatus === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when($search !== '', fn ($q) => $q->where('nama', 'like', "%{$search}%"))
             ->orderBy('tanggal')
             ->get();
 

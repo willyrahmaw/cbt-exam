@@ -56,8 +56,9 @@
         </div>
     @endif
 
-    <!-- Tab Pilihan -->
-    <div class="flex border-b border-neutral-200 dark:border-neutral-800 gap-2">
+    <!-- Tab Pilihan & Pencarian -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-neutral-200 dark:border-neutral-800 pb-0">
+        <div class="flex gap-2 overflow-x-auto">
         <button
             type="button"
             wire:click="$set('activeTab', 'tersedia')"
@@ -90,6 +91,18 @@
                 {{ count($riwayat) }}
             </span>
         </button>
+        </div>
+        <div class="flex items-center gap-2 pb-2.5">
+            <input
+                type="text"
+                wire:model.live.debounce.300ms="search"
+                placeholder="Cari ujian / mapel / guru..."
+                class="w-full sm:w-60 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-xs"
+            />
+            @if ($search !== '')
+                <button type="button" wire:click="$set('search', '')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+            @endif
+        </div>
     </div>
 
     <!-- Konten Tab Ujian Tersedia -->

@@ -30,6 +30,8 @@ class DaftarHadir extends Component
 {
     public string $activeTab = 'input'; // input | rekap
 
+    public string $search = '';
+
     public ?int $kelasId = null;
 
     public ?int $mapelId = null;
@@ -258,10 +260,18 @@ class DaftarHadir extends Component
         $selectedKelas = $this->kelasId ? Kelas::find($this->kelasId) : null;
         $selectedMapel = $this->mapelId ? MataPelajaran::find($this->mapelId) : null;
 
+        $search = trim($this->search);
         $students = $this->kelasId
             ? User::where('role', 'siswa')
                 ->where('is_active', true)
                 ->where('kelas_id', $this->kelasId)
+                ->when($search !== '', function ($q) use ($search): void {
+                    $q->where(function ($sub) use ($search): void {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhere('nis', 'like', "%{$search}%")
+                            ->orWhere('nomor_induk', 'like', "%{$search}%");
+                    });
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'nis', 'nomor_induk', 'jenis_kelamin'])
             : collect();
@@ -440,10 +450,18 @@ class DaftarHadir extends Component
             ? MataPelajaran::where('is_active', true)->orderBy('nama')->get()
             : MataPelajaran::where('is_active', true)->whereIn('id', $mapelIds)->orderBy('nama')->get();
 
+        $search = trim($this->search);
         $students = $this->kelasId
             ? User::where('role', 'siswa')
                 ->where('is_active', true)
                 ->where('kelas_id', $this->kelasId)
+                ->when($search !== '', function ($q) use ($search): void {
+                    $q->where(function ($sub) use ($search): void {
+                        $sub->where('name', 'like', "%{$search}%")
+                            ->orWhere('nis', 'like', "%{$search}%")
+                            ->orWhere('nomor_induk', 'like', "%{$search}%");
+                    });
+                })
                 ->orderBy('name')
                 ->get(['id', 'name', 'nis', 'nomor_induk', 'jenis_kelamin'])
             : collect();

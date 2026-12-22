@@ -20,6 +20,8 @@ use Livewire\Component;
 #[Title('Agenda Guru & Pelaksanaan Harian - CBT Guru')]
 class AgendaHarian extends Component
 {
+    public string $search = '';
+
     public string $filterBulan = '';
 
     public ?int $filterKelasId = null;
@@ -188,6 +190,11 @@ class AgendaHarian extends Component
         ]);
     }
 
+    public function resetFilters(): void
+    {
+        $this->reset(['search', 'filterKelasId', 'filterMapelId']);
+    }
+
     public function render()
     {
         /** @var User $user */
@@ -208,11 +215,21 @@ class AgendaHarian extends Component
 
         $bulanDate = Carbon::createFromFormat('Y-m', $this->filterBulan ?: now()->format('Y-m'))->startOfMonth();
 
+        $search = trim($this->search);
         $agendas = AgendaHarianModel::with(['kelas', 'mataPelajaran', 'absensiSesi.details'])
             ->where('guru_id', $user->id)
             ->whereBetween('tanggal', [$bulanDate->copy()->startOfMonth()->toDateString(), $bulanDate->copy()->endOfMonth()->toDateString()])
             ->when($this->filterKelasId, fn ($q) => $q->where('kelas_id', $this->filterKelasId))
             ->when($this->filterMapelId, fn ($q) => $q->where('mata_pelajaran_id', $this->filterMapelId))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('agenda', 'like', "%{$search}%")
+                        ->orWhere('materi_dan_kegiatan_mengajar', 'like', "%{$search}%")
+                        ->orWhere('kegiatan_belajar', 'like', "%{$search}%")
+                        ->orWhere('evaluasi', 'like', "%{$search}%")
+                        ->orWhere('ket', 'like', "%{$search}%");
+                });
+            })
             ->orderBy('tanggal')
             ->orderBy('id')
             ->get();

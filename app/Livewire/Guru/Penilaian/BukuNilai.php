@@ -48,6 +48,8 @@ class BukuNilai extends Component
 
     public string $visibleRange = '1-4'; // '1-4' | '5-8' | 'all' | 'sas'
 
+    public string $search = '';
+
     /**
      * State input draft untuk semua siswa pada buku nilai aktif (disimpan ke DB saat klik Simpan).
      *
@@ -551,6 +553,15 @@ class BukuNilai extends Component
         $bookData = $gradebook
             ? $calculator->buildBookViewData($gradebook, $this->entries)
             : ['rows' => [], 'summary' => []];
+
+        $search = mb_strtolower(trim($this->search));
+        if ($search !== '' && ! empty($bookData['rows'])) {
+            $bookData['rows'] = array_values(array_filter(
+                $bookData['rows'],
+                fn (array $row): bool => str_contains(mb_strtolower((string) ($row['nama'] ?? $row['name'] ?? '')), $search)
+                    || str_contains(mb_strtolower((string) ($row['nis'] ?? $row['nomor_induk'] ?? '')), $search)
+            ));
+        }
 
         $availableUjians = Ujian::accessibleForGuru(Auth::user())
             ->with('mataPelajaran')

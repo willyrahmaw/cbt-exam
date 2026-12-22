@@ -220,6 +220,22 @@
     @endphp
 
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-3 border-b border-neutral-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-neutral-50/60 dark:bg-neutral-900">
+            <span class="text-xs font-semibold text-neutral-600 dark:text-neutral-400">
+                Menampilkan <strong>{{ count($rows) }}</strong> siswa
+            </span>
+            <div class="flex items-center gap-2">
+                <input
+                    type="text"
+                    wire:model.live.debounce.300ms="search"
+                    placeholder="Cari nama / NIS siswa..."
+                    class="px-3 py-1.5 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 w-full sm:w-64"
+                />
+                @if ($search !== '')
+                    <button type="button" wire:click="$set('search', '')" class="px-2.5 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">Reset</button>
+                @endif
+            </div>
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full border-collapse text-[11px]">
                 <thead class="bg-neutral-100 dark:bg-neutral-800 text-neutral-800 dark:text-neutral-200 font-bold">

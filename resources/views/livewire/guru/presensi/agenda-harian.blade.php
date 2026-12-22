@@ -29,12 +29,16 @@
     </div>
 
     <!-- Filter Bar (Hidden saat cetak) -->
-    <div class="no-print bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
-        <div>
+    <div class="no-print bg-white dark:bg-neutral-900 p-4 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+        <div class="sm:col-span-2 lg:col-span-4">
+            <label class="block text-xs font-semibold text-neutral-600 mb-1">Cari Agenda / Materi</label>
+            <input type="text" wire:model.live.debounce.300ms="search" placeholder="Cari agenda, materi, evaluasi..." class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+        </div>
+        <div class="lg:col-span-2">
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Bulan</label>
             <input type="month" wire:model.live="filterBulan" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
         </div>
-        <div>
+        <div class="lg:col-span-2">
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Filter Kelas</label>
             <select wire:model.live="filterKelasId" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
                 <option value="">Semua Kelas</option>
@@ -43,7 +47,7 @@
                 @endforeach
             </select>
         </div>
-        <div>
+        <div class="lg:col-span-3">
             <label class="block text-xs font-semibold text-neutral-600 mb-1">Filter Mata Pelajaran</label>
             <select wire:model.live="filterMapelId" class="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
                 <option value="">Semua Mata Pelajaran</option>
@@ -52,6 +56,11 @@
                 @endforeach
             </select>
         </div>
+        @if ($search !== '' || $filterKelasId || $filterMapelId)
+            <div class="lg:col-span-1">
+                <button type="button" wire:click="resetFilters" class="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 text-xs font-semibold cursor-pointer">Reset</button>
+            </div>
+        @endif
     </div>
 
     <!-- Lembar Agenda Resmi (Persis Format Screenshot Sekolah, Kertas Putih) -->
