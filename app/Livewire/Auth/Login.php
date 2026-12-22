@@ -347,6 +347,7 @@ class Login extends Component
         $featuredPembina = User::where('role', 'pengawas_pembina')->where('is_active', true)->first();
         $featuredWaliKelas = User::where('role', 'wali_kelas')->where('is_active', true)->first();
         $featuredGuru = User::where('role', 'guru')->where('is_active', true)->with('mataPelajarans')->first();
+        $featuredSekretaris = User::where('is_sekretaris_akademik', true)->where('is_active', true)->first();
         $featuredPengawas = User::where('role', 'pengawas')->where('is_active', true)->first();
         $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
 
@@ -361,6 +362,7 @@ class Login extends Component
             'featuredPembina' => $featuredPembina,
             'featuredWaliKelas' => $featuredWaliKelas,
             'featuredGuru' => $featuredGuru,
+            'featuredSekretaris' => $featuredSekretaris,
             'featuredPengawas' => $featuredPengawas,
             'featuredSiswa' => $featuredSiswa,
             'loginUi' => $loginUi,

@@ -391,6 +391,22 @@
                                 </button>
                             @endif
 
+                            @if($featuredSekretaris)
+                                <button
+                                    type="button"
+                                    wire:click="quickLogin({{ $featuredSekretaris->id }})"
+                                    wire:loading.attr="disabled"
+                                    class="p-2.5 text-left bg-cyan-50 hover:bg-cyan-100 border border-cyan-200 rounded-lg transition group cursor-pointer shadow-xs"
+                                >
+                                    <div class="flex items-center justify-between">
+                                        <span class="text-[11px] font-bold text-cyan-800">📑 Sekretaris</span>
+                                        <span class="text-[9px] font-medium bg-cyan-200 text-cyan-900 px-1.5 py-0.2 rounded-full">Klik</span>
+                                    </div>
+                                    <div class="text-[11px] text-neutral-800 font-medium truncate mt-1">{{ $featuredSekretaris->email }}</div>
+                                    <div class="text-[10px] text-neutral-500 font-mono">pw: password</div>
+                                </button>
+                            @endif
+
                             @if($featuredPembina)
                                 <button
                                     type="button"
