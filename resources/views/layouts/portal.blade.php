@@ -154,7 +154,7 @@
 
                 @if (!empty($navLinks))
                     @foreach ($navLinks as $nav)
-                        <x-sidebar-item href="{{ $nav['url'] }}" :active="!empty($nav['active'])" title="{{ $nav['label'] }}">
+                        <x-sidebar-item href="{{ $nav['url'] }}" :active="!empty($nav['active'])" :title="$nav['label']">
                             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                             </svg>
@@ -217,12 +217,47 @@
             @auth
                 <x-navbar :roleTitle="$portalTitle ?? 'Akademik'" roleBadgeClass="bg-blue-600 text-white" />
             @else
-                <header class="no-print h-16 px-4 sm:px-6 flex items-center justify-between border-b border-neutral-200/80 dark:border-neutral-800 bg-white/80 dark:bg-neutral-900/80 backdrop-blur-md">
-                    <button type="button" @click="mobileSidebarOpen = true" class="lg:hidden p-2 rounded-xl border border-neutral-200 dark:border-neutral-700">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
-                    </button>
-                    <span class="font-bold text-sm">{{ $portalTitle ?? 'Pemantauan' }}</span>
-                    <a href="{{ route('login') }}" class="px-3 py-1.5 rounded-xl bg-blue-600 text-white text-xs font-semibold">Login CBT</a>
+                <header
+                    class="no-print cbt-navbar shrink-0 h-[66px] px-4 sm:px-6 flex items-center justify-between bg-white/95 dark:bg-neutral-900/95 backdrop-blur-xl border-b border-neutral-200/80 dark:border-neutral-800/90 z-30"
+                    :class="{
+                        'lg:mx-3 lg:mt-3 lg:rounded-2xl lg:border': navbarMode === 'floating',
+                        'lg:mx-0 lg:mt-0 lg:rounded-none': navbarMode === 'docked'
+                    }"
+                >
+                    <div class="flex items-center gap-3 min-w-0">
+                        <button
+                            type="button"
+                            @click="mobileSidebarOpen = true"
+                            class="lg:hidden p-2 rounded-xl border border-neutral-200 dark:border-neutral-700 text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer"
+                            aria-label="Buka menu"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        </button>
+                        <button
+                            type="button"
+                            @click="toggleSidebar()"
+                            class="hidden lg:inline-flex p-2 rounded-xl text-neutral-500 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer transition"
+                            title="Perkecil / Perluas Sidebar"
+                        >
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h10M4 18h16"/></svg>
+                        </button>
+                        <span class="font-bold text-sm text-neutral-900 dark:text-white truncate">{{ $portalTitle ?? 'Pemantauan' }}</span>
+                    </div>
+
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="text-xs font-medium text-neutral-500 hidden sm:inline">{{ now()->translatedFormat('l, d F Y') }}</span>
+                        <button
+                            type="button"
+                            @click="customizerOpen = true"
+                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-800 hover:bg-neutral-100 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-xs font-semibold transition cursor-pointer"
+                            title="Kustomisasi Tampilan"
+                        >
+                            <svg class="w-4 h-4 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4"/>
+                            </svg>
+                            <span class="hidden sm:inline">Tampilan</span>
+                        </button>
+                    </div>
                 </header>
             @endauth
 

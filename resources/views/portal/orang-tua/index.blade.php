@@ -162,30 +162,30 @@
                 @endif
 
                 <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
+                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-emerald-500 p-4 shadow-xs">
                         <div class="text-xs font-semibold text-neutral-500">Persentase Kehadiran</div>
-                        <div class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">
+                        <div class="text-2xl font-black text-emerald-600 mt-1.5 tabular-nums">
                             {{ $summaryStats['percent_hadir'] !== null ? $summaryStats['percent_hadir'].'%' : '-' }}
                         </div>
                         <div class="text-[11px] text-neutral-400 mt-0.5">{{ $attendanceSummary['H'] }} hadir dari {{ $attendanceSummary['total'] }} hari</div>
                     </div>
-                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
+                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-primary p-4 shadow-xs">
                         <div class="text-xs font-semibold text-neutral-500">Rata-rata Ujian CBT</div>
-                        <div class="text-2xl font-black text-primary mt-1 tabular-nums">
+                        <div class="text-2xl font-black text-primary mt-1.5 tabular-nums">
                             {{ $summaryStats['avg_ujian'] !== null ? number_format($summaryStats['avg_ujian'], 1) : '-' }}
                         </div>
                         <div class="text-[11px] text-neutral-400 mt-0.5">{{ $summaryStats['total_ujian'] }} ujian selesai</div>
                     </div>
-                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
+                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-teal-500 p-4 shadow-xs">
                         <div class="text-xs font-semibold text-neutral-500">Apresiasi / Positif</div>
-                        <div class="text-2xl font-black text-teal-600 mt-1 tabular-nums">
+                        <div class="text-2xl font-black text-teal-600 mt-1.5 tabular-nums">
                             {{ $summaryStats['total_apresiasi'] }}
                         </div>
                         <div class="text-[11px] text-neutral-400 mt-0.5">Catatan perilaku positif</div>
                     </div>
-                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
+                    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-amber-500 p-4 shadow-xs">
                         <div class="text-xs font-semibold text-neutral-500">Catatan Restitusi</div>
-                        <div class="text-2xl font-black text-amber-600 mt-1 tabular-nums">
+                        <div class="text-2xl font-black text-amber-600 mt-1.5 tabular-nums">
                             {{ $summaryStats['total_restitusi'] }}
                         </div>
                         <div class="text-[11px] text-neutral-400 mt-0.5">Pendampingan karakter</div>
@@ -194,21 +194,41 @@
 
                 <!-- Pintasan Menu Portal Orang Tua -->
                 <div class="no-print grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                    <a href="{{ route('portal.orang-tua', ['tab' => 'kehadiran']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
-                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Kehadiran</p>
-                        <p class="text-xs text-neutral-500 mt-1">Lihat rekap H/S/I/A dan seluruh riwayat ketidakhadiran.</p>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'kehadiran']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-emerald-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-emerald-700 transition">Kehadiran</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Rekap H/S/I/A &amp; riwayat ketidakhadiran.</p>
+                        </div>
                     </a>
-                    <a href="{{ route('portal.orang-tua', ['tab' => 'nilai']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
-                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Nilai Ujian &amp; Rapor</p>
-                        <p class="text-xs text-neutral-500 mt-1">Lihat seluruh riwayat nilai CBT &amp; nilai buku rapor.</p>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'nilai']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-primary-50 text-primary flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-primary transition">Nilai Ujian &amp; Rapor</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Riwayat nilai CBT &amp; nilai buku rapor.</p>
+                        </div>
                     </a>
-                    <a href="{{ route('portal.orang-tua', ['tab' => 'karakter']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
-                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Rapor Karakter</p>
-                        <p class="text-xs text-neutral-500 mt-1">Pantau kejujuran, kedisiplinan, tanggung jawab &amp; integritas.</p>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'karakter']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-teal-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-teal-700 transition">Rapor Karakter</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Kejujuran, disiplin &amp; integritas ujian.</p>
+                        </div>
                     </a>
-                    <a href="{{ route('portal.orang-tua', ['tab' => 'restitusi']) }}" class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-primary p-4 transition shadow-xs block">
-                        <p class="text-sm font-bold text-neutral-900 dark:text-white">Restitusi &amp; Apresiasi</p>
-                        <p class="text-xs text-neutral-500 mt-1">Lihat catatan positif, restitusi &amp; kolaborasi orang tua.</p>
+                    <a href="{{ route('portal.orang-tua', ['tab' => 'restitusi']) }}" class="group rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 hover:border-amber-400 hover:shadow-md p-4 transition shadow-xs flex items-start gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
+                        </div>
+                        <div class="min-w-0">
+                            <p class="text-sm font-bold text-neutral-900 dark:text-white group-hover:text-amber-700 transition">Restitusi &amp; Apresiasi</p>
+                            <p class="text-xs text-neutral-500 mt-0.5 leading-relaxed">Catatan positif, restitusi &amp; kolaborasi.</p>
+                        </div>
                     </a>
                 </div>
             </div>
