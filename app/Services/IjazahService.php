@@ -107,7 +107,7 @@ class IjazahService
      *     rows: array<int, array<string, mixed>>
      * }
      */
-    public function getClassIjazahMatrix(int $kelasId, string $tahunPelajaran): array
+    public function getClassIjazahMatrix(int $kelasId, string $tahunPelajaran, ?string $nrMode = null): array
     {
         $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
         $students = User::where('role', 'siswa')
@@ -116,9 +116,13 @@ class IjazahService
             ->orderBy('name')
             ->get(['id', 'name', 'nomor_induk', 'nomor_peserta']);
 
+        $columns = $nrMode !== null
+            ? ['siswa_id', 'mata_pelajaran_id', 'nr_sem_1', 'nr_sem_2', 'nr_sem_3', 'nr_sem_4', 'nr_sem_5', 'nr_sem_6', 'ut_score', 'up_score', 'has_praktik', 'nilai_ijazah']
+            : ['siswa_id', 'mata_pelajaran_id', 'nilai_ijazah'];
+
         $entriesBySiswa = IjazahEntry::where('kelas_id', $kelasId)
             ->where('tahun_pelajaran', $tahunPelajaran)
-            ->get(['siswa_id', 'mata_pelajaran_id', 'nilai_ijazah'])
+            ->get($columns)
             ->groupBy('siswa_id');
 
         $rows = [];
@@ -129,7 +133,25 @@ class IjazahService
 
             foreach ($mapels as $mapel) {
                 $entry = $studentEntries->get($mapel->id);
-                $val = $entry && $entry->nilai_ijazah !== null ? (float) $entry->nilai_ijazah : null;
+                if ($entry && $nrMode !== null) {
+                    $nrRata = $this->calculateNrRata([
+                        1 => $entry->nr_sem_1,
+                        2 => $entry->nr_sem_2,
+                        3 => $entry->nr_sem_3,
+                        4 => $entry->nr_sem_4,
+                        5 => $entry->nr_sem_5,
+                        6 => $entry->nr_sem_6,
+                    ], $nrMode);
+                    $calc = $this->calculateScores(
+                        $nrRata,
+                        $entry->ut_score !== null ? (float) $entry->ut_score : null,
+                        $entry->up_score !== null ? (float) $entry->up_score : null,
+                        (bool) $entry->has_praktik
+                    );
+                    $val = $calc['nilai_ijazah'];
+                } else {
+                    $val = $entry && $entry->nilai_ijazah !== null ? (float) $entry->nilai_ijazah : null;
+                }
                 $scores[$mapel->id] = $val;
                 if ($val !== null) {
                     $valid[] = $val;
@@ -174,7 +196,7 @@ class IjazahService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getRows(int $kelasId, int $mataPelajaranId, string $tahunPelajaran): array
+    public function getRows(int $kelasId, int $mataPelajaranId, string $tahunPelajaran, ?string $nrMode = null): array
     {
         $students = User::where('role', 'siswa')
             ->where('kelas_id', $kelasId)
@@ -192,6 +214,28 @@ class IjazahService
         foreach ($students as $idx => $student) {
             /** @var IjazahEntry|null $entry */
             $entry = $entries->get($student->id);
+            $nrRata = $entry?->nr_rata;
+            $asScore = $entry?->as_score;
+            $nilaiIjazah = $entry?->nilai_ijazah;
+
+            if ($entry && $nrMode !== null) {
+                $nrRata = $this->calculateNrRata([
+                    1 => $entry->nr_sem_1,
+                    2 => $entry->nr_sem_2,
+                    3 => $entry->nr_sem_3,
+                    4 => $entry->nr_sem_4,
+                    5 => $entry->nr_sem_5,
+                    6 => $entry->nr_sem_6,
+                ], $nrMode);
+                $calc = $this->calculateScores(
+                    $nrRata,
+                    $entry->ut_score !== null ? (float) $entry->ut_score : null,
+                    $entry->up_score !== null ? (float) $entry->up_score : null,
+                    (bool) $entry->has_praktik
+                );
+                $asScore = $calc['as_score'];
+                $nilaiIjazah = $calc['nilai_ijazah'];
+            }
 
             $rows[] = [
                 'no' => $idx + 1,
@@ -205,13 +249,13 @@ class IjazahService
                 'nr_sem_4' => $entry?->nr_sem_4,
                 'nr_sem_5' => $entry?->nr_sem_5,
                 'nr_sem_6' => $entry?->nr_sem_6,
-                'nr_rata' => $entry?->nr_rata,
+                'nr_rata' => $nrRata,
                 'ut_score' => $entry?->ut_score,
                 'ut_source' => $entry?->ut_source ?? 'manual',
                 'up_score' => $entry?->up_score,
                 'has_praktik' => (bool) ($entry?->has_praktik ?? false),
-                'as_score' => $entry?->as_score,
-                'nilai_ijazah' => $entry?->nilai_ijazah,
+                'as_score' => $asScore,
+                'nilai_ijazah' => $nilaiIjazah,
             ];
         }
 

@@ -362,7 +362,12 @@ class BukuPoinController extends Controller
                 $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => true] : null,
             ])),
             $isWaliOnly => array_values(array_filter([
-                ['label' => 'Dashboard Wali Kelas', 'url' => route('wali-kelas.dashboard'), 'active' => false],
+                ['label' => 'Dashboard', 'url' => route('wali-kelas.dashboard'), 'active' => false],
+                $user?->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('wali-kelas.rekap-murni'), 'active' => false] : null,
+                $user?->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('wali-kelas.leger-rapor'), 'active' => false] : null,
+                $user?->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('wali-kelas.rekap-semester'), 'active' => false] : null,
+                $user?->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah', 'url' => route('wali-kelas.nilai-ijazah'), 'active' => false] : null,
+                $user?->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('wali-kelas.rapor-karakter'), 'active' => false] : null,
                 $user?->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false] : null,
                 $user?->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true] : null,
             ])),

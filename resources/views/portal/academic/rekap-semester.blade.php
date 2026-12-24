@@ -46,10 +46,43 @@
         </div>
     </div>
 
+    <details class="no-print rounded-2xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/25 text-xs text-neutral-700 dark:text-neutral-200">
+        <summary class="px-4 py-3 font-bold text-sky-800 dark:text-sky-300 cursor-pointer select-none flex items-center justify-between gap-2">
+            <span>Cara Penghitungan Rata-rata NR (Semester {{ $nrMode }})</span>
+            <span class="text-[11px] font-normal text-sky-600 dark:text-sky-400">Klik untuk buka / tutup</span>
+        </summary>
+        <div class="px-4 pb-3.5 pt-2 border-t border-sky-200/70 dark:border-sky-800/50 space-y-1.5 leading-relaxed">
+            @if ($nrMode === '1-5')
+                <p><strong>Rumus:</strong> <code>Rata-rata NR = (Sem 1 + Sem 2 + Sem 3 + Sem 4 + Sem 5) ÷ jumlah semester terisi (maks. 5)</code>. Kolom <strong>Sem 6 tidak dihitung</strong>.</p>
+                <p class="text-[11px] text-neutral-600 dark:text-neutral-400">Contoh: <code>[80, 81, 82, 83, 84]</code> &rarr; <code>410 ÷ 5 = </code><strong>82,00</strong>.</p>
+            @else
+                <p><strong>Rumus:</strong> <code>Rata-rata NR = (Sem 1 + Sem 2 + Sem 3 + Sem 4 + Sem 5 + Sem 6) ÷ jumlah semester terisi (maks. 6)</code>.</p>
+                <p class="text-[11px] text-neutral-600 dark:text-neutral-400">Contoh: <code>[80, 81, 82, 83, 84, 98]</code> &rarr; <code>508 ÷ 6 = 84,6666...</code> &rarr; <strong>84,66</strong> (2 angka di belakang koma <strong>tanpa pembulatan</strong>).</p>
+            @endif
+            <p class="text-[11px] text-neutral-500">Filter ini hanya memengaruhi tampilan &amp; Export Excel halaman ini (tidak mengubah data Nilai Ijazah tersimpan).</p>
+        </div>
+    </details>
+
+    @php
+        $selectedMapel = $mapels->firstWhere('id', $selectedMapelId);
+    @endphp
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
-        <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800">
-            <h2 class="font-bold text-base">Rekap Nilai Rapor Semester 1 s.d. {{ $maxSemester }} — Kelas {{ $selectedKelas->nama }}</h2>
-            <p class="text-xs text-neutral-500">Digunakan untuk olah Nilai Ijazah &amp; pendaftaran TKAD. Rata-rata NR dihitung dari Semester 1–{{ $maxSemester }} (2 desimal tanpa pembulatan).</p>
+        <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+                <h2 class="font-bold text-base text-neutral-900 dark:text-white tracking-tight">
+                    Rekapitulasi Nilai Rapor Semester 1–{{ $maxSemester }}
+                </h2>
+                <div class="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-neutral-600 dark:text-neutral-300">
+                    <span>Mata Pelajaran: <strong>{{ $selectedMapel?->nama ?? '-' }}</strong></span>
+                    <span class="text-neutral-300 dark:text-neutral-700">&bull;</span>
+                    <span>Kelas: <strong>{{ $selectedKelas->nama }}</strong></span>
+                    <span class="text-neutral-300 dark:text-neutral-700">&bull;</span>
+                    <span>Dasar NR: <strong>Semester 1 s.d. {{ $maxSemester }}</strong></span>
+                </div>
+            </div>
+            <div class="no-print text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
+                Keperluan Olah Nilai Ijazah &amp; Pendaftaran TKAD
+            </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left border-collapse">

@@ -20,15 +20,17 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
+                @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.cetak-skl"))
+                    <a
+                        href="{{ route("{$routePrefix}.nilai-ijazah.cetak-skl", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran]) }}"
+                        target="_blank"
+                        class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
+                    >
+                        Cetak SKL 1 Kelas
+                    </a>
+                @endif
                 <a
-                    href="{{ route("{$routePrefix}.nilai-ijazah.cetak-skl", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran]) }}"
-                    target="_blank"
-                    class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold"
-                >
-                    Cetak SKL 1 Kelas
-                </a>
-                <a
-                    href="{{ route("{$routePrefix}.export-ijazah", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'mode' => $mode, 'mapel_id' => $mode === 'detail' ? $selectedMapelId : 0]) }}"
+                    href="{{ route("{$routePrefix}.export-ijazah", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'mode' => $mode, 'mapel_id' => $mode === 'detail' ? $selectedMapelId : 0, 'nr_mode' => $nrMode]) }}"
                     class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"
                 >
                     Export Excel (.xlsx)
@@ -67,40 +69,52 @@
                     @endforeach
                 </x-searchable-select>
             </div>
+            <div class="w-40">
+                <label class="block text-xs font-semibold text-neutral-500 mb-1">Rentang NR</label>
+                <select name="nr_mode" onchange="this.form.submit()" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm font-semibold cursor-pointer">
+                    <option value="1-6" @selected($nrMode === '1-6')>Semester 1–6</option>
+                    <option value="1-5" @selected($nrMode === '1-5')>Semester 1–5</option>
+                </select>
+            </div>
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Tampilkan</button>
         </form>
 
-        <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
-            @if ($canEditIjazah && \Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.nr-mode"))
-                <form method="POST" action="{{ route("{$routePrefix}.nilai-ijazah.nr-mode") }}" class="flex flex-wrap items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                    @csrf
-                    <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
-                    <label for="ijazah-nr-mode-select">Dasar NR Rapor (TP {{ $tahunPelajaran }}):</label>
-                    <select
-                        id="ijazah-nr-mode-select"
-                        name="nr_mode"
-                        onchange="this.form.submit()"
-                        class="px-3 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-bold cursor-pointer"
-                    >
-                        <option value="1-6" @selected($nrMode === '1-6')>Semester 1–6</option>
-                        <option value="1-5" @selected($nrMode === '1-5')>Semester 1–5</option>
-                    </select>
+        @if ($nrMode === '1-5')
+            <div class="text-[11px] font-semibold text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
+                Filter aktif: <strong>Sem 1–5</strong> — Kolom S6 tidak dihitung pada tampilan &amp; perhitungan NR (data S6 tetap tersimpan).
+            </div>
+        @endif
+
+        <details class="no-print rounded-xl border border-sky-200 dark:border-sky-800/60 bg-sky-50/70 dark:bg-sky-950/25 text-xs text-neutral-700 dark:text-neutral-200">
+            <summary class="px-3.5 py-2.5 font-bold text-sky-800 dark:text-sky-300 cursor-pointer select-none flex items-center justify-between gap-2">
+                <span>Cara Penghitungan Nilai Ijazah ({{ $nrModeLabel }})</span>
+                <span class="text-[11px] font-normal text-sky-600 dark:text-sky-400">Klik untuk buka / tutup</span>
+            </summary>
+            <div class="px-3.5 pb-3.5 pt-2 border-t border-sky-200/70 dark:border-sky-800/50 grid grid-cols-1 md:grid-cols-3 gap-3 leading-relaxed">
+                <div class="p-2.5 rounded-lg bg-white/80 dark:bg-neutral-900/60 border border-sky-100 dark:border-sky-900/50">
+                    <div class="font-bold text-neutral-900 dark:text-white mb-1">1. Rata-rata Rapor (NR)</div>
                     @if ($nrMode === '1-5')
-                        <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung, data tetap tersimpan)</span>
-                    @endif
-                </form>
-            @else
-                <div class="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex flex-wrap items-center gap-2">
-                    <span>Dasar NR Rapor (TP {{ $tahunPelajaran }}):</span>
-                    <span class="px-2.5 py-0.5 rounded-lg font-bold {{ $nrMode === '1-5' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800' }}">
-                        {{ $nrModeLabel }}
-                    </span>
-                    @if ($nrMode === '1-5')
-                        <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung)</span>
+                        <p><code>NR = (S1 + S2 + S3 + S4 + S5) ÷ jumlah terisi (maks. 5)</code></p>
+                        <p class="text-[11px] text-amber-700 dark:text-amber-300 mt-1">Kolom <strong>S6 tidak dihitung</strong>, namun datanya tetap tersimpan.</p>
+                    @else
+                        <p><code>NR = (S1 + S2 + S3 + S4 + S5 + S6) ÷ jumlah terisi (maks. 6)</code></p>
+                        <p class="text-[11px] text-neutral-500 mt-1">Hanya semester yang sudah terisi yang menjadi pembagi.</p>
                     @endif
                 </div>
-            @endif
-        </div>
+                <div class="p-2.5 rounded-lg bg-white/80 dark:bg-neutral-900/60 border border-sky-100 dark:border-sky-900/50">
+                    <div class="font-bold text-neutral-900 dark:text-white mb-1">2. Asesmen Sekolah (AS)</div>
+                    <p>&bull; Jika <strong>Ada UP</strong> (praktik): <code>AS = (UT + UP) ÷ 2</code></p>
+                    <p class="mt-0.5">&bull; Jika <strong>tanpa UP</strong>: <code>AS = UT</code></p>
+                </div>
+                <div class="p-2.5 rounded-lg bg-white/80 dark:bg-neutral-900/60 border border-sky-100 dark:border-sky-900/50">
+                    <div class="font-bold text-neutral-900 dark:text-white mb-1">3. Nilai Ijazah (NI)</div>
+                    <p><code>NI = (60% × NR) + (40% × AS)</code></p>
+                    <p class="text-[11px] text-neutral-500 mt-1">
+                        Contoh: NR {{ $nrMode === '1-5' ? '80,00' : '83,00' }}, AS 90,00 &rarr; NI <strong>{{ $nrMode === '1-5' ? '84,00' : '85,80' }}</strong>
+                    </p>
+                </div>
+            </div>
+        </details>
 
         @if ($mode === 'detail' && $canEditIjazah && $selectedMapelId > 0)
             <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center gap-3">
@@ -178,7 +192,9 @@
                             <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center bg-blue-50/70 dark:bg-blue-950/30">Jumlah</th>
                             <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center bg-emerald-50/70 dark:bg-emerald-950/30">Rata-rata NI</th>
                             <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Rank</th>
-                            <th class="no-print px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">SKL</th>
+                            @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.cetak-skl"))
+                                <th class="no-print px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">SKL</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody>
@@ -195,19 +211,21 @@
                                 <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $row['sum'] ?? '-' }}</td>
                                 <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-black text-emerald-600">{{ $row['avg'] ?? '-' }}</td>
                                 <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $row['rank'] ?? '-' }}</td>
-                                <td class="no-print px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center">
-                                    <a
-                                        href="{{ route("{$routePrefix}.nilai-ijazah.cetak-skl", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'siswa_id' => $row['siswa_id']]) }}"
-                                        target="_blank"
-                                        class="px-2 py-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] hover:bg-indigo-100"
-                                    >
-                                        SKL
-                                    </a>
-                                </td>
+                                @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.cetak-skl"))
+                                    <td class="no-print px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center">
+                                        <a
+                                            href="{{ route("{$routePrefix}.nilai-ijazah.cetak-skl", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'siswa_id' => $row['siswa_id']]) }}"
+                                            target="_blank"
+                                            class="px-2 py-1 rounded bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-bold text-[11px] hover:bg-indigo-100"
+                                        >
+                                            SKL
+                                        </a>
+                                    </td>
+                                @endif
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="{{ 7 + $mapels->count() }}" class="px-4 py-8 text-center text-neutral-500">Belum ada data siswa di kelas ini.</td>
+                                <td colspan="{{ (\Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.cetak-skl") ? 7 : 6) + $mapels->count() }}" class="px-4 py-8 text-center text-neutral-500">Belum ada data siswa di kelas ini.</td>
                             </tr>
                         @endforelse
                     </tbody>

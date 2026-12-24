@@ -40,6 +40,23 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @php
+                $buUser = auth()->user();
+                $canOpenRestitusiInput = $buUser
+                    && $buUser->canModule('restitusi', 'create')
+                    && (in_array($buUser->role, ['guru', 'wali_kelas', 'kesiswaan', 'admin'], true) || $buUser->isBk());
+                $restitusiInputRoute = match (true) {
+                    request()->routeIs('admin.*') && \Illuminate\Support\Facades\Route::has('admin.buku-poin.input') => 'admin.buku-poin.input',
+                    request()->routeIs('kesiswaan.*') && \Illuminate\Support\Facades\Route::has('kesiswaan.buku-poin.input') => 'kesiswaan.buku-poin.input',
+                    request()->routeIs('wali-kelas.*') && \Illuminate\Support\Facades\Route::has('wali-kelas.buku-poin.input') => 'wali-kelas.buku-poin.input',
+                    default => 'guru.buku-poin',
+                };
+            @endphp
+            @if ($canOpenRestitusiInput)
+                <a href="{{ route($restitusiInputRoute) }}" class="px-3.5 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold shadow-xs">
+                    + Tambah Catatan
+                </a>
+            @endif
             <a href="{{ route($exportRouteName, request()->query()) }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">
                 Export Excel (.xlsx)
             </a>

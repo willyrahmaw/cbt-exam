@@ -148,4 +148,50 @@ class IjazahNrModeTest extends TestCase
             ->assertSee('84,66')
             ->assertDontSee('84,67');
     }
+
+    public function test_readonly_role_can_filter_nilai_ijazah_between_1_5_and_1_6_live(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin', 'is_active' => true]);
+        $wali = User::factory()->create(['role' => 'wali_kelas', 'is_active' => true]);
+        $kelas = Kelas::create(['nama' => 'IX-C', 'tingkat' => '9', 'wali_kelas_id' => $wali->id]);
+        $mapel = MataPelajaran::create(['kode' => 'IPA', 'nama' => 'IPA']);
+        $siswa = User::factory()->create(['role' => 'siswa', 'name' => 'Bima Sakti', 'kelas_id' => $kelas->id, 'is_active' => true]);
+
+        // Tersimpan default mode 1-6: (80*5 + 98)/6 = 83.00, NI = 85.80
+        app(IjazahService::class)->saveEntries($kelas->id, $mapel->id, '2026/2027', [
+            $siswa->id => [
+                'nr_sem_1' => 80, 'nr_sem_2' => 80, 'nr_sem_3' => 80,
+                'nr_sem_4' => 80, 'nr_sem_5' => 80, 'nr_sem_6' => 98,
+                'ut_score' => 90, 'has_praktik' => false,
+            ],
+        ], $admin->id);
+
+        // Wali Kelas (read-only) memfilter nr_mode=1-5 -> melihat 80.00 / 84.00 tanpa mengubah DB
+        $this->actingAs($wali)
+            ->get(route('wali-kelas.nilai-ijazah', [
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => '2026/2027',
+                'mode' => 'detail',
+                'mapel_id' => $mapel->id,
+                'nr_mode' => '1-5',
+            ]))
+            ->assertOk()
+            ->assertSee('name="nr_mode"', false)
+            ->assertSee('80')
+            ->assertSee('84');
+
+        // Wali Kelas tidak boleh melihat tombol Cetak SKL
+        $this->actingAs($wali)
+            ->get(route('wali-kelas.nilai-ijazah', [
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => '2026/2027',
+                'mode' => 'leger',
+            ]))
+            ->assertOk()
+            ->assertDontSee('Cetak SKL 1 Kelas')
+            ->assertDontSee('>SKL</th>', false);
+
+        // Nilai tersimpan di DB tetap tidak berubah (masih 85.80)
+        $this->assertEquals(85.8, IjazahEntry::where('siswa_id', $siswa->id)->firstOrFail()->nilai_ijazah);
+    }
 }

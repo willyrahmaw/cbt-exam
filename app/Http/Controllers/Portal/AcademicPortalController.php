@@ -399,15 +399,18 @@ class AcademicPortalController extends Controller
         $mode = $request->query('mode') === 'detail' ? 'detail' : 'leger';
         $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
-        $nrMode = $this->ijazahService->getNrMode($tahun);
+        $queryNrMode = (string) $request->query('nr_mode', '');
+        $nrMode = in_array($queryNrMode, [IjazahService::MODE_1_TO_5, IjazahService::MODE_1_TO_6], true)
+            ? $queryNrMode
+            : $this->ijazahService->getNrMode($tahun);
         $nrModeLabel = $this->ijazahService->nrModeLabel($nrMode);
 
         $matrix = $mode === 'leger'
-            ? $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun)
+            ? $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun, $nrMode)
             : ['mapels' => $mapels, 'rows' => []];
 
         $rows = $mode === 'detail' && $selectedMapelId > 0
-            ? $this->ijazahService->getRows($kelas->id, $selectedMapelId, $tahun)
+            ? $this->ijazahService->getRows($kelas->id, $selectedMapelId, $tahun, $nrMode)
             : [];
 
         $ujians = $mode === 'detail' && $scope['canEditIjazah'] && $selectedMapelId > 0
@@ -625,9 +628,14 @@ class AcademicPortalController extends Controller
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
         $mapelId = (int) $request->query('mapel_id', 0);
 
+        $queryNrMode = (string) $request->query('nr_mode', '');
+        $nrMode = in_array($queryNrMode, [IjazahService::MODE_1_TO_5, IjazahService::MODE_1_TO_6], true)
+            ? $queryNrMode
+            : $this->ijazahService->getNrMode($tahun);
+
         if ($mapelId <= 0 || $request->query('mode') === 'leger') {
-            $matrix = $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun);
-            $filename = 'rekap-nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama)).'.xlsx';
+            $matrix = $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun, $nrMode);
+            $filename = 'rekap-nilai-ijazah-sem'.$nrMode.'-'.str_replace(' ', '-', strtolower($kelas->nama)).'.xlsx';
 
             $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
             foreach ($matrix['mapels'] as $m) {
@@ -653,8 +661,7 @@ class AcademicPortalController extends Controller
         }
 
         $mapel = MataPelajaran::findOrFail($mapelId);
-        $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun);
-        $nrMode = $this->ijazahService->getNrMode($tahun);
+        $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun, $nrMode);
         $nrLabel = $this->ijazahService->nrModeLabel($nrMode);
         $s6Header = $nrMode === IjazahService::MODE_1_TO_5 ? 'S6 (Tidak Dihitung)' : 'S6';
         $filename = 'nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
@@ -705,7 +712,15 @@ class AcademicPortalController extends Controller
     public function cetakSkl(Request $request): View
     {
         $scope = $this->resolveScope($request);
-        abort_unless($request->user()?->canModule('nilai_ijazah', 'read'), 403, 'Peran Anda tidak memiliki izin mencetak SKL.');
+        $user = $request->user();
+        abort_unless(
+            $user
+                && ($user->isAdmin() || $user->isWakaAkademik() || $user->isSekretarisAkademik())
+                && in_array($scope['routePrefix'], ['admin.akademik', 'waka', 'sekretaris'], true)
+                && $user->canModule('nilai_ijazah', 'read'),
+            403,
+            'SKL hanya dapat dicetak oleh Admin, Waka Akademik, atau Sekretaris Akademik.'
+        );
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
         $siswaId = (int) $request->query('siswa_id', 0);

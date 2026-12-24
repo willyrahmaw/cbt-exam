@@ -401,15 +401,16 @@ class KesiswaanAndAbsenController extends Controller
                 'portalTitle' => 'Waka Akademik & Kurikulum',
                 'portalSubtitle' => $user->name.' • Akses Penuh '.$kelasList->count().' Kelas',
                 'kelasList' => $kelasList,
-                'navLinks' => [
+                'navLinks' => array_values(array_filter([
                     ['label' => 'Dashboard', 'url' => route('waka.dashboard'), 'active' => false],
-                    ['label' => 'Nilai Murni', 'url' => route('waka.rekap-murni'), 'active' => false],
-                    ['label' => 'Leger Rapor', 'url' => route('waka.leger-rapor'), 'active' => false],
-                    ['label' => 'Rapor Sem 1-6', 'url' => route('waka.rekap-semester'), 'active' => false],
-                    ['label' => 'Nilai Ijazah', 'url' => route('waka.nilai-ijazah'), 'active' => false],
-                    ['label' => 'Rapor Karakter', 'url' => route('waka.rapor-karakter'), 'active' => false],
-                    ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => true],
-                ],
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('waka.rekap-murni'), 'active' => false] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('waka.leger-rapor'), 'active' => false] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('waka.rekap-semester'), 'active' => false] : null,
+                    $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah', 'url' => route('waka.nilai-ijazah'), 'active' => false] : null,
+                    $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('waka.rapor-karakter'), 'active' => false] : null,
+                    $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => true] : null,
+                    $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('waka.buku-poin'), 'active' => false] : null,
+                ])),
             ];
         }
 
@@ -459,15 +460,16 @@ class KesiswaanAndAbsenController extends Controller
             'portalTitle' => 'Wali Kelas',
             'portalSubtitle' => $user->name.' • Kelas '.$kelasList->pluck('nama')->implode(', '),
             'kelasList' => $kelasList,
-            'navLinks' => [
+            'navLinks' => array_values(array_filter([
                 ['label' => 'Dashboard', 'url' => route('wali-kelas.dashboard'), 'active' => false],
-                ['label' => 'Nilai Murni', 'url' => route('wali-kelas.rekap-murni'), 'active' => false],
-                ['label' => 'Leger Rapor', 'url' => route('wali-kelas.leger-rapor'), 'active' => false],
-                ['label' => 'Rapor Sem 1-6', 'url' => route('wali-kelas.rekap-semester'), 'active' => false],
-                ['label' => 'Nilai Ijazah', 'url' => route('wali-kelas.nilai-ijazah'), 'active' => false],
-                ['label' => 'Rapor Karakter', 'url' => route('wali-kelas.rapor-karakter'), 'active' => false],
-                ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => true],
-            ],
+                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('wali-kelas.rekap-murni'), 'active' => false] : null,
+                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('wali-kelas.leger-rapor'), 'active' => false] : null,
+                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('wali-kelas.rekap-semester'), 'active' => false] : null,
+                $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah', 'url' => route('wali-kelas.nilai-ijazah'), 'active' => false] : null,
+                $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('wali-kelas.rapor-karakter'), 'active' => false] : null,
+                $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => true] : null,
+                $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => false] : null,
+            ])),
         ];
     }
 

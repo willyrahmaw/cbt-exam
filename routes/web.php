@@ -170,6 +170,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/jadwal-piket', AdminJadwalPiketIndex::class)->name('jadwal-piket');
     Route::get('/master-poin', AdminMasterPoinIndex::class)->name('master-poin');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/input', GuruBukuPoinIndex::class)->name('buku-poin.input');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::delete('/buku-poin/{catatanPoin}', [BukuPoinController::class, 'destroy'])->name('buku-poin.destroy');
     Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
@@ -289,13 +290,13 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
     Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
-    Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/arsip-semester/{kelas}/zip', [SemesterArchiveController::class, 'downloadZip'])->name('export-arsip-zip');
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/input', GuruBukuPoinIndex::class)->name('buku-poin.input');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
     Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
@@ -331,6 +332,7 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/input', GuruBukuPoinIndex::class)->name('buku-poin.input');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
     Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
@@ -405,6 +407,7 @@ Route::middleware(['auth', 'role:kesiswaan,admin'])->prefix('kesiswaan')->name('
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/catatan-bk', [KesiswaanAndAbsenController::class, 'catatanBk'])->name('catatan-bk');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
+    Route::get('/buku-poin/input', GuruBukuPoinIndex::class)->name('buku-poin.input');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
     Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
