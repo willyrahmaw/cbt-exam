@@ -34,6 +34,16 @@ class Monitoring extends Component
 
     public string $filterStatus = '';
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     // Modal Log Aktivitas
     public bool $isLogModalOpen = false;
 
@@ -526,7 +536,7 @@ class Monitoring extends Component
             }])
             ->orderBy('kelas_id')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         $announcements = UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get();
 

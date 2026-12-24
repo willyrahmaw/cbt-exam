@@ -399,6 +399,9 @@
 
     <!-- Tabel Monitoring Siswa -->
     <div class="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-neutral-100 bg-neutral-50/50">
+            <x-livewire-per-page :paginator="$students" />
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-neutral-200 text-left text-sm">
                 <thead class="bg-neutral-50 text-neutral-600 font-semibold text-xs uppercase tracking-wider">

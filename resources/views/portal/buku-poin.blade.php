@@ -158,8 +158,9 @@
     <!-- Rekap Harian (Sesuai Sheet 3 Workbook) -->
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
         <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
-            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Rekapitulasi Catatan Perilaku &amp; Restitusi Harian ({{ $records->count() }})</h2>
+            <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Rekapitulasi Catatan Perilaku &amp; Restitusi Harian ({{ $records->total() }})</h2>
         </div>
+        <x-table-toolbar :paginator="$records" placeholder="Cari siswa, NIS, kejadian, guru..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
                 <thead class="bg-[#1e3a5f] text-white text-[10.5px] uppercase">
@@ -185,7 +186,7 @@
                             };
                         @endphp
                         <tr class="align-top">
-                            <td class="px-3.5 py-2.5">{{ $idx + 1 }}</td>
+                            <td class="px-3.5 py-2.5">{{ ($records->firstItem() ?? 1) + $idx }}</td>
                             <td class="px-3.5 py-2.5 whitespace-nowrap">{{ $row->tanggal?->translatedFormat('l, d/m/Y') }}</td>
                             <td class="px-3.5 py-2.5 whitespace-nowrap">
                                 <div class="font-semibold text-neutral-900 dark:text-white">{{ $row->siswa?->name ?? '-' }}</div>
@@ -258,6 +259,11 @@
                 </tbody>
             </table>
         </div>
+        @if ($records->hasPages())
+            <div class="no-print px-4 py-3 border-t border-neutral-200 dark:border-neutral-800">
+                {{ $records->links() }}
+            </div>
+        @endif
     </div>
 
     <!-- Catatan Kolaborasi Orang Tua / Wali (Sesuai Sheet 5 Workbook) -->

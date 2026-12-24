@@ -57,6 +57,7 @@
         <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex items-center justify-between">
             <h2 class="font-bold text-base">Ringkasan Performa Per Kelas</h2>
         </div>
+        <x-table-toolbar :paginator="$classRows" :action="route($routePrefix.'.dashboard')" placeholder="Cari kelas atau wali kelas..." :default-per-page="15" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 uppercase text-[11px]">
@@ -71,7 +72,7 @@
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
-                    @foreach ($classRows as $row)
+                    @forelse ($classRows as $row)
                         <tr class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
                             <td class="px-4 py-3 font-bold">{{ $row['nama'] }}</td>
                             <td class="px-4 py-3">{{ $row['wali_kelas'] }}</td>
@@ -81,9 +82,18 @@
                             <td class="px-4 py-3 text-center">{{ $row['total_violations'] }}</td>
                             <td class="px-4 py-3 text-center font-bold text-emerald-600">{{ $row['avg_integritas'] ?? '-' }}</td>
                         </tr>
-                    @endforeach
+                    @empty
+                        <tr>
+                            <td colspan="7" class="px-4 py-8 text-center text-neutral-500">Tidak ada kelas yang sesuai dengan pencarian.</td>
+                        </tr>
+                    @endforelse
                 </tbody>
             </table>
         </div>
+        @if ($classRows->hasPages())
+            <div class="no-print px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $classRows->links() }}
+            </div>
+        @endif
     </div>
 @endsection

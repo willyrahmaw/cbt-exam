@@ -34,6 +34,16 @@ class Index extends Component
 
     public string $filterSampai = '';
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     // Form Modal Catatan Perilaku & Restitusi
     public bool $isModalOpen = false;
 
@@ -472,10 +482,65 @@ class Index extends Component
         $canViewAll = $user && ($user->isAdmin() || $user->isBk() || $user->isKesiswaan());
         $waliKelasIds = ($user && $user->isWaliKelas() && ! $canViewAll) ? $user->waliKelasOf()->pluck('id')->all() : [];
 
-        $baseQuery = CatatanPoinSiswa::query()
+        $baseQuery = $this->buildFilteredQuery($user, $canViewAll, $waliKelasIds);
+        $allStats = (clone $baseQuery)->get(['jenis', 'status_restitusi']);
+        $records = $baseQuery->paginate($this->perPage);
+        $kolabQuery = $this->buildKolaborasiQuery($user, $canViewAll);
+
+        $allowedTingkatForm = CatatanPoinSiswa::allowedTingkatKasus($user, $this->resolveSelectedKelasId());
+        $kategoriFormOptions = $this->jenis === 'reward'
+            ? CatatanPoinSiswa::KATEGORI_REWARD_OPTIONS
+            : CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS;
+
+        $layout = match ($user?->role) {
+            'admin' => 'layouts.admin',
+            'wali_kelas', 'kesiswaan', 'waka_akademik', 'kepala_sekolah' => 'layouts.portal',
+            default => 'layouts.guru',
+        };
+
+        /** @var mixed $view */
+        $view = view('livewire.guru.buku-poin.index', [
+            'records' => $records,
+            'kelasList' => Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']),
+            'siswaSuggestions' => $this->querySiswaSuggestions($this->formSiswaSearch, $this->formKelasId, 20),
+            'kolabSuggestions' => $this->querySiswaSuggestions($this->kolabSiswaSearch, '', 15),
+            'recentKolaborasi' => (clone $kolabQuery)->take(8)->get(),
+            'canViewAll' => $canViewAll,
+            'allowedTingkatForm' => $allowedTingkatForm,
+            'kategoriFormOptions' => $kategoriFormOptions,
+            'presetOptions' => $this->buildPresetOptions($allowedTingkatForm),
+            'roleAccessLabel' => match (true) {
+                $user?->isAdmin() || $user?->isKesiswaan() || $user?->isBk() => 'Akses Penuh (Ringan, Sedang, Berat)',
+                $user?->isWaliKelas() => 'Wali Kelas (Ringan & Sedang)',
+                default => 'Guru Mapel (Kasus Ringan saja)',
+            },
+            'stats' => [
+                'total' => $allStats->count(),
+                'apresiasi' => $allStats->where('jenis', 'reward')->count(),
+                'selesai' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'selesai')->count(),
+                'dalam_pemantauan' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'dalam_pemantauan')->count(),
+                'perlu_tindak_lanjut' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
+                'kolaborasi' => (clone $kolabQuery)->count(),
+            ],
+        ]);
+
+        return $view->layout($layout, [
+            'title' => 'Input Catatan Perilaku & Restitusi',
+            'portalTitle' => $user?->role === 'kesiswaan' ? 'Portal Kesiswaan' : 'Wali Kelas',
+            'portalSubtitle' => 'Input Catatan Perilaku, Restitusi & Apresiasi',
+            'navLinks' => $this->buildPortalNavLinks($layout, $user),
+        ]);
+    }
+
+    /**
+     * @param  array<int, int>  $waliKelasIds
+     */
+    private function buildFilteredQuery(?User $user, bool $canViewAll, array $waliKelasIds)
+    {
+        return CatatanPoinSiswa::query()
             ->with(['siswa:id,name,nomor_induk,kelas_id', 'kelas:id,nama', 'pencatat:id,name', 'evaluasiBy:id,name'])
-            ->when(! $canViewAll && $user, function ($q) use ($user, $waliKelasIds) {
-                $q->where(function ($sub) use ($user, $waliKelasIds) {
+            ->when(! $canViewAll && $user, function ($q) use ($user, $waliKelasIds): void {
+                $q->where(function ($sub) use ($user, $waliKelasIds): void {
                     $sub->where('pencatat_id', $user->id);
                     if ($waliKelasIds !== []) {
                         $sub->orWhereIn('kelas_id', $waliKelasIds);
@@ -489,9 +554,9 @@ class Index extends Component
             ->when($this->filterKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $this->filterKelasId))
             ->when($this->filterDari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $this->filterDari))
             ->when($this->filterSampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $this->filterSampai))
-            ->when(trim($this->search) !== '', function ($q) {
+            ->when(trim($this->search) !== '', function ($q): void {
                 $s = '%'.trim($this->search).'%';
-                $q->where(function ($sub) use ($s) {
+                $q->where(function ($sub) use ($s): void {
                     $sub->where('judul', 'like', $s)
                         ->orWhere('keterangan', 'like', $s)
                         ->orWhere('keyakinan_kelas', 'like', $s)
@@ -501,112 +566,71 @@ class Index extends Component
             })
             ->orderByDesc('tanggal')
             ->orderByDesc('id');
+    }
 
-        $allStats = (clone $baseQuery)->get(['jenis', 'status_restitusi']);
-        $records = $baseQuery->paginate(15);
-
-        $siswaSuggestions = User::query()
-            ->where('role', 'siswa')
-            ->where('is_active', true)
-            ->when($this->formKelasId !== '', fn ($q) => $q->where('kelas_id', (int) $this->formKelasId))
-            ->when(trim($this->formSiswaSearch) !== '', function ($q) {
-                $s = '%'.trim($this->formSiswaSearch).'%';
-                $q->where(fn ($sub) => $sub->where('name', 'like', $s)->orWhere('nomor_induk', 'like', $s));
-            })
-            ->with('kelas:id,nama')
-            ->orderBy('name')
-            ->take(20)
-            ->get(['id', 'name', 'nomor_induk', 'kelas_id']);
-
-        $kolabSuggestions = User::query()
-            ->where('role', 'siswa')
-            ->where('is_active', true)
-            ->when(trim($this->kolabSiswaSearch) !== '', function ($q) {
-                $s = '%'.trim($this->kolabSiswaSearch).'%';
-                $q->where(fn ($sub) => $sub->where('name', 'like', $s)->orWhere('nomor_induk', 'like', $s));
-            })
-            ->with('kelas:id,nama')
-            ->orderBy('name')
-            ->take(15)
-            ->get(['id', 'name', 'nomor_induk', 'kelas_id']);
-
-        $kolabQuery = KolaborasiOrtu::query()
+    private function buildKolaborasiQuery(?User $user, bool $canViewAll)
+    {
+        return KolaborasiOrtu::query()
             ->with(['siswa:id,name', 'kelas:id,nama'])
             ->when(! $canViewAll && $user, fn ($q) => $q->where('pencatat_id', $user->id))
             ->when($this->filterDari !== '', fn ($q) => $q->whereDate('tanggal', '>=', $this->filterDari))
             ->when($this->filterSampai !== '', fn ($q) => $q->whereDate('tanggal', '<=', $this->filterSampai))
             ->orderByDesc('tanggal')
             ->orderByDesc('id');
+    }
 
-        $totalKolaborasi = (clone $kolabQuery)->count();
-        $recentKolaborasi = $kolabQuery->take(8)->get();
+    private function querySiswaSuggestions(string $search, string $kelasId, int $limit)
+    {
+        return User::query()
+            ->where('role', 'siswa')
+            ->where('is_active', true)
+            ->when($kelasId !== '', fn ($q) => $q->where('kelas_id', (int) $kelasId))
+            ->when(trim($search) !== '', function ($q) use ($search): void {
+                $s = '%'.trim($search).'%';
+                $q->where(fn ($sub) => $sub->where('name', 'like', $s)->orWhere('nomor_induk', 'like', $s));
+            })
+            ->with('kelas:id,nama')
+            ->orderBy('name')
+            ->take($limit)
+            ->get(['id', 'name', 'nomor_induk', 'kelas_id']);
+    }
 
-        $allowedTingkatForm = CatatanPoinSiswa::allowedTingkatKasus($user, $this->resolveSelectedKelasId());
-        $kategoriFormOptions = $this->jenis === 'reward'
-            ? CatatanPoinSiswa::KATEGORI_REWARD_OPTIONS
-            : CatatanPoinSiswa::KATEGORI_MASALAH_OPTIONS;
-        $presetOptions = $this->jenis === 'reward'
-            ? collect(CatatanPoinSiswa::REWARD_PRESETS[$this->kategori_masalah] ?? [])
+    /**
+     * @param  array<int, string>  $allowedTingkatForm
+     * @return array<int, array<string, mixed>>
+     */
+    private function buildPresetOptions(array $allowedTingkatForm): array
+    {
+        if ($this->jenis === 'reward') {
+            return collect(CatatanPoinSiswa::REWARD_PRESETS[$this->kategori_masalah] ?? [])
                 ->map(fn ($label) => ['label' => $label, 'tingkat' => 'reward'])
-                ->all()
-            : collect(CatatanPoinSiswa::MASALAH_PRESETS[$this->kategori_masalah] ?? [])
-                ->filter(fn ($p) => in_array($p['tingkat'], $allowedTingkatForm, true))
-                ->values()
                 ->all();
-
-        $roleAccessLabel = match (true) {
-            $user?->isAdmin() || $user?->isKesiswaan() || $user?->isBk() => 'Akses Penuh (Ringan, Sedang, Berat)',
-            $user?->isWaliKelas() => 'Wali Kelas (Ringan & Sedang)',
-            default => 'Guru Mapel (Kasus Ringan saja)',
-        };
-
-        $layout = match ($user?->role) {
-            'admin' => 'layouts.admin',
-            'wali_kelas', 'kesiswaan', 'waka_akademik', 'kepala_sekolah' => 'layouts.portal',
-            default => 'layouts.guru',
-        };
-
-        /** @var mixed $view */
-        $view = view('livewire.guru.buku-poin.index', [
-            'records' => $records,
-            'kelasList' => Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']),
-            'siswaSuggestions' => $siswaSuggestions,
-            'kolabSuggestions' => $kolabSuggestions,
-            'recentKolaborasi' => $recentKolaborasi,
-            'canViewAll' => $canViewAll,
-            'allowedTingkatForm' => $allowedTingkatForm,
-            'kategoriFormOptions' => $kategoriFormOptions,
-            'presetOptions' => $presetOptions,
-            'roleAccessLabel' => $roleAccessLabel,
-            'stats' => [
-                'total' => $allStats->count(),
-                'apresiasi' => $allStats->where('jenis', 'reward')->count(),
-                'selesai' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'selesai')->count(),
-                'dalam_pemantauan' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'dalam_pemantauan')->count(),
-                'perlu_tindak_lanjut' => $allStats->where('jenis', 'pelanggaran')->where('status_restitusi', 'perlu_tindak_lanjut')->count(),
-                'kolaborasi' => $totalKolaborasi,
-            ],
-        ]);
-
-        $navLinks = [];
-        if ($layout === 'layouts.portal' && $user?->role === 'wali_kelas') {
-            $navLinks = array_values(array_filter([
-                ['label' => 'Dashboard', 'url' => route('wali-kelas.dashboard'), 'active' => false],
-                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('wali-kelas.rekap-murni'), 'active' => false] : null,
-                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('wali-kelas.leger-rapor'), 'active' => false] : null,
-                $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('wali-kelas.rekap-semester'), 'active' => false] : null,
-                $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah', 'url' => route('wali-kelas.nilai-ijazah'), 'active' => false] : null,
-                $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('wali-kelas.rapor-karakter'), 'active' => false] : null,
-                $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false] : null,
-                $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true] : null,
-            ]));
         }
 
-        return $view->layout($layout, [
-            'title' => 'Input Catatan Perilaku & Restitusi',
-            'portalTitle' => $user?->role === 'kesiswaan' ? 'Portal Kesiswaan' : 'Wali Kelas',
-            'portalSubtitle' => 'Input Catatan Perilaku, Restitusi & Apresiasi',
-            'navLinks' => $navLinks,
-        ]);
+        return collect(CatatanPoinSiswa::MASALAH_PRESETS[$this->kategori_masalah] ?? [])
+            ->filter(fn ($p) => in_array($p['tingkat'], $allowedTingkatForm, true))
+            ->values()
+            ->all();
+    }
+
+    /**
+     * @return array<int, array{label: string, url: string, active: bool}>
+     */
+    private function buildPortalNavLinks(string $layout, ?User $user): array
+    {
+        if ($layout !== 'layouts.portal' || $user?->role !== 'wali_kelas') {
+            return [];
+        }
+
+        return array_values(array_filter([
+            ['label' => 'Dashboard', 'url' => route('wali-kelas.dashboard'), 'active' => false],
+            $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('wali-kelas.rekap-murni'), 'active' => false] : null,
+            $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('wali-kelas.leger-rapor'), 'active' => false] : null,
+            $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('wali-kelas.rekap-semester'), 'active' => false] : null,
+            $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah', 'url' => route('wali-kelas.nilai-ijazah'), 'active' => false] : null,
+            $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('wali-kelas.rapor-karakter'), 'active' => false] : null,
+            $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('wali-kelas.rekap-absen'), 'active' => false] : null,
+            $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('wali-kelas.buku-poin'), 'active' => true] : null,
+        ]));
     }
 }

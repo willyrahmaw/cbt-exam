@@ -25,6 +25,7 @@
             <h2 class="font-bold text-base">Rapor Karakter Ujian Murid (Lintas Binaan)</h2>
             <p class="text-xs text-neutral-500">Kejujuran, Kedisiplinan, Tanggung Jawab, dan Integritas berdasarkan perilaku saat ujian berlangsung.</p>
         </div>
+        <x-table-toolbar :paginator="$reports" placeholder="Cari siswa, NIS, kelas, ujian, predikat..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left border-collapse">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70">
@@ -63,5 +64,10 @@
                 </tbody>
             </table>
         </div>
+        @if ($reports->hasPages())
+            <div class="no-print px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $reports->links() }}
+            </div>
+        @endif
     </div>
 @endsection

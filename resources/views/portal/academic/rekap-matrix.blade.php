@@ -55,6 +55,7 @@
             <h2 class="font-bold text-base">{{ $pageTitle }} — Kelas {{ $selectedKelas->nama }}</h2>
             <p class="text-xs text-neutral-500">Semester {{ $semester }} • Tahun Pelajaran {{ $tahunPelajaran }}</p>
         </div>
+        <x-table-toolbar :paginator="$rows" :action="route($routePrefix.'.'.$activeTab)" placeholder="Cari nama atau NIS siswa..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-700 dark:text-neutral-200">
@@ -95,5 +96,10 @@
                 </tbody>
             </table>
         </div>
+        @if ($rows instanceof \Illuminate\Pagination\LengthAwarePaginator && $rows->hasPages())
+            <div class="no-print px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $rows->links() }}
+            </div>
+        @endif
     </div>
 @endsection

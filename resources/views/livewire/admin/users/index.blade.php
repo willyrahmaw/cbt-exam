@@ -92,6 +92,9 @@
 
     <!-- Tabel Pengguna -->
     <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg overflow-hidden shadow-xs">
+        <div class="px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+            <x-livewire-per-page :paginator="$users" />
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-neutral-700 dark:text-neutral-200">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 font-semibold border-b border-neutral-200 dark:border-neutral-800 text-xs uppercase tracking-wider whitespace-nowrap">

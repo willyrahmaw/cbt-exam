@@ -32,6 +32,16 @@ class Index extends Component
 
     public string $filterAgama = '';
 
+    public int $perPage = 10;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->resetPage();
+    }
+
     // Modal Form State
     public bool $isModalOpen = false;
 
@@ -417,7 +427,7 @@ class Index extends Component
                 });
             })
             ->latest()
-            ->paginate(10);
+            ->paginate($this->perPage);
 
         $kelasList = Kelas::orderBy('nama')->get();
         $defaultPassword = CbtSetting::get('default_password', 'password123');

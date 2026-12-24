@@ -22,6 +22,16 @@ class Index extends Component
 
     public string $filterJenis = '';
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     // Pengaturan ambang batas SP (dapat diatur Admin)
     public int $thresholdSp1 = 25;
 
@@ -223,7 +233,7 @@ class Index extends Component
             ->orderBy('jenis')
             ->orderBy('kategori')
             ->orderBy('poin')
-            ->paginate(15);
+            ->paginate($this->perPage);
 
         return view('livewire.admin.master-poin.index', [
             'items' => $items,

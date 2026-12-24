@@ -177,6 +177,7 @@
                 <h2 class="font-bold text-base">Rekap Nilai Ijazah Keseluruhan Mata Pelajaran — Kelas {{ $selectedKelas->nama }}</h2>
                 <p class="text-xs text-neutral-500">Tahun Pelajaran {{ $tahunPelajaran }} • Rumus NI = (60% NR {{ $nrModeLabel }}) + (40% AS)</p>
             </div>
+            <x-table-toolbar :paginator="$matrixRows" :action="route($routePrefix.'.nilai-ijazah')" placeholder="Cari nama atau NIS siswa..." :default-per-page="25" />
             <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left border-collapse">
                     <thead class="bg-neutral-50 dark:bg-neutral-800/70">
@@ -231,6 +232,11 @@
                     </tbody>
                 </table>
             </div>
+            @if ($matrixRows instanceof \Illuminate\Pagination\LengthAwarePaginator && $matrixRows->hasPages())
+                <div class="no-print px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                    {{ $matrixRows->links() }}
+                </div>
+            @endif
         </div>
     @else
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">

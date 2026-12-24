@@ -16,6 +16,16 @@ class Index extends Component
 
     public string $search = '';
 
+    public int $perPage = 10;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->resetPage();
+    }
+
     public bool $isModalOpen = false;
 
     public ?int $kelasId = null;
@@ -133,7 +143,7 @@ class Index extends Component
             })
             ->orderBy('tingkat')
             ->orderBy('nama')
-            ->paginate(10);
+            ->paginate($this->perPage);
 
         $waliKelasOptions = User::whereIn('role', ['guru', 'wali_kelas'])
             ->where('is_active', true)

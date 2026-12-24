@@ -36,6 +36,16 @@ class Index extends Component
 
     public ?int $filterKelasId = null;
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     // Modal Form State
     public bool $isModalOpen = false;
 
@@ -466,7 +476,7 @@ class Index extends Component
 
         /** @var mixed $view */
         $view = view('livewire.guru.prestasi.index', [
-            'items' => $query->paginate(12),
+            'items' => $query->paginate($this->perPage),
             'stats' => $stats,
             'students' => $students,
             'kelasList' => $kelasList,

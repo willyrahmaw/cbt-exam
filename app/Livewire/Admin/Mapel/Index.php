@@ -16,6 +16,16 @@ class Index extends Component
 
     public string $search = '';
 
+    public int $perPage = 10;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->resetPage();
+    }
+
     public bool $isModalOpen = false;
 
     public ?int $mapelId = null;
@@ -132,7 +142,7 @@ class Index extends Component
                     ->orWhere('kode', 'like', '%'.$this->search.'%');
             })
             ->orderBy('nama')
-            ->paginate(10);
+            ->paginate($this->perPage);
 
         return view('livewire.admin.mapel.index', compact('mapelList'));
     }

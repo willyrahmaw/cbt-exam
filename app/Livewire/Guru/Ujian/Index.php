@@ -31,6 +31,16 @@ class Index extends Component
 
     public string $filterKategoriEvaluasi = '';
 
+    public int $perPage = 10;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->resetPage();
+    }
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -183,7 +193,7 @@ class Index extends Component
             ->when($this->filterStatus === 'akan_datang', fn ($q) => $q->where('waktu_mulai', '>', $now))
             ->when($this->filterStatus === 'selesai', fn ($q) => $q->where('waktu_selesai', '<', $now))
             ->latest('id')
-            ->paginate(10);
+            ->paginate($this->perPage);
 
         if ($user->isAdmin() || $user->canAccessAllMapel()) {
             $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();

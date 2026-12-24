@@ -17,6 +17,7 @@ use App\Services\AcademicSummaryService;
 use App\Services\IjazahService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -42,10 +43,13 @@ class AcademicPortalController extends Controller
             $classRows = $classRows->whereIn('kelas_id', $allowedIds)->values();
         }
 
+        $classRowsArray = $this->filterRowsBySearch($request, $classRows->all(), ['nama', 'wali_kelas']);
+        $paginatedClassRows = $this->paginateRows($request, $classRowsArray, 15);
+
         return view('portal.academic.dashboard', [
             ...$scope,
             'summary' => $summary,
-            'classRows' => $classRows,
+            'classRows' => $paginatedClassRows,
             'warnings' => $scope['isWaka'] ? $this->summaryService->getEarlyWarnings() : ['low_score_classes' => [], 'high_violation_classes' => []],
             'analytics' => $scope['isWaka'] ? $this->summaryService->getAdminWakaAnalytics() : null,
             'activeTab' => 'dashboard',
@@ -328,6 +332,322 @@ class AcademicPortalController extends Controller
         return Excel::download(new SimpleArrayExport($header, $rows, ($metric === 'nilai_rapor' ? 'Leger ' : 'Murni ').$kelas->nama), $filename);
     }
 
+    public function remedial(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403, 'Peran Anda tidak memiliki izin melihat daftar remedial.');
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+
+        $allowedKelasIds = $scope['kelasList']->pluck('id')->all();
+        $tingkatOptions = $scope['kelasList']->pluck('tingkat')->filter()->unique()->sort()->values();
+        $selectedTingkat = trim((string) $request->query('tingkat', ''));
+        $selectedKelasId = (int) $request->query('kelas_id', 0);
+        if ($selectedKelasId > 0 && ! in_array($selectedKelasId, $allowedKelasIds, true)) {
+            $selectedKelasId = 0;
+        }
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $this->recapService->getRemedialList(
+            $allowedKelasIds,
+            $semester,
+            $tahun,
+            $metric,
+            $selectedKelasId > 0 ? $selectedKelasId : null,
+            $selectedMapelId > 0 ? $selectedMapelId : null,
+            $selectedTingkat !== '' ? $selectedTingkat : null
+        );
+
+        $filteredRows = $this->filterRowsBySearch($request, $data['rows'], ['name', 'nis', 'kelas_nama', 'mapel_nama', 'guru_nama']);
+        $paginator = $this->paginateRows($request, $filteredRows, 25);
+
+        return view('portal.academic.remedial', [
+            ...$scope,
+            'mapels' => MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']),
+            'tingkatOptions' => $tingkatOptions,
+            'selectedTingkat' => $selectedTingkat,
+            'selectedKelasId' => $selectedKelasId,
+            'selectedMapelId' => $selectedMapelId,
+            'semester' => $semester,
+            'tahunPelajaran' => $tahun,
+            'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'metric' => $metric,
+            'rows' => $paginator,
+            'stats' => $data['stats'],
+            'activeTab' => 'remedial',
+        ]);
+    }
+
+    public function exportRemedialExcel(Request $request): BinaryFileResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('rekap_nilai', 'read'), 403);
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+
+        $allowedKelasIds = $scope['kelasList']->pluck('id')->all();
+        $selectedTingkat = trim((string) $request->query('tingkat', ''));
+        $selectedKelasId = (int) $request->query('kelas_id', 0);
+        if ($selectedKelasId > 0 && ! in_array($selectedKelasId, $allowedKelasIds, true)) {
+            $selectedKelasId = 0;
+        }
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $this->recapService->getRemedialList(
+            $allowedKelasIds,
+            $semester,
+            $tahun,
+            $metric,
+            $selectedKelasId > 0 ? $selectedKelasId : null,
+            $selectedMapelId > 0 ? $selectedMapelId : null,
+            $selectedTingkat !== '' ? $selectedTingkat : null
+        );
+
+        $filteredRows = $this->filterRowsBySearch($request, $data['rows'], ['name', 'nis', 'kelas_nama', 'mapel_nama', 'guru_nama']);
+        $header = ['No', 'NIS', 'Nama Siswa', 'Kelas', 'Mata Pelajaran', 'Guru Pengampu', 'Nilai', 'KKTP', 'Selisih Kurang'];
+        $exportRows = [];
+        foreach ($filteredRows as $idx => $r) {
+            $exportRows[] = [
+                $idx + 1,
+                $r['nis'],
+                $r['name'],
+                $r['kelas_nama'],
+                $r['mapel_nama'],
+                $r['guru_nama'],
+                $r['score'],
+                $r['kktp'],
+                '-'.$r['selisih'],
+            ];
+        }
+
+        $filename = 'daftar-remedial-kktp-'.str_replace('/', '-', $tahun).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Daftar Remedial'), $filename);
+    }
+
+    public function perbandinganKelas(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless(
+            $scope['isWaka'] && $request->user()?->canModule('rekap_nilai', 'read'),
+            403,
+            'Perbandingan nilai antar kelas hanya untuk Admin Akademik, Waka Akademik, atau Sekretaris Akademik.'
+        );
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+
+        $tingkatOptions = $scope['kelasList']->pluck('tingkat')->filter()->unique()->sort()->values();
+        $selectedTingkat = (string) $request->query('tingkat', (string) ($tingkatOptions->first() ?? ''));
+        if ($selectedTingkat !== '' && ! $tingkatOptions->contains($selectedTingkat)) {
+            $selectedTingkat = (string) ($tingkatOptions->first() ?? '');
+        }
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $selectedTingkat !== ''
+            ? $this->recapService->getClassComparisonByTingkat(
+                $selectedTingkat,
+                $semester,
+                $tahun,
+                $metric,
+                $selectedMapelId > 0 ? $selectedMapelId : null
+            )
+            : ['tingkat' => '', 'rows' => [], 'summary' => ['jenjang_avg' => null, 'kelas_tertinggi' => '-', 'kelas_terendah' => '-', 'jenjang_ketuntasan' => null]];
+
+        $allRows = $data['rows'];
+        $filteredRows = $this->filterRowsBySearch($request, $allRows, ['kelas_nama', 'wali_kelas']);
+        $paginator = $this->paginateRows($request, $filteredRows, 10);
+
+        return view('portal.academic.perbandingan-kelas', [
+            ...$scope,
+            'mapels' => MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']),
+            'tingkatOptions' => $tingkatOptions,
+            'selectedTingkat' => $selectedTingkat,
+            'selectedMapelId' => $selectedMapelId,
+            'semester' => $semester,
+            'tahunPelajaran' => $tahun,
+            'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'metric' => $metric,
+            'rows' => $paginator,
+            'allRows' => $allRows,
+            'summary' => $data['summary'],
+            'activeTab' => 'perbandingan-kelas',
+        ]);
+    }
+
+    public function exportPerbandinganKelasExcel(Request $request): BinaryFileResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($scope['isWaka'] && $request->user()?->canModule('rekap_nilai', 'read'), 403);
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+        $tingkatOptions = $scope['kelasList']->pluck('tingkat')->filter()->unique()->sort()->values();
+        $selectedTingkat = (string) $request->query('tingkat', (string) ($tingkatOptions->first() ?? ''));
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $this->recapService->getClassComparisonByTingkat(
+            $selectedTingkat,
+            $semester,
+            $tahun,
+            $metric,
+            $selectedMapelId > 0 ? $selectedMapelId : null
+        );
+
+        $filteredRows = $this->filterRowsBySearch($request, $data['rows'], ['kelas_nama', 'wali_kelas']);
+        $header = ['Kelas', 'Wali Kelas', 'Jml Siswa', 'Jml Nilai', 'Rata-rata', 'Tertinggi', 'Terendah', 'Tuntas', 'Belum Tuntas', '% Ketuntasan', 'Selisih dr Jenjang'];
+        $exportRows = [];
+        foreach ($filteredRows as $r) {
+            $exportRows[] = [
+                $r['kelas_nama'],
+                $r['wali_kelas'],
+                $r['jumlah_siswa'],
+                $r['jumlah_nilai'],
+                $r['avg'] ?? '',
+                $r['max'] ?? '',
+                $r['min'] ?? '',
+                $r['tuntas'],
+                $r['remedial'],
+                $r['ketuntasan'] !== null ? $r['ketuntasan'].'%' : '',
+                $r['delta'] !== null ? ($r['delta'] >= 0 ? '+'.$r['delta'] : $r['delta']) : '',
+            ];
+        }
+
+        $filename = 'perbandingan-kelas-tingkat-'.strtolower(str_replace(' ', '-', $selectedTingkat)).'-'.str_replace('/', '-', $tahun).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Tingkat '.$selectedTingkat), $filename);
+    }
+
+    public function progresNilai(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless(
+            $scope['isWaka'] && $request->user()?->canModule('rekap_nilai', 'read'),
+            403,
+            'Checklist progres input nilai hanya untuk Admin Akademik, Waka Akademik, atau Sekretaris Akademik.'
+        );
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+        $statusFilter = (string) $request->query('status', 'all');
+        if (! in_array($statusFilter, ['all', 'incomplete', 'belum', 'sebagian', 'selesai'], true)) {
+            $statusFilter = 'all';
+        }
+
+        $allowedKelasIds = $scope['kelasList']->pluck('id')->all();
+        $tingkatOptions = $scope['kelasList']->pluck('tingkat')->filter()->unique()->sort()->values();
+        $selectedTingkat = trim((string) $request->query('tingkat', ''));
+        $selectedKelasId = (int) $request->query('kelas_id', 0);
+        if ($selectedKelasId > 0 && ! in_array($selectedKelasId, $allowedKelasIds, true)) {
+            $selectedKelasId = 0;
+        }
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $this->recapService->getGradeInputProgress(
+            $allowedKelasIds,
+            $semester,
+            $tahun,
+            $metric,
+            $selectedTingkat !== '' ? $selectedTingkat : null,
+            $selectedKelasId > 0 ? $selectedKelasId : null,
+            $selectedMapelId > 0 ? $selectedMapelId : null
+        );
+
+        $rows = match ($statusFilter) {
+            'incomplete' => array_values(array_filter($data['rows'], fn (array $r): bool => $r['status'] !== 'selesai')),
+            'belum', 'sebagian', 'selesai' => array_values(array_filter($data['rows'], fn (array $r): bool => $r['status'] === $statusFilter)),
+            default => $data['rows'],
+        };
+
+        $rows = $this->filterRowsBySearch($request, $rows, ['kelas_nama', 'mapel_nama', 'guru_nama']);
+        $paginator = $this->paginateRows($request, $rows, 25);
+
+        return view('portal.academic.progres-nilai', [
+            ...$scope,
+            'mapels' => MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']),
+            'tingkatOptions' => $tingkatOptions,
+            'selectedTingkat' => $selectedTingkat,
+            'selectedKelasId' => $selectedKelasId,
+            'selectedMapelId' => $selectedMapelId,
+            'semester' => $semester,
+            'tahunPelajaran' => $tahun,
+            'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'metric' => $metric,
+            'statusFilter' => $statusFilter,
+            'rows' => $paginator,
+            'stats' => $data['stats'],
+            'activeTab' => 'progres-nilai',
+        ]);
+    }
+
+    public function exportProgresNilaiExcel(Request $request): BinaryFileResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($scope['isWaka'] && $request->user()?->canModule('rekap_nilai', 'read'), 403);
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $metric = $request->query('metric') === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+        $statusFilter = (string) $request->query('status', 'all');
+
+        $allowedKelasIds = $scope['kelasList']->pluck('id')->all();
+        $selectedTingkat = trim((string) $request->query('tingkat', ''));
+        $selectedKelasId = (int) $request->query('kelas_id', 0);
+        if ($selectedKelasId > 0 && ! in_array($selectedKelasId, $allowedKelasIds, true)) {
+            $selectedKelasId = 0;
+        }
+        $selectedMapelId = (int) $request->query('mapel_id', 0);
+
+        $data = $this->recapService->getGradeInputProgress(
+            $allowedKelasIds,
+            $semester,
+            $tahun,
+            $metric,
+            $selectedTingkat !== '' ? $selectedTingkat : null,
+            $selectedKelasId > 0 ? $selectedKelasId : null,
+            $selectedMapelId > 0 ? $selectedMapelId : null
+        );
+
+        $rows = match ($statusFilter) {
+            'incomplete' => array_values(array_filter($data['rows'], fn (array $r): bool => $r['status'] !== 'selesai')),
+            'belum', 'sebagian', 'selesai' => array_values(array_filter($data['rows'], fn (array $r): bool => $r['status'] === $statusFilter)),
+            default => $data['rows'],
+        };
+
+        $rows = $this->filterRowsBySearch($request, $rows, ['kelas_nama', 'mapel_nama', 'guru_nama']);
+        $header = ['No', 'Kelas', 'Mata Pelajaran', 'Guru Pengampu', 'Terisi', 'Total Siswa', 'Kurang', 'Progres (%)', 'Status'];
+        $exportRows = [];
+        foreach ($rows as $idx => $r) {
+            $statusLabel = match ($r['status']) {
+                'selesai' => 'Selesai',
+                'sebagian' => 'Sebagian',
+                default => 'Belum Input',
+            };
+            $exportRows[] = [
+                $idx + 1,
+                $r['kelas_nama'],
+                $r['mapel_nama'],
+                $r['guru_nama'],
+                $r['terisi'],
+                $r['total_siswa'],
+                $r['kosong'],
+                $r['percent'].'%',
+                $statusLabel,
+            ];
+        }
+
+        $filename = 'progres-input-nilai-'.str_replace('/', '-', $tahun).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Progres Input'), $filename);
+    }
+
     public function rekapSemester(Request $request): View
     {
         $scope = $this->resolveScope($request);
@@ -341,6 +661,8 @@ class AcademicPortalController extends Controller
         $rows = $selectedMapelId > 0
             ? $this->recapService->getSemester1To6ByMapel($kelas->id, $selectedMapelId, $maxSemester)
             : [];
+        $rows = $this->filterRowsBySearch($request, $rows, ['name', 'nomor_induk', 'nis']);
+        $paginator = $this->paginateRows($request, $rows, 25);
 
         return view('portal.academic.rekap-semester', [
             ...$scope,
@@ -349,7 +671,7 @@ class AcademicPortalController extends Controller
             'selectedMapelId' => $selectedMapelId,
             'nrMode' => $nrMode,
             'maxSemester' => $maxSemester,
-            'rows' => $rows,
+            'rows' => $paginator,
             'activeTab' => 'rekap-semester',
         ]);
     }
@@ -417,6 +739,14 @@ class AcademicPortalController extends Controller
             ? Ujian::where('mata_pelajaran_id', $selectedMapelId)->latest('id')->get(['id', 'judul'])
             : collect();
 
+        $matrixRows = $mode === 'leger'
+            ? $this->paginateRows(
+                $request,
+                $this->filterRowsBySearch($request, $matrix['rows'], ['name', 'nomor_induk']),
+                25
+            )
+            : [];
+
         return view('portal.academic.nilai-ijazah', [
             ...$scope,
             'selectedKelas' => $kelas,
@@ -427,7 +757,7 @@ class AcademicPortalController extends Controller
             'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
             'nrMode' => $nrMode,
             'nrModeLabel' => $nrModeLabel,
-            'matrixRows' => $matrix['rows'],
+            'matrixRows' => $matrixRows,
             'rows' => $rows,
             'ujians' => $ujians,
             'activeTab' => 'nilai-ijazah',
@@ -697,11 +1027,40 @@ class AcademicPortalController extends Controller
         abort_unless($request->user()?->canModule('rapor_karakter', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Rapor Karakter.');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $reports = $this->summaryService->getCharacterReports($kelas->id, 150);
+        $search = mb_strtolower(trim((string) $request->query('q', '')));
+        if ($search !== '') {
+            $reports = $reports->filter(function ($rep) use ($search): bool {
+                $haystack = implode(' ', [
+                    (string) ($rep->user?->name ?? ''),
+                    (string) ($rep->user?->nis ?? ''),
+                    (string) ($rep->user?->nomor_induk ?? ''),
+                    (string) ($rep->ujian?->judul ?? ''),
+                    (string) ($rep->predikat ?? ''),
+                    (string) ($rep->catatan_manual ?? ''),
+                    (string) ($rep->catatan_deskripsi ?? ''),
+                ]);
+
+                return str_contains(mb_strtolower($haystack), $search);
+            })->values();
+        }
+        $allowedPerPage = [10, 15, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', 25);
+        if (! in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 25;
+        }
+        $currentPage = max(1, (int) $request->query('page', 1));
+        $paginatedReports = new LengthAwarePaginator(
+            $reports->forPage($currentPage, $perPage)->values(),
+            $reports->count(),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('portal.academic.rapor-karakter', [
             ...$scope,
             'selectedKelas' => $kelas,
-            'reports' => $reports,
+            'reports' => $paginatedReports,
             'activeTab' => 'rapor-karakter',
             'printLeftRole' => 'Waka Kesiswaan',
             'printLeftName' => User::where('role', 'waka_akademik')->where('is_active', true)->value('name') ?: 'Waka Kesiswaan',
@@ -821,6 +1180,8 @@ class AcademicPortalController extends Controller
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
 
         $matrix = $this->recapService->getClassMatrix($kelas->id, $semester, $tahun, $metric);
+        $filteredRows = $this->filterRowsBySearch($request, $matrix['rows'], ['name', 'nomor_induk', 'nis']);
+        $paginator = $this->paginateRows($request, $filteredRows, 25);
 
         return view('portal.academic.rekap-matrix', [
             ...$scope,
@@ -831,9 +1192,59 @@ class AcademicPortalController extends Controller
             'metric' => $metric,
             'pageTitle' => $pageTitle,
             'mapels' => $matrix['mapels'],
-            'rows' => $matrix['rows'],
+            'rows' => $paginator,
             'activeTab' => $activeTab,
         ]);
+    }
+
+    /**
+     * Filter array baris secara case-insensitive berdasarkan parameter ?q=.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, string>  $keys
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterRowsBySearch(Request $request, array $rows, array $keys): array
+    {
+        $search = mb_strtolower(trim((string) $request->query('q', '')));
+        if ($search === '') {
+            return $rows;
+        }
+
+        return array_values(array_filter($rows, function (array $row) use ($search, $keys): bool {
+            foreach ($keys as $key) {
+                $val = mb_strtolower((string) ($row[$key] ?? ''));
+                if ($val !== '' && str_contains($val, $search)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * Paginate array rows dengan opsi DataTables-style: 10, 15, 25, 50, 100.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function paginateRows(Request $request, array $rows, int $defaultPerPage = 15): LengthAwarePaginator
+    {
+        $allowed = [10, 15, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', $defaultPerPage);
+        if (! in_array($perPage, $allowed, true)) {
+            $perPage = $defaultPerPage;
+        }
+
+        $currentPage = max(1, (int) $request->query('page', 1));
+
+        return new LengthAwarePaginator(
+            array_slice($rows, ($currentPage - 1) * $perPage, $perPage),
+            count($rows),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
     }
 
     /**
@@ -967,6 +1378,11 @@ class AcademicPortalController extends Controller
             $links[] = ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"];
             $links[] = ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"];
             $links[] = ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"];
+            $links[] = ['label' => 'Remedial (KKTP)', 'url' => route("{$prefix}.remedial"), 'active' => str_starts_with($currentRoute, "{$prefix}.remedial")];
+            if ($prefix === 'waka') {
+                $links[] = ['label' => 'Perbandingan Kelas', 'url' => route("{$prefix}.perbandingan-kelas"), 'active' => str_starts_with($currentRoute, "{$prefix}.perbandingan-kelas")];
+                $links[] = ['label' => 'Progres Input Nilai', 'url' => route("{$prefix}.progres-nilai"), 'active' => str_starts_with($currentRoute, "{$prefix}.progres-nilai")];
+            }
         }
         if ($user?->canModule('nilai_ijazah', 'read')) {
             $links[] = ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")];

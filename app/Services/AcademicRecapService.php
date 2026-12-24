@@ -240,4 +240,436 @@ class AcademicRecapService
 
         return $rows;
     }
+
+    /**
+     * Daftar otomatis siswa dengan nilai di bawah KKTP (perlu remedial).
+     *
+     * @param  array<int, int>  $allowedKelasIds
+     * @return array{
+     *     rows: array<int, array<string, mixed>>,
+     *     stats: array{total_kasus: int, siswa_terdampak: int, mapel_terbanyak: string, mapel_terbanyak_count: int, avg_selisih: float}
+     * }
+     */
+    public function getRemedialList(
+        array $allowedKelasIds,
+        string $semester,
+        string $tahunPelajaran,
+        string $metric = 'nilai_rapor',
+        ?int $kelasId = null,
+        ?int $mapelId = null,
+        ?string $tingkat = null
+    ): array {
+        if ($allowedKelasIds === []) {
+            return [
+                'rows' => [],
+                'stats' => [
+                    'total_kasus' => 0,
+                    'siswa_terdampak' => 0,
+                    'mapel_terbanyak' => '-',
+                    'mapel_terbanyak_count' => 0,
+                    'avg_selisih' => 0.0,
+                ],
+            ];
+        }
+
+        $targetKelasIds = $allowedKelasIds;
+        if ($kelasId && in_array($kelasId, $allowedKelasIds, true)) {
+            $targetKelasIds = [$kelasId];
+        } elseif ($tingkat !== null && $tingkat !== '') {
+            $targetKelasIds = Kelas::whereIn('id', $allowedKelasIds)
+                ->where('tingkat', $tingkat)
+                ->pluck('id')
+                ->all();
+        }
+
+        if ($targetKelasIds === []) {
+            return [
+                'rows' => [],
+                'stats' => [
+                    'total_kasus' => 0,
+                    'siswa_terdampak' => 0,
+                    'mapel_terbanyak' => '-',
+                    'mapel_terbanyak_count' => 0,
+                    'avg_selisih' => 0.0,
+                ],
+            ];
+        }
+
+        $gradebooks = Gradebook::with([
+            'kelas:id,nama,tingkat',
+            'mataPelajaran:id,nama,kode',
+            'guru:id,name',
+        ])
+            ->whereIn('kelas_id', $targetKelasIds)
+            ->where('semester', $semester)
+            ->where('tahun_pelajaran', $tahunPelajaran)
+            ->when($mapelId && $mapelId > 0, fn ($q) => $q->where('mata_pelajaran_id', $mapelId))
+            ->get();
+
+        if ($gradebooks->isEmpty()) {
+            return [
+                'rows' => [],
+                'stats' => [
+                    'total_kasus' => 0,
+                    'siswa_terdampak' => 0,
+                    'mapel_terbanyak' => '-',
+                    'mapel_terbanyak_count' => 0,
+                    'avg_selisih' => 0.0,
+                ],
+            ];
+        }
+
+        $metricCol = $metric === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+        $gbById = $gradebooks->keyBy('id');
+
+        $entries = GradebookEntry::with('siswa:id,name,nis,nomor_induk,kelas_id,is_active')
+            ->whereIn('gradebook_id', $gbById->keys()->all())
+            ->whereNotNull($metricCol)
+            ->get(['id', 'gradebook_id', 'siswa_id', 'na_sas', 'nilai_rapor']);
+
+        $rows = [];
+        $siswaIds = [];
+        $mapelCounts = [];
+        $selisihTotal = 0.0;
+
+        foreach ($entries as $entry) {
+            $siswa = $entry->siswa;
+            if (! $siswa || ! $siswa->is_active) {
+                continue;
+            }
+            $gb = $gbById->get($entry->gradebook_id);
+            if (! $gb) {
+                continue;
+            }
+            $kktp = $this->parseKktp($gb->kktp);
+            $score = (float) $entry->{$metricCol};
+            if ($score >= $kktp) {
+                continue;
+            }
+
+            $selisih = round($kktp - $score, 2);
+            $mapelNama = (string) ($gb->mataPelajaran?->nama ?? '-');
+            $rows[] = [
+                'siswa_id' => $siswa->id,
+                'name' => $siswa->name,
+                'nis' => $siswa->nis ?: ($siswa->nomor_induk ?: '-'),
+                'kelas_id' => $gb->kelas_id,
+                'kelas_nama' => (string) ($gb->kelas?->nama ?? '-'),
+                'tingkat' => (string) ($gb->kelas?->tingkat ?? '-'),
+                'mapel_id' => $gb->mata_pelajaran_id,
+                'mapel_nama' => $mapelNama,
+                'guru_nama' => (string) ($gb->guru?->name ?? '-'),
+                'score' => $score,
+                'kktp' => $kktp,
+                'selisih' => $selisih,
+            ];
+
+            $siswaIds[$siswa->id] = true;
+            $mapelCounts[$mapelNama] = ($mapelCounts[$mapelNama] ?? 0) + 1;
+            $selisihTotal += $selisih;
+        }
+
+        usort($rows, function (array $a, array $b): int {
+            return [$b['selisih'], $a['kelas_nama'], $a['mapel_nama'], $a['name']]
+                <=> [$a['selisih'], $b['kelas_nama'], $b['mapel_nama'], $b['name']];
+        });
+
+        arsort($mapelCounts);
+        $topMapel = array_key_first($mapelCounts);
+
+        return [
+            'rows' => $rows,
+            'stats' => [
+                'total_kasus' => count($rows),
+                'siswa_terdampak' => count($siswaIds),
+                'mapel_terbanyak' => $topMapel !== null ? (string) $topMapel : '-',
+                'mapel_terbanyak_count' => $topMapel !== null ? (int) $mapelCounts[$topMapel] : 0,
+                'avg_selisih' => count($rows) > 0 ? round($selisihTotal / count($rows), 2) : 0.0,
+            ],
+        ];
+    }
+
+    /**
+     * Ringkasan perbandingan nilai antar kelas dalam satu jenjang (tingkat).
+     *
+     * @return array{
+     *     tingkat: string,
+     *     rows: array<int, array<string, mixed>>,
+     *     summary: array{jenjang_avg: ?float, kelas_tertinggi: string, kelas_terendah: string, jenjang_ketuntasan: ?float}
+     * }
+     */
+    public function getClassComparisonByTingkat(
+        string $tingkat,
+        string $semester,
+        string $tahunPelajaran,
+        string $metric = 'nilai_rapor',
+        ?int $mapelId = null
+    ): array {
+        $kelasList = Kelas::with('waliKelas:id,name')
+            ->where('tingkat', $tingkat)
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'tingkat', 'wali_kelas_id']);
+
+        $metricCol = $metric === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+
+        $rows = [];
+        $allJenjangValues = [];
+        $jenjangTuntas = 0;
+        $jenjangTotalNilai = 0;
+
+        foreach ($kelasList as $kelas) {
+            $gradebooks = Gradebook::where('kelas_id', $kelas->id)
+                ->where('semester', $semester)
+                ->where('tahun_pelajaran', $tahunPelajaran)
+                ->when($mapelId && $mapelId > 0, fn ($q) => $q->where('mata_pelajaran_id', $mapelId))
+                ->get(['id', 'kktp']);
+
+            $gbKktp = $gradebooks->mapWithKeys(fn ($gb) => [$gb->id => $this->parseKktp($gb->kktp)])->all();
+            $gbIds = array_keys($gbKktp);
+
+            $entries = $gbIds !== []
+                ? GradebookEntry::whereIn('gradebook_id', $gbIds)
+                    ->whereNotNull($metricCol)
+                    ->get(['gradebook_id', 'siswa_id', 'na_sas', 'nilai_rapor'])
+                : collect();
+
+            $values = [];
+            $tuntas = 0;
+            $remedial = 0;
+            $siswaSet = [];
+
+            foreach ($entries as $entry) {
+                $val = (float) $entry->{$metricCol};
+                $kktp = $gbKktp[$entry->gradebook_id] ?? 75.0;
+                $values[] = $val;
+                $allJenjangValues[] = $val;
+                $siswaSet[$entry->siswa_id] = true;
+                if ($val >= $kktp) {
+                    $tuntas++;
+                    $jenjangTuntas++;
+                } else {
+                    $remedial++;
+                }
+                $jenjangTotalNilai++;
+            }
+
+            $avgRaw = $values !== [] ? array_sum($values) / count($values) : null;
+            $avg = $avgRaw !== null ? floor(($avgRaw * 100) + 1e-9) / 100 : null;
+            $ketuntasan = ($tuntas + $remedial) > 0
+                ? round(($tuntas / ($tuntas + $remedial)) * 100, 1)
+                : null;
+
+            $rows[] = [
+                'kelas_id' => $kelas->id,
+                'kelas_nama' => $kelas->nama,
+                'wali_kelas' => $kelas->waliKelas?->name ?? '-',
+                'jumlah_siswa' => count($siswaSet),
+                'jumlah_nilai' => count($values),
+                'avg' => $avg,
+                'avg_raw' => $avgRaw,
+                'max' => $values !== [] ? max($values) : null,
+                'min' => $values !== [] ? min($values) : null,
+                'tuntas' => $tuntas,
+                'remedial' => $remedial,
+                'ketuntasan' => $ketuntasan,
+                'delta' => null,
+            ];
+        }
+
+        $jenjangAvgRaw = $allJenjangValues !== [] ? array_sum($allJenjangValues) / count($allJenjangValues) : null;
+        $jenjangAvg = $jenjangAvgRaw !== null ? floor(($jenjangAvgRaw * 100) + 1e-9) / 100 : null;
+        $jenjangKetuntasan = $jenjangTotalNilai > 0 ? round(($jenjangTuntas / $jenjangTotalNilai) * 100, 1) : null;
+
+        foreach ($rows as &$row) {
+            if ($row['avg'] !== null && $jenjangAvg !== null) {
+                $row['delta'] = round($row['avg'] - $jenjangAvg, 2);
+            }
+        }
+        unset($row);
+
+        $scored = array_values(array_filter($rows, fn (array $r): bool => $r['avg_raw'] !== null));
+        usort($scored, fn (array $a, array $b): int => ((float) $b['avg_raw']) <=> ((float) $a['avg_raw']));
+
+        return [
+            'tingkat' => $tingkat,
+            'rows' => $rows,
+            'summary' => [
+                'jenjang_avg' => $jenjangAvg,
+                'kelas_tertinggi' => $scored !== [] ? (string) $scored[0]['kelas_nama'] : '-',
+                'kelas_terendah' => $scored !== [] ? (string) $scored[count($scored) - 1]['kelas_nama'] : '-',
+                'jenjang_ketuntasan' => $jenjangKetuntasan,
+            ],
+        ];
+    }
+
+    /**
+     * Checklist progres kelengkapan input nilai per pasangan (kelas × mata pelajaran).
+     *
+     * @param  array<int, int>  $allowedKelasIds
+     * @return array{
+     *     rows: array<int, array<string, mixed>>,
+     *     stats: array{total_pasangan: int, selesai: int, sebagian: int, belum: int, percent_selesai: float}
+     * }
+     */
+    public function getGradeInputProgress(
+        array $allowedKelasIds,
+        string $semester,
+        string $tahunPelajaran,
+        string $metric = 'nilai_rapor',
+        ?string $tingkat = null,
+        ?int $kelasId = null,
+        ?int $mapelId = null
+    ): array {
+        $emptyStats = [
+            'total_pasangan' => 0,
+            'selesai' => 0,
+            'sebagian' => 0,
+            'belum' => 0,
+            'percent_selesai' => 0.0,
+        ];
+
+        if ($allowedKelasIds === []) {
+            return ['rows' => [], 'stats' => $emptyStats];
+        }
+
+        $kelasList = Kelas::whereIn('id', $allowedKelasIds)
+            ->when($kelasId && in_array($kelasId, $allowedKelasIds, true), fn ($q) => $q->whereKey($kelasId))
+            ->when((! $kelasId || $kelasId <= 0) && $tingkat !== null && $tingkat !== '', fn ($q) => $q->where('tingkat', $tingkat))
+            ->orderBy('tingkat')
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'tingkat']);
+
+        if ($kelasList->isEmpty()) {
+            return ['rows' => [], 'stats' => $emptyStats];
+        }
+
+        $mapels = MataPelajaran::query()
+            ->when($mapelId && $mapelId > 0, fn ($q) => $q->whereKey($mapelId))
+            ->orderBy('nama')
+            ->get(['id', 'nama', 'kode']);
+
+        if ($mapels->isEmpty()) {
+            return ['rows' => [], 'stats' => $emptyStats];
+        }
+
+        $targetKelasIds = $kelasList->pluck('id')->all();
+        $studentCounts = User::where('role', 'siswa')
+            ->where('is_active', true)
+            ->whereIn('kelas_id', $targetKelasIds)
+            ->selectRaw('kelas_id, COUNT(*) as total')
+            ->groupBy('kelas_id')
+            ->pluck('total', 'kelas_id')
+            ->all();
+
+        $metricCol = $metric === 'na_sas' ? 'na_sas' : 'nilai_rapor';
+
+        $gradebooks = Gradebook::with('guru:id,name')
+            ->whereIn('kelas_id', $targetKelasIds)
+            ->where('semester', $semester)
+            ->where('tahun_pelajaran', $tahunPelajaran)
+            ->when($mapelId && $mapelId > 0, fn ($q) => $q->where('mata_pelajaran_id', $mapelId))
+            ->get(['id', 'kelas_id', 'mata_pelajaran_id', 'guru_id']);
+
+        $gbLookup = [];
+        foreach ($gradebooks as $gb) {
+            $gbLookup[$gb->kelas_id.'_'.$gb->mata_pelajaran_id] = $gb;
+        }
+
+        $filledCounts = [];
+        if ($gradebooks->isNotEmpty()) {
+            $rawCounts = GradebookEntry::query()
+                ->whereIn('gradebook_id', $gradebooks->pluck('id')->all())
+                ->whereNotNull($metricCol)
+                ->selectRaw('gradebook_id, COUNT(DISTINCT siswa_id) as filled')
+                ->groupBy('gradebook_id')
+                ->pluck('filled', 'gradebook_id')
+                ->all();
+
+            foreach ($rawCounts as $gbId => $cnt) {
+                $filledCounts[(int) $gbId] = (int) $cnt;
+            }
+        }
+
+        $rows = [];
+        $selesai = 0;
+        $sebagian = 0;
+        $belum = 0;
+
+        foreach ($kelasList as $kelas) {
+            $totalSiswa = (int) ($studentCounts[$kelas->id] ?? 0);
+            foreach ($mapels as $mapel) {
+                /** @var Gradebook|null $gb */
+                $gb = $gbLookup[$kelas->id.'_'.$mapel->id] ?? null;
+                $terisi = $gb ? min($totalSiswa, (int) ($filledCounts[$gb->id] ?? 0)) : 0;
+                $kosong = max(0, $totalSiswa - $terisi);
+                $percent = $totalSiswa > 0 ? round(($terisi / $totalSiswa) * 100, 1) : 0.0;
+
+                if ($totalSiswa > 0 && $terisi >= $totalSiswa) {
+                    $status = 'selesai';
+                    $selesai++;
+                } elseif ($terisi > 0) {
+                    $status = 'sebagian';
+                    $sebagian++;
+                } else {
+                    $status = 'belum';
+                    $belum++;
+                }
+
+                $rows[] = [
+                    'kelas_id' => $kelas->id,
+                    'kelas_nama' => $kelas->nama,
+                    'tingkat' => $kelas->tingkat,
+                    'mapel_id' => $mapel->id,
+                    'mapel_nama' => $mapel->nama,
+                    'guru_nama' => $gb?->guru?->name ?? 'Belum diatur',
+                    'has_gradebook' => $gb !== null,
+                    'total_siswa' => $totalSiswa,
+                    'terisi' => $terisi,
+                    'kosong' => $kosong,
+                    'percent' => $percent,
+                    'status' => $status,
+                ];
+            }
+        }
+
+        $orderWeight = ['belum' => 0, 'sebagian' => 1, 'selesai' => 2];
+        usort($rows, function (array $a, array $b) use ($orderWeight): int {
+            return [$orderWeight[$a['status']], $a['kelas_nama'], $a['mapel_nama']]
+                <=> [$orderWeight[$b['status']], $b['kelas_nama'], $b['mapel_nama']];
+        });
+
+        $total = count($rows);
+
+        return [
+            'rows' => $rows,
+            'stats' => [
+                'total_pasangan' => $total,
+                'selesai' => $selesai,
+                'sebagian' => $sebagian,
+                'belum' => $belum,
+                'percent_selesai' => $total > 0 ? round(($selesai / $total) * 100, 1) : 0.0,
+            ],
+        ];
+    }
+
+    /**
+     * Parse nilai KKTP dari angka (75) maupun format rentang teks seperti "(66 - 85) %".
+     */
+    private function parseKktp(mixed $raw): float
+    {
+        if (is_numeric($raw)) {
+            $val = (float) $raw;
+
+            return $val > 0 ? $val : 75.0;
+        }
+
+        $str = trim((string) $raw);
+        if ($str !== '' && preg_match('/(\d+(?:[.,]\d+)?)/', $str, $m)) {
+            $val = (float) str_replace(',', '.', $m[1]);
+
+            return $val > 0 ? $val : 75.0;
+        }
+
+        return 75.0;
+    }
 }

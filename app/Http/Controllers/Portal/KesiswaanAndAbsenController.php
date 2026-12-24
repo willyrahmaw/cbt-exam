@@ -11,6 +11,7 @@ use App\Models\Kelas;
 use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -37,6 +38,8 @@ class KesiswaanAndAbsenController extends Controller
 
         if ($mode === 'semester') {
             $semesterData = $this->buildSemesterRecap($kelas, $semester, $tahun);
+            $filteredRows = $this->filterRowsBySearch($request, $semesterData['rows'], ['name', 'nomor_induk', 'jk']);
+            $paginatedRows = $this->paginateRows($request, $filteredRows, 25);
 
             return view('portal.presensi.rekap-absen', [
                 ...$scope,
@@ -48,12 +51,14 @@ class KesiswaanAndAbsenController extends Controller
                 'tahun' => $tahun,
                 'dates' => [],
                 'months' => $semesterData['months'],
-                'rows' => $semesterData['rows'],
+                'rows' => $paginatedRows,
                 'activeTab' => 'rekap-absen',
             ]);
         }
 
         $data = $this->buildMonthlyRecap($kelas, $bulan);
+        $filteredRows = $this->filterRowsBySearch($request, $data['rows'], ['name', 'nomor_induk', 'jk']);
+        $paginatedRows = $this->paginateRows($request, $filteredRows, 25);
 
         return view('portal.presensi.rekap-absen', [
             ...$scope,
@@ -65,7 +70,7 @@ class KesiswaanAndAbsenController extends Controller
             'tahun' => $tahun,
             'dates' => $data['dates'],
             'months' => [],
-            'rows' => $data['rows'],
+            'rows' => $paginatedRows,
             'activeTab' => 'rekap-absen',
         ]);
     }
@@ -183,7 +188,7 @@ class KesiswaanAndAbsenController extends Controller
             })
             ->orderByDesc('tanggal')
             ->orderByDesc('id')
-            ->paginate(20)
+            ->paginate($this->resolvePerPage($request, 25))
             ->withQueryString();
 
         return view('portal.kesiswaan.catatan-bk', [
@@ -503,5 +508,58 @@ class KesiswaanAndAbsenController extends Controller
         }
 
         return $kelasList->firstOrFail();
+    }
+
+    private function resolvePerPage(Request $request, int $defaultPerPage = 25): int
+    {
+        $allowed = [10, 15, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', $defaultPerPage);
+
+        return in_array($perPage, $allowed, true) ? $perPage : $defaultPerPage;
+    }
+
+    /**
+     * Filter array baris secara case-insensitive berdasarkan parameter ?q=.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @param  array<int, string>  $keys
+     * @return array<int, array<string, mixed>>
+     */
+    private function filterRowsBySearch(Request $request, array $rows, array $keys): array
+    {
+        $search = mb_strtolower(trim((string) $request->query('q', '')));
+        if ($search === '') {
+            return $rows;
+        }
+
+        return array_values(array_filter($rows, function (array $row) use ($search, $keys): bool {
+            foreach ($keys as $key) {
+                $val = mb_strtolower((string) ($row[$key] ?? ''));
+                if ($val !== '' && str_contains($val, $search)) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+    }
+
+    /**
+     * Paginate array rows dengan opsi DataTables-style: 10, 15, 25, 50, 100.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     */
+    private function paginateRows(Request $request, array $rows, int $defaultPerPage = 25): LengthAwarePaginator
+    {
+        $perPage = $this->resolvePerPage($request, $defaultPerPage);
+        $currentPage = max(1, (int) $request->query('page', 1));
+
+        return new LengthAwarePaginator(
+            array_slice($rows, ($currentPage - 1) * $perPage, $perPage),
+            count($rows),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
     }
 }

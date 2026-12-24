@@ -22,6 +22,7 @@
             <h2 class="font-bold text-base">Rapor Karakter Ujian Murid — Kelas {{ $selectedKelas->nama }}</h2>
             <p class="text-xs text-neutral-500">Kejujuran, Kedisiplinan, Tanggung Jawab, dan Integritas berdasarkan perilaku saat ujian.</p>
         </div>
+        <x-table-toolbar :paginator="$reports" :action="route($routePrefix.'.rapor-karakter')" placeholder="Cari siswa, NIS, ujian, predikat..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left border-collapse">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-[11px] font-semibold uppercase tracking-wide text-neutral-600 dark:text-neutral-300">
@@ -58,5 +59,10 @@
                 </tbody>
             </table>
         </div>
+        @if ($reports->hasPages())
+            <div class="no-print px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $reports->links() }}
+            </div>
+        @endif
     </div>
 @endsection

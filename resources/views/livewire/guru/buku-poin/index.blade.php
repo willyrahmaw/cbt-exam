@@ -96,6 +96,10 @@
             <input type="date" wire:model.live="filterSampai" class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
         </div>
 
+        <div class="px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+            <x-livewire-per-page :paginator="$records" />
+        </div>
+
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
                 <thead class="bg-[#1e3a5f] text-white uppercase text-[10.5px]">

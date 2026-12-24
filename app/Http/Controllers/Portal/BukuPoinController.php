@@ -13,6 +13,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
@@ -24,6 +25,40 @@ class BukuPoinController extends Controller
     {
         abort_unless($request->user()?->canModule('restitusi', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Catatan Restitusi.');
         $data = $this->buildReportData($request);
+
+        $records = $data['records'];
+        $searchQ = mb_strtolower(trim((string) $request->query('q', '')));
+        if ($searchQ !== '') {
+            $records = $records->filter(function ($row) use ($searchQ): bool {
+                $haystack = implode(' ', [
+                    (string) ($row->siswa?->name ?? ''),
+                    (string) ($row->siswa?->nomor_induk ?? ''),
+                    (string) ($row->kelas?->nama ?? ''),
+                    (string) ($row->judul ?? ''),
+                    (string) ($row->keterangan ?? ''),
+                    (string) ($row->keyakinan_kelas ?? ''),
+                    (string) ($row->solusi_komitmen ?? ''),
+                    (string) ($row->kategori_masalah ?? ''),
+                    (string) ($row->pencatat?->name ?? ''),
+                ]);
+
+                return str_contains(mb_strtolower($haystack), $searchQ);
+            })->values();
+        }
+
+        $allowedPerPage = [10, 15, 25, 50, 100];
+        $perPage = (int) $request->query('per_page', 25);
+        if (! in_array($perPage, $allowedPerPage, true)) {
+            $perPage = 25;
+        }
+        $currentPage = max(1, (int) $request->query('page', 1));
+        $data['records'] = new LengthAwarePaginator(
+            $records->forPage($currentPage, $perPage)->values(),
+            $records->count(),
+            $perPage,
+            $currentPage,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('portal.buku-poin', $data);
     }

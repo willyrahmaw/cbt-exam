@@ -84,6 +84,7 @@
                 Keperluan Olah Nilai Ijazah &amp; Pendaftaran TKAD
             </div>
         </div>
+        <x-table-toolbar :paginator="$rows" :action="route($routePrefix.'.rekap-semester')" placeholder="Cari nama atau NIS siswa..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left border-collapse">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70">
@@ -116,5 +117,10 @@
                 </tbody>
             </table>
         </div>
+        @if ($rows instanceof \Illuminate\Pagination\LengthAwarePaginator && $rows->hasPages())
+            <div class="no-print px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $rows->links() }}
+            </div>
+        @endif
     </div>
 @endsection

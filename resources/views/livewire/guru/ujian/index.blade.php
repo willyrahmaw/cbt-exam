@@ -85,6 +85,9 @@
 
     <!-- Tabel Daftar Ujian -->
     <div class="bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+            <x-livewire-per-page :paginator="$ujians" />
+        </div>
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-neutral-200 text-left text-sm">
                 <thead class="bg-neutral-50 text-neutral-600 font-semibold text-xs uppercase tracking-wider">

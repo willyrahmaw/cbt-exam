@@ -31,6 +31,16 @@ class Monitoring extends Component
 
     public string $filterStatus = '';
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     // Modal Log Aktivitas
     public bool $isLogModalOpen = false;
 
@@ -373,8 +383,6 @@ class Monitoring extends Component
         $this->ensureAuthorizedProctor();
         $this->ujian->loadMissing(['mataPelajaran', 'kelas', 'guru:id,name']);
         $kelasList = $this->ujian->kelas;
-        $targetKelasIds = $kelasList->pluck('id')->toArray();
-
         $user = Auth::user();
         $assignedRuangs = UjianRuang::with('ruangUjian:id,kode,nama,jenis')
             ->where('ujian_id', $this->ujian->id)
@@ -387,31 +395,65 @@ class Monitoring extends Component
             ? ($assignedRuangs->firstWhere('id', $this->ruangId) ?: $assignedRuangs->first())
             : $assignedRuangs->first();
 
-        $baseQuery = User::query()
+        $baseQuery = $this->buildStudentsBaseQuery($kelasList->pluck('id')->toArray(), $activeRuang);
+        $monitoringData = $this->buildMonitoringStatsAndQuery($baseQuery);
+
+        $students = $monitoringData['studentsQuery']
+            ->with(['kelas', 'attempts' => function ($q): void {
+                $q->where('ujian_id', $this->ujian->id)
+                    ->withCount(['answers as answered_count' => function ($ans): void {
+                        $ans->where(function ($sub): void {
+                            $sub->whereNotNull('selected_opsi_ids')
+                                ->orWhere(function ($txt): void {
+                                    $txt->whereNotNull('jawaban_teks')
+                                        ->where('jawaban_teks', '!=', '');
+                                });
+                        });
+                    }])
+                    ->latest('id');
+            }])
+            ->orderBy('kelas_id')
+            ->orderBy('name')
+            ->paginate($this->perPage);
+
+        return view('livewire.pengawas.monitoring', [
+            'students' => $students,
+            'stats' => $monitoringData['stats'],
+            'totalSoal' => $this->ujian->soals()->count(),
+            'kelasList' => $kelasList,
+            'announcements' => UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get(),
+            'assignedRuangs' => $assignedRuangs,
+            'activeRuang' => $activeRuang,
+            'title' => 'Pengawasan Ujian: '.$this->ujian->judul.' - CBT Pengawas',
+        ]);
+    }
+
+    /**
+     * @param  array<int, int>  $targetKelasIds
+     */
+    private function buildStudentsBaseQuery(array $targetKelasIds, ?UjianRuang $activeRuang)
+    {
+        return User::query()
             ->where('role', 'siswa')
             ->where('is_active', true)
-            ->whereIn('kelas_id', $targetKelasIds);
-
-        if ($activeRuang) {
-            $baseQuery->whereIn('id', UjianRuangSiswa::where('ujian_ruang_id', $activeRuang->id)->select('siswa_id'));
-        }
-
-        if ($this->ujian->is_mapel_agama && ! empty($this->ujian->target_agama)) {
-            $baseQuery->where('agama', $this->ujian->target_agama);
-        }
-
-        if ($this->filterKelasId) {
-            $baseQuery->where('kelas_id', $this->filterKelasId);
-        }
-
-        if ($this->search) {
-            $baseQuery->where(function ($q): void {
-                $q->where('name', 'like', '%'.$this->search.'%')
-                    ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
-                    ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
+            ->whereIn('kelas_id', $targetKelasIds)
+            ->when($activeRuang !== null, fn ($q) => $q->whereIn('id', UjianRuangSiswa::where('ujian_ruang_id', $activeRuang->id)->select('siswa_id')))
+            ->when($this->ujian->is_mapel_agama && ! empty($this->ujian->target_agama), fn ($q) => $q->where('agama', $this->ujian->target_agama))
+            ->when((bool) $this->filterKelasId, fn ($q) => $q->where('kelas_id', $this->filterKelasId))
+            ->when($this->search !== '', function ($q): void {
+                $q->where(function ($sub): void {
+                    $sub->where('name', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_induk', 'like', '%'.$this->search.'%')
+                        ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
+                });
             });
-        }
+    }
 
+    /**
+     * @return array{stats: array<string, int>, studentsQuery: mixed}
+     */
+    private function buildMonitoringStatsAndQuery($baseQuery): array
+    {
         $totalStudents = (clone $baseQuery)->count();
         $latestAttempts = ExamAttempt::query()
             ->select('user_id', 'status')
@@ -429,15 +471,6 @@ class Monitoring extends Component
             ->unique()
             ->all();
 
-        $stats = [
-            'total' => $totalStudents,
-            'belum_mulai' => max(0, $totalStudents - $latestAttempts->count()),
-            'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
-            'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
-            'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
-            'submit_cepat' => count($fastSubmitUserIds),
-        ];
-
         $studentsQuery = clone $baseQuery;
         if ($this->filterStatus === 'submit_cepat') {
             $studentsQuery->whereIn('id', $fastSubmitUserIds ?: [0]);
@@ -447,47 +480,23 @@ class Monitoring extends Component
                 $studentsQuery->whereNotIn('id', $attemptedIds);
             }
         } elseif ($this->filterStatus === 'berlangsung') {
-            $matchingIds = $latestAttempts->where('status', 'berlangsung')->pluck('user_id')->all();
-            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+            $studentsQuery->whereIn('id', $latestAttempts->where('status', 'berlangsung')->pluck('user_id')->all() ?: [0]);
         } elseif ($this->filterStatus === 'dilanggar') {
-            $matchingIds = $latestAttempts->where('status', 'dilanggar')->pluck('user_id')->all();
-            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+            $studentsQuery->whereIn('id', $latestAttempts->where('status', 'dilanggar')->pluck('user_id')->all() ?: [0]);
         } elseif ($this->filterStatus === 'selesai') {
-            $matchingIds = $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->pluck('user_id')->all();
-            $studentsQuery->whereIn('id', $matchingIds ?: [0]);
+            $studentsQuery->whereIn('id', $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->pluck('user_id')->all() ?: [0]);
         }
 
-        $totalSoal = $this->ujian->soals()->count();
-
-        $students = $studentsQuery
-            ->with(['kelas', 'attempts' => function ($q): void {
-                $q->where('ujian_id', $this->ujian->id)
-                    ->withCount(['answers as answered_count' => function ($ans): void {
-                        $ans->where(function ($sub): void {
-                            $sub->whereNotNull('selected_opsi_ids')
-                                ->orWhere(function ($txt): void {
-                                    $txt->whereNotNull('jawaban_teks')
-                                        ->where('jawaban_teks', '!=', '');
-                                });
-                        });
-                    }])
-                    ->latest('id');
-            }])
-            ->orderBy('kelas_id')
-            ->orderBy('name')
-            ->paginate(15);
-
-        $announcements = UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get();
-
-        return view('livewire.pengawas.monitoring', [
-            'students' => $students,
-            'stats' => $stats,
-            'totalSoal' => $totalSoal,
-            'kelasList' => $kelasList,
-            'announcements' => $announcements,
-            'assignedRuangs' => $assignedRuangs,
-            'activeRuang' => $activeRuang,
-            'title' => 'Pengawasan Ujian: '.$this->ujian->judul.' - CBT Pengawas',
-        ]);
+        return [
+            'stats' => [
+                'total' => $totalStudents,
+                'belum_mulai' => max(0, $totalStudents - $latestAttempts->count()),
+                'berlangsung' => $latestAttempts->where('status', 'berlangsung')->count(),
+                'selesai' => $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->count(),
+                'dilanggar' => $latestAttempts->where('status', 'dilanggar')->count(),
+                'submit_cepat' => count($fastSubmitUserIds),
+            ],
+            'studentsQuery' => $studentsQuery,
+        ];
     }
 }

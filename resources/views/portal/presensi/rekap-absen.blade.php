@@ -58,8 +58,8 @@
         </div>
     </div>
 
-    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+    <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+        <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <div>
                 <h2 class="text-base font-bold text-neutral-900 dark:text-white">
                     Rekap Kehadiran {{ ($mode ?? 'bulanan') === 'semester' ? 'Semesteran' : 'Harian' }} &mdash; Kelas {{ $selectedKelas->nama }}
@@ -74,6 +74,7 @@
                 </p>
             </div>
         </div>
+        <x-table-toolbar :paginator="$rows" :action="route($filterRoute)" placeholder="Cari nama siswa atau NIS..." :default-per-page="25" />
 
         <div class="overflow-x-auto">
             @if (($mode ?? 'bulanan') === 'semester')
@@ -191,5 +192,10 @@
                 </table>
             @endif
         </div>
+        @if ($rows->hasPages())
+            <div class="no-print px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $rows->links() }}
+            </div>
+        @endif
     </div>
 @endsection

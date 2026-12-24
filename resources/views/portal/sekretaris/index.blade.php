@@ -74,6 +74,7 @@
         <div class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">
             <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Administrasi Seluruh Ujian ({{ $ujians->total() }})</h2>
         </div>
+        <x-table-toolbar :paginator="$ujians" placeholder="Cari judul ujian, mapel, guru..." :default-per-page="25" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
                 <thead class="bg-[#1e3a5f] text-white text-[10.5px] uppercase">

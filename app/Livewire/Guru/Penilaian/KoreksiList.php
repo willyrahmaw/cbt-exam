@@ -27,6 +27,16 @@ class KoreksiList extends Component
 
     public string $search = '';
 
+    public int $perPage = 10;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 10;
+        }
+        $this->resetPage();
+    }
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -94,7 +104,7 @@ class KoreksiList extends Component
             })
             ->latest('id');
 
-        $attempts = $query->paginate(10);
+        $attempts = $query->paginate($this->perPage);
 
         $ujians = Ujian::accessibleForGuru($guru)->orderBy('judul')->get();
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();

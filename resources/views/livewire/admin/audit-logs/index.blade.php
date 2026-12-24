@@ -20,6 +20,9 @@
     </div>
 
     <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 overflow-hidden">
+        <div class="px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+            <x-livewire-per-page :paginator="$logs" />
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">
                 <thead class="bg-neutral-50 dark:bg-neutral-800 text-xs uppercase text-neutral-600 dark:text-neutral-300">

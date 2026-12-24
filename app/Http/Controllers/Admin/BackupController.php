@@ -7,6 +7,7 @@ use App\Models\AuditLog;
 use App\Services\DatabaseBackupService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -22,9 +23,29 @@ class BackupController extends Controller
         abort_unless($request->user()?->canModule('backup_restore', 'read'), 403, 'Peran Anda tidak memiliki izin melihat Backup Database.');
         $backups = $this->backupService->listBackups();
         $totalSize = array_sum(array_column($backups, 'size'));
+        $search = mb_strtolower(trim((string) $request->query('q', '')));
+        $filteredBackups = $backups;
+        if ($search !== '') {
+            $filteredBackups = array_values(array_filter($backups, function (array $b) use ($search): bool {
+                return str_contains(mb_strtolower((string) ($b['filename'] ?? '')), $search)
+                    || str_contains(mb_strtolower((string) ($b['note'] ?? '')), $search);
+            }));
+        }
+        $perPage = in_array((int) $request->query('per_page', 15), [10, 15, 25, 50, 100], true)
+            ? (int) $request->query('per_page', 15)
+            : 15;
+        $page = max(1, (int) $request->query('page', 1));
+        $paginatedBackups = new LengthAwarePaginator(
+            array_slice($filteredBackups, ($page - 1) * $perPage, $perPage),
+            count($filteredBackups),
+            $perPage,
+            $page,
+            ['path' => $request->url(), 'query' => $request->query()]
+        );
 
         return view('admin.backup.index', [
-            'backups' => $backups,
+            'backups' => $paginatedBackups,
+            'totalBackupsCount' => count($backups),
             'totalSize' => $totalSize,
             'dbDriver' => DB::getDriverName(),
             'totalTables' => count($this->backupService->getAllTables()),

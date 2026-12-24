@@ -50,7 +50,7 @@
         </div>
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
             <div class="text-[11px] font-semibold uppercase text-neutral-500">Jumlah File Backup</div>
-            <div class="text-lg font-black text-neutral-900 dark:text-white mt-1">{{ count($backups) }} <span class="text-xs font-medium text-neutral-500">file tersimpan</span></div>
+            <div class="text-lg font-black text-neutral-900 dark:text-white mt-1">{{ $totalBackupsCount ?? $backups->total() }} <span class="text-xs font-medium text-neutral-500">file tersimpan</span></div>
         </div>
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4">
             <div class="text-[11px] font-semibold uppercase text-neutral-500">Total Ukuran Backup</div>
@@ -109,6 +109,7 @@
         <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800">
             <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Riwayat Backup Tersimpan</h2>
         </div>
+        <x-table-toolbar :paginator="$backups" placeholder="Cari nama file atau catatan..." :default-per-page="15" />
 
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left">
@@ -154,6 +155,11 @@
                 </tbody>
             </table>
         </div>
+        @if ($backups->hasPages())
+            <div class="px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $backups->links() }}
+            </div>
+        @endif
     </div>
 </div>
 

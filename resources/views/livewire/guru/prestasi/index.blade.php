@@ -158,6 +158,9 @@
 
     <!-- Tabel Daftar Prestasi -->
     <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden shadow-xs">
+        <div class="px-4 py-2.5 border-b border-neutral-100 dark:border-neutral-800 bg-neutral-50/50 dark:bg-neutral-800/30">
+            <x-livewire-per-page :paginator="$items" />
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-[11px] uppercase tracking-wide text-neutral-600 dark:text-neutral-300">

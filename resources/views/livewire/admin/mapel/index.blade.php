@@ -40,6 +40,9 @@
 
     <!-- Tabel Mata Pelajaran -->
     <div class="bg-white border border-neutral-200 rounded-lg overflow-hidden shadow-xs">
+        <div class="px-4 py-2.5 border-b border-neutral-100 bg-neutral-50/50">
+            <x-livewire-per-page :paginator="$mapelList" />
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-left text-sm text-neutral-700">
                 <thead class="bg-neutral-50 text-neutral-600 font-semibold border-b border-neutral-200 text-xs uppercase tracking-wider">

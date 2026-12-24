@@ -49,6 +49,7 @@
             <h2 class="text-base font-bold text-neutral-900 dark:text-white">Rekap Catatan Konseling Guru BK</h2>
             <p class="text-xs text-neutral-500">Menampilkan catatan layanan konseling yang diizinkan tampil di portal Kesiswaan.</p>
         </div>
+        <x-table-toolbar :paginator="$records" placeholder="Cari siswa, NIS, permasalahan, tindak lanjut..." :default-per-page="25" />
 
         <div class="overflow-x-auto">
             <table class="w-full text-sm text-left">

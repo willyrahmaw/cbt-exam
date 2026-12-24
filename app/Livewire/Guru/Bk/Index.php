@@ -31,6 +31,16 @@ class Index extends Component
 
     public string $filterSampai = '';
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     public bool $isModalOpen = false;
 
     public ?int $editingId = null;
@@ -276,7 +286,7 @@ class Index extends Component
             ->orderByDesc('id');
 
         $allFiltered = (clone $baseQuery)->get();
-        $records = $baseQuery->paginate(15);
+        $records = $baseQuery->paginate($this->perPage);
 
         $highAlpaAlerts = AbsensiPiketDetail::query()
             ->select('siswa_id', DB::raw('COUNT(*) as alpa_count'))

@@ -19,6 +19,16 @@ class Index extends Component
 
     public string $filterAction = '';
 
+    public int $perPage = 25;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 25;
+        }
+        $this->resetPage();
+    }
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -56,7 +66,7 @@ class Index extends Component
             })
             ->orderByDesc('created_at')
             ->orderByDesc('id')
-            ->paginate(25);
+            ->paginate($this->perPage);
 
         return view('livewire.admin.audit-logs.index', [
             'logs' => $logs,

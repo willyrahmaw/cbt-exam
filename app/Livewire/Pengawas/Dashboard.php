@@ -27,6 +27,16 @@ class Dashboard extends Component
 
     public string $filterStatus = ''; // '', 'berlangsung', 'akan_datang', 'selesai'
 
+    public int $perPage = 15;
+
+    public function updatedPerPage(): void
+    {
+        if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
+            $this->perPage = 15;
+        }
+        $this->resetPage();
+    }
+
     public function updatingSearch(): void
     {
         $this->resetPage();
@@ -85,7 +95,7 @@ class Dashboard extends Component
             ->when($this->filterStatus === 'selesai', fn ($q) => $q->where('waktu_selesai', '<', $now))
             ->orderByDesc('is_active')
             ->orderByDesc('waktu_mulai')
-            ->paginate(12);
+            ->paginate($this->perPage);
 
         $attemptCounts = ExamAttempt::query()
             ->selectRaw("SUM(CASE WHEN status = 'berlangsung' THEN 1 ELSE 0 END) as peserta_aktif")

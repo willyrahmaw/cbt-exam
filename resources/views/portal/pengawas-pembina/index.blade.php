@@ -35,6 +35,7 @@
                 Cetak
             </button>
         </div>
+        <x-table-toolbar :paginator="$classRows" placeholder="Cari kelas atau wali kelas..." :default-per-page="15" />
         <div class="overflow-x-auto">
             <table class="w-full text-xs sm:text-sm text-left border-collapse">
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70">
@@ -67,5 +68,10 @@
                 </tbody>
             </table>
         </div>
+        @if ($classRows->hasPages())
+            <div class="no-print px-5 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                {{ $classRows->links() }}
+            </div>
+        @endif
     </div>
 @endsection
