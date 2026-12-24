@@ -87,23 +87,14 @@ class AcademicRecapService
             ];
         }
 
-        // Hitung peringkat kelas berdasarkan rata-rata mentah (tanpa pembulatan)
-        // Nilai identik berbagi peringkat (dense ranking: 1, 1, 2, 3) sehingga Top 3 selalu mencakup sampai peringkat 3.
-        $ranked = collect($rows)
-            ->filter(fn (array $r) => $r['avg_raw'] !== null)
-            ->sortByDesc('avg_raw')
-            ->values();
+        $ranked = $this->applyDenseRanks(array_values(array_filter(
+            $rows,
+            fn (array $r): bool => $r['avg_raw'] !== null
+        )));
 
         $rankBySiswa = [];
-        $currentRank = 0;
-        $prevScoreKey = null;
         foreach ($ranked as $r) {
-            $scoreKey = sprintf('%.8f', (float) $r['avg_raw']);
-            if ($prevScoreKey === null || $scoreKey !== $prevScoreKey) {
-                $currentRank++;
-                $prevScoreKey = $scoreKey;
-            }
-            $rankBySiswa[$r['siswa_id']] = $currentRank;
+            $rankBySiswa[$r['siswa_id']] = $r['rank'];
         }
         foreach ($rows as &$row) {
             $row['rank'] = $rankBySiswa[$row['siswa_id']] ?? null;
@@ -147,28 +138,36 @@ class AcademicRecapService
             }
         }
 
-        $sorted = collect($merged)
-            ->sortByDesc('avg_raw')
-            ->values();
+        return [
+            'tingkat' => $tingkat,
+            'kelas_count' => $kelasList->count(),
+            'rows' => $this->applyDenseRanks($merged),
+        ];
+    }
+
+    /**
+     * Terapkan dense ranking (1, 1, 2, 3) berdasarkan avg_raw tanpa pembulatan.
+     *
+     * @param  array<int, array<string, mixed>>  $rows
+     * @return array<int, array<string, mixed>>
+     */
+    private function applyDenseRanks(array $rows): array
+    {
+        usort($rows, fn (array $a, array $b): int => ((float) ($b['avg_raw'] ?? -1)) <=> ((float) ($a['avg_raw'] ?? -1)));
 
         $currentRank = 0;
         $prevScoreKey = null;
-        $rows = [];
-        foreach ($sorted as $row) {
+        foreach ($rows as &$row) {
             $scoreKey = sprintf('%.8f', (float) $row['avg_raw']);
             if ($prevScoreKey === null || $scoreKey !== $prevScoreKey) {
                 $currentRank++;
                 $prevScoreKey = $scoreKey;
             }
             $row['rank'] = $currentRank;
-            $rows[] = $row;
         }
+        unset($row);
 
-        return [
-            'tingkat' => $tingkat,
-            'kelas_count' => $kelasList->count(),
-            'rows' => $rows,
-        ];
+        return $rows;
     }
 
     /**
@@ -176,8 +175,9 @@ class AcademicRecapService
      *
      * @return array<int, array<string, mixed>>
      */
-    public function getSemester1To6ByMapel(int $kelasId, int $mataPelajaranId): array
+    public function getSemester1To6ByMapel(int $kelasId, int $mataPelajaranId, int $maxSemester = 6): array
     {
+        $maxSemester = $maxSemester === 5 ? 5 : 6;
         $students = User::where('role', 'siswa')
             ->where('kelas_id', $kelasId)
             ->where('is_active', true)
@@ -218,8 +218,13 @@ class AcademicRecapService
                 $semValues[$i + 1] = $orderedGrades[$i];
             }
 
-            $filled = array_values(array_filter($semValues, fn ($v) => $v !== null));
-            $nrRata = $filled !== [] ? round(array_sum($filled) / count($filled), 2) : null;
+            $filled = [];
+            for ($s = 1; $s <= $maxSemester; $s++) {
+                if ($semValues[$s] !== null) {
+                    $filled[] = $semValues[$s];
+                }
+            }
+            $nrRata = $filled !== [] ? floor(((array_sum($filled) / count($filled)) * 100) + 1e-9) / 100 : null;
 
             $rows[] = [
                 'no' => $idx + 1,

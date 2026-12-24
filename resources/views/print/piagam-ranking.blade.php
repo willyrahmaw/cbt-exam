@@ -237,10 +237,10 @@
             }
         }
 
-        /* PNG Ornate Frame */
+        /* PNG Ornate Frame — Real A4 Portrait 96 DPI (794px x 1123px = 210mm x 297mm) */
         .cert-page {
-            width: 210mm;
-            height: 297mm;
+            width: 794px;
+            height: 1123px;
             background: #ffffff;
             position: relative;
             overflow: hidden;
@@ -259,9 +259,10 @@
 
         .png-frame-img {
             position: absolute;
-            inset: 6mm;
-            width: calc(100% - 12mm);
-            height: calc(100% - 12mm);
+            top: 23px;
+            left: 23px;
+            width: 748px;
+            height: 1077px;
             object-fit: fill;
             pointer-events: none;
             z-index: 4;
@@ -273,18 +274,28 @@
             width: 100%;
             height: 100%;
             background: #ffffff;
-            padding: 31mm 29mm 30mm;
+            padding: 86px 82px 99px 70px;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
         }
 
+        /* Measured pixel-exact safe inner padding per uploaded PNG frame */
         .theme-biru-pilar .paper-inner {
-            padding: 29mm 28mm 28mm;
+            padding: 116px 114px 116px 114px;
         }
 
         .theme-maroon-filigree .paper-inner {
-            padding: 27mm 26mm 26mm;
+            padding: 98px 102px 98px 102px;
+        }
+
+        .theme-navy-ukir .paper-inner,
+        .theme-biru-tua-ukir .paper-inner {
+            padding: 86px 80px 99px 68px;
+        }
+
+        .theme-hitam-ukir .paper-inner {
+            padding: 88px 82px 99px 70px;
         }
 
         .watermark {

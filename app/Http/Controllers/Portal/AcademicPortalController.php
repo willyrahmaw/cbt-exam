@@ -335,9 +335,11 @@ class AcademicPortalController extends Controller
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode']);
         $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
+        $nrMode = $request->query('nr_mode') === '1-5' ? '1-5' : '1-6';
+        $maxSemester = $nrMode === '1-5' ? 5 : 6;
 
         $rows = $selectedMapelId > 0
-            ? $this->recapService->getSemester1To6ByMapel($kelas->id, $selectedMapelId)
+            ? $this->recapService->getSemester1To6ByMapel($kelas->id, $selectedMapelId, $maxSemester)
             : [];
 
         return view('portal.academic.rekap-semester', [
@@ -345,6 +347,8 @@ class AcademicPortalController extends Controller
             'selectedKelas' => $kelas,
             'mapels' => $mapels,
             'selectedMapelId' => $selectedMapelId,
+            'nrMode' => $nrMode,
+            'maxSemester' => $maxSemester,
             'rows' => $rows,
             'activeTab' => 'rekap-semester',
         ]);
@@ -357,29 +361,33 @@ class AcademicPortalController extends Controller
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $mapelId = (int) $request->query('mapel_id');
         $mapel = MataPelajaran::findOrFail($mapelId);
-        $rows = $this->recapService->getSemester1To6ByMapel($kelas->id, $mapel->id);
+        $nrMode = $request->query('nr_mode') === '1-5' ? '1-5' : '1-6';
+        $maxSemester = $nrMode === '1-5' ? 5 : 6;
+        $rows = $this->recapService->getSemester1To6ByMapel($kelas->id, $mapel->id, $maxSemester);
 
-        $filename = 'rekap-sem1-6-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
-        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'Sem 1', 'Sem 2', 'Sem 3', 'Sem 4', 'Sem 5', 'Sem 6', 'Rata-rata NR'];
+        $filename = 'rekap-sem'.$nrMode.'-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
+        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+        for ($s = 1; $s <= $maxSemester; $s++) {
+            $header[] = 'Sem '.$s;
+        }
+        $header[] = 'Rata-rata NR (Sem '.$nrMode.')';
 
         $exportRows = [];
         foreach ($rows as $r) {
-            $exportRows[] = [
+            $line = [
                 $r['no'],
                 $r['nomor_induk'],
                 $r['nomor_peserta'],
                 $r['name'],
-                $r['semesters'][1] ?? '',
-                $r['semesters'][2] ?? '',
-                $r['semesters'][3] ?? '',
-                $r['semesters'][4] ?? '',
-                $r['semesters'][5] ?? '',
-                $r['semesters'][6] ?? '',
-                $r['nr_rata'] ?? '',
             ];
+            for ($s = 1; $s <= $maxSemester; $s++) {
+                $line[] = $r['semesters'][$s] ?? '';
+            }
+            $line[] = $r['nr_rata'] ?? '';
+            $exportRows[] = $line;
         }
 
-        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Sem 1-6 '.$kelas->nama), $filename);
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Sem '.$nrMode.' '.$kelas->nama), $filename);
     }
 
     public function nilaiIjazah(Request $request): View
