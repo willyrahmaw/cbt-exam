@@ -35,7 +35,18 @@
                 </div>
                 <button
                     type="button"
-                    wire:click="appointMainCoordinator"
+                    x-data
+                    @click="
+                        window.swalConfirm({
+                            title: 'Tetapkan Koordinator Utama?',
+                            message: 'Guru yang dipilih akan mendapat akses penuh untuk membuat & mengunggah bank soal Ujian Bersama (ASAS, ASAT, US, Tryout) di semua mata pelajaran dan jenjang.',
+                            confirmText: 'Ya, Tetapkan'
+                        }).then(confirmed => {
+                            if (confirmed) {
+                                $wire.appointMainCoordinator();
+                            }
+                        })
+                    "
                     class="px-3.5 py-2 rounded-md bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer"
                 >
                     Tetapkan
@@ -50,7 +61,18 @@
                         <span>{{ $mc->name }}</span>
                         <button
                             type="button"
-                            wire:click="revokeMainCoordinator({{ $mc->id }})"
+                            x-data
+                            @click="
+                                window.swalConfirm({
+                                    title: 'Cabut Koordinator Utama?',
+                                    message: @js('Akses Koordinator Utama (semua mapel & jenjang) untuk '.$mc->name.' akan dicabut.'),
+                                    confirmText: 'Ya, Cabut'
+                                }).then(confirmed => {
+                                    if (confirmed) {
+                                        $wire.revokeMainCoordinator({{ $mc->id }});
+                                    }
+                                })
+                            "
                             class="text-indigo-400 hover:text-danger font-bold cursor-pointer"
                             title="Cabut akses semua mapel"
                         >
@@ -124,13 +146,33 @@
                                             Koordinator Semua Mapel
                                         </span>
                                     @endif
+                                    @php
+                                        $isMgmpCoord = (bool) $group->guru?->can_manage_central_exam;
+                                        $guruNameLabel = $group->guru?->name ?? 'Guru ini';
+                                        $coordTitle = $isMgmpCoord ? 'Nonaktifkan Koordinator MGMP?' : 'Jadikan Koordinator MGMP?';
+                                        $coordMsg = $isMgmpCoord
+                                            ? "Izin buat soal Ujian Bersama (ASAS/ASAT/US/Tryout) untuk {$guruNameLabel} akan dinonaktifkan."
+                                            : "{$guruNameLabel} akan ditunjuk sebagai Koordinator MGMP dengan izin membuat soal Ujian Bersama (ASAS/ASAT/US/Tryout).";
+                                        $coordBtn = $isMgmpCoord ? 'Ya, Nonaktifkan' : 'Ya, Jadikan Koordinator';
+                                    @endphp
                                     <button
                                         type="button"
-                                        wire:click="toggleCentralExam({{ $group->guru_id }})"
-                                        class="px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer {{ $group->guru?->can_manage_central_exam ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-neutral-50 text-neutral-500 border-neutral-200 hover:bg-neutral-100' }}"
+                                        x-data
+                                        @click="
+                                            window.swalConfirm({
+                                                title: @js($coordTitle),
+                                                message: @js($coordMsg),
+                                                confirmText: @js($coordBtn)
+                                            }).then(confirmed => {
+                                                if (confirmed) {
+                                                    $wire.toggleCentralExam({{ $group->guru_id }});
+                                                }
+                                            })
+                                        "
+                                        class="px-2 py-0.5 rounded text-[10px] font-bold border transition cursor-pointer {{ $isMgmpCoord ? 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100' : 'bg-neutral-50 text-neutral-500 border-neutral-200 hover:bg-neutral-100' }}"
                                         title="Klik untuk aktif/nonaktifkan izin buat soal Ujian Bersama (ASAS/ASAT/US/Tryout)"
                                     >
-                                        {{ $group->guru?->can_manage_central_exam ? '✓ Koordinator MGMP' : '+ Jadikan Koordinator MGMP' }}
+                                        {{ $isMgmpCoord ? '✓ Koordinator MGMP' : '+ Jadikan Koordinator MGMP' }}
                                     </button>
                                 </div>
                             </td>

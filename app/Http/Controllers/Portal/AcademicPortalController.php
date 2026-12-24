@@ -1382,6 +1382,7 @@ class AcademicPortalController extends Controller
             if ($prefix === 'waka') {
                 $links[] = ['label' => 'Perbandingan Kelas', 'url' => route("{$prefix}.perbandingan-kelas"), 'active' => str_starts_with($currentRoute, "{$prefix}.perbandingan-kelas")];
                 $links[] = ['label' => 'Progres Input Nilai', 'url' => route("{$prefix}.progres-nilai"), 'active' => str_starts_with($currentRoute, "{$prefix}.progres-nilai")];
+                $links[] = ['label' => 'Kunci & Log Nilai', 'url' => route("{$prefix}.kunci-nilai"), 'active' => str_starts_with($currentRoute, "{$prefix}.kunci-nilai")];
             }
         }
         if ($user?->canModule('nilai_ijazah', 'read')) {

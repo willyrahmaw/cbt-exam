@@ -11,6 +11,7 @@ use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\GradebookCalculatorService;
+use App\Services\GradeLockService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -50,6 +51,8 @@ class BukuNilai extends Component
     public string $visibleRange = '1-4'; // '1-4' | '5-8' | 'all' | 'sas'
 
     public string $search = '';
+
+    public string $revisionReason = '';
 
     /**
      * State input draft untuk semua siswa pada buku nilai aktif (disimpan ke DB saat klik Simpan).
@@ -148,6 +151,15 @@ class BukuNilai extends Component
 
         $gradebook = Gradebook::findOrFail($this->gradebookId);
         $this->authorize('manage', $gradebook);
+        if ($gradebook->is_locked) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Nilai Terkunci',
+                'message' => 'Buku nilai ini sedang dikunci oleh Waka Akademik/Admin. Perubahan tidak dapat disimpan.',
+            ]);
+
+            return;
+        }
 
         $gradebook->update([
             'kktp' => trim($this->kktp) !== '' ? trim($this->kktp) : '(66 - 85) %',
@@ -163,7 +175,7 @@ class BukuNilai extends Component
         ]);
     }
 
-    public function saveAll(GradebookCalculatorService $calculator): void
+    public function saveAll(GradebookCalculatorService $calculator, GradeLockService $lockService): void
     {
         if (! $this->gradebookId) {
             return;
@@ -171,14 +183,37 @@ class BukuNilai extends Component
 
         $gradebook = Gradebook::findOrFail($this->gradebookId);
         $this->authorize('manage', $gradebook);
+        if ($gradebook->is_locked) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Nilai Terkunci',
+                'message' => 'Buku nilai ini telah dikunci pasca rapat pleno. Hubungi Admin/Waka Akademik untuk membuka kunci sementara.',
+            ]);
+
+            return;
+        }
+
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        $reason = trim($this->revisionReason);
+        if ($gradebook->was_reopened && $reason === '') {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Alasan Revisi Wajib Diisi',
+                'message' => 'Buku nilai ini dibuka kembali setelah dikunci. Mohon isi alasan revisi sebelum menyimpan perubahan.',
+            ]);
+
+            return;
+        }
 
         $changedCount = 0;
 
-        DB::transaction(function () use ($gradebook, $calculator, &$changedCount): void {
+        DB::transaction(function () use ($gradebook, $calculator, $lockService, $actor, $reason, &$changedCount): void {
             $existingEntries = $gradebook->entries()->get()->keyBy('siswa_id');
 
             foreach ($this->entries as $siswaId => $state) {
                 $existing = $existingEntries->get((int) $siswaId);
+                $beforeSnapshot = $lockService->snapshotEntry($existing);
                 $sumatifs = (array) ($state['sumatifs'] ?? []);
                 $rowChanged = $existing === null;
 
@@ -211,7 +246,7 @@ class BukuNilai extends Component
                     $changedCount++;
                 }
 
-                $calculator->upsertStudentEntry(
+                $savedEntry = $calculator->upsertStudentEntry(
                     $gradebook,
                     (int) $siswaId,
                     $sumatifs,
@@ -221,6 +256,11 @@ class BukuNilai extends Component
                     $calculator->sanitizeScore($state['sas_tes_rp'] ?? null),
                     (string) ($state['sas_tes_source'] ?? 'manual')
                 );
+
+                $loggedChanges = $lockService->recordEntryChanges($gradebook, $savedEntry, $beforeSnapshot, $actor, $reason);
+                if ($loggedChanges > 0 && ! $rowChanged) {
+                    $changedCount++;
+                }
             }
 
             if (! empty($this->pendingUjianMap)) {
@@ -235,12 +275,13 @@ class BukuNilai extends Component
                 "Memperbarui {$changedCount} baris nilai pada Buku Nilai (Kelas ".($gradebook->kelas?->nama ?? '-').', Mapel '.($gradebook->mataPelajaran?->nama ?? '-').')',
                 'gradebooks',
                 $gradebook->id,
-                ['updated_students' => $changedCount, 'semester' => $gradebook->semester, 'tahun_pelajaran' => $gradebook->tahun_pelajaran]
+                ['updated_students' => $changedCount, 'semester' => $gradebook->semester, 'tahun_pelajaran' => $gradebook->tahun_pelajaran, 'reason' => $reason !== '' ? $reason : null]
             );
         }
 
         $this->pendingUjianMap = [];
         $this->hasUnsavedChanges = false;
+        $this->revisionReason = '';
         $this->loadEntriesState();
 
         $this->dispatch('swal:alert', [
@@ -259,6 +300,9 @@ class BukuNilai extends Component
 
     public function setDraftCell(int $siswaId, string $field, mixed $value, GradebookCalculatorService $calculator): void
     {
+        if ($this->gradebookId && Gradebook::whereKey($this->gradebookId)->value('is_locked')) {
+            return;
+        }
         $cleanVal = $calculator->sanitizeScore($value);
         $state = $this->entries[$siswaId] ?? $this->emptyStudentState();
 

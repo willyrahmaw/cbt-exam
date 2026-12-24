@@ -64,6 +64,38 @@
         @endif
     </div>
 
+    <!-- Banner Status Penguncian Nilai -->
+    @if ($gradebook && $gradebook->is_locked)
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-4 py-3 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-800 text-xs text-rose-900 dark:text-rose-200 shadow-xs">
+            <div>
+                <p class="font-bold">🔒 Nilai Terkunci (Read-Only)</p>
+                <p class="mt-0.5">
+                    Buku nilai ini dikunci
+                    @if ($gradebook->locked_at)
+                        pada <strong>{{ $gradebook->locked_at->translatedFormat('d M Y H:i') }}</strong>
+                    @endif
+                    @if ($gradebook->lock_note)
+                        &mdash; {{ $gradebook->lock_note }}
+                    @endif
+                    . Hubungi Admin / Waka Akademik jika perlu membuka kunci sementara untuk revisi darurat.
+                </p>
+            </div>
+        </div>
+    @elseif ($gradebook && $gradebook->was_reopened)
+        <div class="flex flex-col sm:flex-row sm:items-center gap-3 px-4 py-3 rounded-xl bg-sky-50 dark:bg-sky-950/40 border border-sky-300 dark:border-sky-800 text-xs text-sky-900 dark:text-sky-200 shadow-xs">
+            <div class="flex-1">
+                <p class="font-bold">🔓 Mode Revisi Pasca Buka Kunci</p>
+                <p class="mt-0.5">Setiap perubahan nilai akan dicatat otomatis ke <strong>Log Perubahan Nilai (Grade Audit)</strong>. Wajib isi alasan revisi sebelum menyimpan:</p>
+            </div>
+            <input
+                type="text"
+                wire:model="revisionReason"
+                placeholder="Alasan revisi nilai (wajib)..."
+                class="w-full sm:w-72 px-3 py-2 rounded-lg border border-sky-300 dark:border-sky-700 bg-white dark:bg-neutral-900 text-xs"
+            >
+        </div>
+    @endif
+
     <!-- Banner Perubahan Belum Disimpan -->
     <div
         x-show="dirty"

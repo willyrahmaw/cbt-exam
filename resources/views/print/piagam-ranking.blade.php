@@ -501,11 +501,13 @@
 
         .sig-right {
             justify-self: end;
-            min-width: 68mm;
+            min-width: 58mm;
+            margin-right: 0;
             text-align: left;
         }
 
         .sig-left {
+            padding-left: 6mm;
             text-align: left;
         }
 

@@ -23,12 +23,20 @@ class Gradebook extends Model
         'nama_guru',
         'tempat_tanggal',
         'sumatif_ujian_map',
+        'is_locked',
+        'locked_at',
+        'locked_by',
+        'lock_note',
+        'was_reopened',
     ];
 
     protected function casts(): array
     {
         return [
             'sumatif_ujian_map' => 'array',
+            'is_locked' => 'boolean',
+            'locked_at' => 'datetime',
+            'was_reopened' => 'boolean',
         ];
     }
 
@@ -50,5 +58,15 @@ class Gradebook extends Model
     public function entries(): HasMany
     {
         return $this->hasMany(GradebookEntry::class, 'gradebook_id');
+    }
+
+    public function lockedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'locked_by');
+    }
+
+    public function auditLogs(): HasMany
+    {
+        return $this->hasMany(GradeAuditLog::class, 'gradebook_id');
     }
 }

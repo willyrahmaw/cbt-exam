@@ -11,6 +11,7 @@ use App\Http\Controllers\Guru\SoalExportController;
 use App\Http\Controllers\Portal\AcademicPortalController;
 use App\Http\Controllers\Portal\BukuPoinController;
 use App\Http\Controllers\Portal\ExecutivePortalController;
+use App\Http\Controllers\Portal\GradeLockController;
 use App\Http\Controllers\Portal\KesiswaanAndAbsenController;
 use App\Http\Controllers\Portal\PrestasiFlyerController;
 use App\Http\Controllers\Portal\SekretarisController;
@@ -294,6 +295,9 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
     Route::get('/perbandingan-kelas/export', [AcademicPortalController::class, 'exportPerbandinganKelasExcel'])->name('perbandingan-kelas.export');
     Route::get('/progres-nilai', [AcademicPortalController::class, 'progresNilai'])->name('progres-nilai');
     Route::get('/progres-nilai/export', [AcademicPortalController::class, 'exportProgresNilaiExcel'])->name('progres-nilai.export');
+    Route::get('/kunci-nilai', [GradeLockController::class, 'index'])->name('kunci-nilai');
+    Route::post('/kunci-nilai/bulk', [GradeLockController::class, 'bulkLock'])->name('kunci-nilai.bulk');
+    Route::post('/kunci-nilai/{gradebook}/toggle', [GradeLockController::class, 'toggleLock'])->name('kunci-nilai.toggle');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
@@ -329,6 +333,9 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/perbandingan-kelas/export', [AcademicPortalController::class, 'exportPerbandinganKelasExcel'])->name('perbandingan-kelas.export');
     Route::get('/progres-nilai', [AcademicPortalController::class, 'progresNilai'])->name('progres-nilai');
     Route::get('/progres-nilai/export', [AcademicPortalController::class, 'exportProgresNilaiExcel'])->name('progres-nilai.export');
+    Route::get('/kunci-nilai', [GradeLockController::class, 'index'])->name('kunci-nilai');
+    Route::post('/kunci-nilai/bulk', [GradeLockController::class, 'bulkLock'])->name('kunci-nilai.bulk');
+    Route::post('/kunci-nilai/{gradebook}/toggle', [GradeLockController::class, 'toggleLock'])->name('kunci-nilai.toggle');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
@@ -370,6 +377,9 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin
     Route::get('/perbandingan-kelas/export', [AcademicPortalController::class, 'exportPerbandinganKelasExcel'])->name('perbandingan-kelas.export');
     Route::get('/progres-nilai', [AcademicPortalController::class, 'progresNilai'])->name('progres-nilai');
     Route::get('/progres-nilai/export', [AcademicPortalController::class, 'exportProgresNilaiExcel'])->name('progres-nilai.export');
+    Route::get('/kunci-nilai', [GradeLockController::class, 'index'])->name('kunci-nilai');
+    Route::post('/kunci-nilai/bulk', [GradeLockController::class, 'bulkLock'])->name('kunci-nilai.bulk');
+    Route::post('/kunci-nilai/{gradebook}/toggle', [GradeLockController::class, 'toggleLock'])->name('kunci-nilai.toggle');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
@@ -407,6 +417,9 @@ Route::middleware(['auth', 'role:guru,admin'])->prefix('sekretaris')->name('sekr
     Route::get('/perbandingan-kelas/export', [AcademicPortalController::class, 'exportPerbandinganKelasExcel'])->name('perbandingan-kelas.export');
     Route::get('/progres-nilai', [AcademicPortalController::class, 'progresNilai'])->name('progres-nilai');
     Route::get('/progres-nilai/export', [AcademicPortalController::class, 'exportProgresNilaiExcel'])->name('progres-nilai.export');
+    Route::get('/kunci-nilai', [GradeLockController::class, 'index'])->name('kunci-nilai');
+    Route::post('/kunci-nilai/bulk', [GradeLockController::class, 'bulkLock'])->name('kunci-nilai.bulk');
+    Route::post('/kunci-nilai/{gradebook}/toggle', [GradeLockController::class, 'toggleLock'])->name('kunci-nilai.toggle');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
