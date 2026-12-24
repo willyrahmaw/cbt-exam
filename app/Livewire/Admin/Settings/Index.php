@@ -4,6 +4,7 @@ namespace App\Livewire\Admin\Settings;
 
 use App\Models\CbtSetting;
 use App\Models\User;
+use App\Services\ImageOptimizerService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -40,6 +41,8 @@ class Index extends Component
     public string $school_email = '';
 
     public string $school_website = '';
+
+    public string $school_social = '';
 
     public string $academic_year = '2026/2027';
 
@@ -86,6 +89,8 @@ class Index extends Component
 
     public bool $show_parent_character_score = true;
 
+    public bool $show_parent_rank = false;
+
     public bool $enable_device_binding = true;
 
     public function mount(): void
@@ -108,6 +113,7 @@ class Index extends Component
         $this->school_fax = CbtSetting::get('school_fax', '');
         $this->school_email = CbtSetting::get('school_email', '');
         $this->school_website = CbtSetting::get('school_website', '');
+        $this->school_social = CbtSetting::get('school_social', '');
         $this->academic_year = CbtSetting::get('academic_year', '2026/2027');
         $this->semester = CbtSetting::get('semester', 'Ganjil');
         $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
@@ -127,6 +133,7 @@ class Index extends Component
         $this->show_student_character_score = (bool) CbtSetting::get('show_student_character_score', true);
         $this->show_parent_cognitive_score = (bool) CbtSetting::get('show_parent_cognitive_score', true);
         $this->show_parent_character_score = (bool) CbtSetting::get('show_parent_character_score', true);
+        $this->show_parent_rank = (bool) CbtSetting::get('show_parent_rank', false);
         $this->enable_device_binding = (bool) CbtSetting::get('enable_device_binding', true);
     }
 
@@ -145,6 +152,7 @@ class Index extends Component
             'school_fax' => ['nullable', 'string', 'max:100'],
             'school_email' => ['nullable', 'email', 'max:150'],
             'school_website' => ['nullable', 'string', 'max:200'],
+            'school_social' => ['nullable', 'string', 'max:100'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
             'headmaster_nip' => ['nullable', 'string', 'max:50'],
             'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -169,12 +177,14 @@ class Index extends Component
             'token_lifetime_minutes.min' => 'Masa aktif token minimal 15 menit.',
         ]);
 
+        $optimizer = app(ImageOptimizerService::class);
+
         if ($this->school_logo) {
             if ($this->current_school_logo && Storage::disk('public')->exists($this->current_school_logo)) {
                 Storage::disk('public')->delete($this->current_school_logo);
             }
 
-            $logoPath = $this->school_logo->store('settings/logos', 'public');
+            $logoPath = $optimizer->convertToWebp($this->school_logo, 'settings/logos', 600, 88, 'public');
             CbtSetting::set('school_logo', $logoPath, 'school', 'string');
             $this->current_school_logo = $logoPath;
             $this->school_logo = null;
@@ -185,7 +195,7 @@ class Index extends Component
                 Storage::disk('public')->delete($this->current_dinas_logo);
             }
 
-            $dinasPath = $this->dinas_logo->store('settings/logos', 'public');
+            $dinasPath = $optimizer->convertToWebp($this->dinas_logo, 'settings/logos', 600, 88, 'public');
             CbtSetting::set('dinas_logo', $dinasPath, 'school', 'string');
             $this->current_dinas_logo = $dinasPath;
             $this->dinas_logo = null;
@@ -203,6 +213,7 @@ class Index extends Component
         CbtSetting::set('school_fax', $this->school_fax, 'school', 'string');
         CbtSetting::set('school_email', $this->school_email, 'school', 'string');
         CbtSetting::set('school_website', $this->school_website, 'school', 'string');
+        CbtSetting::set('school_social', $this->school_social, 'school', 'string');
         CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
         CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
@@ -222,6 +233,7 @@ class Index extends Component
         CbtSetting::set('show_student_character_score', $this->show_student_character_score, 'exam', 'boolean');
         CbtSetting::set('show_parent_cognitive_score', $this->show_parent_cognitive_score, 'exam', 'boolean');
         CbtSetting::set('show_parent_character_score', $this->show_parent_character_score, 'exam', 'boolean');
+        CbtSetting::set('show_parent_rank', $this->show_parent_rank, 'exam', 'boolean');
         CbtSetting::set('enable_device_binding', $this->enable_device_binding, 'exam', 'boolean');
 
         $this->dispatch('swal:alert', [

@@ -50,6 +50,7 @@ class User extends Authenticatable
         'can_manage_central_exam',
         'is_bk',
         'is_sekretaris_akademik',
+        'is_anggota_kesiswaan',
         'active_session_id',
         'last_seen_at',
         'password',
@@ -128,12 +129,18 @@ class User extends Authenticatable
             'can_manage_central_exam' => 'boolean',
             'is_bk' => 'boolean',
             'is_sekretaris_akademik' => 'boolean',
+            'is_anggota_kesiswaan' => 'boolean',
         ];
     }
 
     public function isAdmin(): bool
     {
         return $this->role === 'admin';
+    }
+
+    public function isWakaAkademik(): bool
+    {
+        return $this->role === 'waka_akademik';
     }
 
     public function isGuru(): bool
@@ -171,6 +178,11 @@ class User extends Authenticatable
         return (bool) $this->is_sekretaris_akademik;
     }
 
+    public function isAnggotaKesiswaan(): bool
+    {
+        return (bool) $this->is_anggota_kesiswaan;
+    }
+
     /**
      * Semua role efektif pengguna (mendukung guru multi-peran).
      *
@@ -187,6 +199,9 @@ class User extends Authenticatable
         }
         if ($this->isBk()) {
             $keys[] = 'bk';
+        }
+        if ($this->isAnggotaKesiswaan()) {
+            $keys[] = 'kesiswaan';
         }
         if ($this->isSekretarisAkademik()) {
             $keys[] = 'sekretaris_akademik';

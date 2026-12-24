@@ -12,6 +12,7 @@ use App\Http\Controllers\Portal\AcademicPortalController;
 use App\Http\Controllers\Portal\BukuPoinController;
 use App\Http\Controllers\Portal\ExecutivePortalController;
 use App\Http\Controllers\Portal\KesiswaanAndAbsenController;
+use App\Http\Controllers\Portal\PrestasiFlyerController;
 use App\Http\Controllers\Portal\SekretarisController;
 use App\Http\Controllers\Portal\SemesterArchiveController;
 use App\Http\Controllers\Print\DokumenUjianController;
@@ -55,6 +56,7 @@ use App\Livewire\Guru\Penilaian\Rekap as PenilaianRekap;
 use App\Livewire\Guru\Piket\AbsenHarian as GuruPiketAbsenHarian;
 use App\Livewire\Guru\Presensi\AgendaHarian as GuruAgendaHarian;
 use App\Livewire\Guru\Presensi\DaftarHadir as GuruDaftarHadir;
+use App\Livewire\Guru\Prestasi\Index as PrestasiIndex;
 use App\Livewire\Guru\Soal\Editor as SoalEditor;
 use App\Livewire\Guru\Soal\Index as SoalIndex;
 use App\Livewire\Guru\Soal\PaketDetail as SoalPaketDetail;
@@ -170,6 +172,14 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
     Route::delete('/buku-poin/{catatanPoin}', [BukuPoinController::class, 'destroy'])->name('buku-poin.destroy');
+    Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
+    Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
+    Route::get('/prestasi/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer.manual');
+    Route::get('/prestasi/flyer/batch', [PrestasiFlyerController::class, 'batch'])->name('prestasi.flyer.batch');
+    Route::post('/prestasi/flyer/batch-zip', [PrestasiFlyerController::class, 'downloadBatchZip'])->name('prestasi.flyer.batch-zip');
+    Route::post('/prestasi/flyer/presets', [PrestasiFlyerController::class, 'storePreset'])->name('prestasi.flyer.presets.store');
+    Route::delete('/prestasi/flyer/presets/{presetKey}', [PrestasiFlyerController::class, 'destroyPreset'])->name('prestasi.flyer.presets.destroy');
+    Route::get('/prestasi/{prestasi}/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer');
     Route::get('/audit-logs', AdminAuditLogsIndex::class)->name('audit-logs');
     Route::get('/backup', [BackupController::class, 'index'])->name('backup');
     Route::post('/backup', [BackupController::class, 'store'])->name('backup.store');
@@ -215,6 +225,14 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/bk', GuruBkIndex::class)->name('bk');
     Route::get('/buku-poin', GuruBukuPoinIndex::class)->name('buku-poin');
+    Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
+    Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
+    Route::get('/prestasi/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer.manual');
+    Route::get('/prestasi/flyer/batch', [PrestasiFlyerController::class, 'batch'])->name('prestasi.flyer.batch');
+    Route::post('/prestasi/flyer/batch-zip', [PrestasiFlyerController::class, 'downloadBatchZip'])->name('prestasi.flyer.batch-zip');
+    Route::post('/prestasi/flyer/presets', [PrestasiFlyerController::class, 'storePreset'])->name('prestasi.flyer.presets.store');
+    Route::delete('/prestasi/flyer/presets/{presetKey}', [PrestasiFlyerController::class, 'destroyPreset'])->name('prestasi.flyer.presets.destroy');
+    Route::get('/prestasi/{prestasi}/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer');
     Route::get('/bk/{catatanBk}/surat', [BkSuratController::class, 'show'])->name('bk.surat');
     Route::post('/bk/{catatanBk}/surat', [BkSuratController::class, 'store'])->name('bk.surat.store');
 });
@@ -265,6 +283,8 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
     Route::get('/dashboard', [AcademicPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');
+    Route::get('/piagam-ranking/export-paralel', [AcademicPortalController::class, 'exportParalelExcel'])->name('piagam-ranking.export-paralel');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
     Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
@@ -277,6 +297,14 @@ Route::middleware(['auth', 'role:wali_kelas,guru'])->prefix('wali-kelas')->name(
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
+    Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
+    Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
+    Route::get('/prestasi/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer.manual');
+    Route::get('/prestasi/flyer/batch', [PrestasiFlyerController::class, 'batch'])->name('prestasi.flyer.batch');
+    Route::post('/prestasi/flyer/batch-zip', [PrestasiFlyerController::class, 'downloadBatchZip'])->name('prestasi.flyer.batch-zip');
+    Route::post('/prestasi/flyer/presets', [PrestasiFlyerController::class, 'storePreset'])->name('prestasi.flyer.presets.store');
+    Route::delete('/prestasi/flyer/presets/{presetKey}', [PrestasiFlyerController::class, 'destroyPreset'])->name('prestasi.flyer.presets.destroy');
+    Route::get('/prestasi/{prestasi}/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer');
 });
 
 // Tenant Waka Akademik & Kurikulum (akses penuh 21 kelas + edit Nilai Ijazah)
@@ -284,13 +312,18 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/dashboard', [AcademicPortalController::class, 'dashboard'])->name('dashboard');
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');
+    Route::get('/piagam-ranking/export-paralel', [AcademicPortalController::class, 'exportParalelExcel'])->name('piagam-ranking.export-paralel');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
     Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/nr-mode', [AcademicPortalController::class, 'updateIjazahNrMode'])->name('nilai-ijazah.nr-mode');
     Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
     Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
+    Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
@@ -299,19 +332,32 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
+    Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
+    Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
+    Route::get('/prestasi/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer.manual');
+    Route::get('/prestasi/flyer/batch', [PrestasiFlyerController::class, 'batch'])->name('prestasi.flyer.batch');
+    Route::post('/prestasi/flyer/batch-zip', [PrestasiFlyerController::class, 'downloadBatchZip'])->name('prestasi.flyer.batch-zip');
+    Route::post('/prestasi/flyer/presets', [PrestasiFlyerController::class, 'storePreset'])->name('prestasi.flyer.presets.store');
+    Route::delete('/prestasi/flyer/presets/{presetKey}', [PrestasiFlyerController::class, 'destroyPreset'])->name('prestasi.flyer.presets.destroy');
+    Route::get('/prestasi/{prestasi}/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer');
 });
 
 // Nilai & Akademik di dalam Portal Admin (sidebar & layout Admin, akses penuh)
 Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin.akademik.')->group(function () {
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');
+    Route::get('/piagam-ranking/export-paralel', [AcademicPortalController::class, 'exportParalelExcel'])->name('piagam-ranking.export-paralel');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
     Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/nr-mode', [AcademicPortalController::class, 'updateIjazahNrMode'])->name('nilai-ijazah.nr-mode');
     Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
     Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
+    Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
@@ -331,13 +377,18 @@ Route::middleware(['auth', 'role:guru,admin'])->prefix('sekretaris')->name('sekr
     Route::get('/ujian/{ujian}/cetak-soal', [DokumenUjianController::class, 'cetakSoal'])->name('ujian.cetak-soal');
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');
+    Route::get('/piagam-ranking/export-paralel', [AcademicPortalController::class, 'exportParalelExcel'])->name('piagam-ranking.export-paralel');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
     Route::get('/rekap-semester', [AcademicPortalController::class, 'rekapSemester'])->name('rekap-semester');
     Route::get('/export-semester', [AcademicPortalController::class, 'exportSemesterCsv'])->name('export-semester');
     Route::get('/nilai-ijazah', [AcademicPortalController::class, 'nilaiIjazah'])->name('nilai-ijazah');
     Route::post('/nilai-ijazah/pull-nr', [AcademicPortalController::class, 'pullIjazahNr'])->name('nilai-ijazah.pull-nr');
+    Route::post('/nilai-ijazah/nr-mode', [AcademicPortalController::class, 'updateIjazahNrMode'])->name('nilai-ijazah.nr-mode');
     Route::post('/nilai-ijazah/pull-cbt', [AcademicPortalController::class, 'pullIjazahUtCbt'])->name('nilai-ijazah.pull-cbt');
     Route::post('/nilai-ijazah/save', [AcademicPortalController::class, 'saveIjazah'])->name('nilai-ijazah.save');
+    Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
+    Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
@@ -347,12 +398,22 @@ Route::middleware(['auth', 'role:guru,admin'])->prefix('sekretaris')->name('sekr
 // Tenant Kesiswaan (Nilai Rapor Global, Rekap Kehadiran Piket, Catatan BK)
 Route::middleware(['auth', 'role:kesiswaan,admin'])->prefix('kesiswaan')->name('kesiswaan.')->group(function () {
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
+    Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');
+    Route::get('/piagam-ranking/export-paralel', [AcademicPortalController::class, 'exportParalelExcel'])->name('piagam-ranking.export-paralel');
     Route::get('/export-matrix', [AcademicPortalController::class, 'exportMatrixCsv'])->name('export-matrix');
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
     Route::get('/export-absen', [KesiswaanAndAbsenController::class, 'exportAbsenCsv'])->name('export-absen');
     Route::get('/catatan-bk', [KesiswaanAndAbsenController::class, 'catatanBk'])->name('catatan-bk');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
     Route::get('/buku-poin/export', [BukuPoinController::class, 'exportExcel'])->name('buku-poin.export');
+    Route::get('/prestasi', PrestasiIndex::class)->name('prestasi');
+    Route::get('/prestasi/cetak-buku', [PrestasiFlyerController::class, 'cetakBuku'])->name('prestasi.cetak-buku');
+    Route::get('/prestasi/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer.manual');
+    Route::get('/prestasi/flyer/batch', [PrestasiFlyerController::class, 'batch'])->name('prestasi.flyer.batch');
+    Route::post('/prestasi/flyer/batch-zip', [PrestasiFlyerController::class, 'downloadBatchZip'])->name('prestasi.flyer.batch-zip');
+    Route::post('/prestasi/flyer/presets', [PrestasiFlyerController::class, 'storePreset'])->name('prestasi.flyer.presets.store');
+    Route::delete('/prestasi/flyer/presets/{presetKey}', [PrestasiFlyerController::class, 'destroyPreset'])->name('prestasi.flyer.presets.destroy');
+    Route::get('/prestasi/{prestasi}/flyer', [PrestasiFlyerController::class, 'show'])->name('prestasi.flyer');
 });
 
 // Cetak Lembar Dialog & Refleksi Restitusi (A4) serta Rekap Per Individu & Per Kelas

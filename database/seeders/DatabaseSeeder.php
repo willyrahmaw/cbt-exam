@@ -1421,5 +1421,8 @@ class DatabaseSeeder extends Seeder
 
         // 22. CONTOH SOAL BERBASIS WACANA
         $this->call(WacanaUjianSeeder::class);
+
+        // 23. DATA ANAK BERPRESTASI (OSN, O2SN, FLSN, FL2SN, LUAR DINAS)
+        $this->call(PrestasiSiswaSeeder::class);
     }
 }

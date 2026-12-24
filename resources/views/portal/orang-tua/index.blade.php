@@ -246,6 +246,61 @@
                         </div>
                     </a>
                 </div>
+
+                <!-- Kartu Prestasi & Poin Apresiasi -->
+                <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-5 shadow-xs space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div>
+                            <h3 class="font-bold text-sm text-neutral-900 dark:text-white">Prestasi &amp; Poin Apresiasi</h3>
+                            <p class="text-xs text-neutral-500 mt-0.5">Riwayat kejuaraan dan akumulasi poin apresiasi positif anak.</p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold tabular-nums">
+                                +{{ $totalPoinApresiasi ?? 0 }} Poin Apresiasi
+                            </span>
+                            @if (!empty($showParentRank) && !empty($studentClassRank))
+                                <span class="px-3 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200 text-xs font-bold">
+                                    Peringkat ke-{{ $studentClassRank['rank'] }} Kelas {{ $studentClassRank['kelas_nama'] }}
+                                </span>
+                            @endif
+                        </div>
+                    </div>
+
+                    @if (($prestasiRecords ?? collect())->isNotEmpty())
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            @foreach ($prestasiRecords as $prestasi)
+                                <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/40 p-3.5 flex items-start justify-between gap-3">
+                                    <div class="min-w-0">
+                                        <div class="flex flex-wrap items-center gap-1.5 mb-1">
+                                            <span class="px-2 py-0.5 rounded-md bg-emerald-100 text-emerald-800 text-[10px] font-bold">
+                                                {{ $prestasi->peringkat }}
+                                            </span>
+                                            <span class="px-2 py-0.5 rounded-md bg-sky-100 text-sky-800 text-[10px] font-semibold">
+                                                {{ $prestasi->kategori_lomba }} &bull; {{ $prestasi->tingkat }}
+                                            </span>
+                                        </div>
+                                        <p class="text-xs font-bold text-neutral-900 dark:text-white">{{ $prestasi->nama_lomba }}</p>
+                                        <p class="text-[11px] text-neutral-500 mt-0.5">
+                                            {{ $prestasi->nama_penyelenggara }}
+                                            @if ($prestasi->tanggal_lomba)
+                                                &bull; {{ $prestasi->tanggal_lomba->translatedFormat('d M Y') }}
+                                            @endif
+                                        </p>
+                                    </div>
+                                    @if ($prestasi->poin_apresiasi > 0)
+                                        <span class="shrink-0 px-2 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold tabular-nums">
+                                            +{{ $prestasi->poin_apresiasi }} poin
+                                        </span>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
+                    @else
+                        <div class="rounded-xl border border-dashed border-neutral-300 dark:border-neutral-700 p-4 text-center text-xs text-neutral-500">
+                            Belum ada data prestasi lomba yang ditampilkan untuk anak Anda.
+                        </div>
+                    @endif
+                </div>
             </div>
             @endif
 

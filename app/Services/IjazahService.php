@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CbtSetting;
 use App\Models\ExamAttempt;
 use App\Models\IjazahEntry;
 use App\Models\MataPelajaran;
@@ -11,9 +12,61 @@ use Illuminate\Support\Facades\DB;
 
 class IjazahService
 {
+    public const MODE_1_TO_6 = '1-6';
+
+    public const MODE_1_TO_5 = '1-5';
+
     public function __construct(
         private readonly AcademicRecapService $recapService,
     ) {}
+
+    public function getNrMode(string $tahunPelajaran): string
+    {
+        $val = (string) CbtSetting::get($this->nrModeSettingKey($tahunPelajaran), self::MODE_1_TO_6);
+
+        return $val === self::MODE_1_TO_5 ? self::MODE_1_TO_5 : self::MODE_1_TO_6;
+    }
+
+    public function setNrMode(string $tahunPelajaran, string $mode): string
+    {
+        $normalized = $mode === self::MODE_1_TO_5 ? self::MODE_1_TO_5 : self::MODE_1_TO_6;
+        CbtSetting::set($this->nrModeSettingKey($tahunPelajaran), $normalized, 'academic', 'string');
+
+        return $normalized;
+    }
+
+    public function nrModeLabel(string $mode): string
+    {
+        return $mode === self::MODE_1_TO_5 ? 'Sem 1–5' : 'Sem 1–6';
+    }
+
+    /**
+     * Hitung rata-rata NR sesuai mode TP ('1-6' atau '1-5').
+     *
+     * @param  array<int, float|null>  $semesters
+     */
+    public function calculateNrRata(array $semesters, string $mode): ?float
+    {
+        $maxSem = $mode === self::MODE_1_TO_5 ? 5 : 6;
+        $filled = [];
+        for ($s = 1; $s <= $maxSem; $s++) {
+            $val = $semesters[$s] ?? null;
+            if ($val !== null) {
+                $filled[] = (float) $val;
+            }
+        }
+
+        return $filled !== []
+            ? round(array_sum($filled) / count($filled), 2)
+            : null;
+    }
+
+    private function nrModeSettingKey(string $tahunPelajaran): string
+    {
+        $slug = preg_replace('/[^0-9a-zA-Z]+/', '_', trim($tahunPelajaran));
+
+        return 'ijazah_nr_mode_'.strtolower(trim((string) $slug, '_'));
+    }
 
     /**
      * Hitung AS dan NI sesuai rumus resmi:
@@ -166,14 +219,16 @@ class IjazahService
     }
 
     /**
-     * Tarik otomatis Nilai Rapor Semester 1 s.d. 6 ke tabel Nilai Ijazah.
+     * Tarik otomatis Nilai Rapor Semester 1 s.d. 6 ke tabel Nilai Ijazah,
+     * dan hitung NR sesuai mode TP aktif ('1-6' atau '1-5').
      */
     public function pullNrFromRapor(int $kelasId, int $mataPelajaranId, string $tahunPelajaran, int $actorId): int
     {
         $raporRows = $this->recapService->getSemester1To6ByMapel($kelasId, $mataPelajaranId);
+        $mode = $this->getNrMode($tahunPelajaran);
         $updated = 0;
 
-        DB::transaction(function () use ($raporRows, $kelasId, $mataPelajaranId, $tahunPelajaran, $actorId, &$updated): void {
+        DB::transaction(function () use ($raporRows, $kelasId, $mataPelajaranId, $tahunPelajaran, $actorId, $mode, &$updated): void {
             foreach ($raporRows as $r) {
                 $entry = IjazahEntry::firstOrNew([
                     'siswa_id' => $r['siswa_id'],
@@ -182,10 +237,12 @@ class IjazahService
                 ]);
 
                 $entry->kelas_id = $kelasId;
+                $sems = [];
                 for ($s = 1; $s <= 6; $s++) {
                     $entry->{"nr_sem_{$s}"} = $r['semesters'][$s];
+                    $sems[$s] = $r['semesters'][$s];
                 }
-                $entry->nr_rata = $r['nr_rata'];
+                $entry->nr_rata = $this->calculateNrRata($sems, $mode);
 
                 $calc = $this->calculateScores(
                     $entry->nr_rata,
@@ -193,6 +250,44 @@ class IjazahService
                     $entry->up_score,
                     (bool) $entry->has_praktik
                 );
+                $entry->as_score = $calc['as_score'];
+                $entry->nilai_ijazah = $calc['nilai_ijazah'];
+                $entry->updated_by = $actorId;
+                $entry->save();
+                $updated++;
+            }
+        });
+
+        return $updated;
+    }
+
+    /**
+     * Hitung ulang seluruh NR & NI pada satu Tahun Pelajaran sesuai mode baru ('1-6' atau '1-5'),
+     * tanpa menghapus nilai S6 yang sudah tersimpan di database.
+     */
+    public function recalculateByYearAndMode(string $tahunPelajaran, string $mode, int $actorId): int
+    {
+        $normalized = $mode === self::MODE_1_TO_5 ? self::MODE_1_TO_5 : self::MODE_1_TO_6;
+        $updated = 0;
+
+        DB::transaction(function () use ($tahunPelajaran, $normalized, $actorId, &$updated): void {
+            $entries = IjazahEntry::where('tahun_pelajaran', $tahunPelajaran)->get();
+
+            foreach ($entries as $entry) {
+                $sems = [];
+                for ($s = 1; $s <= 6; $s++) {
+                    $sems[$s] = $entry->{"nr_sem_{$s}"};
+                }
+
+                $nrRata = $this->calculateNrRata($sems, $normalized);
+                $calc = $this->calculateScores(
+                    $nrRata,
+                    $entry->ut_score,
+                    $entry->up_score,
+                    (bool) $entry->has_praktik
+                );
+
+                $entry->nr_rata = $calc['nr_rata'];
                 $entry->as_score = $calc['as_score'];
                 $entry->nilai_ijazah = $calc['nilai_ijazah'];
                 $entry->updated_by = $actorId;
@@ -270,21 +365,17 @@ class IjazahService
         array $draftRows,
         int $actorId
     ): void {
-        DB::transaction(function () use ($draftRows, $kelasId, $mataPelajaranId, $tahunPelajaran, $actorId): void {
+        $mode = $this->getNrMode($tahunPelajaran);
+
+        DB::transaction(function () use ($draftRows, $kelasId, $mataPelajaranId, $tahunPelajaran, $actorId, $mode): void {
             foreach ($draftRows as $siswaId => $row) {
                 $sems = [];
-                $filled = [];
                 for ($s = 1; $s <= 6; $s++) {
-                    $val = $this->sanitize($row["nr_sem_{$s}"] ?? null);
-                    $sems[$s] = $val;
-                    if ($val !== null) {
-                        $filled[] = $val;
-                    }
+                    $sems[$s] = $this->sanitize($row["nr_sem_{$s}"] ?? null);
                 }
 
-                $nrRata = $filled !== []
-                    ? round(array_sum($filled) / count($filled), 2)
-                    : $this->sanitize($row['nr_rata'] ?? null);
+                $nrRata = $this->calculateNrRata($sems, $mode)
+                    ?? $this->sanitize($row['nr_rata'] ?? null);
 
                 $utScore = $this->sanitize($row['ut_score'] ?? null);
                 $upScore = $this->sanitize($row['up_score'] ?? null);
@@ -318,6 +409,129 @@ class IjazahService
                 );
             }
         });
+    }
+
+    /**
+     * Import nilai rapor S1-S6, UT, UP, dan Ada UP dari array baris spreadsheet (.xlsx/.csv).
+     * Baris pertama dianggap header. Sel kosong TIDAK menimpa nilai lama di database.
+     *
+     * @param  array<int, array<int, mixed>>  $sheetRows
+     * @return array{imported: int, skipped: int}
+     */
+    public function importFromArray(
+        int $kelasId,
+        int $mataPelajaranId,
+        string $tahunPelajaran,
+        array $sheetRows,
+        int $actorId
+    ): array {
+        $students = User::where('role', 'siswa')
+            ->where('kelas_id', $kelasId)
+            ->where('is_active', true)
+            ->get(['id', 'nis', 'nomor_induk', 'nomor_peserta']);
+
+        $byNis = [];
+        $byPeserta = [];
+        foreach ($students as $student) {
+            foreach ([$student->nis, $student->nomor_induk] as $code) {
+                $key = trim((string) $code);
+                if ($key !== '') {
+                    $byNis[mb_strtolower($key)] = $student;
+                }
+            }
+            $pesertaKey = trim((string) $student->nomor_peserta);
+            if ($pesertaKey !== '') {
+                $byPeserta[mb_strtolower($pesertaKey)] = $student;
+            }
+        }
+
+        $mode = $this->getNrMode($tahunPelajaran);
+        $imported = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($sheetRows, $byNis, $byPeserta, $kelasId, $mataPelajaranId, $tahunPelajaran, $actorId, $mode, &$imported, &$skipped): void {
+            foreach ($sheetRows as $index => $cols) {
+                if ($index === 0) {
+                    continue;
+                }
+
+                $nisRaw = mb_strtolower(trim((string) ($cols[0] ?? '')));
+                $pesertaRaw = mb_strtolower(trim((string) ($cols[1] ?? '')));
+
+                if ($nisRaw === '' && $pesertaRaw === '' && trim((string) ($cols[2] ?? '')) === '') {
+                    continue;
+                }
+
+                /** @var User|null $student */
+                $student = ($nisRaw !== '' ? ($byNis[$nisRaw] ?? null) : null)
+                    ?? ($pesertaRaw !== '' ? ($byPeserta[$pesertaRaw] ?? null) : null);
+
+                if (! $student) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $entry = IjazahEntry::firstOrNew([
+                    'siswa_id' => $student->id,
+                    'mata_pelajaran_id' => $mataPelajaranId,
+                    'tahun_pelajaran' => $tahunPelajaran,
+                ]);
+                $entry->kelas_id = $kelasId;
+
+                for ($s = 1; $s <= 6; $s++) {
+                    $parsed = $this->sanitizeSpreadsheetScore($cols[2 + $s] ?? null);
+                    if ($parsed !== null) {
+                        $entry->{"nr_sem_{$s}"} = $parsed;
+                    }
+                }
+
+                $hasPraktikRaw = mb_strtolower(trim((string) ($cols[9] ?? '')));
+                if ($hasPraktikRaw !== '') {
+                    $entry->has_praktik = in_array($hasPraktikRaw, ['ya', 'yes', 'y', '1', 'true'], true);
+                }
+
+                $utParsed = $this->sanitizeSpreadsheetScore($cols[10] ?? null);
+                if ($utParsed !== null) {
+                    $entry->ut_score = $utParsed;
+                }
+
+                $upParsed = $this->sanitizeSpreadsheetScore($cols[11] ?? null);
+                if ($upParsed !== null) {
+                    $entry->up_score = $upParsed;
+                }
+
+                $sems = [];
+                for ($s = 1; $s <= 6; $s++) {
+                    $sems[$s] = $entry->{"nr_sem_{$s}"};
+                }
+
+                $nrRata = $this->calculateNrRata($sems, $mode);
+                $calc = $this->calculateScores($nrRata, $entry->ut_score, $entry->up_score, (bool) $entry->has_praktik);
+
+                $entry->nr_rata = $calc['nr_rata'];
+                $entry->as_score = $calc['as_score'];
+                $entry->nilai_ijazah = $calc['nilai_ijazah'];
+                $entry->updated_by = $actorId;
+                $entry->save();
+                $imported++;
+            }
+        });
+
+        return ['imported' => $imported, 'skipped' => $skipped];
+    }
+
+    private function sanitizeSpreadsheetScore(mixed $val): ?float
+    {
+        if ($val === null) {
+            return null;
+        }
+        $str = trim((string) $val);
+        if ($str === '' || $str === '-') {
+            return null;
+        }
+
+        return $this->sanitize(str_replace(',', '.', $str));
     }
 
     private function sanitize(mixed $val): ?float

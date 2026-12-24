@@ -12,9 +12,11 @@ use App\Models\ExamCharacterReport;
 use App\Models\GradebookEntry;
 use App\Models\Kelas;
 use App\Models\KolaborasiOrtu;
+use App\Models\PrestasiSiswa;
 use App\Models\SupervisionNote;
 use App\Models\Ujian;
 use App\Models\User;
+use App\Services\AcademicRecapService;
 use App\Services\AcademicSummaryService;
 use App\Services\LoginPageSettingsService;
 use Carbon\Carbon;
@@ -30,6 +32,7 @@ class ExecutivePortalController extends Controller
 {
     public function __construct(
         private readonly AcademicSummaryService $summaryService,
+        private readonly AcademicRecapService $recapService,
     ) {}
 
     public function orangTua(Request $request): Response
@@ -46,12 +49,17 @@ class ExecutivePortalController extends Controller
         $recentAbsences = collect();
         $apresiasiRecords = collect();
         $restitusiRecords = collect();
+        $prestasiRecords = collect();
         $kolaborasiList = collect();
+        $totalPoinApresiasi = 0;
+        $studentClassRank = null;
         $summaryStats = [
             'percent_hadir' => null,
             'avg_ujian' => null,
             'total_ujian' => 0,
             'total_apresiasi' => 0,
+            'total_poin_apresiasi' => 0,
+            'total_prestasi' => 0,
             'total_restitusi' => 0,
             'total_perlu_tindak_lanjut' => 0,
             'has_alpa_alert' => false,
@@ -130,11 +138,19 @@ class ExecutivePortalController extends Controller
                 ->where('tampil_di_ortu', true);
 
             $totalApresiasi = (clone $baseParentNotes)->where('jenis', 'reward')->count();
+            $totalPoinApresiasi = (int) (clone $baseParentNotes)->where('jenis', 'reward')->sum('poin');
             $totalRestitusi = (clone $baseParentNotes)->where('jenis', 'pelanggaran')->count();
             $totalPerluTindakLanjut = (clone $baseParentNotes)
                 ->where('jenis', 'pelanggaran')
                 ->where('status_restitusi', 'perlu_tindak_lanjut')
                 ->count();
+
+            $prestasiRecords = PrestasiSiswa::query()
+                ->where('siswa_id', $student->id)
+                ->where('tampil_di_ortu', true)
+                ->orderByDesc('tanggal_lomba')
+                ->orderByDesc('id')
+                ->get();
 
             $apresiasiRecords = (clone $baseParentNotes)
                 ->where('jenis', 'reward')
@@ -162,6 +178,8 @@ class ExecutivePortalController extends Controller
                 'avg_ujian' => $avgUjian !== null ? round((float) $avgUjian, 1) : null,
                 'total_ujian' => $totalUjian,
                 'total_apresiasi' => $totalApresiasi,
+                'total_poin_apresiasi' => $totalPoinApresiasi,
+                'total_prestasi' => $prestasiRecords->count(),
                 'total_restitusi' => $totalRestitusi,
                 'total_perlu_tindak_lanjut' => $totalPerluTindakLanjut,
                 'has_alpa_alert' => $a >= 3,
@@ -170,6 +188,24 @@ class ExecutivePortalController extends Controller
 
         $showParentCognitive = (bool) CbtSetting::get('show_parent_cognitive_score', true);
         $showParentCharacter = (bool) CbtSetting::get('show_parent_character_score', true);
+        $showParentRank = (bool) CbtSetting::get('show_parent_rank', false);
+
+        if ($student && $showParentRank && $student->kelas_id) {
+            $activeYear = (string) CbtSetting::get('academic_year', '2026/2027');
+            $rawSem = (string) CbtSetting::get('semester', '1(Ganjil)');
+            $activeSemester = str_contains(mb_strtolower($rawSem), 'genap') || str_contains($rawSem, '2') ? '2(Genap)' : '1(Ganjil)';
+            $matrix = $this->recapService->getClassMatrix((int) $student->kelas_id, $activeSemester, $activeYear, 'nilai_rapor');
+            $studentRow = collect($matrix['rows'])->firstWhere('siswa_id', $student->id);
+            if ($studentRow && $studentRow['rank'] !== null) {
+                $studentClassRank = [
+                    'rank' => (int) $studentRow['rank'],
+                    'kelas_nama' => $student->kelas?->nama ?? '-',
+                    'semester' => $activeSemester,
+                    'tahun_pelajaran' => $activeYear,
+                    'avg' => $studentRow['avg'],
+                ];
+            }
+        }
 
         $allowedTabs = ['ringkasan', 'kehadiran', 'restitusi'];
         if ($showParentCognitive) {
@@ -207,6 +243,10 @@ class ExecutivePortalController extends Controller
             'activeTab' => $activeTab,
             'showParentCognitive' => $showParentCognitive,
             'showParentCharacter' => $showParentCharacter,
+            'showParentRank' => $showParentRank,
+            'studentClassRank' => $studentClassRank,
+            'prestasiRecords' => $prestasiRecords,
+            'totalPoinApresiasi' => $totalPoinApresiasi,
             'attempts' => $showParentCognitive ? $attempts : collect(),
             'characterReports' => $showParentCharacter ? $characterReports : collect(),
             'gradebookEntries' => $showParentCognitive ? $gradebookEntries : collect(),

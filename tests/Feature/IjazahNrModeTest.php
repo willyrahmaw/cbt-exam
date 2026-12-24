@@ -1,0 +1,88 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\IjazahEntry;
+use App\Models\Kelas;
+use App\Models\MataPelajaran;
+use App\Models\User;
+use App\Services\IjazahService;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class IjazahNrModeTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_mode_is_per_tahun_pelajaran_and_recalculates_without_deleting_s6(): void
+    {
+        $waka = User::factory()->create(['role' => 'waka_akademik', 'is_active' => true]);
+        $kelas = Kelas::create(['nama' => 'IX-A', 'tingkat' => '9']);
+        $mapel = MataPelajaran::create(['kode' => 'MTK', 'nama' => 'Matematika']);
+        $siswa = User::factory()->create(['role' => 'siswa', 'kelas_id' => $kelas->id, 'is_active' => true]);
+
+        $service = app(IjazahService::class);
+
+        // Simpan nilai S1..S6 di TP 2026/2027 (default mode 1-6)
+        $service->saveEntries($kelas->id, $mapel->id, '2026/2027', [
+            $siswa->id => [
+                'nr_sem_1' => 80,
+                'nr_sem_2' => 80,
+                'nr_sem_3' => 80,
+                'nr_sem_4' => 80,
+                'nr_sem_5' => 80,
+                'nr_sem_6' => 98,
+                'ut_score' => 90,
+                'has_praktik' => false,
+            ],
+        ], $waka->id);
+
+        $entry = IjazahEntry::where('siswa_id', $siswa->id)
+            ->where('tahun_pelajaran', '2026/2027')
+            ->firstOrFail();
+
+        // Mode 1-6: (80*5 + 98) / 6 = 83.00; NI = 0.6*83 + 0.4*90 = 49.8 + 36 = 85.80
+        $this->assertSame('1-6', $service->getNrMode('2026/2027'));
+        $this->assertEquals(83.0, $entry->nr_rata);
+        $this->assertEquals(85.8, $entry->nilai_ijazah);
+
+        // Ubah TP 2026/2027 menjadi mode 1-5 melalui endpoint waka
+        $response = $this->actingAs($waka)->post(route('waka.nilai-ijazah.nr-mode'), [
+            'tahun_pelajaran' => '2026/2027',
+            'nr_mode' => '1-5',
+        ]);
+        $response->assertRedirect();
+
+        $entry->refresh();
+        // Mode 1-5: S6 diabaikan -> (80*5)/5 = 80.00; NI = 0.6*80 + 0.4*90 = 48 + 36 = 84.00
+        $this->assertSame('1-5', $service->getNrMode('2026/2027'));
+        $this->assertSame('1-6', $service->getNrMode('2025/2026'));
+        $this->assertEquals(98.0, $entry->nr_sem_6);
+        $this->assertEquals(80.0, $entry->nr_rata);
+        $this->assertEquals(84.0, $entry->nilai_ijazah);
+
+        // Halaman detail menampilkan label mode 1-5 dan peringatan S6 tidak dihitung
+        $this->actingAs($waka)
+            ->get(route('waka.nilai-ijazah', [
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => '2026/2027',
+                'mode' => 'detail',
+                'mapel_id' => $mapel->id,
+            ]))
+            ->assertOk()
+            ->assertSee('Sem 1–5')
+            ->assertSee('tidak dihitung');
+    }
+
+    public function test_non_editor_role_cannot_change_nr_mode(): void
+    {
+        $waliKelas = User::factory()->create(['role' => 'wali_kelas', 'is_active' => true]);
+
+        $this->actingAs($waliKelas)
+            ->post(route('waka.nilai-ijazah.nr-mode'), [
+                'tahun_pelajaran' => '2026/2027',
+                'nr_mode' => '1-5',
+            ])
+            ->assertForbidden();
+    }
+}

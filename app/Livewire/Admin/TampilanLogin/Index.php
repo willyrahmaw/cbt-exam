@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\TampilanLogin;
 use App\Models\AuditLog;
 use App\Models\CbtSetting;
 use App\Models\User;
+use App\Services\ImageOptimizerService;
 use App\Services\LoginPageSettingsService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
@@ -106,11 +107,13 @@ class Index extends Component
         CbtSetting::set('login_bg_text_size', (string) $this->bg_text_size);
         CbtSetting::set('login_bg_text_rotate', (string) $this->bg_text_rotate);
 
+        $optimizer = app(ImageOptimizerService::class);
+
         if ($this->logoUpload) {
             if ($this->logoPath && Storage::disk('public')->exists($this->logoPath)) {
                 Storage::disk('public')->delete($this->logoPath);
             }
-            $this->logoPath = $this->logoUpload->store('login_branding', 'public');
+            $this->logoPath = $optimizer->convertToWebp($this->logoUpload, 'login_branding', 600, 88, 'public');
             CbtSetting::set('login_logo_path', $this->logoPath);
             $this->logoUpload = null;
         }
@@ -119,7 +122,7 @@ class Index extends Component
             if ($this->coverPath && Storage::disk('public')->exists($this->coverPath)) {
                 Storage::disk('public')->delete($this->coverPath);
             }
-            $this->coverPath = $this->coverUpload->store('login_branding', 'public');
+            $this->coverPath = $optimizer->convertToWebp($this->coverUpload, 'login_branding', 1600, 84, 'public');
             CbtSetting::set('login_cover_image_path', $this->coverPath);
             $this->coverUpload = null;
         }
@@ -128,7 +131,7 @@ class Index extends Component
             if ($this->bgImagePath && Storage::disk('public')->exists($this->bgImagePath)) {
                 Storage::disk('public')->delete($this->bgImagePath);
             }
-            $this->bgImagePath = $this->bgImageUpload->store('login_branding', 'public');
+            $this->bgImagePath = $optimizer->convertToWebp($this->bgImageUpload, 'login_branding', 1920, 82, 'public');
             CbtSetting::set('login_bg_image_path', $this->bgImagePath);
             $this->bgImageUpload = null;
         }

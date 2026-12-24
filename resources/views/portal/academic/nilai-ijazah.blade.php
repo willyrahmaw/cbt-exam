@@ -70,20 +70,37 @@
             <button type="submit" class="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold cursor-pointer">Tampilkan</button>
         </form>
 
+        <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
+            <div class="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex flex-wrap items-center gap-2">
+                <span>Dasar NR Rapor (TP {{ $tahunPelajaran }}):</span>
+                <span class="px-2.5 py-0.5 rounded-lg font-bold {{ $nrMode === '1-5' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800' }}">
+                    {{ $nrModeLabel }}
+                </span>
+                @if ($nrMode === '1-5')
+                    <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung)</span>
+                @endif
+            </div>
+            @if (auth()->user()?->isAdmin())
+                <a href="{{ route('admin.tahun-pelajaran') }}" class="text-xs font-bold text-primary hover:underline">
+                    Ubah di Menu Tahun Pelajaran &rarr;
+                </a>
+            @endif
+        </div>
+
         @if ($mode === 'detail' && $canEditIjazah && $selectedMapelId > 0)
             <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center gap-3">
-                <form method="POST" action="{{ route('waka.nilai-ijazah.pull-nr') }}">
+                <form method="POST" action="{{ route("{$routePrefix}.nilai-ijazah.pull-nr") }}">
                     @csrf
                     <input type="hidden" name="kelas_id" value="{{ $selectedKelas->id }}">
                     <input type="hidden" name="mata_pelajaran_id" value="{{ $selectedMapelId }}">
                     <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
                     <button type="submit" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer">
-                        Get NR Rapor Sem 1–6
+                        Get NR Rapor {{ $nrModeLabel }}
                     </button>
                 </form>
 
                 @if ($ujians->isNotEmpty())
-                    <form method="POST" action="{{ route('waka.nilai-ijazah.pull-cbt') }}" class="flex items-center gap-2">
+                    <form method="POST" action="{{ route("{$routePrefix}.nilai-ijazah.pull-cbt") }}" class="flex items-center gap-2">
                         @csrf
                         <input type="hidden" name="kelas_id" value="{{ $selectedKelas->id }}">
                         <input type="hidden" name="mata_pelajaran_id" value="{{ $selectedMapelId }}">
@@ -98,6 +115,25 @@
                         </button>
                     </form>
                 @endif
+
+                <div class="w-full pt-2 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center gap-2">
+                    <a
+                        href="{{ route("{$routePrefix}.nilai-ijazah.template", ['kelas_id' => $selectedKelas->id, 'mapel_id' => $selectedMapelId, 'tahun_pelajaran' => $tahunPelajaran]) }}"
+                        class="px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold"
+                    >
+                        Download Template Excel
+                    </a>
+                    <form method="POST" action="{{ route("{$routePrefix}.nilai-ijazah.import") }}" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2">
+                        @csrf
+                        <input type="hidden" name="kelas_id" value="{{ $selectedKelas->id }}">
+                        <input type="hidden" name="mata_pelajaran_id" value="{{ $selectedMapelId }}">
+                        <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
+                        <input type="file" name="file" accept=".xlsx,.xls,.csv" required class="text-xs text-neutral-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-100 file:text-neutral-700 hover:file:bg-neutral-200" />
+                        <button type="submit" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                            Import Excel (S1–S6)
+                        </button>
+                    </form>
+                </div>
             </div>
         @elseif (! $canEditIjazah)
             <div class="text-xs text-amber-700 dark:text-amber-300 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 rounded-xl px-3 py-2">
@@ -110,7 +146,7 @@
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
             <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800">
                 <h2 class="font-bold text-base">Rekap Nilai Ijazah Keseluruhan Mata Pelajaran — Kelas {{ $selectedKelas->nama }}</h2>
-                <p class="text-xs text-neutral-500">Tahun Pelajaran {{ $tahunPelajaran }} • Rumus NI = (60% NR Sem 1–6) + (40% AS)</p>
+                <p class="text-xs text-neutral-500">Tahun Pelajaran {{ $tahunPelajaran }} • Rumus NI = (60% NR {{ $nrModeLabel }}) + (40% AS)</p>
             </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-xs text-left border-collapse">
@@ -167,10 +203,16 @@
         <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 overflow-hidden">
             <div class="px-5 py-4 border-b border-neutral-100 dark:border-neutral-800">
                 <h2 class="font-bold text-base">Daftar Nilai Ijazah (NI = 60% NR + 40% AS) — Kelas {{ $selectedKelas->nama }}</h2>
-                <p class="text-xs text-neutral-500">AS = rata-rata (UT + UP) jika ada ujian praktik, atau UT saja jika tanpa ujian praktik.</p>
+                <p class="text-xs text-neutral-500">
+                    Dasar NR TP {{ $tahunPelajaran }}: <strong>{{ $nrModeLabel }}</strong>
+                    @if ($nrMode === '1-5')
+                        <span class="text-amber-600 dark:text-amber-400">• Kolom S6 tidak dihitung ke NR (data tetap tersimpan)</span>
+                    @endif
+                    • AS = rata-rata (UT + UP) jika ada ujian praktik, atau UT saja jika tanpa ujian praktik.
+                </p>
             </div>
 
-            <form method="POST" action="{{ $canEditIjazah ? route('waka.nilai-ijazah.save') : '#' }}">
+            <form method="POST" action="{{ $canEditIjazah ? route("{$routePrefix}.nilai-ijazah.save") : '#' }}">
                 @if ($canEditIjazah)
                     @csrf
                     <input type="hidden" name="kelas_id" value="{{ $selectedKelas->id }}">
@@ -185,9 +227,15 @@
                                 <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">No</th>
                                 <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[160px]">Nama Siswa</th>
                                 @for ($s = 1; $s <= 6; $s++)
-                                    <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">S{{ $s }}</th>
+                                    @php $isIgnoredSem = ($s === 6 && $nrMode === '1-5'); @endphp
+                                    <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center {{ $isIgnoredSem ? 'bg-neutral-200/70 dark:bg-neutral-800 text-neutral-400' : '' }}">
+                                        S{{ $s }}
+                                        @if ($isIgnoredSem)
+                                            <span class="block text-[9px] font-normal">(tidak dihitung)</span>
+                                        @endif
+                                    </th>
                                 @endfor
-                                <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center bg-sky-50 dark:bg-sky-950/30">NR (60%)</th>
+                                <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center bg-sky-50 dark:bg-sky-950/30">NR {{ $nrModeLabel }} (60%)</th>
                                 <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Ada UP?</th>
                                 <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">UT (Tulis)</th>
                                 <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">UP (Praktik)</th>
@@ -202,7 +250,8 @@
                                     <td class="px-2 py-1.5 border border-neutral-200 dark:border-neutral-800 text-center">{{ $r['no'] }}</td>
                                     <td class="px-3 py-1.5 border border-neutral-200 dark:border-neutral-800 font-semibold">{{ $r['name'] }}</td>
                                     @for ($s = 1; $s <= 6; $s++)
-                                        <td class="p-1 border border-neutral-200 dark:border-neutral-800 text-center">
+                                        @php $isIgnoredSem = ($s === 6 && $nrMode === '1-5'); @endphp
+                                        <td class="p-1 border border-neutral-200 dark:border-neutral-800 text-center {{ $isIgnoredSem ? 'bg-neutral-100/80 dark:bg-neutral-800/50 text-neutral-400 opacity-75' : '' }}">
                                             @if ($canEditIjazah)
                                                 <input type="number" step="0.01" min="0" max="100" name="entries[{{ $sid }}][nr_sem_{{ $s }}]" value="{{ $r["nr_sem_{$s}"] }}" class="w-14 px-1 py-1 text-center rounded border border-neutral-200 dark:border-neutral-700 bg-transparent">
                                             @else

@@ -31,6 +31,11 @@
         </form>
 
         <div class="flex flex-wrap items-center gap-2">
+            @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.piagam-ranking"))
+                <a href="{{ route("{$routePrefix}.piagam-ranking", ['kelas_id' => $selectedKelas->id, 'semester' => $semester, 'tahun_pelajaran' => $tahunPelajaran, 'metric' => $metric]) }}" target="_blank" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold">
+                    Cetak Piagam 10 Besar
+                </a>
+            @endif
             @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.export-arsip-zip"))
                 <a href="{{ route("{$routePrefix}.export-arsip-zip", ['kelas' => $selectedKelas->id]) }}" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">
                     Arsip ZIP Kelas
@@ -78,8 +83,8 @@
                                     {{ $row['scores'][$m->id] !== null ? $row['scores'][$m->id] : '-' }}
                                 </td>
                             @endforeach
-                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $row['sum'] ?? '-' }}</td>
-                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold text-emerald-600">{{ $row['avg'] ?? '-' }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $row['sum'] !== null ? number_format((float) $row['sum'], 0, ',', '.') : '-' }}</td>
+                            <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold text-emerald-600">{{ $row['avg'] !== null ? number_format((float) $row['avg'], 2, ',', '.') : '-' }}</td>
                             <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center font-bold">{{ $row['rank'] ?? '-' }}</td>
                         </tr>
                     @empty

@@ -11,6 +11,7 @@
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     @include('layouts.partials._brand-theme')
     @livewireStyles
+    @stack('styles')
 
     <style>
         .print-only {
@@ -36,8 +37,12 @@
                 print-color-adjust: exact;
                 -webkit-print-color-adjust: exact;
             }
-            .h-screen, .h-dvh, .overflow-y-auto, .overflow-x-auto {
+            html, body,
+            .h-full, .h-screen, .h-dvh, .min-h-screen, .min-h-0,
+            .overflow-hidden, .overflow-x-hidden, .overflow-y-auto, .overflow-x-auto, .overflow-auto {
                 height: auto !important;
+                min-height: 0 !important;
+                max-height: none !important;
                 overflow: visible !important;
                 display: block !important;
             }

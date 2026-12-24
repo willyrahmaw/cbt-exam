@@ -326,6 +326,21 @@
                     @error('school_website') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
                 </div>
 
+                <div>
+                    <label for="school_social" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Instagram / Media Sosial Sekolah (Footer Flyer)
+                    </label>
+                    <input
+                        type="text"
+                        id="school_social"
+                        wire:model="school_social"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: @smp2wonosari"
+                    />
+                    <p class="mt-1 text-[11px] text-neutral-500">Otomatis dipakai pada footer semua template Flyer &amp; Twibbon Prestasi bersama Telepon &amp; Website sekolah.</p>
+                    @error('school_social') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
                 <div class="sm:col-span-2 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-0.5">
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-300">
@@ -510,6 +525,13 @@
                                 <span>
                                     <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Rapor Karakter (Ortu)</span>
                                     <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Menu &amp; predikat Rapor Karakter di portal orang tua.</span>
+                                </span>
+                            </label>
+                            <label class="flex items-start gap-3 p-3 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 cursor-pointer hover:border-primary/60 transition">
+                                <input type="checkbox" wire:model="show_parent_rank" class="mt-0.5 rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4">
+                                <span>
+                                    <span class="text-xs font-bold text-neutral-900 dark:text-white block">Tampilkan Peringkat Kelas (Ortu)</span>
+                                    <span class="text-[11px] text-neutral-500 dark:text-neutral-400 block mt-0.5">Menampilkan peringkat kelas anak di kartu Prestasi &amp; Apresiasi portal orang tua.</span>
                                 </span>
                             </label>
                         </div>

@@ -98,6 +98,11 @@ class RolePermissionService
             'label' => 'Catatan Restitusi & Apresiasi',
             'desc' => 'Buku catatan perilaku, segitiga restitusi, apresiasi/reward & kolaborasi ortu',
         ],
+        'prestasi_siswa' => [
+            'group' => 'Presensi, Kesiswaan & BK',
+            'label' => 'Data Anak Berprestasi',
+            'desc' => 'Pendataan lomba OSN, O2SN, FLSN, FL2SN & lomba luar Dinas Pendidikan',
+        ],
         'evaluasi_pimpinan' => [
             'group' => 'Presensi, Kesiswaan & BK',
             'label' => 'Evaluasi / Arahan Pimpinan',
@@ -169,17 +174,20 @@ class RolePermissionService
                 'rapor_karakter' => $r,
                 'absen_piket' => $r,
                 'restitusi' => $crud,
+                'prestasi_siswa' => $r,
             ]),
             'bk' => array_replace($base, [
                 'absen_piket' => $r,
                 'bk_konseling' => $crud,
                 'restitusi' => $crud,
+                'prestasi_siswa' => $crud,
             ]),
             'sekretaris_akademik' => array_replace($base, [
                 'administrasi_ujian' => $r,
                 'rekap_nilai' => $r,
                 'nilai_ijazah' => $cru,
                 'rapor_karakter' => $r,
+                'prestasi_siswa' => $r,
             ]),
             'waka_akademik' => array_replace($base, [
                 'administrasi_ujian' => $r,
@@ -188,6 +196,7 @@ class RolePermissionService
                 'rapor_karakter' => $r,
                 'absen_piket' => $r,
                 'restitusi' => $r,
+                'prestasi_siswa' => $r,
             ]),
             'kesiswaan' => array_replace($base, [
                 'rekap_nilai' => $r,
@@ -195,6 +204,7 @@ class RolePermissionService
                 'absen_piket' => $cru,
                 'bk_konseling' => $r,
                 'restitusi' => $crud,
+                'prestasi_siswa' => $crud,
                 'evaluasi_pimpinan' => $cru,
             ]),
             'kepala_sekolah' => array_replace($base, [
@@ -204,6 +214,7 @@ class RolePermissionService
                 'absen_piket' => $r,
                 'bk_konseling' => $r,
                 'restitusi' => $r,
+                'prestasi_siswa' => $r,
                 'evaluasi_pimpinan' => $cru,
             ]),
             'pengawas' => array_replace($base, [

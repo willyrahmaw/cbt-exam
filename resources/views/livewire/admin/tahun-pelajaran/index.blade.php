@@ -24,6 +24,11 @@
                 <strong class="ml-1.5 px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 text-xs font-bold">
                     {{ $activeTp->nama }} &bull; Semester {{ $activeTp->semester }}
                 </strong>
+                @if ($activeNrModeLabel)
+                    <span class="ml-1.5 px-2.5 py-1 rounded-full bg-sky-100 text-sky-800 border border-sky-200 text-xs font-bold">
+                        NR Ijazah: {{ $activeNrModeLabel }}
+                    </span>
+                @endif
             @else
                 <strong class="ml-1.5 px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 border border-amber-200 text-xs font-bold">
                     Belum ada TP aktif
@@ -84,6 +89,7 @@
                         <th class="px-4 py-3">Tahun Pelajaran</th>
                         <th class="px-4 py-3">Semester</th>
                         <th class="px-4 py-3">Periode</th>
+                        <th class="px-4 py-3 text-center">Dasar NR Ijazah</th>
                         <th class="px-4 py-3 text-center">Status</th>
                         <th class="px-4 py-3 text-right">Aksi</th>
                     </tr>
@@ -101,6 +107,12 @@
                                 @else
                                     -
                                 @endif
+                            </td>
+                            <td class="px-4 py-3 text-center">
+                                @php $modeKey = $nrModes[$tp->id] ?? '1-6'; @endphp
+                                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold {{ $modeKey === '1-5' ? 'bg-amber-100 text-amber-800 border border-amber-200' : 'bg-sky-100 text-sky-800 border border-sky-200' }}">
+                                    {{ $modeKey === '1-5' ? 'Sem 1–5' : 'Sem 1–6' }}
+                                </span>
                             </td>
                             <td class="px-4 py-3 text-center">
                                 @if ($tp->is_active)
@@ -148,7 +160,7 @@
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="5" class="px-4 py-10 text-center text-xs text-neutral-500">
+                            <td colspan="6" class="px-4 py-10 text-center text-xs text-neutral-500">
                                 Belum ada data Tahun Pelajaran. Klik <strong>+ Tambah Tahun Pelajaran</strong> untuk mulai menambahkan.
                             </td>
                         </tr>
@@ -193,6 +205,15 @@
                             <input type="date" wire:model="tanggal_selesai" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm" />
                             @error('tanggal_selesai') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                         </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Dasar NR Nilai Ijazah (Global untuk TP Ini)</label>
+                        <select wire:model="ijazah_nr_mode" class="w-full px-3 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm">
+                            <option value="1-6">Semester 1–6 (S1 s.d. S6)</option>
+                            <option value="1-5">Semester 1–5 (S1 s.d. S5 — S6 tidak dihitung)</option>
+                        </select>
+                        <p class="text-[11px] text-neutral-500 mt-1">Berlaku otomatis untuk seluruh portal Nilai Ijazah, Excel &amp; SKL pada TP ini. Data S6 tetap tersimpan aman.</p>
+                        @error('ijazah_nr_mode') <p class="text-xs text-rose-600 mt-1">{{ $message }}</p> @enderror
                     </div>
                     <label class="flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300 cursor-pointer">
                         <input type="checkbox" wire:model="is_active" class="rounded border-neutral-300 text-primary focus:ring-primary h-4 w-4" />

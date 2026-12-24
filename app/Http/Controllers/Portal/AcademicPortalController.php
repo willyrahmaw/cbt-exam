@@ -20,6 +20,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\View\View;
 use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AcademicPortalController extends Controller
@@ -59,6 +60,237 @@ class AcademicPortalController extends Controller
     public function legerRapor(Request $request): View
     {
         return $this->renderMatrix($request, 'nilai_rapor', 'leger-rapor', 'Leger Nilai Rapor Semua Mapel');
+    }
+
+    public function piagamRanking(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless(
+            $request->user()?->canModule('rekap_nilai', 'read'),
+            403,
+            'Peran Anda tidak memiliki izin mencetak Piagam Ranking Kelas.'
+        );
+
+        $canParalel = (bool) $scope['isWaka'];
+        $rankingMode = ($canParalel && $request->query('mode') === 'paralel') ? 'paralel' : 'kelas';
+        $tingkatOptions = $scope['kelasList']
+            ->pluck('tingkat')
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
+        $selectedTingkat = (string) $request->query('tingkat', (string) ($tingkatOptions->first() ?? ''));
+        if ($selectedTingkat !== '' && ! $tingkatOptions->contains($selectedTingkat)) {
+            $selectedTingkat = (string) ($tingkatOptions->first() ?? '');
+        }
+
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $kelas->loadMissing('waliKelas:id,name,nomor_induk');
+
+        $metric = (string) $request->query('metric', 'nilai_rapor');
+        if (! in_array($metric, ['nilai_rapor', 'na_sas', 'nr_as'], true)) {
+            $metric = 'nilai_rapor';
+        }
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $limit = (int) $request->query('limit', 10);
+        if (! in_array($limit, [3, 5, 10], true)) {
+            $limit = 10;
+        }
+
+        $singleSiswaId = (int) $request->query('siswa_id', 0);
+        $frameOptions = [
+            'biru-pilar' => [
+                'label' => 'Ukir Klasik Halus',
+                'file' => 'images/piagam/frame-biru-pilar.png',
+                'accent' => '#111827',
+            ],
+            'navy-ukir' => [
+                'label' => 'Navy Ukir Klasik',
+                'file' => 'images/piagam/frame-navy-ukir.png',
+                'accent' => '#0b147a',
+            ],
+            'biru-tua-ukir' => [
+                'label' => 'Biru Tua Ukir',
+                'file' => 'images/piagam/frame-biru-tua-ukir.png',
+                'accent' => '#08437f',
+            ],
+            'maroon-filigree' => [
+                'label' => 'Maroon Filigree',
+                'file' => 'images/piagam/frame-maroon-filigree.png',
+                'accent' => '#7a0924',
+            ],
+            'hitam-ukir' => [
+                'label' => 'Hitam Ukir Resmi',
+                'file' => 'images/piagam/frame-hitam-ukir.png',
+                'accent' => '#111827',
+            ],
+        ];
+        $theme = (string) $request->query('theme', 'biru-pilar');
+        if (! array_key_exists($theme, $frameOptions)) {
+            $theme = 'biru-pilar';
+        }
+
+        $showAvg = $request->has('show_avg')
+            ? $request->boolean('show_avg')
+            : true;
+        $showSum = $request->has('show_sum')
+            ? $request->boolean('show_sum')
+            : true;
+        $showNomor = $request->has('show_nomor')
+            ? $request->boolean('show_nomor')
+            : true;
+        $showWali = $rankingMode === 'kelas' && ($request->has('show_wali')
+            ? $request->boolean('show_wali')
+            : false);
+
+        $isGanjil = str_contains($semester, '1') || str_contains(mb_strtolower($semester), 'ganjil');
+        $defaultKegiatan = $isGanjil
+            ? 'Kegiatan Asesmen Sumatif Akhir Semester (ASAS) Ganjil'
+            : 'Kegiatan Asesmen Sumatif Akhir Tahun (ASAT) Genap';
+
+        if ($rankingMode === 'paralel' && $selectedTingkat !== '') {
+            $paralelData = $this->recapService->getTingkatRanking($selectedTingkat, $semester, $tahun, $metric);
+            $rankedRows = collect($paralelData['rows'])->values();
+        } else {
+            $matrix = $this->recapService->getClassMatrix($kelas->id, $semester, $tahun, $metric);
+            $rankedRows = collect($matrix['rows'])
+                ->filter(fn (array $r): bool => $r['rank'] !== null && $r['avg'] !== null)
+                ->map(function (array $r) use ($kelas): array {
+                    $r['kelas_nama'] = $kelas->nama;
+
+                    return $r;
+                })
+                ->sortBy('rank')
+                ->values();
+        }
+
+        if ($singleSiswaId > 0) {
+            $winners = $rankedRows->where('siswa_id', $singleSiswaId)->values();
+        } else {
+            $winners = $rankedRows
+                ->filter(fn (array $r): bool => (int) $r['rank'] <= $limit)
+                ->values();
+        }
+
+        $tahunOptions = CbtSetting::academicYearOptions(
+            Gradebook::query()->distinct()->pluck('tahun_pelajaran')->all()
+        );
+
+        $defaultTempat = (string) CbtSetting::get('school_kabupaten', '');
+        $defaultTanggal = now()->translatedFormat('d F Y');
+        $defaultWaliNama = (string) ($kelas->waliKelas?->name ?? 'Wali Kelas');
+        $defaultWaliNip = (string) ($kelas->waliKelas?->nomor_induk ?: '-');
+        $defaultKsNama = (string) CbtSetting::get('headmaster_name', 'Kepala Sekolah');
+        $defaultKsNip = (string) CbtSetting::get('headmaster_nip', '-');
+
+        $metricLabels = [
+            'nilai_rapor' => 'Nilai Rapor',
+            'na_sas' => 'Nilai Murni ASAS / ASAT',
+            'nr_as' => 'Nilai Rapor / AS',
+        ];
+
+        $backUrl = route("{$scope['routePrefix']}.leger-rapor", [
+            'kelas_id' => $kelas->id,
+            'semester' => $semester,
+            'tahun_pelajaran' => $tahun,
+        ]);
+
+        return view('print.piagam-ranking', [
+            'kelasList' => $scope['kelasList'],
+            'selectedKelas' => $kelas,
+            'canParalel' => $canParalel,
+            'rankingMode' => $rankingMode,
+            'tingkatOptions' => $tingkatOptions,
+            'selectedTingkat' => $selectedTingkat,
+            'rankedOptions' => $rankedRows,
+            'winners' => $winners,
+            'semester' => $semester,
+            'tahunPelajaran' => $tahun,
+            'tahunOptions' => $tahunOptions,
+            'metric' => $metric,
+            'metricLabel' => $metricLabels[$metric],
+            'limit' => $limit,
+            'singleSiswaId' => $singleSiswaId,
+            'theme' => $theme,
+            'frameOptions' => $frameOptions,
+            'selectedFrame' => $frameOptions[$theme],
+            'showAvg' => $showAvg,
+            'showSum' => $showSum,
+            'showNomor' => $showNomor,
+            'showWali' => $showWali,
+            'kegiatanText' => trim((string) $request->query('kegiatan', $defaultKegiatan)),
+            'nomorPiagam' => trim((string) $request->query('nomor_piagam', '')),
+            'tempatSurat' => trim((string) $request->query('tempat', $defaultTempat)),
+            'tanggalSurat' => trim((string) $request->query('tanggal', $defaultTanggal)),
+            'waliNama' => $defaultWaliNama,
+            'waliNip' => $defaultWaliNip,
+            'ksNama' => $defaultKsNama,
+            'ksNip' => $defaultKsNip,
+            'schoolName' => (string) CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan'),
+            'schoolHeaderPemerintah' => (string) (CbtSetting::get('school_header_pemerintah', '') ?: (CbtSetting::get('school_kabupaten', '') !== '' ? 'PEMERINTAH KABUPATEN '.strtoupper((string) CbtSetting::get('school_kabupaten', '')) : '')),
+            'schoolHeaderDinas' => (string) CbtSetting::get('school_header_dinas', 'DINAS PENDIDIKAN'),
+            'schoolAksaraJawa' => (string) CbtSetting::get('school_aksara_jawa', ''),
+            'schoolKabupaten' => (string) CbtSetting::get('school_kabupaten', ''),
+            'schoolAddress' => (string) CbtSetting::get('school_address', ''),
+            'schoolPhone' => (string) CbtSetting::get('school_phone', ''),
+            'schoolFax' => (string) CbtSetting::get('school_fax', ''),
+            'schoolEmail' => (string) CbtSetting::get('school_email', ''),
+            'schoolWebsite' => (string) CbtSetting::get('school_website', ''),
+            'schoolLogo' => CbtSetting::get('school_logo') ?: null,
+            'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
+            'filterUrl' => route("{$scope['routePrefix']}.piagam-ranking"),
+            'exportParalelUrl' => $canParalel ? route("{$scope['routePrefix']}.piagam-ranking.export-paralel", [
+                'tingkat' => $selectedTingkat,
+                'semester' => $semester,
+                'tahun_pelajaran' => $tahun,
+                'metric' => $metric,
+            ]) : null,
+            'backUrl' => $backUrl,
+        ]);
+    }
+
+    public function exportParalelExcel(Request $request): BinaryFileResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless(
+            $scope['isWaka'] && $request->user()?->canModule('rekap_nilai', 'read'),
+            403,
+            'Peran Anda tidak memiliki izin mengekspor ranking paralel per jenjang.'
+        );
+
+        $tingkat = trim((string) $request->query('tingkat', ''));
+        abort_if($tingkat === '', 422, 'Pilih jenjang / tingkat terlebih dahulu.');
+
+        $metric = (string) $request->query('metric', 'nilai_rapor');
+        if (! in_array($metric, ['nilai_rapor', 'na_sas', 'nr_as'], true)) {
+            $metric = 'nilai_rapor';
+        }
+
+        $semester = (string) $request->query('semester', '1(Ganjil)');
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $data = $this->recapService->getTingkatRanking($tingkat, $semester, $tahun, $metric);
+
+        $header = ['Peringkat Paralel', 'Nama Siswa', 'NIS', 'Kelas', 'Peringkat Kelas', 'Jumlah Nilai', 'Rata-rata'];
+        $rows = [];
+        foreach ($data['rows'] as $r) {
+            $rows[] = [
+                $r['rank'],
+                $r['name'],
+                $r['nis'] !== '-' ? $r['nis'] : $r['nomor_induk'],
+                $r['kelas_nama'] ?? '-',
+                $r['rank_kelas'] ?? '-',
+                $r['sum'] ?? '',
+                $r['avg'] ?? '',
+            ];
+        }
+
+        $filename = 'ranking-paralel-tingkat-'.strtolower(str_replace(' ', '-', $tingkat)).'-'.str_replace('/', '-', $tahun).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($header, $rows, 'Paralel Tingkat '.$tingkat), $filename);
     }
 
     public function exportMatrixCsv(Request $request): BinaryFileResponse
@@ -159,6 +391,8 @@ class AcademicPortalController extends Controller
         $mode = $request->query('mode') === 'detail' ? 'detail' : 'leger';
         $selectedMapelId = (int) ($request->query('mapel_id') ?: ($mapels->first()?->id ?? 0));
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+        $nrMode = $this->ijazahService->getNrMode($tahun);
+        $nrModeLabel = $this->ijazahService->nrModeLabel($nrMode);
 
         $matrix = $mode === 'leger'
             ? $this->ijazahService->getClassIjazahMatrix($kelas->id, $tahun)
@@ -180,11 +414,39 @@ class AcademicPortalController extends Controller
             'selectedMapelId' => $selectedMapelId,
             'tahunPelajaran' => $tahun,
             'tahunPelajaranOptions' => $this->academicYearOptions($tahun),
+            'nrMode' => $nrMode,
+            'nrModeLabel' => $nrModeLabel,
             'matrixRows' => $matrix['rows'],
             'rows' => $rows,
             'ujians' => $ujians,
             'activeTab' => 'nilai-ijazah',
         ]);
+    }
+
+    public function updateIjazahNrMode(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        $user = $request->user();
+        abort_unless($scope['canEditIjazah'] && $user->canModule('nilai_ijazah', 'update'), 403, 'Peran Anda tidak memiliki izin mengubah dasar semester Nilai Ijazah.');
+
+        $validated = $request->validate([
+            'tahun_pelajaran' => ['required', 'string', 'max:30'],
+            'nr_mode' => ['required', 'in:1-6,1-5'],
+        ]);
+
+        $mode = $this->ijazahService->setNrMode($validated['tahun_pelajaran'], $validated['nr_mode']);
+        $updatedCount = $this->ijazahService->recalculateByYearAndMode($validated['tahun_pelajaran'], $mode, (int) $user->id);
+        $label = $this->ijazahService->nrModeLabel($mode);
+
+        AuditLog::record(
+            'ijazah.mode_update',
+            "Mengubah dasar NR Nilai Ijazah TP {$validated['tahun_pelajaran']} menjadi {$label} ({$updatedCount} entri dihitung ulang)",
+            'cbt_setting',
+            null,
+            ['tahun_pelajaran' => $validated['tahun_pelajaran'], 'nr_mode' => $mode, 'recalculated' => $updatedCount]
+        );
+
+        return back()->with('success', "Dasar NR Rapor TP {$validated['tahun_pelajaran']} diubah ke {$label}. {$updatedCount} data nilai ijazah telah dihitung ulang.");
     }
 
     public function pullIjazahNr(Request $request): RedirectResponse
@@ -205,8 +467,9 @@ class AcademicPortalController extends Controller
             $validated['tahun_pelajaran'],
             (int) $request->user()->id
         );
+        $label = $this->ijazahService->nrModeLabel($this->ijazahService->getNrMode($validated['tahun_pelajaran']));
 
-        return back()->with('success', "Berhasil menarik Nilai Rapor Sem 1–6 untuk {$count} siswa.");
+        return back()->with('success', "Berhasil menarik Nilai Rapor {$label} untuk {$count} siswa.");
     }
 
     public function pullIjazahUtCbt(Request $request): RedirectResponse
@@ -231,6 +494,84 @@ class AcademicPortalController extends Controller
         );
 
         return back()->with('success', "Berhasil menarik nilai Ujian Tulis dari CBT untuk {$count} siswa.");
+    }
+
+    public function downloadIjazahTemplate(Request $request): BinaryFileResponse
+    {
+        $scope = $this->resolveScope($request);
+        abort_unless($request->user()?->canModule('nilai_ijazah', 'read'), 403, 'Peran Anda tidak memiliki izin mengunduh template Nilai Ijazah.');
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $mapelId = (int) $request->query('mapel_id', 0);
+        $mapel = MataPelajaran::findOrFail($mapelId);
+        $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
+
+        $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun);
+        $header = ['NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'Ada UP?', 'UT', 'UP'];
+
+        $exportRows = [];
+        foreach ($rows as $r) {
+            $exportRows[] = [
+                $r['nomor_induk'] !== '-' ? $r['nomor_induk'] : '',
+                $r['nomor_peserta'] !== '-' ? $r['nomor_peserta'] : '',
+                $r['name'],
+                $r['nr_sem_1'] ?? '',
+                $r['nr_sem_2'] ?? '',
+                $r['nr_sem_3'] ?? '',
+                $r['nr_sem_4'] ?? '',
+                $r['nr_sem_5'] ?? '',
+                $r['nr_sem_6'] ?? '',
+                $r['has_praktik'] ? 'Ya' : 'Tidak',
+                $r['ut_score'] ?? '',
+                $r['up_score'] ?? '',
+            ];
+        }
+
+        $filename = 'template-nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
+
+        return Excel::download(new SimpleArrayExport($header, $exportRows, 'Template '.$kelas->nama), $filename);
+    }
+
+    public function importIjazahExcel(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        $user = $request->user();
+        abort_unless($scope['canEditIjazah'] && $user->canModule('nilai_ijazah', 'update'), 403, 'Peran Anda tidak memiliki izin Import Nilai Ijazah.');
+
+        $validated = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
+            'mata_pelajaran_id' => ['required', 'integer', 'exists:mata_pelajaran,id'],
+            'tahun_pelajaran' => ['required', 'string', 'max:30'],
+            'file' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:5120'],
+        ]);
+
+        $spreadsheet = IOFactory::load($validated['file']->getRealPath());
+        $sheetRows = $spreadsheet->getActiveSheet()->toArray(null, true, true, false);
+
+        $result = $this->ijazahService->importFromArray(
+            (int) $validated['kelas_id'],
+            (int) $validated['mata_pelajaran_id'],
+            $validated['tahun_pelajaran'],
+            $sheetRows,
+            (int) $user->id
+        );
+
+        $nrLabel = $this->ijazahService->nrModeLabel($this->ijazahService->getNrMode($validated['tahun_pelajaran']));
+        AuditLog::record(
+            'ijazah.import',
+            "Import Excel Nilai Ijazah ({$nrLabel}): {$result['imported']} berhasil, {$result['skipped']} dilewati",
+            'kelas',
+            (int) $validated['kelas_id'],
+            ['mapel_id' => (int) $validated['mata_pelajaran_id'], 'tahun_pelajaran' => $validated['tahun_pelajaran'], ...$result]
+        );
+
+        $msg = "Import selesai ({$nrLabel}): {$result['imported']} siswa berhasil diimport";
+        if ($result['skipped'] > 0) {
+            $msg .= ", {$result['skipped']} baris dilewati (NIS/No. Peserta tidak cocok).";
+        } else {
+            $msg .= '.';
+        }
+
+        return back()->with('success', $msg);
     }
 
     public function saveIjazah(Request $request): RedirectResponse
@@ -305,8 +646,11 @@ class AcademicPortalController extends Controller
 
         $mapel = MataPelajaran::findOrFail($mapelId);
         $rows = $this->ijazahService->getRows($kelas->id, $mapel->id, $tahun);
+        $nrMode = $this->ijazahService->getNrMode($tahun);
+        $nrLabel = $this->ijazahService->nrModeLabel($nrMode);
+        $s6Header = $nrMode === IjazahService::MODE_1_TO_5 ? 'S6 (Tidak Dihitung)' : 'S6';
         $filename = 'nilai-ijazah-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
-        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'NR (60%)', 'UT', 'UP', 'AS (40%)', 'Nilai Ijazah (NI)'];
+        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa', 'S1', 'S2', 'S3', 'S4', 'S5', $s6Header, "NR {$nrLabel} (60%)", 'UT', 'UP', 'AS (40%)', 'Nilai Ijazah (NI)'];
 
         $exportRows = [];
         foreach ($rows as $r) {

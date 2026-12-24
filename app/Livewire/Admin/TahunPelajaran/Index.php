@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\TahunPelajaran;
 use App\Models\AuditLog;
 use App\Models\TahunPelajaran;
 use App\Models\User;
+use App\Services\IjazahService;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
@@ -33,6 +34,8 @@ class Index extends Component
 
     public string $tanggal_selesai = '';
 
+    public string $ijazah_nr_mode = '1-6';
+
     public bool $is_active = false;
 
     public function mount(): void
@@ -47,6 +50,7 @@ class Index extends Component
         $this->reset(['editingId', 'tanggal_mulai', 'tanggal_selesai', 'is_active']);
         $this->nama = now()->year.'/'.(now()->year + 1);
         $this->semester = 'Ganjil';
+        $this->ijazah_nr_mode = IjazahService::MODE_1_TO_6;
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -59,6 +63,7 @@ class Index extends Component
         $this->semester = $tp->semester;
         $this->tanggal_mulai = $tp->tanggal_mulai ? Carbon::parse($tp->tanggal_mulai)->toDateString() : '';
         $this->tanggal_selesai = $tp->tanggal_selesai ? Carbon::parse($tp->tanggal_selesai)->toDateString() : '';
+        $this->ijazah_nr_mode = app(IjazahService::class)->getNrMode($tp->nama);
         $this->is_active = (bool) $tp->is_active;
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -91,6 +96,7 @@ class Index extends Component
             'semester' => ['required', 'in:Ganjil,Genap'],
             'tanggal_mulai' => ['nullable', 'date'],
             'tanggal_selesai' => ['nullable', 'date', 'after_or_equal:tanggal_mulai'],
+            'ijazah_nr_mode' => ['required', 'in:1-6,1-5'],
             'is_active' => ['boolean'],
         ], [
             'nama.regex' => 'Format Tahun Pelajaran harus YYYY/YYYY, contoh: 2026/2027.',
@@ -122,9 +128,19 @@ class Index extends Component
             $msg = "Tahun Pelajaran {$tp->nama} ({$tp->semester}) berhasil ditambahkan.";
         }
 
+        $ijazahService = app(IjazahService::class);
+        $previousMode = $ijazahService->getNrMode($tp->nama);
+        $newMode = $ijazahService->setNrMode($tp->nama, $this->ijazah_nr_mode);
+        $recalcCount = $previousMode !== $newMode
+            ? $ijazahService->recalculateByYearAndMode($tp->nama, $newMode, (int) $user->id)
+            : 0;
+        if ($recalcCount > 0) {
+            $msg .= " Dasar NR Nilai Ijazah diubah ke {$ijazahService->nrModeLabel($newMode)} ({$recalcCount} data dihitung ulang).";
+        }
+
         AuditLog::record(
             'tahun_pelajaran.saved',
-            ($this->editingId ? 'Memperbarui' : 'Menambahkan')." Tahun Pelajaran {$tp->nama} ({$tp->semester})".($tp->is_active ? ' [AKTIF]' : ' [NONAKTIF]'),
+            ($this->editingId ? 'Memperbarui' : 'Menambahkan')." Tahun Pelajaran {$tp->nama} ({$tp->semester}) [NR {$ijazahService->nrModeLabel($newMode)}]".($tp->is_active ? ' [AKTIF]' : ' [NONAKTIF]'),
             'tahun_pelajarans',
             $tp->id
         );
@@ -244,9 +260,19 @@ class Index extends Component
             $query->where('is_active', false);
         }
 
+        $ijazahService = app(IjazahService::class);
+        $items = $query->get();
+        $nrModes = [];
+        foreach ($items as $item) {
+            $nrModes[$item->id] = $ijazahService->getNrMode($item->nama);
+        }
+        $activeTp = TahunPelajaran::active();
+
         return view('livewire.admin.tahun-pelajaran.index', [
-            'items' => $query->get(),
-            'activeTp' => TahunPelajaran::active(),
+            'items' => $items,
+            'nrModes' => $nrModes,
+            'activeTp' => $activeTp,
+            'activeNrModeLabel' => $activeTp ? $ijazahService->nrModeLabel($ijazahService->getNrMode($activeTp->nama)) : null,
         ])->with('title', 'Tahun Pelajaran (TP) - CBT Admin');
     }
 }

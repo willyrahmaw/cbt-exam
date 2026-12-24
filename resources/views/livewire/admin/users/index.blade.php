@@ -568,6 +568,16 @@
                                     <strong>Sekretaris Akademik</strong> — Mencetak seluruh administrasi ujian (kartu login, daftar hadir, berita acara), rekap nilai rapor semester 1&ndash;6, serta <em>mengedit &amp; mencetak</em> Nilai Ijazah/SKL.
                                 </span>
                             </label>
+                            <label class="flex items-start gap-2.5 text-xs text-neutral-800 dark:text-neutral-200 cursor-pointer">
+                                <input
+                                    type="checkbox"
+                                    wire:model="is_anggota_kesiswaan"
+                                    class="mt-0.5 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4"
+                                />
+                                <span>
+                                    <strong>Anggota Kesiswaan</strong> — Mengaktifkan hak akses input &amp; kelola <em>Data Anak Berprestasi</em> (OSN, O2SN, FLSN, FL2SN &amp; lomba luar dinas) bersama Guru BK.
+                                </span>
+                            </label>
                         </div>
                     @endif
 

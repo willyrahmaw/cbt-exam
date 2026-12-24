@@ -20,8 +20,11 @@ class SemesterArchiveController extends Controller
     {
         /** @var User|null $user */
         $user = $request->user();
+        $isOwnWaliKelas = $user !== null && (int) $kelas->wali_kelas_id === (int) $user->id;
         abort_unless(
-            $user && ($user->isAdmin() || $user->isWakaAkademik() || $user->isSekretarisAkademik()) && $user->canModule('rekap_nilai', 'read'),
+            $user
+                && ($user->isAdmin() || $user->isWakaAkademik() || $user->isSekretarisAkademik() || $isOwnWaliKelas)
+                && $user->canModule('rekap_nilai', 'read'),
             403,
             'Anda tidak memiliki izin mengunduh arsip akhir semester.'
         );
