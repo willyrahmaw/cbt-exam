@@ -152,7 +152,7 @@
         </table>
 
         @php
-            $bkTempat = \App\Models\CbtSetting::get('school_kabupaten') ?: '';
+            $bkTempat = \App\Models\CbtSetting::get('school_tempat_ttd') ?: (\App\Models\CbtSetting::get('school_kabupaten') ?: '');
             $bkDateLine = ($bkTempat !== '' ? $bkTempat.', ' : '').now()->translatedFormat('d F Y');
         @endphp
         <div class="flex justify-end pt-6 mt-4 text-[9.5pt] break-inside-avoid">

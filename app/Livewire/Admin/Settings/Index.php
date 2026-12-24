@@ -28,6 +28,8 @@ class Index extends Component
 
     public string $school_kabupaten = '';
 
+    public string $school_tempat_ttd = '';
+
     public string $school_propinsi = '';
 
     public string $school_aksara_jawa = '';
@@ -106,6 +108,7 @@ class Index extends Component
         $this->school_name = CbtSetting::get('school_name', 'SMA / SMK CBT Unggulan');
         $this->school_npsn = CbtSetting::get('school_npsn', '');
         $this->school_kabupaten = CbtSetting::get('school_kabupaten', '');
+        $this->school_tempat_ttd = CbtSetting::get('school_tempat_ttd', '');
         $this->school_propinsi = CbtSetting::get('school_propinsi', '');
         $this->school_aksara_jawa = CbtSetting::get('school_aksara_jawa', '');
         $this->school_address = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
@@ -145,6 +148,7 @@ class Index extends Component
             'school_name' => ['required', 'string', 'max:255'],
             'school_npsn' => ['nullable', 'string', 'max:50'],
             'school_kabupaten' => ['nullable', 'string', 'max:150'],
+            'school_tempat_ttd' => ['nullable', 'string', 'max:150'],
             'school_propinsi' => ['nullable', 'string', 'max:150'],
             'school_aksara_jawa' => ['nullable', 'string', 'max:255'],
             'school_address' => ['nullable', 'string', 'max:500'],
@@ -206,6 +210,7 @@ class Index extends Component
         CbtSetting::set('school_name', $this->school_name, 'school', 'string');
         CbtSetting::set('school_npsn', $this->school_npsn, 'school', 'string');
         CbtSetting::set('school_kabupaten', $this->school_kabupaten, 'school', 'string');
+        CbtSetting::set('school_tempat_ttd', $this->school_tempat_ttd, 'school', 'string');
         CbtSetting::set('school_propinsi', $this->school_propinsi, 'school', 'string');
         CbtSetting::set('school_aksara_jawa', $this->school_aksara_jawa, 'school', 'string');
         CbtSetting::set('school_address', $this->school_address, 'school', 'text');

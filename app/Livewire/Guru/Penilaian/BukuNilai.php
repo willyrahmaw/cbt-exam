@@ -103,7 +103,8 @@ class BukuNilai extends Component
             : '1(Ganjil)';
         $this->kepalaSekolah = (string) CbtSetting::get('headmaster_name', 'Kepala Sekolah');
         $this->namaGuru = $user?->name ?? 'Guru Mata Pelajaran';
-        $this->tempatTanggal = 'Wonosari, '.date('d F Y');
+        $defaultTempatTtd = (string) (CbtSetting::get('school_tempat_ttd', '') ?: (CbtSetting::get('school_kabupaten', '') ?: 'Wonosari'));
+        $this->tempatTanggal = $defaultTempatTtd.', '.date('d F Y');
 
         $assignedMapels = $this->assignedMapelsForGuru((int) Auth::id());
         if ($assignedMapels->isNotEmpty()) {

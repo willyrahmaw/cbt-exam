@@ -243,6 +243,18 @@
                         />
                     </div>
                     <div>
+                        <label for="school_tempat_ttd" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Tempat Tanda Tangan (Kota / Ibu Kota Kab.)
+                        </label>
+                        <input
+                            type="text"
+                            id="school_tempat_ttd"
+                            wire:model="school_tempat_ttd"
+                            class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                            placeholder="Contoh: Wonosari (kosongkan untuk pakai Kab./Kota)"
+                        />
+                    </div>
+                    <div>
                         <label for="school_propinsi" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
                             Provinsi
                         </label>

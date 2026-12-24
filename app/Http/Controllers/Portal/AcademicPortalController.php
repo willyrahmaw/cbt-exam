@@ -183,7 +183,7 @@ class AcademicPortalController extends Controller
             Gradebook::query()->distinct()->pluck('tahun_pelajaran')->all()
         );
 
-        $defaultTempat = (string) CbtSetting::get('school_kabupaten', '');
+        $defaultTempat = (string) (CbtSetting::get('school_tempat_ttd', '') ?: CbtSetting::get('school_kabupaten', ''));
         $defaultTanggal = now()->translatedFormat('d F Y');
         $defaultWaliNama = (string) ($kelas->waliKelas?->name ?? 'Wali Kelas');
         $defaultWaliNip = (string) ($kelas->waliKelas?->nomor_induk ?: '-');
@@ -1120,7 +1120,7 @@ class AcademicPortalController extends Controller
             'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
             'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
             'tanggalLulus' => (string) $request->query('tanggal_lulus', now()->translatedFormat('d F Y')),
-            'tempatSurat' => (string) $request->query('tempat_surat', CbtSetting::get('school_kabupaten') ?: ''),
+            'tempatSurat' => (string) $request->query('tempat_surat', CbtSetting::get('school_tempat_ttd') ?: (CbtSetting::get('school_kabupaten') ?: '')),
             'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
             'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
         ]);

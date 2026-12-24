@@ -32,7 +32,7 @@ class BkSuratController extends Controller
             ? $savedSurats->firstWhere('id', $requestedSuratId)
             : ($request->query('new') ? null : $savedSurats->first());
 
-        $defaultTempat = (string) (CbtSetting::get('school_kabupaten') ?: '');
+        $defaultTempat = (string) (CbtSetting::get('school_tempat_ttd') ?: (CbtSetting::get('school_kabupaten') ?: ''));
         $defaultJenis = $activeSurat?->jenis_surat
             ?? ((string) $request->query('jenis_surat', 'panggilan_ortu'));
 

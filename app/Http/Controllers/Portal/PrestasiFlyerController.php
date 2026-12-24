@@ -463,7 +463,7 @@ class PrestasiFlyerController extends Controller
             'headmasterName' => (string) CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
             'headmasterNip' => (string) CbtSetting::get('headmaster_nip', '-'),
             'kabupaten' => (string) CbtSetting::get('school_kabupaten', ''),
-            'tempatSurat' => trim((string) $request->query('tempat', CbtSetting::get('school_kabupaten', ''))),
+            'tempatSurat' => trim((string) $request->query('tempat', CbtSetting::get('school_tempat_ttd', '') ?: CbtSetting::get('school_kabupaten', ''))),
             'tanggalSurat' => trim((string) $request->query('tanggal', now()->translatedFormat('d F Y'))),
             'koordinatorNama' => trim((string) $request->query('koordinator_nama', '')),
             'koordinatorNip' => trim((string) $request->query('koordinator_nip', '')),

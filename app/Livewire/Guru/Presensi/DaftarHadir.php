@@ -65,9 +65,14 @@ class DaftarHadir extends Component
         $this->rekapBulan = now()->format('Y-m');
         $this->tanggalTtd = now()->format('Y-m-d');
 
-        $address = trim((string) CbtSetting::get('school_address', ''));
-        $parts = array_values(array_filter(array_map('trim', explode(',', $address))));
-        $this->tempatTtd = $parts !== [] ? end($parts) : '';
+        $defaultTempatTtd = trim((string) (CbtSetting::get('school_tempat_ttd', '') ?: CbtSetting::get('school_kabupaten', '')));
+        if ($defaultTempatTtd !== '') {
+            $this->tempatTtd = $defaultTempatTtd;
+        } else {
+            $address = trim((string) CbtSetting::get('school_address', ''));
+            $parts = array_values(array_filter(array_map('trim', explode(',', $address))));
+            $this->tempatTtd = $parts !== [] ? end($parts) : '';
+        }
 
         $user = Auth::user();
         $firstAssignment = GuruMapel::where('guru_id', $user->id)->first();
