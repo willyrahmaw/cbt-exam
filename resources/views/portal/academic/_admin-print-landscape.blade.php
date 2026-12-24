@@ -73,6 +73,8 @@
     </style>
 @endpush
 
-<div class="print-only mb-4">
-    @include('print._kop-surat')
-</div>
+@if (($layout ?? 'layouts.portal') !== 'layouts.portal')
+    <div class="print-only mb-4">
+        @include('print._kop-surat')
+    </div>
+@endif
