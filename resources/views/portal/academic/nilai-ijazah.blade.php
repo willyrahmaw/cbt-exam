@@ -71,19 +71,34 @@
         </form>
 
         <div class="pt-3 border-t border-neutral-100 dark:border-neutral-800 flex flex-wrap items-center justify-between gap-3">
-            <div class="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex flex-wrap items-center gap-2">
-                <span>Dasar NR Rapor (TP {{ $tahunPelajaran }}):</span>
-                <span class="px-2.5 py-0.5 rounded-lg font-bold {{ $nrMode === '1-5' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800' }}">
-                    {{ $nrModeLabel }}
-                </span>
-                @if ($nrMode === '1-5')
-                    <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung)</span>
-                @endif
-            </div>
-            @if (auth()->user()?->isAdmin())
-                <a href="{{ route('admin.tahun-pelajaran') }}" class="text-xs font-bold text-primary hover:underline">
-                    Ubah di Menu Tahun Pelajaran &rarr;
-                </a>
+            @if ($canEditIjazah && \Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.nr-mode"))
+                <form method="POST" action="{{ route("{$routePrefix}.nilai-ijazah.nr-mode") }}" class="flex flex-wrap items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                    @csrf
+                    <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
+                    <label for="ijazah-nr-mode-select">Dasar NR Rapor (TP {{ $tahunPelajaran }}):</label>
+                    <select
+                        id="ijazah-nr-mode-select"
+                        name="nr_mode"
+                        onchange="this.form.submit()"
+                        class="px-3 py-1.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs font-bold cursor-pointer"
+                    >
+                        <option value="1-6" @selected($nrMode === '1-6')>Semester 1–6</option>
+                        <option value="1-5" @selected($nrMode === '1-5')>Semester 1–5</option>
+                    </select>
+                    @if ($nrMode === '1-5')
+                        <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung, data tetap tersimpan)</span>
+                    @endif
+                </form>
+            @else
+                <div class="text-xs font-semibold text-neutral-600 dark:text-neutral-300 flex flex-wrap items-center gap-2">
+                    <span>Dasar NR Rapor (TP {{ $tahunPelajaran }}):</span>
+                    <span class="px-2.5 py-0.5 rounded-lg font-bold {{ $nrMode === '1-5' ? 'bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800' : 'bg-sky-50 dark:bg-sky-950/40 text-sky-700 dark:text-sky-300 border border-sky-200 dark:border-sky-800' }}">
+                        {{ $nrModeLabel }}
+                    </span>
+                    @if ($nrMode === '1-5')
+                        <span class="text-[11px] font-normal text-amber-600 dark:text-amber-400">(S6 tidak dihitung)</span>
+                    @endif
+                </div>
             @endif
         </div>
 

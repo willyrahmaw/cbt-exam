@@ -895,7 +895,7 @@ class AcademicPortalController extends Controller
                     $user->canModule('administrasi_ujian', 'read') ? ['label' => 'Kartu Peserta', 'url' => route('sekretaris.kartu-peserta'), 'active' => $routeName === 'sekretaris.kartu-peserta'] : null,
                     $user->canModule('rekap_nilai', 'read') ? ['label' => 'Nilai Murni', 'url' => route('sekretaris.rekap-murni'), 'active' => $routeName === 'sekretaris.rekap-murni'] : null,
                     $user->canModule('rekap_nilai', 'read') ? ['label' => 'Leger Rapor', 'url' => route('sekretaris.leger-rapor'), 'active' => $routeName === 'sekretaris.leger-rapor'] : null,
-                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-6', 'url' => route('sekretaris.rekap-semester'), 'active' => $routeName === 'sekretaris.rekap-semester'] : null,
+                    $user->canModule('rekap_nilai', 'read') ? ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route('sekretaris.rekap-semester'), 'active' => $routeName === 'sekretaris.rekap-semester'] : null,
                     $user->canModule('nilai_ijazah', 'read') ? ['label' => 'Nilai Ijazah & SKL', 'url' => route('sekretaris.nilai-ijazah'), 'active' => str_starts_with($routeName, 'sekretaris.nilai-ijazah')] : null,
                     $user->canModule('rapor_karakter', 'read') ? ['label' => 'Rapor Karakter', 'url' => route('sekretaris.rapor-karakter'), 'active' => $routeName === 'sekretaris.rapor-karakter'] : null,
                 ])),
@@ -951,7 +951,7 @@ class AcademicPortalController extends Controller
         if ($user?->canModule('rekap_nilai', 'read')) {
             $links[] = ['label' => 'Nilai Murni', 'url' => route("{$prefix}.rekap-murni"), 'active' => $currentRoute === "{$prefix}.rekap-murni"];
             $links[] = ['label' => 'Leger Rapor', 'url' => route("{$prefix}.leger-rapor"), 'active' => $currentRoute === "{$prefix}.leger-rapor"];
-            $links[] = ['label' => 'Rapor Sem 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"];
+            $links[] = ['label' => 'Rapor Sem 1-5 / 1-6', 'url' => route("{$prefix}.rekap-semester"), 'active' => $currentRoute === "{$prefix}.rekap-semester"];
         }
         if ($user?->canModule('nilai_ijazah', 'read')) {
             $links[] = ['label' => 'Nilai Ijazah', 'url' => route("{$prefix}.nilai-ijazah"), 'active' => str_starts_with($currentRoute, "{$prefix}.nilai-ijazah")];
