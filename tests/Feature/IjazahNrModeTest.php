@@ -2,6 +2,8 @@
 
 namespace Tests\Feature;
 
+use App\Models\Gradebook;
+use App\Models\GradebookEntry;
 use App\Models\IjazahEntry;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -84,5 +86,66 @@ class IjazahNrModeTest extends TestCase
                 'nr_mode' => '1-5',
             ])
             ->assertForbidden();
+    }
+
+    public function test_rekap_semester_filter_switches_between_1_5_and_1_6_accurately(): void
+    {
+        $waka = User::factory()->create(['role' => 'waka_akademik', 'is_active' => true]);
+        $kelas = Kelas::create(['nama' => 'IX-B', 'tingkat' => '9']);
+        $mapel = MataPelajaran::create(['kode' => 'BIN', 'nama' => 'Bahasa Indonesia']);
+        $siswa = User::factory()->create(['role' => 'siswa', 'name' => 'Rani Dewi', 'kelas_id' => $kelas->id, 'is_active' => true]);
+
+        // 6 semester kronologis: [80, 81, 82, 83, 84, 98]
+        // Sem 1-5 avg = 410 / 5 = 82,00
+        // Sem 1-6 avg = 508 / 6 = 84,6666... -> truncated 84,66
+        $plan = [
+            ['2024/2025', '1(Ganjil)', 80],
+            ['2024/2025', '2(Genap)', 81],
+            ['2025/2026', '1(Ganjil)', 82],
+            ['2025/2026', '2(Genap)', 83],
+            ['2026/2027', '1(Ganjil)', 84],
+            ['2026/2027', '2(Genap)', 98],
+        ];
+
+        foreach ($plan as [$tp, $sem, $score]) {
+            $gb = Gradebook::create([
+                'guru_id' => $waka->id,
+                'mata_pelajaran_id' => $mapel->id,
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => $tp,
+                'semester' => $sem,
+            ]);
+            GradebookEntry::create([
+                'gradebook_id' => $gb->id,
+                'siswa_id' => $siswa->id,
+                'nilai_rapor' => $score,
+            ]);
+        }
+
+        // Filter 1-5: Sem 6 disembunyikan & rata-rata = 82,00
+        $this->actingAs($waka)
+            ->get(route('waka.rekap-semester', [
+                'kelas_id' => $kelas->id,
+                'mapel_id' => $mapel->id,
+                'nr_mode' => '1-5',
+            ]))
+            ->assertOk()
+            ->assertSee('Rata-rata NR (1-5)')
+            ->assertSee('82,00')
+            ->assertDontSee('>Sem 6</th>', false)
+            ->assertDontSee('84,66');
+
+        // Filter 1-6: Sem 6 tampil & rata-rata = 84,66 (tanpa pembulatan ke 84,67)
+        $this->actingAs($waka)
+            ->get(route('waka.rekap-semester', [
+                'kelas_id' => $kelas->id,
+                'mapel_id' => $mapel->id,
+                'nr_mode' => '1-6',
+            ]))
+            ->assertOk()
+            ->assertSee('Rata-rata NR (1-6)')
+            ->assertSee('>Sem 6</th>', false)
+            ->assertSee('84,66')
+            ->assertDontSee('84,67');
     }
 }
