@@ -1,7 +1,7 @@
 @extends('layouts.admin', ['title' => 'Pantau Server - CBT Admin'])
 
 @section('content')
-<div class="space-y-6" x-data="serverMonitor({{ \Illuminate\Support\Js::from($metrics) }})">
+<div class="space-y-6" x-data="serverMonitor(window.__CBT_SERVER_METRICS__)">
     <!-- Header -->
     <div class="bg-white dark:bg-neutral-900 p-6 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
@@ -208,6 +208,7 @@
 </div>
 
 <script>
+    window.__CBT_SERVER_METRICS__ = @json($metrics);
     function serverMonitor(initial) {
         return {
             m: initial,

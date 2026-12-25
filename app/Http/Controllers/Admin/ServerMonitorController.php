@@ -167,9 +167,16 @@ class ServerMonitorController extends Controller
         }
 
         $rootPath = base_path();
-        $diskTotal = @disk_total_space($rootPath) ?: 0;
-        $diskFree = @disk_free_space($rootPath) ?: 0;
-        $diskUsed = max(0, $diskTotal - $diskFree);
+        $diskTotal = 0.0;
+        $diskFree = 0.0;
+        try {
+            $diskTotal = (float) (@disk_total_space($rootPath) ?: 0);
+            $diskFree = (float) (@disk_free_space($rootPath) ?: 0);
+        } catch (\Throwable) {
+            $diskTotal = 0.0;
+            $diskFree = 0.0;
+        }
+        $diskUsed = max(0.0, $diskTotal - $diskFree);
         $diskPercent = $diskTotal > 0 ? round(($diskUsed / $diskTotal) * 100, 1) : 0.0;
 
         $memUsedMb = round(memory_get_usage(true) / 1024 / 1024, 2);
@@ -191,15 +198,30 @@ class ServerMonitorController extends Controller
         }
 
         $logPath = storage_path('logs/laravel.log');
-        $logSizeKb = File::exists($logPath) ? round(File::size($logPath) / 1024, 1) : 0.0;
-        $logTail = $isDemo ? [] : $this->readLogTail($logPath, 25);
+        $logSizeKb = 0.0;
+        $logTail = [];
+        try {
+            $logSizeKb = File::exists($logPath) ? round(File::size($logPath) / 1024, 1) : 0.0;
+            $logTail = $isDemo ? [] : $this->readLogTail($logPath, 25);
+        } catch (\Throwable) {
+            $logSizeKb = 0.0;
+            $logTail = [];
+        }
 
         $extensions = [];
         foreach (['pdo_mysql', 'mbstring', 'openssl', 'gd', 'zip', 'curl', 'intl', 'fileinfo'] as $ext) {
             $extensions[] = ['name' => $ext, 'loaded' => extension_loaded($ext)];
         }
 
-        $loadAvg = function_exists('sys_getloadavg') ? sys_getloadavg() : null;
+        $loadAvg = null;
+        try {
+            $la = function_exists('sys_getloadavg') ? @sys_getloadavg() : null;
+            if (is_array($la) && isset($la[0])) {
+                $loadAvg = round((float) $la[0], 2);
+            }
+        } catch (\Throwable) {
+            $loadAvg = null;
+        }
         $sysRam = $this->getSystemRam();
 
         return [
@@ -236,7 +258,7 @@ class ServerMonitorController extends Controller
             'ram_used_gb' => $sysRam['used_gb'],
             'ram_free_gb' => $sysRam['free_gb'],
             'ram_percent' => $sysRam['percent'],
-            'load_avg' => $loadAvg ? round((float) $loadAvg[0], 2) : null,
+            'load_avg' => $loadAvg,
             'active_attempts' => $activeAttempts,
             'violated_attempts' => $violatedAttempts,
             'total_users' => $totalUsers,
@@ -283,23 +305,33 @@ class ServerMonitorController extends Controller
         $totalKb = 0.0;
         $freeKb = 0.0;
 
-        if (PHP_OS_FAMILY === 'Linux' && is_readable('/proc/meminfo')) {
-            $meminfo = (string) @file_get_contents('/proc/meminfo');
-            if (preg_match('/MemTotal:\s+(\d+)\s+kB/i', $meminfo, $mTotal)) {
-                $totalKb = (float) $mTotal[1];
+        try {
+            if (PHP_OS_FAMILY === 'Linux' && @is_readable('/proc/meminfo')) {
+                $meminfo = (string) @file_get_contents('/proc/meminfo');
+                if (preg_match('/MemTotal:\s+(\d+)\s+kB/i', $meminfo, $mTotal)) {
+                    $totalKb = (float) $mTotal[1];
+                }
+                if (preg_match('/MemAvailable:\s+(\d+)\s+kB/i', $meminfo, $mAvail)) {
+                    $freeKb = (float) $mAvail[1];
+                } elseif (preg_match('/MemFree:\s+(\d+)\s+kB/i', $meminfo, $mFree)) {
+                    $freeKb = (float) $mFree[1];
+                }
+            } elseif (PHP_OS_FAMILY === 'Windows' && function_exists('shell_exec')) {
+                $out = @shell_exec('powershell -NoProfile -Command "$os = Get-CimInstance Win32_OperatingSystem; Write-Output ($os.TotalVisibleMemorySize.ToString() + \',\' + $os.FreePhysicalMemory.ToString())"');
+                if (is_string($out) && str_contains($out, ',')) {
+                    $parts = explode(',', trim($out));
+                    $totalKb = (float) ($parts[0] ?? 0);
+                    $freeKb = (float) ($parts[1] ?? 0);
+                }
             }
-            if (preg_match('/MemAvailable:\s+(\d+)\s+kB/i', $meminfo, $mAvail)) {
-                $freeKb = (float) $mAvail[1];
-            } elseif (preg_match('/MemFree:\s+(\d+)\s+kB/i', $meminfo, $mFree)) {
-                $freeKb = (float) $mFree[1];
-            }
-        } elseif (PHP_OS_FAMILY === 'Windows' && function_exists('shell_exec')) {
-            $out = @shell_exec('powershell -NoProfile -Command "$os = Get-CimInstance Win32_OperatingSystem; Write-Output ($os.TotalVisibleMemorySize.ToString() + \',\' + $os.FreePhysicalMemory.ToString())"');
-            if (is_string($out) && str_contains($out, ',')) {
-                $parts = explode(',', trim($out));
-                $totalKb = (float) ($parts[0] ?? 0);
-                $freeKb = (float) ($parts[1] ?? 0);
-            }
+        } catch (\Throwable) {
+            return [
+                'supported' => false,
+                'total_gb' => 0.0,
+                'used_gb' => 0.0,
+                'free_gb' => 0.0,
+                'percent' => 0.0,
+            ];
         }
 
         if ($totalKb <= 0) {
