@@ -589,7 +589,7 @@
                                 </span>
                             </label>
                             <div class="pt-2 border-t border-indigo-200/70 space-y-1.5">
-                                <div class="text-[11px] font-bold text-indigo-900">Jabatan Struktural (Multi-Peran — sinkron dengan Penugasan Guru)</div>
+                                <div class="text-[11px] font-bold text-indigo-900">Tugas Tambahan (Multi-Peran — sinkron dengan Penugasan Guru)</div>
                                 <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                                     <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
                                         <input type="checkbox" wire:model="is_kepala_sekolah" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />

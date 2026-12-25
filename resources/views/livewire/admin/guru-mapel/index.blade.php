@@ -84,12 +84,12 @@
         @endif
     </div>
 
-    <!-- Panel Jabatan Struktural / Tugas Tambahan Guru -->
+    <!-- Panel Tugas Tambahan Guru -->
     <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-4 mb-6 shadow-xs">
         <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-                <h2 class="text-sm font-bold text-sky-950">Jabatan Struktural / Tugas Tambahan Guru (Multi-Peran)</h2>
-                <p class="text-xs text-sky-700 mt-0.5">Tetapkan guru mapel yang merangkap jabatan (mis. Guru Mapel + Waka Akademik atau Waka Kesiswaan) agar tetap bisa mengajar sekaligus mengakses portal jabatannya.</p>
+                <h2 class="text-sm font-bold text-sky-950">Tugas Tambahan Guru (Multi-Peran)</h2>
+                <p class="text-xs text-sky-700 mt-0.5">Tetapkan guru mapel yang merangkap tugas tambahan (mis. Guru Mapel + Waka Akademik atau Waka Kesiswaan) agar tetap bisa mengajar sekaligus mengakses portal tugasnya.</p>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
                 <div class="w-56">
@@ -110,8 +110,8 @@
                     x-data
                     @click="
                         window.swalConfirm({
-                            title: 'Tetapkan Jabatan Struktural?',
-                            message: 'Guru yang dipilih akan merangkap jabatan struktural ini sekaligus tetap bertugas sebagai Guru Mapel.',
+                            title: 'Tetapkan Tugas Tambahan?',
+                            message: 'Guru yang dipilih akan merangkap tugas tambahan ini sekaligus tetap bertugas sebagai Guru Mapel.',
                             confirmText: 'Ya, Tetapkan'
                         }).then(confirmed => {
                             if (confirmed) {
@@ -138,7 +138,7 @@
                                     x-data
                                     @click="
                                         window.swalConfirm({
-                                            title: 'Cabut Jabatan Struktural?',
+                                            title: 'Cabut Tugas Tambahan?',
                                             message: @js('Tugas '.$dutyLabel.' untuk '.$officer->name.' akan dicabut.'),
                                             confirmText: 'Ya, Cabut'
                                         }).then(confirmed => {
@@ -436,7 +436,7 @@
                     </div>
 
                     <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2">
-                        <div class="text-xs font-bold text-sky-900">Jabatan Struktural / Tugas Tambahan (Multi-Peran)</div>
+                        <div class="text-xs font-bold text-sky-900">Tugas Tambahan (Multi-Peran)</div>
                         <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             @foreach ($dutyOptions as $dutyKey => $dutyLabel)
                                 <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">

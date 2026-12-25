@@ -295,7 +295,7 @@ class Index extends Component
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
-            'title' => 'Jabatan Struktural Ditetapkan',
+            'title' => 'Tugas Tambahan Ditetapkan',
             'message' => "{$guru->name} kini merangkap tugas sebagai {$label} sekaligus Guru Mapel.",
         ]);
     }
@@ -312,7 +312,7 @@ class Index extends Component
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
-            'title' => 'Jabatan Dicabut',
+            'title' => 'Tugas Tambahan Dicabut',
             'message' => "Tugas {$label} untuk {$guru->name} telah dicabut.",
         ]);
     }
