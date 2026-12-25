@@ -29,6 +29,8 @@ class Index extends Component
 
     public string $filterStatus = ''; // 'berlangsung', 'akan_datang', 'selesai', ''
 
+    public string $filterProgress = ''; // '', 'belum_jawab', 'kurang_50', 'siap_submit'
+
     // Modal Detail Peserta Ujian
     public bool $isModalOpen = false;
 
@@ -57,6 +59,11 @@ class Index extends Component
     public function updatingFilterStatus(): void
     {
         $this->resetPage();
+    }
+
+    public function updatingFilterProgress(): void
+    {
+        $this->resetPage('pesertaPage');
     }
 
     public function viewPeserta(int $ujianId): void
@@ -350,7 +357,7 @@ class Index extends Component
             $violatedInSelected = ExamAttempt::where('ujian_id', $this->selectedUjianId)
                 ->where('status', 'dilanggar')
                 ->count();
-            $selectedAttempts = ExamAttempt::with('user:id,name,nomor_induk')
+            $selectedAttemptsQuery = ExamAttempt::with('user:id,name,nomor_induk')
                 ->withCount([
                     'activityLogs',
                     'answers as answered_count' => function ($ans): void {
@@ -363,7 +370,20 @@ class Index extends Component
                         });
                     },
                 ])
-                ->where('ujian_id', $this->selectedUjianId)
+                ->where('ujian_id', $this->selectedUjianId);
+
+            if ($this->filterProgress === 'belum_jawab') {
+                $selectedAttemptsQuery->having('answered_count', '=', 0);
+            } elseif ($this->filterProgress === 'kurang_50' && $selectedTotalSoal > 0) {
+                $half = (int) floor($selectedTotalSoal / 2);
+                $selectedAttemptsQuery->having('answered_count', '>', 0)
+                    ->having('answered_count', '<=', $half);
+            } elseif ($this->filterProgress === 'siap_submit' && $selectedTotalSoal > 0) {
+                $selectedAttemptsQuery->where('status', 'berlangsung')
+                    ->having('answered_count', '>=', $selectedTotalSoal);
+            }
+
+            $selectedAttempts = $selectedAttemptsQuery
                 ->latest('updated_at')
                 ->paginate(20, ['*'], 'pesertaPage');
         }

@@ -139,9 +139,21 @@
                                 <div>Selesai: {{ $u->waktu_selesai->format('d/m/Y H:i') }}</div>
                             </td>
                             <td class="py-3.5 px-4 text-center">
-                                <span class="px-2 py-1 bg-neutral-100 border border-neutral-300 font-mono font-bold text-neutral-900 rounded text-xs">
-                                    {{ $u->token }}
-                                </span>
+                                <div class="inline-flex items-center gap-1.5">
+                                    <span class="px-2 py-1 bg-neutral-100 border border-neutral-300 font-mono font-bold text-neutral-900 rounded text-xs">
+                                        {{ $u->token }}
+                                    </span>
+                                    <button
+                                        type="button"
+                                        x-data="{ copied: false }"
+                                        @click="navigator.clipboard.writeText('{{ $u->token }}'); copied = true; setTimeout(() => copied = false, 1500);"
+                                        class="p-1.5 rounded-lg border border-neutral-200 bg-white hover:bg-neutral-100 text-neutral-600 hover:text-neutral-900 transition cursor-pointer"
+                                        title="Salin Token"
+                                    >
+                                        <svg x-show="!copied" class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                                        <svg x-show="copied" style="display:none" class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                    </button>
+                                </div>
                             </td>
                             <td class="py-3.5 px-4 text-center">
                                 <div class="flex items-center justify-center space-x-1.5">
@@ -239,8 +251,16 @@
                 <div class="p-5 border-b border-neutral-200 flex items-center justify-between bg-neutral-50">
                     <div>
                         <h3 class="text-base font-bold text-neutral-900">{{ $selectedUjian->judul }}</h3>
-                        <p class="text-xs text-neutral-500 mt-0.5">
-                            Pengampu: {{ $selectedUjian->guru->name ?? '-' }} &bull; Token: <strong class="font-mono text-neutral-900">{{ $selectedUjian->token }}</strong>
+                        <p class="text-xs text-neutral-500 mt-0.5 flex flex-wrap items-center gap-1.5">
+                            <span>Pengampu: {{ $selectedUjian->guru->name ?? '-' }} &bull; Token: <strong class="font-mono text-neutral-900">{{ $selectedUjian->token }}</strong></span>
+                            <button
+                                type="button"
+                                x-data="{ copied: false }"
+                                @click="navigator.clipboard.writeText('{{ $selectedUjian->token }}'); copied = true; setTimeout(() => copied = false, 1500);"
+                                class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-neutral-300 bg-white hover:bg-neutral-100 text-[11px] font-semibold text-neutral-700 cursor-pointer"
+                            >
+                                <span x-text="copied ? 'Tersalin!' : 'Salin Token'">Salin Token</span>
+                            </button>
                         </p>
                     </div>
                     <div class="flex items-center gap-2">
@@ -322,7 +342,23 @@
                 </div>
 
                 <!-- Konten Tabel Peserta -->
-                <div class="p-5 overflow-y-auto flex-1">
+                <div class="p-5 overflow-y-auto flex-1 space-y-3">
+                    <!-- Filter Progres Cepat -->
+                    <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
+                        <span class="text-neutral-500 mr-1">Filter Progres:</span>
+                        <button type="button" wire:click="$set('filterProgress', '')" class="px-2.5 py-1 rounded-full border cursor-pointer transition {{ $filterProgress === '' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+                            Semua
+                        </button>
+                        <button type="button" wire:click="$set('filterProgress', 'belum_jawab')" class="px-2.5 py-1 rounded-full border cursor-pointer transition {{ $filterProgress === 'belum_jawab' ? 'bg-slate-600 text-white border-slate-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}">
+                            Belum Jawab (0)
+                        </button>
+                        <button type="button" wire:click="$set('filterProgress', 'kurang_50')" class="px-2.5 py-1 rounded-full border cursor-pointer transition {{ $filterProgress === 'kurang_50' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
+                            Progres ≤ 50%
+                        </button>
+                        <button type="button" wire:click="$set('filterProgress', 'siap_submit')" class="px-2.5 py-1 rounded-full border cursor-pointer transition {{ $filterProgress === 'siap_submit' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' }}">
+                            100% Belum Submit
+                        </button>
+                    </div>
                     <table class="w-full text-left text-xs border-collapse">
                         <thead>
                             <tr class="border-b border-neutral-200 bg-neutral-50 text-neutral-600 font-semibold uppercase text-[10px]">

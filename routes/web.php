@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\RekapNilaiExportController;
+use App\Http\Controllers\Admin\ServerMonitorController;
 use App\Http\Controllers\Admin\UserTemplateController;
 use App\Http\Controllers\Api\LoadTestController;
 use App\Http\Controllers\DocsController;
@@ -189,6 +190,8 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::post('/backup/restore', [BackupController::class, 'restore'])->name('backup.restore');
     Route::post('/backup/upload-restore', [BackupController::class, 'uploadRestore'])->name('backup.upload-restore');
     Route::delete('/backup/{filename}', [BackupController::class, 'destroy'])->name('backup.destroy');
+    Route::get('/server-monitor', [ServerMonitorController::class, 'index'])->name('server-monitor');
+    Route::get('/server-monitor/stats', [ServerMonitorController::class, 'stats'])->name('server-monitor.stats');
 });
 
 // Area Guru
