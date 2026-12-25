@@ -182,7 +182,22 @@
                                 @if ($row->jenis !== 'reward')
                                     <a href="{{ route('buku-poin.restitusi', $row->id) }}" target="_blank" class="inline-block px-2 py-1 rounded border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Lembar A4</a>
                                     @if ($row->status_restitusi !== 'perlu_tindak_lanjut' && auth()->user()?->canModule('restitusi', 'update'))
-                                        <button type="button" wire:click="eskalasiKeBk({{ $row->id }})" wire:confirm="Eskalasi catatan ini ke Guru BK?" class="px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer">Eskalasi BK</button>
+                                        <button
+                                            type="button"
+                                            x-data
+                                            @click="
+                                                window.swalConfirm({
+                                                    title: 'Eskalasi ke Guru BK?',
+                                                    message: 'Catatan perilaku ini akan ditandai Perlu Tindak Lanjut dan diteruskan ke Guru BK.',
+                                                    confirmText: 'Ya, Eskalasi'
+                                                }).then(confirmed => {
+                                                    if (confirmed) {
+                                                        $wire.eskalasiKeBk({{ $row->id }});
+                                                    }
+                                                })
+                                            "
+                                            class="px-2 py-1 rounded border border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100 cursor-pointer"
+                                        >Eskalasi BK</button>
                                     @endif
                                 @endif
                                 @if (auth()->user()?->isAdmin() || ($row->pencatat_id === auth()->id() && $row->status === 'aktif'))
@@ -190,7 +205,22 @@
                                         <button type="button" wire:click="openEdit({{ $row->id }})" class="px-2 py-1 rounded border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">Edit</button>
                                     @endif
                                     @if (auth()->user()?->canModule('restitusi', 'delete'))
-                                        <button type="button" wire:click="delete({{ $row->id }})" wire:confirm="Hapus catatan restitusi ini?" class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer">Hapus</button>
+                                        <button
+                                            type="button"
+                                            x-data
+                                            @click="
+                                                window.swalConfirm({
+                                                    title: 'Hapus Catatan Restitusi?',
+                                                    message: 'Catatan perilaku &amp; restitusi ini akan dihapus permanen.',
+                                                    confirmText: 'Ya, Hapus'
+                                                }).then(confirmed => {
+                                                    if (confirmed) {
+                                                        $wire.delete({{ $row->id }});
+                                                    }
+                                                })
+                                            "
+                                            class="px-2 py-1 rounded border border-rose-200 text-rose-600 hover:bg-rose-50 cursor-pointer"
+                                        >Hapus</button>
                                     @endif
                                 @endif
                             </td>
