@@ -84,6 +84,82 @@
         @endif
     </div>
 
+    <!-- Panel Jabatan Struktural / Tugas Tambahan Guru -->
+    <div class="bg-sky-50/70 border border-sky-200 rounded-lg p-4 mb-6 shadow-xs">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+                <h2 class="text-sm font-bold text-sky-950">Jabatan Struktural / Tugas Tambahan Guru (Multi-Peran)</h2>
+                <p class="text-xs text-sky-700 mt-0.5">Tetapkan guru mapel yang merangkap jabatan (mis. Guru Mapel + Waka Akademik atau Waka Kesiswaan) agar tetap bisa mengajar sekaligus mengakses portal jabatannya.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                <div class="w-56">
+                    <x-searchable-select wire:model="quickDutyGuruId" placeholder="Pilih Guru...">
+                        <option value="">Pilih Guru...</option>
+                        @foreach ($gurus as $g)
+                            <option value="{{ $g->id }}">{{ $g->name }}</option>
+                        @endforeach
+                    </x-searchable-select>
+                </div>
+                <select wire:model="quickDutyKey" class="px-3 py-2 rounded-md border border-sky-300 bg-white text-xs font-semibold text-neutral-800">
+                    @foreach ($dutyOptions as $dutyKey => $dutyLabel)
+                        <option value="{{ $dutyKey }}">{{ $dutyLabel }}</option>
+                    @endforeach
+                </select>
+                <button
+                    type="button"
+                    x-data
+                    @click="
+                        window.swalConfirm({
+                            title: 'Tetapkan Jabatan Struktural?',
+                            message: 'Guru yang dipilih akan merangkap jabatan struktural ini sekaligus tetap bertugas sebagai Guru Mapel.',
+                            confirmText: 'Ya, Tetapkan'
+                        }).then(confirmed => {
+                            if (confirmed) {
+                                $wire.assignStructuralDuty();
+                            }
+                        })
+                    "
+                    class="px-3.5 py-2 rounded-md bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold transition cursor-pointer"
+                >
+                    Tetapkan
+                </button>
+            </div>
+        </div>
+        @if ($structuralOfficers->isNotEmpty())
+            <div class="flex flex-wrap items-center gap-2 mt-3 pt-3 border-t border-sky-200/70">
+                <span class="text-xs font-semibold text-sky-900">Aktif saat ini:</span>
+                @foreach ($structuralOfficers as $officer)
+                    @foreach ($dutyOptions as $dutyKey => $dutyLabel)
+                        @if ($officer->{$dutyKey})
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-white text-sky-900 border border-sky-300">
+                                <span>{{ $officer->name }} &bull; <span class="text-sky-600">{{ $dutyLabel }}</span></span>
+                                <button
+                                    type="button"
+                                    x-data
+                                    @click="
+                                        window.swalConfirm({
+                                            title: 'Cabut Jabatan Struktural?',
+                                            message: @js('Tugas '.$dutyLabel.' untuk '.$officer->name.' akan dicabut.'),
+                                            confirmText: 'Ya, Cabut'
+                                        }).then(confirmed => {
+                                            if (confirmed) {
+                                                $wire.revokeStructuralDuty({{ $officer->id }}, @js($dutyKey));
+                                            }
+                                        })
+                                    "
+                                    class="text-sky-400 hover:text-danger font-bold cursor-pointer"
+                                    title="Cabut {{ $dutyLabel }}"
+                                >
+                                    &times;
+                                </button>
+                            </span>
+                        @endif
+                    @endforeach
+                @endforeach
+            </div>
+        @endif
+    </div>
+
     <!-- Filter & Pencarian -->
     <div class="bg-white border border-neutral-200 rounded-lg p-4 mb-6 shadow-xs flex flex-col md:flex-row gap-3">
         <div class="flex-1">
@@ -174,6 +250,11 @@
                                     >
                                         {{ $isMgmpCoord ? '✓ Koordinator MGMP' : '+ Jadikan Koordinator MGMP' }}
                                     </button>
+                                    @foreach ($group->guru?->structuralDutyLabels() ?? [] as $dutyBadge)
+                                        <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200">
+                                            {{ $dutyBadge }}
+                                        </span>
+                                    @endforeach
                                 </div>
                             </td>
                             <td class="px-5 py-3.5 align-top">
@@ -351,6 +432,18 @@
                             <input type="checkbox" wire:model="can_access_all_mapel" class="rounded border-neutral-300 text-indigo-600 h-4 w-4">
                             <span><strong>Koordinator Utama</strong> — Akses buat &amp; upload soal semua mapel &amp; jenjang.</span>
                         </label>
+                    </div>
+
+                    <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2">
+                        <div class="text-xs font-bold text-sky-900">Jabatan Struktural / Tugas Tambahan (Multi-Peran)</div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                            @foreach ($dutyOptions as $dutyKey => $dutyLabel)
+                                <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                    <input type="checkbox" wire:model="{{ $dutyKey }}" class="rounded border-neutral-300 text-sky-600 h-4 w-4">
+                                    <span>{{ $dutyLabel }}</span>
+                                </label>
+                            @endforeach
+                        </div>
                     </div>
 
                     <div class="flex items-center justify-end space-x-3 pt-4 border-t border-neutral-200">

@@ -97,8 +97,8 @@ class BukuPoinController extends Controller
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
-                || $user->role === 'waka_akademik'
-                || $user->role === 'kepala_sekolah'
+                || $user->isWakaAkademik()
+                || $user->isKepalaSekolah()
                 || $user->isWaliKelas()
                 || $catatanPoin->pencatat_id === $user->id
             ),
@@ -120,8 +120,8 @@ class BukuPoinController extends Controller
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
-                || $user->role === 'waka_akademik'
-                || $user->role === 'kepala_sekolah'
+                || $user->isWakaAkademik()
+                || $user->isKepalaSekolah()
                 || $user->isWaliKelas()
                 || $user->role === 'guru'
             ),
@@ -185,8 +185,8 @@ class BukuPoinController extends Controller
                 $user->isAdmin()
                 || $user->isBk()
                 || $user->isKesiswaan()
-                || $user->role === 'waka_akademik'
-                || $user->role === 'kepala_sekolah'
+                || $user->isWakaAkademik()
+                || $user->isKepalaSekolah()
                 || $user->isWaliKelas()
                 || $user->role === 'guru'
             ),
@@ -367,25 +367,25 @@ class BukuPoinController extends Controller
 
         $layout = match (true) {
             $user?->isAdmin() => 'layouts.admin',
-            $user?->role === 'waka_akademik', $user?->role === 'kepala_sekolah', $user?->isKesiswaan(), $isWaliOnly => 'layouts.portal',
+            $user?->isWakaAkademik(), $user?->isKepalaSekolah(), $user?->isKesiswaan(), $isWaliOnly => 'layouts.portal',
             default => 'layouts.guru',
         };
 
         $portalTitle = match (true) {
             $user?->isAdmin() => 'Catatan Restitusi',
-            $user?->role === 'kepala_sekolah' => 'Portal Kepala Sekolah',
-            $user?->role === 'waka_akademik' => 'Portal Waka Akademik',
+            $user?->isKepalaSekolah() => 'Portal Kepala Sekolah',
+            $user?->isWakaAkademik() => 'Portal Waka Akademik',
             $user?->isKesiswaan() => 'Portal Kesiswaan',
             $isWaliOnly => 'Portal Wali Kelas',
             default => 'Catatan Restitusi',
         };
 
         $navLinks = match (true) {
-            $user?->role === 'kepala_sekolah' => array_values(array_filter([
+            $user?->isKepalaSekolah() => array_values(array_filter([
                 ['label' => 'Dashboard KS', 'url' => route('portal.kepala-sekolah'), 'active' => false],
                 $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('portal.kepala-sekolah.restitusi'), 'active' => true] : null,
             ])),
-            $user?->role === 'waka_akademik' => array_values(array_filter([
+            $user?->isWakaAkademik() => array_values(array_filter([
                 ['label' => 'Dashboard Waka', 'url' => route('waka.dashboard'), 'active' => false],
                 $user->canModule('absen_piket', 'read') ? ['label' => 'Rekap Absen', 'url' => route('waka.rekap-absen'), 'active' => false] : null,
                 $user->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('waka.buku-poin'), 'active' => true] : null,
@@ -411,8 +411,8 @@ class BukuPoinController extends Controller
 
         $exportRouteName = match (true) {
             $user?->isAdmin() => 'admin.buku-poin.export',
-            $user?->role === 'kepala_sekolah' => 'portal.kepala-sekolah.restitusi.export',
-            $user?->role === 'waka_akademik' => 'waka.buku-poin.export',
+            $user?->isKepalaSekolah() => 'portal.kepala-sekolah.restitusi.export',
+            $user?->isWakaAkademik() => 'waka.buku-poin.export',
             $user?->isKesiswaan() => 'kesiswaan.buku-poin.export',
             default => 'wali-kelas.buku-poin.export',
         };
@@ -440,7 +440,7 @@ class BukuPoinController extends Controller
                 'sampai' => $sampai,
             ],
             'isAdmin' => (bool) $user?->isAdmin(),
-            'canEvaluate' => (bool) ($user && ($user->role === 'kepala_sekolah' || $user->isKesiswaan() || $user->isAdmin())),
+            'canEvaluate' => (bool) ($user && ($user->isKepalaSekolah() || $user->isKesiswaan() || $user->isAdmin())),
         ];
     }
 }

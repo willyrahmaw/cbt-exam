@@ -1283,7 +1283,7 @@ class AcademicPortalController extends Controller
         }
 
         if (str_starts_with($routeName, 'kesiswaan.')) {
-            abort_unless(in_array($user->role, ['kesiswaan', 'admin'], true), 403);
+            abort_unless($user->isAdmin() || $user->isKesiswaan(), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
             return [
@@ -1331,7 +1331,7 @@ class AcademicPortalController extends Controller
         $isWakaRoute = str_starts_with($routeName, 'waka.');
 
         if ($isWakaRoute) {
-            abort_unless(in_array($user->role, ['waka_akademik', 'admin'], true), 403);
+            abort_unless($user->isAdmin() || $user->isWakaAkademik(), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
             return [

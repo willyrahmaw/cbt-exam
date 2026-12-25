@@ -353,7 +353,7 @@ class ExecutivePortalController extends Controller
     public function kepalaSekolah(Request $request): View
     {
         $user = $request->user();
-        abort_unless(in_array($user->role, ['kepala_sekolah', 'admin'], true), 403);
+        abort_unless($user->isAdmin() || $user->isKepalaSekolah(), 403);
 
         $summary = $this->summaryService->getExecutiveSummary();
         $classRows = $this->summaryService->getClassPerformanceRows();
@@ -380,7 +380,7 @@ class ExecutivePortalController extends Controller
     public function respondSupervision(Request $request, SupervisionNote $note): RedirectResponse
     {
         $user = $request->user();
-        abort_unless(in_array($user->role, ['kepala_sekolah', 'admin'], true), 403);
+        abort_unless($user->isAdmin() || $user->isKepalaSekolah(), 403);
 
         $validated = $request->validate([
             'respon_kepala_sekolah' => ['required', 'string', 'max:2000'],

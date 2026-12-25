@@ -156,7 +156,7 @@ class KesiswaanAndAbsenController extends Controller
     {
         $user = $request->user();
         abort_unless(
-            $user && in_array($user->role, ['kesiswaan', 'admin'], true) && $user->canModule('bk_konseling', 'read'),
+            $user && ($user->isAdmin() || $user->isKesiswaan()) && $user->canModule('bk_konseling', 'read'),
             403,
             'Peran Anda tidak memiliki izin melihat Catatan BK.'
         );
@@ -395,7 +395,7 @@ class KesiswaanAndAbsenController extends Controller
         }
 
         if (str_starts_with($routeName, 'waka.')) {
-            abort_unless($user && in_array($user->role, ['waka_akademik', 'admin'], true), 403);
+            abort_unless($user && ($user->isAdmin() || $user->isWakaAkademik()), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
             return [
@@ -420,7 +420,7 @@ class KesiswaanAndAbsenController extends Controller
         }
 
         if (str_starts_with($routeName, 'kesiswaan.')) {
-            abort_unless($user && in_array($user->role, ['kesiswaan', 'admin'], true), 403);
+            abort_unless($user && ($user->isAdmin() || $user->isKesiswaan()), 403);
             $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
 
             return [

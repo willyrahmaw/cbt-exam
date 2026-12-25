@@ -51,6 +51,11 @@ class User extends Authenticatable
         'is_bk',
         'is_sekretaris_akademik',
         'is_anggota_kesiswaan',
+        'is_kepala_sekolah',
+        'is_waka_akademik',
+        'is_waka_kesiswaan',
+        'is_waka_sarpras',
+        'is_waka_humas',
         'active_session_id',
         'last_seen_at',
         'password',
@@ -130,6 +135,11 @@ class User extends Authenticatable
             'is_bk' => 'boolean',
             'is_sekretaris_akademik' => 'boolean',
             'is_anggota_kesiswaan' => 'boolean',
+            'is_kepala_sekolah' => 'boolean',
+            'is_waka_akademik' => 'boolean',
+            'is_waka_kesiswaan' => 'boolean',
+            'is_waka_sarpras' => 'boolean',
+            'is_waka_humas' => 'boolean',
         ];
     }
 
@@ -140,7 +150,54 @@ class User extends Authenticatable
 
     public function isWakaAkademik(): bool
     {
-        return $this->role === 'waka_akademik';
+        return $this->role === 'waka_akademik' || (bool) $this->is_waka_akademik;
+    }
+
+    public function isKepalaSekolah(): bool
+    {
+        return $this->role === 'kepala_sekolah' || (bool) $this->is_kepala_sekolah;
+    }
+
+    public function isWakaKesiswaan(): bool
+    {
+        return (bool) $this->is_waka_kesiswaan;
+    }
+
+    public function isWakaSarpras(): bool
+    {
+        return (bool) $this->is_waka_sarpras;
+    }
+
+    public function isWakaHumas(): bool
+    {
+        return (bool) $this->is_waka_humas;
+    }
+
+    /**
+     * Daftar label jabatan struktural yang sedang diemban guru.
+     *
+     * @return array<int, string>
+     */
+    public function structuralDutyLabels(): array
+    {
+        $labels = [];
+        if ($this->is_kepala_sekolah) {
+            $labels[] = 'Kepala Sekolah';
+        }
+        if ($this->is_waka_akademik) {
+            $labels[] = 'Waka Akademik';
+        }
+        if ($this->is_waka_kesiswaan) {
+            $labels[] = 'Waka Kesiswaan';
+        }
+        if ($this->is_waka_sarpras) {
+            $labels[] = 'Waka Sarpras';
+        }
+        if ($this->is_waka_humas) {
+            $labels[] = 'Waka Humas';
+        }
+
+        return $labels;
     }
 
     public function isGuru(): bool
@@ -206,6 +263,15 @@ class User extends Authenticatable
         if ($this->isSekretarisAkademik()) {
             $keys[] = 'sekretaris_akademik';
         }
+        if ($this->is_kepala_sekolah) {
+            $keys[] = 'kepala_sekolah';
+        }
+        if ($this->is_waka_akademik) {
+            $keys[] = 'waka_akademik';
+        }
+        if ($this->is_waka_kesiswaan) {
+            $keys[] = 'kesiswaan';
+        }
         if ($this->role === 'guru' && $this->isPengawasRuang()) {
             $keys[] = 'pengawas';
         }
@@ -223,7 +289,7 @@ class User extends Authenticatable
 
     public function isKesiswaan(): bool
     {
-        return $this->role === 'kesiswaan';
+        return $this->role === 'kesiswaan' || (bool) $this->is_waka_kesiswaan;
     }
 
     public function dashboardUrl(): string

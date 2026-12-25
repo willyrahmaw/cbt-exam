@@ -52,6 +52,31 @@ class Index extends Component
 
     public ?int $quickCoordinatorGuruId = null;
 
+    public ?int $quickDutyGuruId = null;
+
+    public string $quickDutyKey = 'is_waka_akademik';
+
+    public bool $is_kepala_sekolah = false;
+
+    public bool $is_waka_akademik = false;
+
+    public bool $is_waka_kesiswaan = false;
+
+    public bool $is_waka_sarpras = false;
+
+    public bool $is_waka_humas = false;
+
+    /**
+     * @var array<string, string>
+     */
+    public const STRUCTURAL_DUTY_OPTIONS = [
+        'is_kepala_sekolah' => 'Kepala Sekolah',
+        'is_waka_akademik' => 'Waka Akademik',
+        'is_waka_kesiswaan' => 'Waka Kesiswaan',
+        'is_waka_sarpras' => 'Waka Sarpras',
+        'is_waka_humas' => 'Waka Humas',
+    ];
+
     protected function rules(): array
     {
         return [
@@ -88,7 +113,7 @@ class Index extends Component
 
     public function openCreateModal(): void
     {
-        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel']);
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_waka_sarpras', 'is_waka_humas']);
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -111,6 +136,11 @@ class Index extends Component
             : $rows->pluck('kelas_id')->filter()->map(fn ($id) => (int) $id)->values()->all();
         $this->can_manage_central_exam = (bool) ($guru?->can_manage_central_exam ?? false);
         $this->can_access_all_mapel = (bool) ($guru?->can_access_all_mapel ?? false);
+        $this->is_kepala_sekolah = (bool) ($guru?->is_kepala_sekolah ?? false);
+        $this->is_waka_akademik = (bool) ($guru?->is_waka_akademik ?? false);
+        $this->is_waka_kesiswaan = (bool) ($guru?->is_waka_kesiswaan ?? false);
+        $this->is_waka_sarpras = (bool) ($guru?->is_waka_sarpras ?? false);
+        $this->is_waka_humas = (bool) ($guru?->is_waka_humas ?? false);
 
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -119,7 +149,7 @@ class Index extends Component
     public function closeModal(): void
     {
         $this->isModalOpen = false;
-        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel']);
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_waka_sarpras', 'is_waka_humas']);
         $this->resetErrorBag();
     }
 
@@ -183,6 +213,11 @@ class Index extends Component
                 ->update([
                     'can_access_all_mapel' => $this->can_access_all_mapel,
                     'can_manage_central_exam' => $this->can_manage_central_exam || $this->can_access_all_mapel,
+                    'is_kepala_sekolah' => $this->is_kepala_sekolah,
+                    'is_waka_akademik' => $this->is_waka_akademik,
+                    'is_waka_kesiswaan' => $this->is_waka_kesiswaan,
+                    'is_waka_sarpras' => $this->is_waka_sarpras,
+                    'is_waka_humas' => $this->is_waka_humas,
                 ]);
         });
 
@@ -257,6 +292,41 @@ class Index extends Component
         ]);
     }
 
+    public function assignStructuralDuty(): void
+    {
+        if (! $this->quickDutyGuruId || ! array_key_exists($this->quickDutyKey, self::STRUCTURAL_DUTY_OPTIONS)) {
+            return;
+        }
+
+        $guru = User::where('role', 'guru')->findOrFail($this->quickDutyGuruId);
+        $guru->update([$this->quickDutyKey => true]);
+        $label = self::STRUCTURAL_DUTY_OPTIONS[$this->quickDutyKey];
+        $this->quickDutyGuruId = null;
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Jabatan Struktural Ditetapkan',
+            'message' => "{$guru->name} kini merangkap tugas sebagai {$label} sekaligus Guru Mapel.",
+        ]);
+    }
+
+    public function revokeStructuralDuty(int $guruId, string $dutyKey): void
+    {
+        if (! array_key_exists($dutyKey, self::STRUCTURAL_DUTY_OPTIONS)) {
+            return;
+        }
+
+        $guru = User::where('role', 'guru')->findOrFail($guruId);
+        $guru->update([$dutyKey => false]);
+        $label = self::STRUCTURAL_DUTY_OPTIONS[$dutyKey];
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Jabatan Dicabut',
+            'message' => "Tugas {$label} untuk {$guru->name} telah dicabut.",
+        ]);
+    }
+
     public function deleteGroup(int $guruId, int $mapelId): void
     {
         GuruMapel::where('guru_id', $guruId)
@@ -273,6 +343,21 @@ class Index extends Component
     #[Layout('layouts.admin')]
     #[Title('Penugasan Guru - CBT Admin')]
     public function render()
+    {
+        $gurus = User::where('role', 'guru')->where('is_active', true)->orderBy('name')->get();
+
+        return view('livewire.admin.guru-mapel.index', [
+            'assignments' => $this->buildAssignmentsPaginator(),
+            'gurus' => $gurus,
+            'mainCoordinators' => $gurus->where('can_access_all_mapel', true)->values(),
+            'dutyOptions' => self::STRUCTURAL_DUTY_OPTIONS,
+            'structuralOfficers' => $gurus->filter(fn (User $g): bool => $g->structuralDutyLabels() !== [])->values(),
+            'mapels' => MataPelajaran::where('is_active', true)->orderBy('nama')->get(),
+            'kelasList' => Kelas::orderBy('tingkat')->orderBy('nama')->get(),
+        ]);
+    }
+
+    private function buildAssignmentsPaginator(): LengthAwarePaginator
     {
         $allRows = GuruMapel::with(['guru', 'mataPelajaran', 'kelas'])
             ->when($this->filterGuruId, fn ($q) => $q->where('guru_id', $this->filterGuruId))
@@ -306,21 +391,13 @@ class Index extends Component
 
         $perPage = 10;
         $currentPage = $this->getPage();
-        $pagedItems = $grouped->slice(($currentPage - 1) * $perPage, $perPage)->values();
 
-        $assignments = new LengthAwarePaginator(
-            $pagedItems,
+        return new LengthAwarePaginator(
+            $grouped->slice(($currentPage - 1) * $perPage, $perPage)->values(),
             $grouped->count(),
             $perPage,
             $currentPage,
             ['path' => request()->url(), 'pageName' => 'page']
         );
-
-        $gurus = User::where('role', 'guru')->where('is_active', true)->orderBy('name')->get();
-        $mainCoordinators = $gurus->where('can_access_all_mapel', true)->values();
-        $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get();
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get();
-
-        return view('livewire.admin.guru-mapel.index', compact('assignments', 'gurus', 'mainCoordinators', 'mapels', 'kelasList'));
     }
 }

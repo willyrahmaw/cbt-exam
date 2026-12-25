@@ -239,9 +239,16 @@
                                     </li>
                                     <li class="py-2 flex items-center justify-between gap-4">
                                         <span class="font-bold text-neutral-600 dark:text-neutral-400">Role</span>
-                                        <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold {{ $roleBadge['class'] }}">
-                                            {{ $roleBadge['label'] }}
-                                        </span>
+                                        <div class="flex flex-wrap justify-end gap-1.5">
+                                            <span class="inline-block px-2.5 py-0.5 rounded text-[11px] font-semibold {{ $roleBadge['class'] }}">
+                                                {{ $roleBadge['label'] }}
+                                            </span>
+                                            @foreach ($u->structuralDutyLabels() as $dutyLabel)
+                                                <span class="inline-block px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 border border-sky-200 dark:bg-sky-950/50 dark:text-sky-300 dark:border-sky-800">
+                                                    {{ $dutyLabel }}
+                                                </span>
+                                            @endforeach
+                                        </div>
                                     </li>
                                     <li class="py-2 flex items-center justify-between gap-4">
                                         <span class="font-bold text-neutral-600 dark:text-neutral-400">Kelas</span>

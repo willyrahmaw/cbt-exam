@@ -21,6 +21,7 @@ class EnsureRole
             return redirect()->guest(route('login'));
         }
 
+        /** @var User $user */
         $user = Auth::user();
 
         if (! $user->is_active) {
@@ -43,11 +44,16 @@ class EnsureRole
             }
         }
 
-        if (! in_array($user->role, $allowedRoles, true)) {
+        $userRoleKeys = $user->effectiveRoleKeys();
+        $hasAccess = $user->role === 'admin' && in_array('admin', $allowedRoles, true)
+            ? true
+            : array_intersect($userRoleKeys, $allowedRoles) !== [];
+
+        if (! $hasAccess) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses area ini.');
         }
 
-        if ($user instanceof User && $user->role === 'siswa' && $user->active_session_id === $request->session()->getId()) {
+        if ($user->role === 'siswa' && $user->active_session_id === $request->session()->getId()) {
             if ($user->last_seen_at === null || $user->last_seen_at->lt(now()->subMinute())) {
                 $user->forceFill(['last_seen_at' => now()])->saveQuietly();
             }
