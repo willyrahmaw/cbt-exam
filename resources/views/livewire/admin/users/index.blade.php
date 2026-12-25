@@ -588,6 +588,23 @@
                                     <strong>Anggota Kesiswaan</strong> — Mengaktifkan hak akses input &amp; kelola <em>Data Anak Berprestasi</em> (OSN, O2SN, FLSN, FL2SN &amp; lomba luar dinas) bersama Guru BK.
                                 </span>
                             </label>
+                            <div class="pt-2 border-t border-indigo-200/70 space-y-1.5">
+                                <div class="text-[11px] font-bold text-indigo-900">Jabatan Struktural (Multi-Peran — sinkron dengan Penugasan Guru)</div>
+                                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                    <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                        <input type="checkbox" wire:model="is_kepala_sekolah" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />
+                                        <span><strong>Kepala Sekolah</strong></span>
+                                    </label>
+                                    <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                        <input type="checkbox" wire:model="is_waka_akademik" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />
+                                        <span><strong>Waka Akademik</strong></span>
+                                    </label>
+                                    <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                        <input type="checkbox" wire:model="is_waka_kesiswaan" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />
+                                        <span><strong>Waka Kesiswaan</strong></span>
+                                    </label>
+                                </div>
+                            </div>
                         </div>
                     @endif
 
