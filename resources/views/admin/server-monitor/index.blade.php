@@ -34,6 +34,15 @@
         </div>
     </div>
 
+    <!-- Banner Mode Demo -->
+    <div x-show="m.is_demo" style="display:none" class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-800 dark:text-amber-200 flex items-start gap-3">
+        <svg class="w-5 h-5 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/></svg>
+        <div>
+            <p class="font-bold">Mode Demo Aktif (`APP_DEMO=true`)</p>
+            <p class="mt-0.5">Informasi sensitif (nama database, versi server, daftar tabel, isi `laravel.log`) disembunyikan dan tindakan maintenance dinonaktifkan untuk keamanan.</p>
+        </div>
+    </div>
+
     <!-- KPI Cards -->
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
         <div class="bg-white dark:bg-neutral-900 p-5 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs border-t-4 border-t-emerald-500">
@@ -83,7 +92,7 @@
     </div>
 
     <!-- Tindakan Cepat Maintenance -->
-    <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs overflow-hidden">
+    <div x-show="!m.is_demo" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs overflow-hidden">
         <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 flex items-center justify-between">
             <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Tindakan Cepat Maintenance</h2>
             <span class="text-[11px] text-neutral-500">Setiap tindakan tercatat di Audit Trail</span>
@@ -130,7 +139,7 @@
             </div>
         </div>
 
-        <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5">
+        <div x-show="!m.is_demo" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs p-5">
             <div class="flex items-center justify-between mb-3">
                 <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Top 6 Tabel Database Terbesar</h2>
                 <span class="text-xs font-mono text-neutral-500" x-text="'Total: ' + m.db_size_mb + ' MB'"></span>
@@ -182,7 +191,7 @@
     </div>
 
     <!-- Log Tail -->
-    <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs overflow-hidden">
+    <div x-show="!m.is_demo" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-xs overflow-hidden">
         <div class="px-5 py-3.5 border-b border-neutral-200 dark:border-neutral-800 bg-neutral-50 dark:bg-neutral-800/50 flex items-center justify-between">
             <h2 class="text-sm font-bold text-neutral-900 dark:text-white">25 Baris Terakhir `storage/logs/laravel.log`</h2>
             <span class="text-xs font-mono text-neutral-500" x-text="m.log_size_kb + ' KB'"></span>

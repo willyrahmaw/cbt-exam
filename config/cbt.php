@@ -38,4 +38,16 @@ return [
     */
     'backup_enabled' => (bool) env('BACKUP_ENABLED', false),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Mode Demo (Sembunyikan Info Sensitif Server)
+    |--------------------------------------------------------------------------
+    |
+    | Jika APP_DEMO=true (atau DEMO_MODE=true), halaman Pantau Server akan
+    | menyembunyikan nama DB, daftar tabel, isi laravel.log, dan memblokir
+    | tindakan maintenance (clear cache, optimize, flush jobs, clear log).
+    |
+    */
+    'demo_mode' => (bool) env('APP_DEMO', env('DEMO_MODE', false)),
+
 ];

@@ -36,6 +36,13 @@ class ServerMonitorController extends Controller
     {
         abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
 
+        if (config('cbt.demo_mode')) {
+            return response()->json([
+                'ok' => false,
+                'message' => 'Tindakan maintenance dinonaktifkan pada Mode Demo.',
+            ], 403);
+        }
+
         $action = (string) $request->input('action', '');
 
         try {
@@ -110,6 +117,7 @@ class ServerMonitorController extends Controller
      */
     private function collectMetrics(): array
     {
+        $isDemo = (bool) config('cbt.demo_mode');
         $dbOk = true;
         $dbLatencyMs = null;
         $dbSizeMb = 0.0;
@@ -123,12 +131,6 @@ class ServerMonitorController extends Controller
             DB::select('SELECT 1');
             $dbLatencyMs = round((microtime(true) - $start) * 1000, 2);
 
-            $verRow = DB::selectOne('SELECT VERSION() AS ver');
-            $dbVersion = (string) ($verRow->ver ?? '-');
-
-            $connRow = DB::selectOne("SHOW STATUS LIKE 'Threads_connected'");
-            $dbConnections = isset($connRow->Value) ? (int) $connRow->Value : null;
-
             $sizeRow = DB::selectOne(
                 'SELECT ROUND(SUM(data_length + index_length) / 1024 / 1024, 2) AS size_mb
                  FROM information_schema.tables
@@ -137,21 +139,29 @@ class ServerMonitorController extends Controller
             );
             $dbSizeMb = (float) ($sizeRow->size_mb ?? 0);
 
-            $tableRows = DB::select(
-                'SELECT table_name AS name,
-                        COALESCE(table_rows, 0) AS row_count,
-                        ROUND((data_length + index_length) / 1024 / 1024, 2) AS size_mb
-                 FROM information_schema.tables
-                 WHERE table_schema = ?
-                 ORDER BY (data_length + index_length) DESC
-                 LIMIT 6',
-                [$dbName]
-            );
-            $topTables = array_map(fn ($r): array => [
-                'name' => (string) $r->name,
-                'rows' => (int) $r->row_count,
-                'size_mb' => (float) $r->size_mb,
-            ], $tableRows);
+            if (! $isDemo) {
+                $verRow = DB::selectOne('SELECT VERSION() AS ver');
+                $dbVersion = (string) ($verRow->ver ?? '-');
+
+                $connRow = DB::selectOne("SHOW STATUS LIKE 'Threads_connected'");
+                $dbConnections = isset($connRow->Value) ? (int) $connRow->Value : null;
+
+                $tableRows = DB::select(
+                    'SELECT table_name AS name,
+                            COALESCE(table_rows, 0) AS row_count,
+                            ROUND((data_length + index_length) / 1024 / 1024, 2) AS size_mb
+                     FROM information_schema.tables
+                     WHERE table_schema = ?
+                     ORDER BY (data_length + index_length) DESC
+                     LIMIT 6',
+                    [$dbName]
+                );
+                $topTables = array_map(fn ($r): array => [
+                    'name' => (string) $r->name,
+                    'rows' => (int) $r->row_count,
+                    'size_mb' => (float) $r->size_mb,
+                ], $tableRows);
+            }
         } catch (\Throwable) {
             $dbOk = false;
         }
@@ -182,7 +192,7 @@ class ServerMonitorController extends Controller
 
         $logPath = storage_path('logs/laravel.log');
         $logSizeKb = File::exists($logPath) ? round(File::size($logPath) / 1024, 1) : 0.0;
-        $logTail = $this->readLogTail($logPath, 25);
+        $logTail = $isDemo ? [] : $this->readLogTail($logPath, 25);
 
         $extensions = [];
         foreach (['pdo_mysql', 'mbstring', 'openssl', 'gd', 'zip', 'curl', 'intl', 'fileinfo'] as $ext) {
@@ -193,23 +203,24 @@ class ServerMonitorController extends Controller
         $sysRam = $this->getSystemRam();
 
         return [
+            'is_demo' => $isDemo,
             'checked_at' => now()->format('d/m/Y H:i:s'),
-            'php_version' => PHP_VERSION,
-            'laravel_version' => app()->version(),
-            'os_family' => PHP_OS_FAMILY,
-            'app_env' => (string) config('app.env'),
-            'app_debug' => (bool) config('app.debug'),
+            'php_version' => $isDemo ? 'Disembunyikan' : PHP_VERSION,
+            'laravel_version' => $isDemo ? 'Disembunyikan' : app()->version(),
+            'os_family' => $isDemo ? 'Server' : PHP_OS_FAMILY,
+            'app_env' => $isDemo ? 'demo' : (string) config('app.env'),
+            'app_debug' => $isDemo ? false : (bool) config('app.debug'),
             'timezone' => (string) config('app.timezone'),
-            'cache_driver' => (string) config('cache.default'),
-            'session_driver' => (string) config('session.driver'),
-            'queue_driver' => (string) config('queue.default'),
+            'cache_driver' => $isDemo ? 'Disembunyikan' : (string) config('cache.default'),
+            'session_driver' => $isDemo ? 'Disembunyikan' : (string) config('session.driver'),
+            'queue_driver' => $isDemo ? 'Disembunyikan' : (string) config('queue.default'),
             'upload_max' => (string) ini_get('upload_max_filesize'),
             'post_max' => (string) ini_get('post_max_size'),
             'max_exec' => (string) ini_get('max_execution_time').'s',
             'db_ok' => $dbOk,
-            'db_name' => $dbName,
-            'db_version' => $dbVersion,
-            'db_connections' => $dbConnections,
+            'db_name' => $isDemo ? '•••• (disembunyikan)' : $dbName,
+            'db_version' => $isDemo ? 'Disembunyikan' : $dbVersion,
+            'db_connections' => $isDemo ? null : $dbConnections,
             'db_latency_ms' => $dbLatencyMs,
             'db_size_mb' => $dbSizeMb,
             'top_tables' => $topTables,
