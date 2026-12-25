@@ -30,6 +30,10 @@ class TeacherMultiDutyRolesTest extends TestCase
         $this->assertTrue($guru->isWakaAkademik());
         $this->assertContains('waka_akademik', $guru->effectiveRoleKeys());
         $this->assertContains('Waka Akademik', $guru->structuralDutyLabels());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'duty.tugas_tambahan_assigned',
+            'target_id' => $guru->id,
+        ]);
 
         Livewire::test(GuruMapelIndex::class)
             ->call('revokeStructuralDuty', $guru->id, 'is_waka_akademik');
@@ -37,6 +41,10 @@ class TeacherMultiDutyRolesTest extends TestCase
         $guru->refresh();
         $this->assertFalse($guru->is_waka_akademik);
         $this->assertFalse($guru->isWakaAkademik());
+        $this->assertDatabaseHas('audit_logs', [
+            'action' => 'duty.tugas_tambahan_revoked',
+            'target_id' => $guru->id,
+        ]);
     }
 
     public function test_guru_with_waka_akademik_duty_can_access_both_guru_and_waka_portals(): void

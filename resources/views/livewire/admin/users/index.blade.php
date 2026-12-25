@@ -88,6 +88,19 @@
                 @endforeach
             </x-searchable-select>
         </div>
+        <div class="w-full md:w-52">
+            <select wire:model.live="filterDuty" class="w-full px-3 py-2 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm focus:outline-none focus:border-primary">
+                <option value="">Semua Tugas Tambahan</option>
+                <option value="is_kepala_sekolah">Kepala Sekolah</option>
+                <option value="is_waka_akademik">Waka Akademik</option>
+                <option value="is_waka_kesiswaan">Waka Kesiswaan</option>
+                <option value="is_bk">Guru BK</option>
+                <option value="is_sekretaris_akademik">Sekretaris Akademik</option>
+                <option value="is_anggota_kesiswaan">Anggota Kesiswaan</option>
+                <option value="can_access_all_mapel">Koordinator Utama</option>
+                <option value="can_manage_central_exam">Koordinator MGMP</option>
+            </select>
+        </div>
     </div>
 
     <!-- Tabel Pengguna -->

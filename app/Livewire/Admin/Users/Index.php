@@ -32,6 +32,8 @@ class Index extends Component
 
     public string $filterAgama = '';
 
+    public string $filterDuty = '';
+
     public int $perPage = 10;
 
     public function updatedPerPage(): void
@@ -39,6 +41,11 @@ class Index extends Component
         if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
             $this->perPage = 10;
         }
+        $this->resetPage();
+    }
+
+    public function updatingFilterDuty(): void
+    {
         $this->resetPage();
     }
 
@@ -432,6 +439,21 @@ class Index extends Component
             ->when($this->filterRole, fn ($q) => $q->where('role', $this->filterRole))
             ->when($this->filterKelasId, fn ($q) => $q->where('kelas_id', $this->filterKelasId))
             ->when($this->filterAgama, fn ($q) => $q->where('agama', $this->filterAgama))
+            ->when($this->filterDuty !== '', function ($q): void {
+                $allowedDutyCols = [
+                    'is_kepala_sekolah',
+                    'is_waka_akademik',
+                    'is_waka_kesiswaan',
+                    'is_bk',
+                    'is_sekretaris_akademik',
+                    'is_anggota_kesiswaan',
+                    'can_access_all_mapel',
+                    'can_manage_central_exam',
+                ];
+                if (in_array($this->filterDuty, $allowedDutyCols, true)) {
+                    $q->where($this->filterDuty, true);
+                }
+            })
             ->when($this->search, function ($query) {
                 $query->where(function ($q) {
                     $q->where('name', 'like', '%'.$this->search.'%')

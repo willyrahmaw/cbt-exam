@@ -34,6 +34,17 @@
                 </button>
                 <button
                     type="button"
+                    wire:click="openRevisionModal"
+                    class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 dark:hover:bg-neutral-700 text-neutral-700 dark:text-neutral-200 text-xs font-semibold transition cursor-pointer shadow-xs"
+                    title="Lihat riwayat perubahan nilai (Read-Only)"
+                >
+                    <svg class="w-4 h-4 text-sky-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                    </svg>
+                    <span>Riwayat Revisi ({{ $revisionLogs->count() }})</span>
+                </button>
+                <button
+                    type="button"
                     wire:click="openEraporModal"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-700 text-white text-xs font-semibold hover:bg-accent-800 transition cursor-pointer shadow-xs"
                 >
@@ -587,6 +598,74 @@
                             Salin ke Clipboard
                         </button>
                     </div>
+                </div>
+            </div>
+        </div>
+    @endif
+    <!-- Modal Riwayat Revisi Nilai (Read-Only) -->
+    @if ($isRevisionModalOpen && $gradebook)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="w-full max-w-4xl max-h-[85vh] flex flex-col rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 shadow-2xl overflow-hidden">
+                <div class="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between shrink-0">
+                    <div>
+                        <h3 class="text-sm font-bold text-neutral-900 dark:text-white">Riwayat Perubahan Nilai (Read-Only)</h3>
+                        <p class="text-[11px] text-neutral-500 mt-0.5">
+                            {{ $gradebook->kelas?->nama ?? '-' }} &bull; {{ $gradebook->mataPelajaran?->nama ?? '-' }} &bull; {{ $gradebook->semester }} ({{ $gradebook->tahun_pelajaran }})
+                        </p>
+                    </div>
+                    <button type="button" wire:click="closeRevisionModal" class="text-neutral-400 hover:text-neutral-700 dark:hover:text-white text-xl cursor-pointer">&times;</button>
+                </div>
+
+                <div class="flex-1 overflow-auto">
+                    <table class="w-full text-xs text-left">
+                        <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-[11px] uppercase text-neutral-600 dark:text-neutral-300 sticky top-0">
+                            <tr>
+                                <th class="px-4 py-2.5 whitespace-nowrap">Waktu</th>
+                                <th class="px-4 py-2.5">Aksi</th>
+                                <th class="px-4 py-2.5">Siswa</th>
+                                <th class="px-4 py-2.5">Kolom</th>
+                                <th class="px-4 py-2.5 text-center">Perubahan</th>
+                                <th class="px-4 py-2.5">Oleh</th>
+                                <th class="px-4 py-2.5">Alasan</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+                            @forelse ($revisionLogs as $rlog)
+                                @php
+                                    $rBadge = match ($rlog->action) {
+                                        'lock' => 'bg-rose-100 text-rose-800',
+                                        'unlock' => 'bg-amber-100 text-amber-800',
+                                        default => 'bg-sky-100 text-sky-800',
+                                    };
+                                @endphp
+                                <tr class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
+                                    <td class="px-4 py-2.5 whitespace-nowrap text-[11px] text-neutral-500">{{ $rlog->created_at?->translatedFormat('d M Y, H:i') }}</td>
+                                    <td class="px-4 py-2.5 whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded-full text-[10.5px] font-bold {{ $rBadge }}">{{ $rlog->actionLabel() }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5">{{ $rlog->siswa?->name ?? '-' }}</td>
+                                    <td class="px-4 py-2.5 font-mono text-[11px]">{{ $rlog->fieldLabel() }}</td>
+                                    <td class="px-4 py-2.5 text-center whitespace-nowrap tabular-nums">
+                                        <span class="text-neutral-500">{{ $rlog->old_value ?? '-' }}</span>
+                                        <span class="mx-1 text-neutral-400">&rarr;</span>
+                                        <span class="font-bold text-emerald-700 dark:text-emerald-400">{{ $rlog->new_value ?? '-' }}</span>
+                                    </td>
+                                    <td class="px-4 py-2.5 whitespace-nowrap">{{ $rlog->user?->name ?? '-' }}</td>
+                                    <td class="px-4 py-2.5 text-[11px] text-neutral-600 dark:text-neutral-300">{{ $rlog->reason ?: '-' }}</td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="7" class="px-4 py-8 text-center text-neutral-500">Belum ada riwayat perubahan atau penguncian untuk buku nilai ini.</td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 flex justify-end shrink-0">
+                    <button type="button" wire:click="closeRevisionModal" class="px-4 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
+                        Tutup
+                    </button>
                 </div>
             </div>
         </div>

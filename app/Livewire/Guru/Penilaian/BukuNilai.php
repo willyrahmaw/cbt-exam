@@ -4,6 +4,7 @@ namespace App\Livewire\Guru\Penilaian;
 
 use App\Models\AuditLog;
 use App\Models\CbtSetting;
+use App\Models\GradeAuditLog;
 use App\Models\Gradebook;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
@@ -51,6 +52,9 @@ class BukuNilai extends Component
     public string $visibleRange = '1-4'; // '1-4' | '5-8' | 'all' | 'sas'
 
     public string $search = '';
+
+    // Modal Riwayat Revisi Nilai (Read-Only)
+    public bool $isRevisionModalOpen = false;
 
     public string $revisionReason = '';
 
@@ -290,6 +294,16 @@ class BukuNilai extends Component
             'title' => 'Nilai Berhasil Disimpan',
             'message' => 'Seluruh perubahan nilai pada buku nilai telah tersimpan ke database.',
         ]);
+    }
+
+    public function openRevisionModal(): void
+    {
+        $this->isRevisionModalOpen = true;
+    }
+
+    public function closeRevisionModal(): void
+    {
+        $this->isRevisionModalOpen = false;
     }
 
     public function discardChanges(): void
@@ -642,6 +656,16 @@ class BukuNilai extends Component
             [$this->tahunPelajaran],
         ));
 
+        $revisionLogs = $gradebook
+            ? GradeAuditLog::query()
+                ->with(['siswa:id,name,nomor_induk', 'user:id,name,role'])
+                ->where('gradebook_id', $gradebook->id)
+                ->orderByDesc('created_at')
+                ->orderByDesc('id')
+                ->limit(100)
+                ->get()
+            : collect();
+
         return view('livewire.guru.penilaian.buku-nilai', [
             'mapels' => $mapels,
             'kelasList' => $kelasList,
@@ -649,6 +673,7 @@ class BukuNilai extends Component
             'bookData' => $bookData,
             'availableUjians' => $availableUjians,
             'tahunPelajaranOptions' => $tahunPelajaranOptions,
+            'revisionLogs' => $revisionLogs,
         ]);
     }
 

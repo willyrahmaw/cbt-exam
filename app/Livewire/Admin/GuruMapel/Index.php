@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\GuruMapel;
 
+use App\Models\AuditLog;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -23,6 +24,8 @@ class Index extends Component
     public ?int $filterGuruId = null;
 
     public ?int $filterMapelId = null;
+
+    public string $filterDuty = '';
 
     public bool $isModalOpen = false;
 
@@ -101,6 +104,11 @@ class Index extends Component
     }
 
     public function updatingFilterMapelId(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterDuty(): void
     {
         $this->resetPage();
     }
@@ -240,6 +248,13 @@ class Index extends Component
             'can_access_all_mapel' => $next ? $guru->can_access_all_mapel : false,
         ]);
 
+        AuditLog::record(
+            $next ? 'duty.koordinator_mgmp_assigned' : 'duty.koordinator_mgmp_revoked',
+            ($next ? 'Menunjuk ' : 'Mencabut izin Koordinator MGMP dari ').$guru->name,
+            'users',
+            $guru->id
+        );
+
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Tugas Guru Diperbarui',
@@ -261,6 +276,13 @@ class Index extends Component
             'can_manage_central_exam' => true,
         ]);
 
+        AuditLog::record(
+            'duty.koordinator_utama_assigned',
+            "Menetapkan {$guru->name} sebagai Koordinator Utama (Semua Mapel & Jenjang)",
+            'users',
+            $guru->id
+        );
+
         $this->quickCoordinatorGuruId = null;
 
         $this->dispatch('swal:alert', [
@@ -274,6 +296,13 @@ class Index extends Component
     {
         $guru = User::where('role', 'guru')->findOrFail($guruId);
         $guru->update(['can_access_all_mapel' => false]);
+
+        AuditLog::record(
+            'duty.koordinator_utama_revoked',
+            "Mencabut akses Koordinator Utama dari {$guru->name}",
+            'users',
+            $guru->id
+        );
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
@@ -291,6 +320,15 @@ class Index extends Component
         $guru = User::where('role', 'guru')->findOrFail($this->quickDutyGuruId);
         $guru->update([$this->quickDutyKey => true]);
         $label = self::STRUCTURAL_DUTY_OPTIONS[$this->quickDutyKey];
+
+        AuditLog::record(
+            'duty.tugas_tambahan_assigned',
+            "Menetapkan tugas tambahan {$label} kepada {$guru->name}",
+            'users',
+            $guru->id,
+            ['duty' => $this->quickDutyKey, 'label' => $label]
+        );
+
         $this->quickDutyGuruId = null;
 
         $this->dispatch('swal:alert', [
@@ -309,6 +347,14 @@ class Index extends Component
         $guru = User::where('role', 'guru')->findOrFail($guruId);
         $guru->update([$dutyKey => false]);
         $label = self::STRUCTURAL_DUTY_OPTIONS[$dutyKey];
+
+        AuditLog::record(
+            'duty.tugas_tambahan_revoked',
+            "Mencabut tugas tambahan {$label} dari {$guru->name}",
+            'users',
+            $guru->id,
+            ['duty' => $dutyKey, 'label' => $label]
+        );
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
@@ -352,6 +398,22 @@ class Index extends Component
         $allRows = GuruMapel::with(['guru', 'mataPelajaran', 'kelas'])
             ->when($this->filterGuruId, fn ($q) => $q->where('guru_id', $this->filterGuruId))
             ->when($this->filterMapelId, fn ($q) => $q->where('mata_pelajaran_id', $this->filterMapelId))
+            ->when($this->filterDuty !== '', function ($q): void {
+                $duty = $this->filterDuty;
+                $allowedDutyCols = [
+                    'is_kepala_sekolah',
+                    'is_waka_akademik',
+                    'is_waka_kesiswaan',
+                    'is_bk',
+                    'is_sekretaris_akademik',
+                    'is_anggota_kesiswaan',
+                    'can_access_all_mapel',
+                    'can_manage_central_exam',
+                ];
+                if (in_array($duty, $allowedDutyCols, true)) {
+                    $q->whereHas('guru', fn ($gq) => $gq->where($duty, true));
+                }
+            })
             ->when($this->search, function ($query): void {
                 $query->where(function ($sub): void {
                     $sub->whereHas('guru', fn ($q) => $q->where('name', 'like', '%'.$this->search.'%'))
