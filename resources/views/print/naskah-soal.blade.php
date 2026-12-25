@@ -66,6 +66,24 @@
             padding: 0.2rem 0;
         }
 
+        /* Kontrol Visibilitas Kunci Jawaban (Deterministik Layar & Cetak) */
+        body:not(.show-kunci-on) .el-kunci,
+        body:not(.show-kunci-on) #bannerKunci {
+            display: none !important;
+        }
+        body.show-kunci-on .el-non-kunci {
+            display: none !important;
+        }
+        body.show-kunci-on span.el-kunci {
+            display: inline-block !important;
+        }
+        body.show-kunci-on div.el-kunci {
+            display: block !important;
+        }
+        body.show-kunci-on #bannerKunci {
+            display: flex !important;
+        }
+
         /* Standarisasi Cetak Kertas Resmi A4 */
         @media print {
             .no-print {
@@ -111,7 +129,8 @@
         }
     </style>
 </head>
-<body class="bg-neutral-100 text-neutral-900 font-sans p-3 sm:p-6"
+<body class="bg-neutral-100 text-neutral-900 font-sans p-3 sm:p-6 {{ $showKunci ? 'show-kunci-on' : '' }}"
+      :class="{ 'show-kunci-on': showKunci }"
       x-data="{
           layout: '{{ $layout }}',
           showKunci: {{ $showKunci ? 'true' : 'false' }},
@@ -732,22 +751,25 @@
         }
 
         function toggleKunci(forceVal = null) {
-            const banner = document.getElementById('bannerKunci');
-            const kunciEls = document.querySelectorAll('.el-kunci');
-            const nonKunciEls = document.querySelectorAll('.el-non-kunci');
             const btn = document.getElementById('btnToggleKunci');
             const label = document.getElementById('labelToggleKunci');
 
-            const isCurrentlyShown = banner && (banner.style.display !== 'none');
+            const isCurrentlyShown = document.body.classList.contains('show-kunci-on');
             const shouldShow = (forceVal !== null) ? Boolean(forceVal) : !isCurrentlyShown;
 
-            if (banner) banner.style.display = shouldShow ? 'flex' : 'none';
+            document.body.classList.toggle('show-kunci-on', shouldShow);
 
-            kunciEls.forEach(el => {
-                el.style.display = shouldShow ? (el.tagName === 'SPAN' ? 'inline-block' : 'block') : 'none';
+            const banner = document.getElementById('bannerKunci');
+            if (banner) {
+                banner.classList.remove('hidden');
+            }
+            document.querySelectorAll('.el-kunci').forEach(el => {
+                el.classList.remove('hidden');
+                el.style.removeProperty('display');
             });
-            nonKunciEls.forEach(el => {
-                el.style.display = shouldShow ? 'none' : (el.classList.contains('items-end') ? 'flex' : 'block');
+            document.querySelectorAll('.el-non-kunci').forEach(el => {
+                el.classList.remove('hidden');
+                el.style.removeProperty('display');
             });
 
             if (btn) {
