@@ -330,8 +330,8 @@
     <!-- Modal Form Penugasan -->
     @if ($isModalOpen)
         <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neutral-950/50">
-            <div class="bg-white rounded-xl shadow-lg border border-neutral-200 w-full max-w-lg overflow-hidden">
-                <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between">
+            <div class="bg-white rounded-xl shadow-xl border border-neutral-200 w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+                <div class="px-6 py-4 border-b border-neutral-200 flex items-center justify-between shrink-0">
                     <h3 class="text-base font-bold text-neutral-900">
                         {{ $editingGuruId ? 'Edit Penugasan Kelas Guru' : 'Tambah Penugasan Guru' }}
                     </h3>
@@ -346,7 +346,8 @@
                     </button>
                 </div>
 
-                <form wire:submit.prevent="save" class="p-6 space-y-4">
+                <form wire:submit.prevent="save" class="flex-1 flex flex-col min-h-0">
+                    <div class="p-6 space-y-4 overflow-y-auto flex-1">
                     <div>
                         <label for="guru_id" class="block text-sm font-medium text-neutral-700 mb-1">
                             Pilih Guru Pengampu <span class="text-danger">*</span>
@@ -436,7 +437,7 @@
 
                     <div class="rounded-lg border border-sky-200 bg-sky-50/70 p-3 space-y-2">
                         <div class="text-xs font-bold text-sky-900">Jabatan Struktural / Tugas Tambahan (Multi-Peran)</div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
                             @foreach ($dutyOptions as $dutyKey => $dutyLabel)
                                 <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
                                     <input type="checkbox" wire:model="{{ $dutyKey }}" class="rounded border-neutral-300 text-sky-600 h-4 w-4">
@@ -445,8 +446,9 @@
                             @endforeach
                         </div>
                     </div>
+                    </div>
 
-                    <div class="flex items-center justify-end space-x-3 pt-4 border-t border-neutral-200">
+                    <div class="px-6 py-3.5 flex items-center justify-end space-x-3 border-t border-neutral-200 bg-neutral-50/70 shrink-0">
                         <button
                             type="button"
                             wire:click="closeModal"
