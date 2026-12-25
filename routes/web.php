@@ -192,6 +192,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::delete('/backup/{filename}', [BackupController::class, 'destroy'])->name('backup.destroy');
     Route::get('/server-monitor', [ServerMonitorController::class, 'index'])->name('server-monitor');
     Route::get('/server-monitor/stats', [ServerMonitorController::class, 'stats'])->name('server-monitor.stats');
+    Route::post('/server-monitor/action', [ServerMonitorController::class, 'action'])->name('server-monitor.action');
 });
 
 // Area Guru
