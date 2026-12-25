@@ -190,12 +190,6 @@ class User extends Authenticatable
         if ($this->is_waka_kesiswaan) {
             $labels[] = 'Waka Kesiswaan';
         }
-        if ($this->is_waka_sarpras) {
-            $labels[] = 'Waka Sarpras';
-        }
-        if ($this->is_waka_humas) {
-            $labels[] = 'Waka Humas';
-        }
 
         return $labels;
     }

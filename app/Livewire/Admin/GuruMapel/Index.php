@@ -62,10 +62,6 @@ class Index extends Component
 
     public bool $is_waka_kesiswaan = false;
 
-    public bool $is_waka_sarpras = false;
-
-    public bool $is_waka_humas = false;
-
     /**
      * @var array<string, string>
      */
@@ -73,8 +69,6 @@ class Index extends Component
         'is_kepala_sekolah' => 'Kepala Sekolah',
         'is_waka_akademik' => 'Waka Akademik',
         'is_waka_kesiswaan' => 'Waka Kesiswaan',
-        'is_waka_sarpras' => 'Waka Sarpras',
-        'is_waka_humas' => 'Waka Humas',
     ];
 
     protected function rules(): array
@@ -113,7 +107,7 @@ class Index extends Component
 
     public function openCreateModal(): void
     {
-        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_waka_sarpras', 'is_waka_humas']);
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan']);
         $this->resetErrorBag();
         $this->isModalOpen = true;
     }
@@ -139,8 +133,6 @@ class Index extends Component
         $this->is_kepala_sekolah = (bool) ($guru?->is_kepala_sekolah ?? false);
         $this->is_waka_akademik = (bool) ($guru?->is_waka_akademik ?? false);
         $this->is_waka_kesiswaan = (bool) ($guru?->is_waka_kesiswaan ?? false);
-        $this->is_waka_sarpras = (bool) ($guru?->is_waka_sarpras ?? false);
-        $this->is_waka_humas = (bool) ($guru?->is_waka_humas ?? false);
 
         $this->resetErrorBag();
         $this->isModalOpen = true;
@@ -149,7 +141,7 @@ class Index extends Component
     public function closeModal(): void
     {
         $this->isModalOpen = false;
-        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_waka_sarpras', 'is_waka_humas']);
+        $this->reset(['editingGuruId', 'editingMapelId', 'guru_id', 'mata_pelajaran_id', 'selectedKelasIds', 'assignAllKelas', 'can_manage_central_exam', 'can_access_all_mapel', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan']);
         $this->resetErrorBag();
     }
 
@@ -216,8 +208,6 @@ class Index extends Component
                     'is_kepala_sekolah' => $this->is_kepala_sekolah,
                     'is_waka_akademik' => $this->is_waka_akademik,
                     'is_waka_kesiswaan' => $this->is_waka_kesiswaan,
-                    'is_waka_sarpras' => $this->is_waka_sarpras,
-                    'is_waka_humas' => $this->is_waka_humas,
                 ]);
         });
 
