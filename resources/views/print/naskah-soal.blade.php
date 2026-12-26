@@ -83,6 +83,14 @@
         body.show-kunci-on #bannerKunci {
             display: flex !important;
         }
+        body:not(.show-lampiran-kunci-on) #lampiranKunci {
+            display: none !important;
+        }
+        body.show-lampiran-kunci-on #lampiranKunci {
+            display: block !important;
+            page-break-before: always !important;
+            break-before: page !important;
+        }
 
         /* Standarisasi Cetak Kertas Resmi A4 */
         @media print {
@@ -130,10 +138,11 @@
     </style>
 </head>
 <body class="bg-neutral-100 text-neutral-900 font-sans p-3 sm:p-6 {{ $showKunci ? 'show-kunci-on' : '' }}"
-      :class="{ 'show-kunci-on': showKunci }"
+      :class="{ 'show-kunci-on': showKunci, 'show-lampiran-kunci-on': showLampiranKunci }"
       x-data="{
           layout: '{{ $layout }}',
           showKunci: {{ $showKunci ? 'true' : 'false' }},
+          showLampiranKunci: false,
           showPoin: {{ $showPoin ? 'true' : 'false' }},
           showKop: {{ $showKop ? 'true' : 'false' }},
           fontSize: '{{ $fontSize }}'
@@ -194,6 +203,16 @@
                         class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs {{ $showKunci ? 'bg-success-50 text-success-800 border-success-300 ring-1 ring-success-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     <span id="labelToggleKunci" x-text="showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi'">{{ $showKunci ? 'Kunci: Tampil' : 'Kunci: Sembunyi' }}</span>
+                </button>
+
+                <!-- Toggle Lampiran Kunci Ringkas (1 Halaman Terpisah) -->
+                <button type="button"
+                        id="btnToggleLampiranKunci"
+                        @click="showLampiranKunci = !showLampiranKunci; document.body.classList.toggle('show-lampiran-kunci-on', showLampiranKunci);"
+                        :class="showLampiranKunci ? 'bg-indigo-50 text-indigo-800 border-indigo-300 ring-1 ring-indigo-400' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50'"
+                        class="px-2.5 py-1.5 rounded-xl border text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-xs bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+                    <span x-text="showLampiranKunci ? 'Lampiran Kunci: On' : 'Lampiran Kunci: Off'">Lampiran Kunci: Off</span>
                 </button>
 
                 <!-- Toggle Bobot Poin -->
@@ -708,6 +727,82 @@
             <span>Naskah Soal Asesmen CBT • {{ $ujian->judul }}</span>
             <span class="font-bold tracking-wider">*** SELAMAT MENGERJAKAN — UTAMAKAN KEJUJURAN ***</span>
             <span>Halaman Terakhir</span>
+        </div>
+
+        <!-- Lampiran Kunci Jawaban Ringkas (1 Halaman Terpisah untuk MGMP / Koreksi) -->
+        <div id="lampiranKunci" class="mt-10 pt-6 border-t-2 border-dashed border-neutral-400 print:mt-0 print:pt-0 print:border-t-0">
+            <div class="text-center border-b-2 border-neutral-900 pb-2 mb-4">
+                <p class="text-[10px] font-bold uppercase tracking-widest text-neutral-600">LAMPIRAN ARSIP GURU / MGMP — BUKAN UNTUK PESERTA</p>
+                <h2 class="text-base font-bold uppercase text-neutral-900 mt-0.5">Kunci Jawaban Ringkas</h2>
+                <p class="text-xs text-neutral-700">{{ $ujian->judul }} • {{ $ujian->mataPelajaran->nama ?? '-' }} • {{ $ujian->soals->count() }} Butir Soal</p>
+            </div>
+
+            @php
+                $totalPoinLampiran = 0.0;
+                $lampiranItems = [];
+                foreach ($ujian->soals as $idx => $s) {
+                    $poinVal = (float) ($s->pivot->poin_override ?? $s->poin ?? 1);
+                    $totalPoinLampiran += $poinVal;
+
+                    if ($s->isPilihanGanda() || $s->isPilihanGandaKompleks()) {
+                        $kunciRingkas = $s->opsi->where('is_benar', true)->pluck('label')->implode(', ') ?: '-';
+                    } elseif ($s->isBenarSalah()) {
+                        $kunciRingkas = $s->opsi->where('is_benar', true)->pluck('teks')->implode(' / ') ?: '-';
+                    } elseif ($s->isMatrikBenarSalah()) {
+                        $kunciRingkas = $s->opsi->values()->map(fn ($o, $i) => ($i + 1).':'.($o->is_benar ? 'B' : 'S'))->implode(' ');
+                    } elseif ($s->isIsianSingkat()) {
+                        $kunciRingkas = trim((string) ($s->kunci_jawaban_singkat ?? '-'));
+                    } elseif ($s->isIsianAngka()) {
+                        $tol = $s->param_config['tolerance'] ?? 0.01;
+                        $kunciRingkas = trim((string) ($s->kunci_jawaban_singkat ?? '-')).' (±'.$tol.')';
+                    } elseif ($s->isMengurutkan()) {
+                        $kunciRingkas = $s->opsi->sortBy('urutan')->pluck('label')->implode('→') ?: 'Urutan';
+                    } elseif ($s->isPgKategori() || $s->isKlasifikasi()) {
+                        $kunciRingkas = $s->opsi->values()->map(fn ($o, $i) => ($i + 1).':'.$o->pair_teks)->implode('; ');
+                    } elseif ($s->isPenjodohan() || $s->isPenjodohanBanyak()) {
+                        $kunciRingkas = 'Lihat naskah';
+                    } elseif ($s->isEssay()) {
+                        $kunciRingkas = 'Rubrik / Uraian';
+                    } else {
+                        $kunciRingkas = '-';
+                    }
+
+                    $lampiranItems[] = [
+                        'no' => $idx + 1,
+                        'tipe' => strtoupper(str_replace('_', ' ', (string) $s->tipe)),
+                        'kunci' => $kunciRingkas,
+                        'poin' => rtrim(rtrim(number_format($poinVal, 2, '.', ''), '0'), '.'),
+                    ];
+                }
+            @endphp
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-4 gap-y-0 text-[10pt]">
+                @foreach (array_chunk($lampiranItems, max(1, (int) ceil(count($lampiranItems) / 3))) as $chunk)
+                    <table class="w-full border-collapse border border-neutral-800 mb-3 self-start">
+                        <thead>
+                            <tr class="bg-neutral-100 font-bold text-[9pt]">
+                                <th class="border border-neutral-800 px-1.5 py-1 w-8 text-center">No</th>
+                                <th class="border border-neutral-800 px-2 py-1 text-left">Kunci</th>
+                                <th class="border border-neutral-800 px-1.5 py-1 w-12 text-center">Poin</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach ($chunk as $item)
+                                <tr>
+                                    <td class="border border-neutral-800 px-1.5 py-0.5 text-center font-bold">{{ $item['no'] }}</td>
+                                    <td class="border border-neutral-800 px-2 py-0.5 break-words" title="{{ $item['tipe'] }}">{{ $item['kunci'] }}</td>
+                                    <td class="border border-neutral-800 px-1.5 py-0.5 text-center font-mono">{{ $item['poin'] }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                @endforeach
+            </div>
+
+            <div class="mt-2 pt-2 border-t border-neutral-400 flex items-center justify-between text-xs font-bold">
+                <span>Jumlah Soal: {{ count($lampiranItems) }} butir</span>
+                <span>Total Bobot Poin: {{ rtrim(rtrim(number_format($totalPoinLampiran, 2, '.', ''), '0'), '.') }}</span>
+            </div>
         </div>
 
     </div>

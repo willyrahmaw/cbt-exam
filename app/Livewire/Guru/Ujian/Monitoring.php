@@ -12,6 +12,7 @@ use App\Services\ExamScoringService;
 use App\Services\ExamTokenService;
 use App\Services\ProctorService;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -33,6 +34,8 @@ class Monitoring extends Component
     public ?int $filterKelasId = null;
 
     public string $filterStatus = '';
+
+    public string $filterProgress = ''; // '', 'belum_jawab', 'kurang_50', 'siap_submit'
 
     public int $perPage = 15;
 
@@ -78,6 +81,11 @@ class Monitoring extends Component
     }
 
     public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterProgress(): void
     {
         $this->resetPage();
     }
@@ -520,6 +528,8 @@ class Monitoring extends Component
 
         $totalSoal = $this->ujian->soals()->count();
 
+        $this->applyProgressFilter($studentsQuery, $totalSoal);
+
         $students = $studentsQuery
             ->with(['kelas', 'attempts' => function ($q) {
                 $q->where('ujian_id', $this->ujian->id)
@@ -548,5 +558,46 @@ class Monitoring extends Component
             'announcements' => $announcements,
             'title' => 'Monitoring Ujian: '.$this->ujian->judul.' - CBT Guru',
         ]);
+    }
+
+    private function applyProgressFilter(Builder $studentsQuery, int $totalSoal): void
+    {
+        if ($this->filterProgress === '') {
+            return;
+        }
+
+        $answeredSub = ExamAttempt::query()
+            ->select('exam_attempts.user_id')
+            ->where('exam_attempts.ujian_id', $this->ujian->id)
+            ->leftJoin('exam_answers', function ($join): void {
+                $join->on('exam_answers.exam_attempt_id', '=', 'exam_attempts.id')
+                    ->where(function ($sub): void {
+                        $sub->whereNotNull('exam_answers.selected_opsi_ids')
+                            ->orWhere(function ($txt): void {
+                                $txt->whereNotNull('exam_answers.jawaban_teks')
+                                    ->where('exam_answers.jawaban_teks', '!=', '');
+                            });
+                    });
+            })
+            ->groupBy('exam_attempts.user_id');
+
+        if ($this->filterProgress === 'belum_jawab') {
+            $ids = $answeredSub->havingRaw('COUNT(exam_answers.id) = 0')->pluck('user_id')->all();
+            $studentsQuery->whereIn('id', $ids ?: [0]);
+        } elseif ($this->filterProgress === 'kurang_50' && $totalSoal > 0) {
+            $half = (int) floor($totalSoal / 2);
+            $ids = $answeredSub
+                ->havingRaw('COUNT(exam_answers.id) > 0 AND COUNT(exam_answers.id) <= ?', [$half])
+                ->pluck('user_id')
+                ->all();
+            $studentsQuery->whereIn('id', $ids ?: [0]);
+        } elseif ($this->filterProgress === 'siap_submit' && $totalSoal > 0) {
+            $ids = $answeredSub
+                ->where('exam_attempts.status', 'berlangsung')
+                ->havingRaw('COUNT(exam_answers.id) >= ?', [$totalSoal])
+                ->pluck('user_id')
+                ->all();
+            $studentsQuery->whereIn('id', $ids ?: [0]);
+        }
     }
 }

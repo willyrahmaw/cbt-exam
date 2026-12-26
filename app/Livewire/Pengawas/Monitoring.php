@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\ExamScoringService;
 use App\Services\ExamTokenService;
 use App\Services\ProctorService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -30,6 +31,8 @@ class Monitoring extends Component
     public ?int $ruangId = null;
 
     public string $filterStatus = '';
+
+    public string $filterProgress = ''; // '', 'belum_jawab', 'kurang_50', 'siap_submit'
 
     public int $perPage = 15;
 
@@ -78,6 +81,11 @@ class Monitoring extends Component
     }
 
     public function updatingFilterStatus(): void
+    {
+        $this->resetPage();
+    }
+
+    public function updatingFilterProgress(): void
     {
         $this->resetPage();
     }
@@ -396,7 +404,8 @@ class Monitoring extends Component
             : $assignedRuangs->first();
 
         $baseQuery = $this->buildStudentsBaseQuery($kelasList->pluck('id')->toArray(), $activeRuang);
-        $monitoringData = $this->buildMonitoringStatsAndQuery($baseQuery);
+        $totalSoal = $this->ujian->soals()->count();
+        $monitoringData = $this->buildMonitoringStatsAndQuery($baseQuery, $totalSoal);
 
         $students = $monitoringData['studentsQuery']
             ->with(['kelas', 'attempts' => function ($q): void {
@@ -419,7 +428,7 @@ class Monitoring extends Component
         return view('livewire.pengawas.monitoring', [
             'students' => $students,
             'stats' => $monitoringData['stats'],
-            'totalSoal' => $this->ujian->soals()->count(),
+            'totalSoal' => $totalSoal,
             'kelasList' => $kelasList,
             'announcements' => UjianPengumuman::where('ujian_id', $this->ujian->id)->latest()->get(),
             'assignedRuangs' => $assignedRuangs,
@@ -430,8 +439,9 @@ class Monitoring extends Component
 
     /**
      * @param  array<int, int>  $targetKelasIds
+     * @return Builder<User>
      */
-    private function buildStudentsBaseQuery(array $targetKelasIds, ?UjianRuang $activeRuang)
+    private function buildStudentsBaseQuery(array $targetKelasIds, ?UjianRuang $activeRuang): Builder
     {
         return User::query()
             ->where('role', 'siswa')
@@ -450,9 +460,10 @@ class Monitoring extends Component
     }
 
     /**
-     * @return array{stats: array<string, int>, studentsQuery: mixed}
+     * @param  Builder<User>  $baseQuery
+     * @return array{stats: array<string, int>, studentsQuery: Builder<User>}
      */
-    private function buildMonitoringStatsAndQuery($baseQuery): array
+    private function buildMonitoringStatsAndQuery(Builder $baseQuery, int $totalSoal = 0): array
     {
         $totalStudents = (clone $baseQuery)->count();
         $latestAttempts = ExamAttempt::query()
@@ -485,6 +496,42 @@ class Monitoring extends Component
             $studentsQuery->whereIn('id', $latestAttempts->where('status', 'dilanggar')->pluck('user_id')->all() ?: [0]);
         } elseif ($this->filterStatus === 'selesai') {
             $studentsQuery->whereIn('id', $latestAttempts->whereIn('status', ['selesai', 'waktu_habis'])->pluck('user_id')->all() ?: [0]);
+        }
+
+        if ($this->filterProgress !== '') {
+            $answeredSub = ExamAttempt::query()
+                ->select('exam_attempts.user_id')
+                ->where('exam_attempts.ujian_id', $this->ujian->id)
+                ->leftJoin('exam_answers', function ($join): void {
+                    $join->on('exam_answers.exam_attempt_id', '=', 'exam_attempts.id')
+                        ->where(function ($sub): void {
+                            $sub->whereNotNull('exam_answers.selected_opsi_ids')
+                                ->orWhere(function ($txt): void {
+                                    $txt->whereNotNull('exam_answers.jawaban_teks')
+                                        ->where('exam_answers.jawaban_teks', '!=', '');
+                                });
+                        });
+                })
+                ->groupBy('exam_attempts.user_id');
+
+            if ($this->filterProgress === 'belum_jawab') {
+                $ids = $answeredSub->havingRaw('COUNT(exam_answers.id) = 0')->pluck('user_id')->all();
+                $studentsQuery->whereIn('id', $ids ?: [0]);
+            } elseif ($this->filterProgress === 'kurang_50' && $totalSoal > 0) {
+                $half = (int) floor($totalSoal / 2);
+                $ids = $answeredSub
+                    ->havingRaw('COUNT(exam_answers.id) > 0 AND COUNT(exam_answers.id) <= ?', [$half])
+                    ->pluck('user_id')
+                    ->all();
+                $studentsQuery->whereIn('id', $ids ?: [0]);
+            } elseif ($this->filterProgress === 'siap_submit' && $totalSoal > 0) {
+                $ids = $answeredSub
+                    ->where('exam_attempts.status', 'berlangsung')
+                    ->havingRaw('COUNT(exam_answers.id) >= ?', [$totalSoal])
+                    ->pluck('user_id')
+                    ->all();
+                $studentsQuery->whereIn('id', $ids ?: [0]);
+            }
         }
 
         return [

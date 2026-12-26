@@ -357,6 +357,23 @@
         </button>
     </div>
 
+    <!-- Filter Progres Cepat -->
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="font-bold text-neutral-500 mr-1">Filter Progres:</span>
+        <button type="button" wire:click="$set('filterProgress', '')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === '' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+            Semua Progres
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'belum_jawab')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'belum_jawab' ? 'bg-slate-600 text-white border-slate-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}">
+            Belum Jawab (0)
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'kurang_50')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'kurang_50' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
+            Progres ≤ 50%
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'siap_submit')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'siap_submit' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' }}">
+            100% Belum Submit
+        </button>
+    </div>
+
     <!-- Filter & Pencarian Peserta -->
     <div class="bg-white p-4 rounded-xl border border-neutral-200 shadow-sm grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>

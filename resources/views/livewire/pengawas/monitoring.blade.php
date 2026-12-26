@@ -90,13 +90,26 @@
                     {{ $ujian->token }}
                 </div>
             </div>
-            <button
-                type="button"
-                wire:click="regenerateToken"
-                class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer shrink-0"
-            >
-                Perbarui Token
-            </button>
+            <div class="flex items-center gap-2 shrink-0">
+                <button
+                    type="button"
+                    x-data="{ copied: false }"
+                    @click="navigator.clipboard.writeText('{{ $ujian->token }}'); copied = true; setTimeout(() => copied = false, 1500);"
+                    class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 hover:bg-neutral-50 text-neutral-700 dark:text-neutral-200 text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5"
+                    title="Salin Token"
+                >
+                    <svg x-show="!copied" class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                    <svg x-show="copied" style="display:none" class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                    <span x-text="copied ? 'Tersalin!' : 'Salin'">Salin</span>
+                </button>
+                <button
+                    type="button"
+                    wire:click="regenerateToken"
+                    class="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer"
+                >
+                    Perbarui Token
+                </button>
+            </div>
         </div>
 
         <div class="lg:col-span-2 bg-white dark:bg-neutral-900 p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm">
@@ -154,6 +167,23 @@
         </button>
         <button type="button" wire:click="$set('filterStatus', 'submit_cepat')" class="px-3 py-1.5 rounded-full border font-semibold cursor-pointer transition {{ $filterStatus === 'submit_cepat' ? 'bg-orange-600 text-white border-orange-600' : 'bg-orange-50 text-orange-800 border-orange-200 hover:bg-orange-100' }}">
             Submit Terlalu Cepat ({{ $stats['submit_cepat'] ?? 0 }})
+        </button>
+    </div>
+
+    <!-- Filter Progres Cepat -->
+    <div class="flex flex-wrap items-center gap-1.5 text-xs">
+        <span class="font-bold text-neutral-500 mr-1">Filter Progres:</span>
+        <button type="button" wire:click="$set('filterProgress', '')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === '' ? 'bg-neutral-900 text-white border-neutral-900' : 'bg-white text-neutral-700 border-neutral-300 hover:bg-neutral-50' }}">
+            Semua Progres
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'belum_jawab')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'belum_jawab' ? 'bg-slate-600 text-white border-slate-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100' }}">
+            Belum Jawab (0)
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'kurang_50')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'kurang_50' ? 'bg-amber-500 text-white border-amber-500' : 'bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100' }}">
+            Progres ≤ 50%
+        </button>
+        <button type="button" wire:click="$set('filterProgress', 'siap_submit')" class="px-3 py-1 rounded-full border font-semibold cursor-pointer transition {{ $filterProgress === 'siap_submit' ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100' }}">
+            100% Belum Submit
         </button>
     </div>
 
