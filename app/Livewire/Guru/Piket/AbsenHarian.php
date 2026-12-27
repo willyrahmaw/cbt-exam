@@ -13,10 +13,8 @@ use Carbon\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use Livewire\Attributes\Layout;
 use Livewire\Component;
 
-#[Layout('layouts.guru')]
 class AbsenHarian extends Component
 {
     public string $tanggal = '';
@@ -238,6 +236,10 @@ class AbsenHarian extends Component
                 ->get(['id', 'name', 'nomor_induk', 'jenis_kelamin'])
             : collect();
 
+        $isAdminRoute = request()->routeIs('admin.*');
+        $layout = $isAdminRoute ? 'layouts.admin' : 'layouts.guru';
+        $pageTitle = $isAdminRoute ? 'Papan Piket Harian - CBT Admin' : 'Absen Piket Harian - CBT Guru';
+
         return view('livewire.guru.piket.absen-harian', [
             'kelasList' => $kelasList,
             'savedToday' => $savedToday,
@@ -251,6 +253,6 @@ class AbsenHarian extends Component
             'doneCount' => $savedToday->count(),
             'totalClasses' => $totalClasses,
             'dateLabel' => $date->translatedFormat('l, d F Y'),
-        ])->with('title', 'Absen Piket Harian - CBT Guru');
+        ])->layout($layout)->with('title', $pageTitle);
     }
 }

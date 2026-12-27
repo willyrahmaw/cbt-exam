@@ -85,7 +85,7 @@
                 @endif
             </div>
             <div class="flex items-center gap-2 shrink-0">
-                <a href="{{ route('guru.piket') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Buka Papan Piket</a>
+                <a href="{{ route('admin.piket') }}" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold">Buka Papan Piket</a>
                 <a href="{{ route('admin.akademik.rekap-absen') }}" class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 text-xs font-bold">Rekap Absen</a>
             </div>
         </div>

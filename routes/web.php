@@ -170,6 +170,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/kriteria-karakter', AdminKriteriaKarakterIndex::class)->name('kriteria-karakter');
     Route::get('/hari-libur', AdminHariLiburIndex::class)->name('hari-libur');
     Route::get('/jadwal-piket', AdminJadwalPiketIndex::class)->name('jadwal-piket');
+    Route::get('/piket', GuruPiketAbsenHarian::class)->name('piket');
     Route::get('/master-poin', AdminMasterPoinIndex::class)->name('master-poin');
     Route::get('/buku-poin', [BukuPoinController::class, 'index'])->name('buku-poin');
     Route::get('/buku-poin/input', GuruBukuPoinIndex::class)->name('buku-poin.input');
