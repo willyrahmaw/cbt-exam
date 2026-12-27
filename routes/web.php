@@ -349,6 +349,11 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
     Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
     Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'sklArchives'])->name('nilai-ijazah.skl-arsip');
+    Route::post('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'storeSklArchive'])->name('nilai-ijazah.skl-arsip.store');
+    Route::put('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'updateSklArchive'])->name('nilai-ijazah.skl-arsip.update');
+    Route::get('/nilai-ijazah/skl-arsip/{sklArchive}/cetak', [AcademicPortalController::class, 'reprintSklArchive'])->name('nilai-ijazah.skl-arsip.cetak');
+    Route::delete('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'destroySklArchive'])->name('nilai-ijazah.skl-arsip.destroy');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/arsip-semester/{kelas}/zip', [SemesterArchiveController::class, 'downloadZip'])->name('export-arsip-zip');
@@ -393,6 +398,11 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin
     Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
     Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'sklArchives'])->name('nilai-ijazah.skl-arsip');
+    Route::post('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'storeSklArchive'])->name('nilai-ijazah.skl-arsip.store');
+    Route::put('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'updateSklArchive'])->name('nilai-ijazah.skl-arsip.update');
+    Route::get('/nilai-ijazah/skl-arsip/{sklArchive}/cetak', [AcademicPortalController::class, 'reprintSklArchive'])->name('nilai-ijazah.skl-arsip.cetak');
+    Route::delete('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'destroySklArchive'])->name('nilai-ijazah.skl-arsip.destroy');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/arsip-semester/{kelas}/zip', [SemesterArchiveController::class, 'downloadZip'])->name('export-arsip-zip');
@@ -433,6 +443,11 @@ Route::middleware(['auth', 'role:guru,admin'])->prefix('sekretaris')->name('sekr
     Route::get('/nilai-ijazah/template', [AcademicPortalController::class, 'downloadIjazahTemplate'])->name('nilai-ijazah.template');
     Route::post('/nilai-ijazah/import', [AcademicPortalController::class, 'importIjazahExcel'])->name('nilai-ijazah.import');
     Route::get('/nilai-ijazah/cetak-skl', [AcademicPortalController::class, 'cetakSkl'])->name('nilai-ijazah.cetak-skl');
+    Route::get('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'sklArchives'])->name('nilai-ijazah.skl-arsip');
+    Route::post('/nilai-ijazah/skl-arsip', [AcademicPortalController::class, 'storeSklArchive'])->name('nilai-ijazah.skl-arsip.store');
+    Route::put('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'updateSklArchive'])->name('nilai-ijazah.skl-arsip.update');
+    Route::get('/nilai-ijazah/skl-arsip/{sklArchive}/cetak', [AcademicPortalController::class, 'reprintSklArchive'])->name('nilai-ijazah.skl-arsip.cetak');
+    Route::delete('/nilai-ijazah/skl-arsip/{sklArchive}', [AcademicPortalController::class, 'destroySklArchive'])->name('nilai-ijazah.skl-arsip.destroy');
     Route::get('/export-ijazah', [AcademicPortalController::class, 'exportIjazahCsv'])->name('export-ijazah');
     Route::get('/rapor-karakter', [AcademicPortalController::class, 'raporKarakter'])->name('rapor-karakter');
     Route::get('/arsip-semester/{kelas}/zip', [SemesterArchiveController::class, 'downloadZip'])->name('export-arsip-zip');

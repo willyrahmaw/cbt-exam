@@ -42,6 +42,17 @@
             </button>
             <button
                 type="button"
+                @click="activeTab = 'surat'"
+                :class="activeTab === 'surat' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
+                class="flex-1 min-w-[150px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
+            >
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                </svg>
+                <span>Nomor Surat</span>
+            </button>
+            <button
+                type="button"
                 @click="activeTab = 'akun'"
                 :class="activeTab === 'akun' ? 'bg-primary text-white shadow-xs' : 'text-neutral-600 dark:text-neutral-300 hover:bg-neutral-100 dark:hover:bg-neutral-800'"
                 class="flex-1 min-w-[150px] px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer flex items-center justify-center gap-2"
@@ -591,7 +602,142 @@
             </div>
         </div>
 
-        <!-- 3. AUTENTIKASI & PASSWORD DEFAULT PENGGUNA -->
+        <!-- 3. PENGATURAN NOMOR SURAT (SKL & SURAT BK) -->
+        <div x-show="activeTab === 'surat'" style="display: none;" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
+            <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
+                <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                    <svg class="w-5 h-5 text-neutral-600 dark:text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"/>
+                    </svg>
+                    Penomoran Surat Otomatis (SKL &amp; Surat BK)
+                </h2>
+                <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                    Atur <strong>ON/OFF</strong> nomor otomatis untuk setiap jenis surat. Format nomor seri bebas disesuaikan (termasuk angka Romawi). Saat mode <strong>ON</strong>, nomor tetap bisa diedit manual sebelum dicetak.
+                </p>
+            </div>
+
+            <!-- Panduan Placeholder -->
+            <div class="p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 space-y-2.5">
+                <div class="text-xs font-bold text-primary-900 dark:text-primary-200">
+                    Kode Placeholder yang Bisa Dipakai pada Format Nomor Seri
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+                    @foreach ($nomorPlaceholders as $token => $desc)
+                        <div class="px-2.5 py-2 rounded-lg bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800">
+                            <code class="text-[11px] font-bold text-primary dark:text-primary-400">{{ $token }}</code>
+                            <div class="text-[10px] text-neutral-500 dark:text-neutral-400 leading-snug mt-0.5">{{ $desc }}</div>
+                        </div>
+                    @endforeach
+                </div>
+                <p class="text-[11px] text-neutral-600 dark:text-neutral-400">
+                    Contoh bebas: <code class="font-mono text-neutral-800 dark:text-neutral-200">421.3/{SEQ3}/SKL/{BULAN_ROMAWI}/{TAHUN}</code> atau <code class="font-mono text-neutral-800 dark:text-neutral-200">005/{SEQ}/BK-SMP/{BULAN}/{TAHUN}</code>
+                </p>
+            </div>
+
+            <!-- SKL -->
+            <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Surat Keterangan Kelulusan (SKL)</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                            Jika <strong>OFF</strong>, nomor surat SKL diisi manual seperti biasa. Jika <strong>ON</strong>, kolom nomor otomatis terisi sesuai format di bawah (tetap bisa diubah).
+                        </p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" wire:model.live="skl_nomor_auto_enabled" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 {{ $skl_nomor_auto_enabled ? '' : 'opacity-60' }}">
+                    <div class="sm:col-span-2">
+                        <label for="skl_nomor_template" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Format Nomor Seri SKL
+                        </label>
+                        <input
+                            type="text"
+                            id="skl_nomor_template"
+                            wire:model.live.debounce.300ms="skl_nomor_template"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition"
+                            placeholder="421.3/{SEQ3}/SKL/{BULAN_ROMAWI}/{TAHUN}"
+                        />
+                        @error('skl_nomor_template') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="skl_nomor_next_seq" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Nomor Urut Berikutnya
+                        </label>
+                        <input
+                            type="number"
+                            id="skl_nomor_next_seq"
+                            wire:model.live.debounce.300ms="skl_nomor_next_seq"
+                            min="1"
+                            max="999999"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition"
+                        />
+                        @error('skl_nomor_next_seq') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 text-xs">
+                    <span class="text-neutral-500 dark:text-neutral-400">Preview Nomor SKL:</span>
+                    <span class="font-mono font-bold text-neutral-900 dark:text-white">{{ $sklNomorPreview ?: '-' }}</span>
+                </div>
+            </div>
+
+            <!-- Surat BK -->
+            <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">Surat BK (Panggilan Ortu, Home Visit, SP, Pernyataan)</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                            Jika <strong>OFF</strong>, nomor surat BK diisi manual. Jika <strong>ON</strong>, nomor terisi otomatis saat membuat draf baru dan nomor urut bertambah otomatis saat surat baru disimpan.
+                        </p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" wire:model.live="bk_nomor_auto_enabled" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 {{ $bk_nomor_auto_enabled ? '' : 'opacity-60' }}">
+                    <div class="sm:col-span-2">
+                        <label for="bk_nomor_template" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Format Nomor Seri Surat BK
+                        </label>
+                        <input
+                            type="text"
+                            id="bk_nomor_template"
+                            wire:model.live.debounce.300ms="bk_nomor_template"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition"
+                            placeholder="421.3/{SEQ3}/BK/{BULAN_ROMAWI}/{TAHUN}"
+                        />
+                        @error('bk_nomor_template') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                    </div>
+                    <div>
+                        <label for="bk_nomor_next_seq" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                            Nomor Urut Berikutnya
+                        </label>
+                        <input
+                            type="number"
+                            id="bk_nomor_next_seq"
+                            wire:model.live.debounce.300ms="bk_nomor_next_seq"
+                            min="1"
+                            max="999999"
+                            class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition"
+                        />
+                        @error('bk_nomor_next_seq') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 text-xs">
+                    <span class="text-neutral-500 dark:text-neutral-400">Preview Nomor Surat BK:</span>
+                    <span class="font-mono font-bold text-neutral-900 dark:text-white">{{ $bkNomorPreview ?: '-' }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. AUTENTIKASI & PASSWORD DEFAULT PENGGUNA -->
         <div x-show="activeTab === 'akun'" style="display: none;" class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-sm p-6 sm:p-8 space-y-6">
             <div class="border-b border-neutral-100 dark:border-neutral-800 pb-4">
                 <h2 class="text-base font-bold text-neutral-900 dark:text-white flex items-center gap-2">

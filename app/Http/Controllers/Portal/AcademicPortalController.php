@@ -10,11 +10,13 @@ use App\Models\Gradebook;
 use App\Models\IjazahEntry;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\SklArchive;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\AcademicRecapService;
 use App\Services\AcademicSummaryService;
 use App\Services\IjazahService;
+use App\Services\NomorSuratService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -1071,15 +1073,7 @@ class AcademicPortalController extends Controller
     public function cetakSkl(Request $request): View
     {
         $scope = $this->resolveScope($request);
-        $user = $request->user();
-        abort_unless(
-            $user
-                && ($user->isAdmin() || $user->isWakaAkademik() || $user->isSekretarisAkademik())
-                && in_array($scope['routePrefix'], ['admin.akademik', 'waka', 'sekretaris'], true)
-                && $user->canModule('nilai_ijazah', 'read'),
-            403,
-            'SKL hanya dapat dicetak oleh Admin, Waka Akademik, atau Sekretaris Akademik.'
-        );
+        $this->authorizeSklAccess($request, $scope, 'read');
         $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
         $tahun = (string) $request->query('tahun_pelajaran', CbtSetting::get('academic_year', '2026/2027'));
         $siswaId = (int) $request->query('siswa_id', 0);
@@ -1100,10 +1094,31 @@ class AcademicPortalController extends Controller
             ->groupBy('siswa_id');
 
         $sklItems = $this->buildSklItems($students, $mapels, $entriesBySiswa);
+        $nomorSuratInput = trim((string) $request->query('nomor_surat', ''));
+        $nomorSuratService = app(NomorSuratService::class);
+        $isAutoNumberMode = $nomorSuratService->isEnabled(NomorSuratService::DOC_SKL);
+        $nomorSuratFinal = $nomorSuratInput !== ''
+            ? $nomorSuratInput
+            : $nomorSuratService->suggest(NomorSuratService::DOC_SKL);
+
+        $lastArchiveNomor = SklArchive::whereNotNull('nomor_surat')
+            ->where('nomor_surat', '!=', '')
+            ->latest('printed_at')
+            ->latest('id')
+            ->value('nomor_surat');
+
+        $duplicateArchive = null;
+        if ($nomorSuratFinal !== '') {
+            $duplicateArchive = SklArchive::with('siswa:id,name')
+                ->where('nomor_surat', $nomorSuratFinal)
+                ->latest('id')
+                ->first();
+        }
 
         return view('print.skl', [
             'kelas' => $kelas,
             'tahunPelajaran' => $tahun,
+            'siswaId' => $siswaId,
             'sklItems' => $sklItems,
             'schoolName' => CbtSetting::get('school_name', 'SMP Negeri 2 Wonosari'),
             'schoolAksaraJawa' => CbtSetting::get('school_aksara_jawa', ''),
@@ -1115,7 +1130,14 @@ class AcademicPortalController extends Controller
             'schoolLogo' => CbtSetting::get('school_logo') ?: null,
             'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
             'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
-            'nomorSurat' => trim((string) $request->query('nomor_surat', '')),
+            'nomorSurat' => $nomorSuratFinal,
+            'isAutoNumberMode' => $isAutoNumberMode,
+            'lastArchiveNomor' => $lastArchiveNomor,
+            'duplicateArchive' => $duplicateArchive,
+            'archivedRecord' => null,
+            'autoPrint' => $request->boolean('autoprint'),
+            'saveArchiveUrl' => route("{$scope['routePrefix']}.nilai-ijazah.skl-arsip.store"),
+            'archiveIndexUrl' => route("{$scope['routePrefix']}.nilai-ijazah.skl-arsip", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
             'npsn' => (string) (CbtSetting::get('school_npsn') ?: '-'),
             'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
             'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
@@ -1124,6 +1146,323 @@ class AcademicPortalController extends Controller
             'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
             'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun]),
         ]);
+    }
+
+    public function sklArchives(Request $request): View
+    {
+        $scope = $this->resolveScope($request);
+        $this->authorizeSklAccess($request, $scope, 'read');
+
+        $kelasId = (int) $request->query('kelas_id', 0);
+        $tahun = trim((string) $request->query('tahun_pelajaran', ''));
+        $search = trim((string) $request->query('q', ''));
+        $nomorFilter = (string) $request->query('nomor_status', '');
+
+        $query = SklArchive::with(['siswa:id,name,nis,nomor_induk', 'kelas:id,nama', 'pencetak:id,name'])
+            ->when($kelasId > 0, fn ($q) => $q->where('kelas_id', $kelasId))
+            ->when($tahun !== '', fn ($q) => $q->where('tahun_pelajaran', $tahun))
+            ->when($nomorFilter === 'bernomor', fn ($q) => $q->whereNotNull('nomor_surat')->where('nomor_surat', '!=', ''))
+            ->when($nomorFilter === 'kosong', fn ($q) => $q->where(fn ($sub) => $sub->whereNull('nomor_surat')->orWhere('nomor_surat', '')))
+            ->when($search !== '', function ($q) use ($search): void {
+                $q->where(function ($sub) use ($search): void {
+                    $sub->where('nomor_surat', 'like', "%{$search}%")
+                        ->orWhereHas('siswa', fn ($sq) => $sq->where('name', 'like', "%{$search}%")
+                            ->orWhere('nis', 'like', "%{$search}%")
+                            ->orWhere('nomor_induk', 'like', "%{$search}%"));
+                });
+            })
+            ->latest('printed_at')
+            ->latest('id');
+
+        $archives = $query->paginate(20)->withQueryString();
+
+        $duplicateNumbers = SklArchive::select('nomor_surat')
+            ->whereNotNull('nomor_surat')
+            ->where('nomor_surat', '!=', '')
+            ->groupBy('nomor_surat')
+            ->havingRaw('COUNT(*) > 1')
+            ->pluck('nomor_surat')
+            ->all();
+
+        $tahunOptions = SklArchive::select('tahun_pelajaran')
+            ->distinct()
+            ->orderByDesc('tahun_pelajaran')
+            ->pluck('tahun_pelajaran')
+            ->all();
+
+        $activeYear = (string) CbtSetting::get('academic_year', '2026/2027');
+        if (! in_array($activeYear, $tahunOptions, true)) {
+            array_unshift($tahunOptions, $activeYear);
+        }
+
+        $nomorSuratService = app(NomorSuratService::class);
+
+        return view('portal.academic.skl-arsip', [
+            'layout' => $scope['layout'] ?? 'layouts.portal',
+            'routePrefix' => $scope['routePrefix'],
+            'kelasList' => $scope['kelasList'],
+            'archives' => $archives,
+            'duplicateNumbers' => $duplicateNumbers,
+            'tahunOptions' => $tahunOptions,
+            'filters' => [
+                'kelas_id' => $kelasId,
+                'tahun_pelajaran' => $tahun,
+                'q' => $search,
+                'nomor_status' => $nomorFilter,
+            ],
+            'isAutoNumberMode' => $nomorSuratService->isEnabled(NomorSuratService::DOC_SKL),
+            'lastArchiveNomor' => SklArchive::whereNotNull('nomor_surat')
+                ->where('nomor_surat', '!=', '')
+                ->latest('printed_at')
+                ->latest('id')
+                ->value('nomor_surat'),
+        ]);
+    }
+
+    public function storeSklArchive(Request $request): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        $this->authorizeSklAccess($request, $scope, 'read');
+
+        $validated = $request->validate([
+            'kelas_id' => ['required', 'integer', 'exists:kelas,id'],
+            'tahun_pelajaran' => ['required', 'string', 'max:20'],
+            'siswa_id' => ['nullable', 'integer'],
+            'nomor_surat' => ['nullable', 'string', 'max:150'],
+            'tempat_surat' => ['nullable', 'string', 'max:120'],
+            'tanggal_lulus' => ['nullable', 'string', 'max:80'],
+            'action' => ['nullable', 'string', 'in:save,save_and_print'],
+        ]);
+
+        $kelas = $this->resolveSelectedKelas($request, $scope['kelasList']);
+        $tahun = $validated['tahun_pelajaran'];
+        $siswaId = (int) ($validated['siswa_id'] ?? 0);
+        $rawNomor = trim((string) ($validated['nomor_surat'] ?? ''));
+        $tempatSurat = trim((string) ($validated['tempat_surat'] ?? ''));
+        $tanggalLulus = trim((string) ($validated['tanggal_lulus'] ?? now()->translatedFormat('d F Y')));
+
+        $students = User::where('role', 'siswa')
+            ->where('kelas_id', $kelas->id)
+            ->where('is_active', true)
+            ->when($siswaId > 0, fn ($q) => $q->whereKey($siswaId))
+            ->orderBy('name')
+            ->get(['id', 'name', 'nis', 'nomor_induk', 'nomor_peserta', 'agama']);
+
+        if ($students->isEmpty()) {
+            return back()->with('error', 'Tidak ada siswa aktif yang dapat diarsipkan.');
+        }
+
+        $mapels = MataPelajaran::orderBy('nama')->get(['id', 'nama', 'kode', 'agama']);
+        $entriesBySiswa = IjazahEntry::where('kelas_id', $kelas->id)
+            ->where('tahun_pelajaran', $tahun)
+            ->whereIn('siswa_id', $students->pluck('id')->all())
+            ->get(['siswa_id', 'mata_pelajaran_id', 'nilai_ijazah'])
+            ->groupBy('siswa_id');
+
+        $sklItems = $this->buildSklItems($students, $mapels, $entriesBySiswa);
+        $nomorSuratService = app(NomorSuratService::class);
+        $isAutoMode = $nomorSuratService->isEnabled(NomorSuratService::DOC_SKL);
+        $duplicateFound = false;
+        $savedCount = 0;
+        $lastSavedNomor = $rawNomor;
+        $sequenceAdvanced = false;
+
+        foreach ($sklItems as $item) {
+            /** @var User $student */
+            $student = $item['student'];
+            $nomorToSave = $rawNomor;
+            $usedAuto = false;
+
+            if ($isAutoMode && $rawNomor === '') {
+                $nomorToSave = $nomorSuratService->consumeNext(NomorSuratService::DOC_SKL);
+                $usedAuto = true;
+            } elseif ($isAutoMode && $rawNomor !== '' && ! $sequenceAdvanced) {
+                $expected = $nomorSuratService->preview(NomorSuratService::DOC_SKL);
+                if ($rawNomor === $expected) {
+                    $nomorSuratService->advanceIfMatches(NomorSuratService::DOC_SKL, $rawNomor);
+                    $usedAuto = true;
+                    $sequenceAdvanced = true;
+                }
+            }
+
+            if ($nomorToSave !== '') {
+                $exists = SklArchive::where('nomor_surat', $nomorToSave)->exists();
+                if ($exists) {
+                    $duplicateFound = true;
+                }
+            }
+
+            SklArchive::create([
+                'siswa_id' => $student->id,
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => $tahun,
+                'nomor_surat' => $nomorToSave !== '' ? $nomorToSave : null,
+                'is_auto_number' => $usedAuto,
+                'tempat_surat' => $tempatSurat !== '' ? $tempatSurat : null,
+                'tanggal_lulus' => $tanggalLulus !== '' ? $tanggalLulus : null,
+                'rata_rata' => $item['average'],
+                'subjects_snapshot' => $item['subjects'],
+                'dicetak_oleh' => $request->user()?->id,
+                'printed_at' => now(),
+            ]);
+
+            $lastSavedNomor = $nomorToSave;
+            $savedCount++;
+        }
+
+        AuditLog::record(
+            'skl.archived',
+            "Mengarsipkan {$savedCount} dokumen SKL kelas {$kelas->nama} (TP {$tahun})".($lastSavedNomor !== '' ? " [No: {$lastSavedNomor}]" : ' [Tanpa nomor]'),
+            'skl_archive',
+            null
+        );
+
+        $message = "{$savedCount} riwayat cetak SKL berhasil disimpan ke arsip.";
+        if ($duplicateFound) {
+            $message .= ' Peringatan: nomor surat yang dipakai terdeteksi sudah pernah digunakan pada arsip lain.';
+        }
+
+        if (($validated['action'] ?? 'save') === 'save_and_print') {
+            $params = [
+                'kelas_id' => $kelas->id,
+                'tahun_pelajaran' => $tahun,
+                'nomor_surat' => $rawNomor,
+                'tempat_surat' => $tempatSurat,
+                'tanggal_lulus' => $tanggalLulus,
+                'autoprint' => 1,
+            ];
+            if ($siswaId > 0) {
+                $params['siswa_id'] = $siswaId;
+            }
+
+            return redirect()
+                ->route("{$scope['routePrefix']}.nilai-ijazah.cetak-skl", $params)
+                ->with($duplicateFound ? 'warning' : 'success', $message);
+        }
+
+        return redirect()
+            ->route("{$scope['routePrefix']}.nilai-ijazah.skl-arsip", ['kelas_id' => $kelas->id, 'tahun_pelajaran' => $tahun])
+            ->with($duplicateFound ? 'warning' : 'success', $message);
+    }
+
+    public function updateSklArchive(Request $request, SklArchive $sklArchive): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        $this->authorizeSklAccess($request, $scope, 'read');
+
+        $validated = $request->validate([
+            'nomor_surat' => ['nullable', 'string', 'max:150'],
+            'tempat_surat' => ['nullable', 'string', 'max:120'],
+            'tanggal_lulus' => ['nullable', 'string', 'max:80'],
+        ]);
+
+        $nomorSurat = trim((string) ($validated['nomor_surat'] ?? ''));
+        $duplicateExists = $nomorSurat !== ''
+            && SklArchive::where('nomor_surat', $nomorSurat)
+                ->whereKeyNot($sklArchive->id)
+                ->exists();
+
+        $sklArchive->update([
+            'nomor_surat' => $nomorSurat !== '' ? $nomorSurat : null,
+            'tempat_surat' => trim((string) ($validated['tempat_surat'] ?? '')) ?: null,
+            'tanggal_lulus' => trim((string) ($validated['tanggal_lulus'] ?? '')) ?: null,
+        ]);
+
+        AuditLog::record(
+            'skl.archive_updated',
+            "Memperbarui arsip SKL #{$sklArchive->id}".($nomorSurat !== '' ? " (No: {$nomorSurat})" : ' (No dikosongkan)'),
+            'skl_archive',
+            $sklArchive->id
+        );
+
+        $message = "Arsip SKL #{$sklArchive->id} berhasil diperbarui.";
+        if ($duplicateExists) {
+            $message .= ' Peringatan: nomor surat ini juga dipakai pada arsip SKL lain.';
+        }
+
+        return back()->with($duplicateExists ? 'warning' : 'success', $message);
+    }
+
+    public function reprintSklArchive(Request $request, SklArchive $sklArchive): View
+    {
+        $scope = $this->resolveScope($request);
+        $this->authorizeSklAccess($request, $scope, 'read');
+
+        $sklArchive->load(['siswa:id,name,nis,nomor_induk,nomor_peserta,agama', 'kelas:id,nama']);
+        abort_unless($sklArchive->siswa, 404, 'Data siswa untuk arsip SKL ini tidak ditemukan.');
+
+        $kelas = $sklArchive->kelas ?? (object) ['id' => $sklArchive->kelas_id ?? 0, 'nama' => '-'];
+        $subjects = is_array($sklArchive->subjects_snapshot) ? $sklArchive->subjects_snapshot : [];
+
+        return view('print.skl', [
+            'kelas' => $kelas,
+            'tahunPelajaran' => $sklArchive->tahun_pelajaran,
+            'siswaId' => $sklArchive->siswa_id,
+            'sklItems' => [[
+                'student' => $sklArchive->siswa,
+                'subjects' => $subjects,
+                'average' => $sklArchive->rata_rata,
+            ]],
+            'schoolName' => CbtSetting::get('school_name', 'SMP Negeri 2 Wonosari'),
+            'schoolAksaraJawa' => CbtSetting::get('school_aksara_jawa', ''),
+            'schoolAddress' => CbtSetting::get('school_address', 'Jl. Pendidikan No. 123'),
+            'schoolPhone' => CbtSetting::get('school_phone', ''),
+            'schoolFax' => CbtSetting::get('school_fax', ''),
+            'schoolEmail' => CbtSetting::get('school_email', ''),
+            'schoolWebsite' => CbtSetting::get('school_website', ''),
+            'schoolLogo' => CbtSetting::get('school_logo') ?: null,
+            'dinasLogo' => CbtSetting::get('dinas_logo') ?: null,
+            'headmasterName' => CbtSetting::get('headmaster_name', 'Kepala Sekolah'),
+            'nomorSurat' => (string) ($sklArchive->nomor_surat ?? ''),
+            'isAutoNumberMode' => $sklArchive->is_auto_number,
+            'lastArchiveNomor' => null,
+            'duplicateArchive' => null,
+            'archivedRecord' => $sklArchive,
+            'autoPrint' => $request->boolean('autoprint'),
+            'saveArchiveUrl' => null,
+            'archiveIndexUrl' => route("{$scope['routePrefix']}.nilai-ijazah.skl-arsip", ['kelas_id' => $sklArchive->kelas_id, 'tahun_pelajaran' => $sklArchive->tahun_pelajaran]),
+            'npsn' => (string) (CbtSetting::get('school_npsn') ?: '-'),
+            'kabupaten' => (string) (CbtSetting::get('school_kabupaten') ?: '-'),
+            'propinsi' => (string) (CbtSetting::get('school_propinsi') ?: '-'),
+            'tanggalLulus' => (string) ($sklArchive->tanggal_lulus ?: now()->translatedFormat('d F Y')),
+            'tempatSurat' => (string) ($sklArchive->tempat_surat ?: (CbtSetting::get('school_tempat_ttd') ?: (CbtSetting::get('school_kabupaten') ?: ''))),
+            'nipKepala' => (string) (CbtSetting::get('headmaster_nip') ?: '-'),
+            'backUrl' => route("{$scope['routePrefix']}.nilai-ijazah.skl-arsip", ['kelas_id' => $sklArchive->kelas_id, 'tahun_pelajaran' => $sklArchive->tahun_pelajaran]),
+        ]);
+    }
+
+    public function destroySklArchive(Request $request, SklArchive $sklArchive): RedirectResponse
+    {
+        $scope = $this->resolveScope($request);
+        $this->authorizeSklAccess($request, $scope, 'read');
+
+        $label = $sklArchive->nomor_surat ?: "#{$sklArchive->id}";
+        $sklArchive->delete();
+
+        AuditLog::record(
+            'skl.archive_deleted',
+            "Menghapus arsip SKL ({$label})",
+            'skl_archive',
+            $sklArchive->id
+        );
+
+        return back()->with('success', 'Data arsip SKL berhasil dihapus.');
+    }
+
+    /**
+     * @param  array<string, mixed>  $scope
+     */
+    private function authorizeSklAccess(Request $request, array $scope, string $action = 'read'): void
+    {
+        $user = $request->user();
+        abort_unless(
+            $user
+                && ($user->isAdmin() || $user->isWakaAkademik() || $user->isSekretarisAkademik())
+                && in_array($scope['routePrefix'], ['admin.akademik', 'waka', 'sekretaris'], true)
+                && $user->canModule('nilai_ijazah', $action),
+            403,
+            'SKL hanya dapat diakses oleh Admin, Waka Akademik, atau Sekretaris Akademik.'
+        );
     }
 
     /**

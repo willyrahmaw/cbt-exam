@@ -29,6 +29,14 @@
                         Cetak SKL 1 Kelas
                     </a>
                 @endif
+                @if (\Illuminate\Support\Facades\Route::has("{$routePrefix}.nilai-ijazah.skl-arsip"))
+                    <a
+                        href="{{ route("{$routePrefix}.nilai-ijazah.skl-arsip", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran]) }}"
+                        class="px-3.5 py-2 rounded-xl border border-indigo-200 dark:border-indigo-800 bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-100 text-xs font-bold"
+                    >
+                        Arsip SKL
+                    </a>
+                @endif
                 <a
                     href="{{ route("{$routePrefix}.export-ijazah", ['kelas_id' => $selectedKelas->id, 'tahun_pelajaran' => $tahunPelajaran, 'mode' => $mode, 'mapel_id' => $mode === 'detail' ? $selectedMapelId : 0, 'nr_mode' => $nrMode]) }}"
                     class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold"

@@ -8,8 +8,10 @@ use App\Models\CatatanBk;
 use App\Models\CbtSetting;
 use App\Models\SuratBk;
 use App\Models\User;
+use App\Services\NomorSuratService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\View\View;
 
 class BkSuratController extends Controller
@@ -40,10 +42,15 @@ class BkSuratController extends Controller
             $defaultJenis = 'panggilan_ortu';
         }
 
+        $queryNomor = trim((string) $request->query('nomor_surat', ''));
+        $suggestedNomor = (! $activeSurat && $queryNomor === '')
+            ? app(NomorSuratService::class)->suggest(NomorSuratService::DOC_BK)
+            : '';
+
         $form = [
             'surat_id' => $activeSurat?->id,
             'jenis_surat' => $defaultJenis,
-            'nomor_surat' => (string) ($activeSurat?->nomor_surat ?? $request->query('nomor_surat', '')),
+            'nomor_surat' => (string) ($activeSurat?->nomor_surat ?? ($queryNomor !== '' ? $queryNomor : $suggestedNomor)),
             'tempat_surat' => (string) ($activeSurat?->tempat_surat ?? $defaultTempat),
             'tanggal_surat' => $activeSurat?->tanggal_surat?->toDateString() ?? now()->toDateString(),
             'level_sp' => (string) ($activeSurat?->level_sp ?? 'SP 1'),
@@ -110,10 +117,19 @@ class BkSuratController extends Controller
         ];
 
         $existingId = (int) ($validated['surat_id'] ?? 0);
+        $nomorSuratService = app(NomorSuratService::class);
+        $suratDate = Carbon::parse($validated['tanggal_surat']);
+
         if ($existingId > 0) {
             $surat = SuratBk::where('catatan_bk_id', $catatanBk->id)->findOrFail($existingId);
             $surat->update($payload);
         } else {
+            if ($payload['nomor_surat'] === null && $nomorSuratService->isEnabled(NomorSuratService::DOC_BK)) {
+                $payload['nomor_surat'] = $nomorSuratService->consumeNext(NomorSuratService::DOC_BK, $suratDate);
+            } elseif ($payload['nomor_surat'] !== null) {
+                $nomorSuratService->advanceIfMatches(NomorSuratService::DOC_BK, $payload['nomor_surat'], $suratDate);
+            }
+
             $surat = SuratBk::create($payload);
         }
 

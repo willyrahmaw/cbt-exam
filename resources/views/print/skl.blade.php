@@ -55,10 +55,31 @@
     <div class="no-print max-w-4xl mx-auto mb-6 bg-white border border-neutral-300 rounded-xl p-4 shadow-sm font-sans space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h1 class="text-sm font-bold text-neutral-900">Cetak Surat Keterangan Kelulusan (SKL)</h1>
-                <p class="text-xs text-neutral-500">Kelas {{ $kelas->nama }} • {{ count($sklItems) }} Siswa (1 halaman F4 per siswa)</p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h1 class="text-sm font-bold text-neutral-900">Cetak Surat Keterangan Kelulusan (SKL)</h1>
+                    @if (!empty($archivedRecord))
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-200">
+                            Arsip #{{ $archivedRecord->id }} (Snapshot)
+                        </span>
+                    @else
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold {{ !empty($isAutoNumberMode) ? 'bg-blue-100 text-blue-800 border border-blue-200' : 'bg-amber-100 text-amber-800 border border-amber-200' }}">
+                            {{ !empty($isAutoNumberMode) ? 'Nomor Otomatis: ON' : 'Nomor Manual (OFF)' }}
+                        </span>
+                    @endif
+                </div>
+                <p class="text-xs text-neutral-500 mt-0.5">
+                    Kelas {{ $kelas->nama }} &bull; {{ count($sklItems) }} Siswa (1 halaman F4 per siswa)
+                    @if (empty($archivedRecord) && !empty($lastArchiveNomor))
+                        &bull; Nomor terakhir di arsip: <span class="font-mono font-semibold text-neutral-700">{{ $lastArchiveNomor }}</span>
+                    @endif
+                </p>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+                @if (!empty($archiveIndexUrl))
+                    <a href="{{ $archiveIndexUrl }}" class="px-3 py-2 rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-semibold text-indigo-700 hover:bg-indigo-100">
+                        Arsip SKL
+                    </a>
+                @endif
                 <a href="{{ $backUrl }}" class="px-3 py-2 rounded-lg border border-neutral-300 text-xs font-semibold text-neutral-700 hover:bg-neutral-50">
                     Kembali
                 </a>
@@ -68,28 +89,108 @@
             </div>
         </div>
 
-        <form method="GET" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2 pt-2 border-t border-neutral-200 text-xs">
-            <input type="hidden" name="kelas_id" value="{{ $kelas->id }}">
-            <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
-            @if (request()->query('siswa_id'))
-                <input type="hidden" name="siswa_id" value="{{ request()->query('siswa_id') }}">
-            @endif
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Nomor Surat</label>
-                <input type="text" name="nomor_surat" value="{{ $nomorSurat }}" placeholder="Isi nomor surat..." class="w-full px-2 py-1.5 rounded border border-neutral-300">
+        @if (session('success'))
+            <div class="px-3 py-2 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-medium">
+                {{ session('success') }}
             </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tempat</label>
-                <input type="text" name="tempat_surat" value="{{ $tempatSurat }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+        @endif
+        @if (session('warning'))
+            <div class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs font-medium">
+                {{ session('warning') }}
             </div>
-            <div>
-                <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tanggal Lulus</label>
-                <div class="flex gap-1">
-                    <input type="text" name="tanggal_lulus" value="{{ $tanggalLulus }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
-                    <button type="submit" class="px-2.5 py-1.5 rounded bg-neutral-800 text-white font-semibold cursor-pointer">OK</button>
+        @endif
+        @if (session('error'))
+            <div class="px-3 py-2 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 text-xs font-medium">
+                {{ session('error') }}
+            </div>
+        @endif
+
+        @if (empty($archivedRecord) && !empty($duplicateArchive))
+            <div class="px-3 py-2 rounded-lg bg-amber-50 border border-amber-300 text-amber-900 text-xs">
+                <strong>Peringatan Duplikat:</strong> Nomor surat <span class="font-mono font-bold">{{ $nomorSurat }}</span> sudah pernah dipakai pada arsip SKL #{{ $duplicateArchive->id }} ({{ $duplicateArchive->siswa?->name ?? 'Siswa' }}).
+            </div>
+        @endif
+
+        @if (empty($archivedRecord))
+            <form method="GET" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 pt-2 border-t border-neutral-200 text-xs">
+                <input type="hidden" name="kelas_id" value="{{ $kelas->id }}">
+                <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
+                @if (request()->query('siswa_id'))
+                    <input type="hidden" name="siswa_id" value="{{ request()->query('siswa_id') }}">
+                @endif
+                <div>
+                    <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Nomor Surat</label>
+                    <input type="text" name="nomor_surat" value="{{ $nomorSurat }}" placeholder="Isi nomor surat..." class="w-full px-2 py-1.5 rounded border border-neutral-300 font-mono">
                 </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tempat</label>
+                    <input type="text" name="tempat_surat" value="{{ $tempatSurat }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+                </div>
+                <div>
+                    <label class="block text-[11px] font-semibold text-neutral-500 mb-0.5">Tanggal Lulus</label>
+                    <div class="flex gap-1">
+                        <input type="text" name="tanggal_lulus" value="{{ $tanggalLulus }}" class="w-full px-2 py-1.5 rounded border border-neutral-300">
+                        <button type="submit" class="px-2.5 py-1.5 rounded bg-neutral-800 text-white font-semibold cursor-pointer">OK</button>
+                    </div>
+                </div>
+                <div class="flex items-end gap-1.5">
+                    @if (!empty($saveArchiveUrl))
+                        <button
+                            type="submit"
+                            form="skl-archive-form"
+                            name="action"
+                            value="save"
+                            class="flex-1 px-2.5 py-1.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-semibold cursor-pointer"
+                        >
+                            Simpan Arsip
+                        </button>
+                        <button
+                            type="submit"
+                            form="skl-archive-form"
+                            name="action"
+                            value="save_and_print"
+                            class="flex-1 px-2.5 py-1.5 rounded bg-indigo-600 hover:bg-indigo-700 text-white font-semibold cursor-pointer"
+                        >
+                            Arsip &amp; Cetak
+                        </button>
+                    @endif
+                </div>
+            </form>
+
+            @if (!empty($saveArchiveUrl))
+                <form id="skl-archive-form" method="POST" action="{{ $saveArchiveUrl }}" class="hidden">
+                    @csrf
+                    <input type="hidden" name="kelas_id" value="{{ $kelas->id }}">
+                    <input type="hidden" name="tahun_pelajaran" value="{{ $tahunPelajaran }}">
+                    @if (!empty($siswaId))
+                        <input type="hidden" name="siswa_id" value="{{ $siswaId }}">
+                    @endif
+                    <input type="hidden" name="nomor_surat" id="archive-nomor-surat" value="{{ $nomorSurat }}">
+                    <input type="hidden" name="tempat_surat" id="archive-tempat-surat" value="{{ $tempatSurat }}">
+                    <input type="hidden" name="tanggal_lulus" id="archive-tanggal-lulus" value="{{ $tanggalLulus }}">
+                </form>
+                <script>
+                    document.addEventListener('DOMContentLoaded', () => {
+                        const archiveForm = document.getElementById('skl-archive-form');
+                        if (!archiveForm) return;
+                        archiveForm.addEventListener('submit', () => {
+                            const nomorEl = document.querySelector('input[name="nomor_surat"]:not(#archive-nomor-surat)');
+                            const tempatEl = document.querySelector('input[name="tempat_surat"]:not(#archive-tempat-surat)');
+                            const tanggalEl = document.querySelector('input[name="tanggal_lulus"]:not(#archive-tanggal-lulus)');
+                            if (nomorEl) document.getElementById('archive-nomor-surat').value = nomorEl.value;
+                            if (tempatEl) document.getElementById('archive-tempat-surat').value = tempatEl.value;
+                            if (tanggalEl) document.getElementById('archive-tanggal-lulus').value = tanggalEl.value;
+                        });
+                    });
+                </script>
+            @endif
+        @else
+            <div class="pt-2 border-t border-neutral-200 text-xs text-neutral-600 flex flex-wrap gap-x-4 gap-y-1">
+                <span><strong>Nomor:</strong> <span class="font-mono">{{ $archivedRecord->nomor_surat ?: '-' }}</span></span>
+                <span><strong>Dicetak:</strong> {{ $archivedRecord->printed_at?->translatedFormat('d M Y H:i') ?? '-' }}</span>
+                <span><strong>Tanggal Lulus:</strong> {{ $tanggalLulus }}</span>
             </div>
-        </form>
+        @endif
     </div>
 
     @foreach ($sklItems as $item)
@@ -266,5 +367,12 @@
             </div>
         </article>
     @endforeach
+    @if (!empty($autoPrint))
+        <script>
+            window.addEventListener('load', () => {
+                setTimeout(() => window.print(), 250);
+            });
+        </script>
+    @endif
 </body>
 </html>

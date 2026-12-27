@@ -5,6 +5,7 @@ namespace App\Livewire\Admin\Settings;
 use App\Models\CbtSetting;
 use App\Models\User;
 use App\Services\ImageOptimizerService;
+use App\Services\NomorSuratService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Attributes\Layout;
@@ -95,6 +96,19 @@ class Index extends Component
 
     public bool $enable_device_binding = true;
 
+    // Pengaturan Nomor Surat Otomatis / Manual (SKL & Surat BK)
+    public bool $skl_nomor_auto_enabled = false;
+
+    public string $skl_nomor_template = '421.3/{SEQ3}/SKL/{BULAN_ROMAWI}/{TAHUN}';
+
+    public int $skl_nomor_next_seq = 1;
+
+    public bool $bk_nomor_auto_enabled = false;
+
+    public string $bk_nomor_template = '421.3/{SEQ3}/BK/{BULAN_ROMAWI}/{TAHUN}';
+
+    public int $bk_nomor_next_seq = 1;
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -138,6 +152,15 @@ class Index extends Component
         $this->show_parent_character_score = (bool) CbtSetting::get('show_parent_character_score', true);
         $this->show_parent_rank = (bool) CbtSetting::get('show_parent_rank', false);
         $this->enable_device_binding = (bool) CbtSetting::get('enable_device_binding', true);
+
+        $nomorSurat = app(NomorSuratService::class);
+        $this->skl_nomor_auto_enabled = $nomorSurat->isEnabled(NomorSuratService::DOC_SKL);
+        $this->skl_nomor_template = $nomorSurat->getTemplate(NomorSuratService::DOC_SKL);
+        $this->skl_nomor_next_seq = $nomorSurat->getNextSequence(NomorSuratService::DOC_SKL);
+
+        $this->bk_nomor_auto_enabled = $nomorSurat->isEnabled(NomorSuratService::DOC_BK);
+        $this->bk_nomor_template = $nomorSurat->getTemplate(NomorSuratService::DOC_BK);
+        $this->bk_nomor_next_seq = $nomorSurat->getNextSequence(NomorSuratService::DOC_BK);
     }
 
     public function saveSettings(): void
@@ -165,6 +188,12 @@ class Index extends Component
             'default_password' => ['required', 'string', 'min:6', 'max:50'],
             'max_violation_count' => ['required', 'integer', 'min:1', 'max:10'],
             'token_lifetime_minutes' => ['required', 'integer', 'min:15', 'max:1440'],
+            'skl_nomor_auto_enabled' => ['boolean'],
+            'skl_nomor_template' => ['required', 'string', 'max:120'],
+            'skl_nomor_next_seq' => ['required', 'integer', 'min:1', 'max:999999'],
+            'bk_nomor_auto_enabled' => ['boolean'],
+            'bk_nomor_template' => ['required', 'string', 'max:120'],
+            'bk_nomor_next_seq' => ['required', 'integer', 'min:1', 'max:999999'],
         ], [
             'school_name.required' => 'Nama sekolah / institusi wajib diisi.',
             'academic_year.required' => 'Tahun ajaran wajib diisi.',
@@ -179,6 +208,10 @@ class Index extends Component
             'default_password.min' => 'Password default minimal 6 karakter.',
             'max_violation_count.min' => 'Batas pelanggaran minimal 1 kali.',
             'token_lifetime_minutes.min' => 'Masa aktif token minimal 15 menit.',
+            'skl_nomor_template.required' => 'Format nomor seri SKL wajib diisi.',
+            'skl_nomor_next_seq.min' => 'Nomor urut berikutnya SKL minimal 1.',
+            'bk_nomor_template.required' => 'Format nomor seri Surat BK wajib diisi.',
+            'bk_nomor_next_seq.min' => 'Nomor urut berikutnya Surat BK minimal 1.',
         ]);
 
         $optimizer = app(ImageOptimizerService::class);
@@ -241,6 +274,14 @@ class Index extends Component
         CbtSetting::set('show_parent_rank', $this->show_parent_rank, 'exam', 'boolean');
         CbtSetting::set('enable_device_binding', $this->enable_device_binding, 'exam', 'boolean');
 
+        CbtSetting::set('skl_nomor_auto_enabled', $this->skl_nomor_auto_enabled, 'surat', 'boolean');
+        CbtSetting::set('skl_nomor_template', trim($this->skl_nomor_template), 'surat', 'string');
+        CbtSetting::set('skl_nomor_next_seq', max(1, (int) $this->skl_nomor_next_seq), 'surat', 'integer');
+
+        CbtSetting::set('bk_nomor_auto_enabled', $this->bk_nomor_auto_enabled, 'surat', 'boolean');
+        CbtSetting::set('bk_nomor_template', trim($this->bk_nomor_template), 'surat', 'string');
+        CbtSetting::set('bk_nomor_next_seq', max(1, (int) $this->bk_nomor_next_seq), 'surat', 'integer');
+
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Pengaturan CBT Disimpan',
@@ -286,8 +327,21 @@ class Index extends Component
     #[Title('Pengaturan Sistem CBT')]
     public function render()
     {
+        $nomorSurat = app(NomorSuratService::class);
+
         return view('livewire.admin.settings.index', [
             'academicYearOptions' => CbtSetting::academicYearOptions([$this->academic_year]),
+            'nomorPlaceholders' => NomorSuratService::availablePlaceholders(),
+            'sklNomorPreview' => $nomorSurat->preview(
+                NomorSuratService::DOC_SKL,
+                max(1, (int) $this->skl_nomor_next_seq),
+                $this->skl_nomor_template
+            ),
+            'bkNomorPreview' => $nomorSurat->preview(
+                NomorSuratService::DOC_BK,
+                max(1, (int) $this->bk_nomor_next_seq),
+                $this->bk_nomor_template
+            ),
         ]);
     }
 }
