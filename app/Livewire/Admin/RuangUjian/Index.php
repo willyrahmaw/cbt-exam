@@ -194,6 +194,26 @@ class Index extends Component
         }
 
         $sesi = trim($this->plotSesi) !== '' ? trim($this->plotSesi) : 'Sesi 1';
+        $pengawasId = $this->plotPengawasId ? (int) $this->plotPengawasId : null;
+        $existing = UjianRuang::where('ujian_id', $this->selectedUjianId)
+            ->where('ruang_ujian_id', $this->plotRuangId)
+            ->where('sesi', $sesi)
+            ->first();
+
+        if ($pengawasId) {
+            $conflict = $this->findPengawasConflict($this->selectedUjianId, $sesi, $pengawasId, $existing?->id);
+            if ($conflict) {
+                $guruName = $conflict->pengawas?->name ?? 'Pengawas ini';
+                $ruangName = $conflict->ruangUjian?->nama ?? $conflict->ruangUjian?->kode ?? 'ruang lain';
+                $this->dispatch('swal:alert', [
+                    'type' => 'error',
+                    'title' => 'Bentrok Jadwal Pengawas',
+                    'message' => "{$guruName} sudah bertugas di {$ruangName} pada {$sesi}. Satu pengawas hanya boleh mengawasi 1 ruang per sesi.",
+                ]);
+
+                return;
+            }
+        }
 
         UjianRuang::updateOrCreate(
             [
@@ -202,7 +222,7 @@ class Index extends Component
                 'sesi' => $sesi,
             ],
             [
-                'pengawas_id' => $this->plotPengawasId ?: null,
+                'pengawas_id' => $pengawasId,
             ]
         );
 
@@ -216,13 +236,40 @@ class Index extends Component
     public function updatePengawas(int $ujianRuangId, int|string|null $pengawasId): void
     {
         $ur = UjianRuang::findOrFail($ujianRuangId);
-        $ur->update(['pengawas_id' => $pengawasId ? (int) $pengawasId : null]);
+        $newPengawasId = $pengawasId ? (int) $pengawasId : null;
+
+        if ($newPengawasId) {
+            $conflict = $this->findPengawasConflict($ur->ujian_id, $ur->sesi, $newPengawasId, $ur->id);
+            if ($conflict) {
+                $guruName = $conflict->pengawas?->name ?? 'Pengawas ini';
+                $ruangName = $conflict->ruangUjian?->nama ?? $conflict->ruangUjian?->kode ?? 'ruang lain';
+                $this->dispatch('swal:alert', [
+                    'type' => 'error',
+                    'title' => 'Bentrok Jadwal Pengawas',
+                    'message' => "{$guruName} sudah bertugas di {$ruangName} pada {$ur->sesi}. Satu pengawas hanya boleh mengawasi 1 ruang per sesi.",
+                ]);
+
+                return;
+            }
+        }
+
+        $ur->update(['pengawas_id' => $newPengawasId]);
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
             'title' => 'Pengawas Diperbarui',
             'message' => 'Penugasan pengawas ruang berhasil diperbarui.',
         ]);
+    }
+
+    private function findPengawasConflict(int $ujianId, string $sesi, int $pengawasId, ?int $ignoreUjianRuangId = null): ?UjianRuang
+    {
+        return UjianRuang::with(['ruangUjian:id,kode,nama', 'pengawas:id,name'])
+            ->where('ujian_id', $ujianId)
+            ->whereRaw('LOWER(TRIM(sesi)) = ?', [mb_strtolower(trim($sesi))])
+            ->where('pengawas_id', $pengawasId)
+            ->when($ignoreUjianRuangId, fn ($q) => $q->whereKeyNot($ignoreUjianRuangId))
+            ->first();
     }
 
     public function removePlotting(int $ujianRuangId): void
@@ -392,6 +439,13 @@ class Index extends Component
             $totalPlottedSiswa = UjianRuangSiswa::where('ujian_id', $selectedUjian->id)->count();
         }
 
+        $duplicatePengawasKeys = $plottings
+            ->filter(fn ($p) => ! empty($p->pengawas_id))
+            ->groupBy(fn ($p) => mb_strtolower(trim((string) $p->sesi)).'|'.$p->pengawas_id)
+            ->filter(fn ($group) => $group->count() > 1)
+            ->keys()
+            ->all();
+
         $inspectedRuang = $this->inspectUjianRuangId
             ? UjianRuang::with(['ruangUjian', 'siswas' => fn ($q) => $q->with('kelas:id,nama')->orderBy('name')])->find($this->inspectUjianRuangId)
             : null;
@@ -404,6 +458,7 @@ class Index extends Component
             'pengawasCandidates',
             'selectedUjian',
             'plottings',
+            'duplicatePengawasKeys',
             'totalTargetSiswa',
             'totalPlottedSiswa',
             'inspectedRuang'

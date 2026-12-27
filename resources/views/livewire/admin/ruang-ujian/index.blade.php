@@ -101,57 +101,136 @@
         </div>
     @else
         <!-- TAB PLOTTING RUANG & PENGAWAS -->
-        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 space-y-5">
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
-                <div class="lg:col-span-4">
-                    <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pilih Paket Ujian</label>
+        <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-xl p-5 sm:p-6 space-y-5 shadow-xs">
+            <!-- 1. Pilih Paket Ujian & Ringkasan Ujian Terpilih -->
+            <div class="space-y-3">
+                <div>
+                    <label class="block text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400 mb-1.5">
+                        1. Pilih Paket Ujian
+                    </label>
                     <x-searchable-select wire:model.live="selectedUjianId" placeholder="Pilih Paket Ujian">
                         @foreach ($ujians as $uj)
-                            <option value="{{ $uj->id }}">{{ $uj->judul }} ({{ $uj->mataPelajaran?->nama ?? '-' }})</option>
+                            <option value="{{ $uj->id }}">
+                                {{ $uj->judul }} — {{ $uj->mataPelajaran?->nama ?? '-' }}@if ($uj->waktu_mulai) ({{ $uj->waktu_mulai->translatedFormat('d M Y, H:i') }})@endif
+                            </option>
                         @endforeach
                     </x-searchable-select>
                 </div>
-                <div class="lg:col-span-3">
-                    <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Ruang / Lab</label>
-                    <x-searchable-select wire:model="plotRuangId" placeholder="-- Pilih Ruang --">
-                        <option value="">-- Pilih Ruang --</option>
-                        @foreach ($allActiveRuangs as $ruang)
-                            <option value="{{ $ruang->id }}">{{ $ruang->kode }} — {{ $ruang->nama }} (Kap: {{ $ruang->kapasitas }})</option>
-                        @endforeach
-                    </x-searchable-select>
+
+                @if ($selectedUjian)
+                    <div class="rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 p-4 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                        <div class="space-y-1.5 min-w-0">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase {{ $selectedUjian->is_active ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300' : 'bg-neutral-200 text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300' }}">
+                                    {{ $selectedUjian->is_active ? 'Aktif' : 'Non-aktif' }}
+                                </span>
+                                @if ($selectedUjian->mataPelajaran)
+                                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-700 dark:text-neutral-200">
+                                        {{ $selectedUjian->mataPelajaran->nama }}
+                                    </span>
+                                @endif
+                                @if ($selectedUjian->durasi_menit)
+                                    <span class="px-2 py-0.5 rounded-md bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-700 text-[11px] font-semibold text-neutral-600 dark:text-neutral-300">
+                                        {{ $selectedUjian->durasi_menit }} menit
+                                    </span>
+                                @endif
+                            </div>
+
+                            <h2 class="text-sm sm:text-base font-bold text-neutral-900 dark:text-white leading-snug">
+                                {{ $selectedUjian->judul }}
+                            </h2>
+
+                            <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-600 dark:text-neutral-300">
+                                <span>
+                                    <strong>Jadwal:</strong>
+                                    @if ($selectedUjian->waktu_mulai)
+                                        {{ $selectedUjian->waktu_mulai->translatedFormat('d M Y, H:i') }}
+                                        @if ($selectedUjian->waktu_selesai)
+                                            &ndash; {{ $selectedUjian->waktu_selesai->translatedFormat('d M Y, H:i') }}
+                                        @endif
+                                    @else
+                                        Belum dijadwalkan
+                                    @endif
+                                </span>
+                                @if ($selectedUjian->kelas->isNotEmpty())
+                                    <span>
+                                        <strong>Kelas:</strong>
+                                        {{ $selectedUjian->kelas->pluck('nama')->take(6)->join(', ') }}@if ($selectedUjian->kelas->count() > 6), +{{ $selectedUjian->kelas->count() - 6 }} lagi @endif
+                                    </span>
+                                @endif
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-2 shrink-0">
+                            <a
+                                href="{{ route('admin.monitoring') }}"
+                                class="px-3 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-semibold text-neutral-700 dark:text-neutral-200 transition"
+                            >
+                                Monitoring Ujian
+                            </a>
+                        </div>
+                    </div>
+                @endif
+            </div>
+
+            <!-- 2. Form Tambah Ruang & Penugasan Pengawas (Rapi 1 Baris) -->
+            <div class="pt-4 border-t border-neutral-100 dark:border-neutral-800 space-y-2.5">
+                <div class="text-xs font-bold uppercase tracking-wider text-neutral-500 dark:text-neutral-400">
+                    2. Tambah Ruang &amp; Pengawas ke Ujian
                 </div>
-                <div class="lg:col-span-3">
-                    <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pengawas Ruang (Pengawas / Guru)</label>
-                    <x-searchable-select wire:model="plotPengawasId" placeholder="-- Pilih Pengawas / Guru --">
-                        <option value="">-- Pilih Pengawas / Guru --</option>
-                        @foreach ($pengawasCandidates as $cand)
-                            <option value="{{ $cand->id }}">[{{ strtoupper($cand->role) }}] {{ $cand->name }}</option>
-                        @endforeach
-                    </x-searchable-select>
-                </div>
-                <div class="lg:col-span-2">
-                    <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Sesi</label>
-                    <input type="text" wire:model="plotSesi" placeholder="Sesi 1" class="w-full px-3.5 py-2.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-white focus:outline-none focus:border-primary">
-                </div>
-                <div class="sm:col-span-2 lg:col-span-12 flex justify-end">
-                    <button type="button" wire:click="addPlotting" class="px-5 py-2.5 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer shadow-xs">
-                        + Tambah Ruang ke Ujian
-                    </button>
+                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Ruang / Lab</label>
+                        <x-searchable-select wire:model="plotRuangId" placeholder="-- Pilih Ruang --">
+                            <option value="">-- Pilih Ruang --</option>
+                            @foreach ($allActiveRuangs as $ruang)
+                                <option value="{{ $ruang->id }}">{{ $ruang->kode }} — {{ $ruang->nama }} (Kap: {{ $ruang->kapasitas }})</option>
+                            @endforeach
+                        </x-searchable-select>
+                    </div>
+                    <div class="md:col-span-4">
+                        <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Pengawas Ruang (Pengawas / Guru)</label>
+                        <x-searchable-select wire:model="plotPengawasId" placeholder="-- Pilih Pengawas / Guru --">
+                            <option value="">-- Pilih Pengawas / Guru --</option>
+                            @foreach ($pengawasCandidates as $cand)
+                                <option value="{{ $cand->id }}">[{{ strtoupper($cand->role) }}] {{ $cand->name }}</option>
+                            @endforeach
+                        </x-searchable-select>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-xs font-semibold text-neutral-600 dark:text-neutral-300 mb-1">Sesi</label>
+                        <input type="text" wire:model="plotSesi" placeholder="Sesi 1" class="w-full px-3.5 py-2.5 rounded-md border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-sm text-neutral-900 dark:text-white focus:outline-none focus:border-primary">
+                    </div>
+                    <div class="md:col-span-2">
+                        <button type="button" wire:click="addPlotting" class="w-full px-4 py-2.5 rounded-lg bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer shadow-xs transition whitespace-nowrap">
+                            + Tambah Ruang
+                        </button>
+                    </div>
                 </div>
             </div>
 
             @if ($selectedUjian)
-                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-neutral-100 dark:border-neutral-800">
-                    <div class="text-xs text-neutral-600 dark:text-neutral-300">
-                        Total Peserta Sasaran: <strong>{{ $totalTargetSiswa }}</strong> siswa •
-                        Sudah Terplot: <strong class="text-emerald-600">{{ $totalPlottedSiswa }}</strong> •
-                        Belum Terplot: <strong class="text-amber-600">{{ max(0, $totalTargetSiswa - $totalPlottedSiswa) }}</strong>
+                <!-- Statistik Singkat & Aksi Otomatis -->
+                <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3 pt-4 border-t border-neutral-100 dark:border-neutral-800">
+                    <div class="flex flex-wrap items-center gap-2 text-xs">
+                        <span class="px-2.5 py-1 rounded-lg bg-neutral-100 dark:bg-neutral-800 text-neutral-700 dark:text-neutral-200 font-semibold">
+                            Sasaran: <strong>{{ $totalTargetSiswa }}</strong> siswa
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 font-semibold">
+                            Terplot: <strong>{{ $totalPlottedSiswa }}</strong>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 font-semibold">
+                            Belum Terplot: <strong>{{ max(0, $totalTargetSiswa - $totalPlottedSiswa) }}</strong>
+                        </span>
+                        <span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-950/40 text-indigo-700 dark:text-indigo-300 font-semibold">
+                            Ruang: <strong>{{ $plottings->count() }}</strong>
+                        </span>
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
-                        <button type="button" wire:click="autoDistributeSiswa" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer">
+                        <button type="button" wire:click="autoDistributeSiswa" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold cursor-pointer transition">
                             Bagi Siswa Otomatis Sesuai Kapasitas
                         </button>
-                        <button type="button" wire:click="resetDistribusiUjian" class="px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold cursor-pointer">
+                        <button type="button" wire:click="resetDistribusiUjian" class="px-3.5 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-semibold cursor-pointer transition">
                             Reset Plotting Siswa
                         </button>
                     </div>
@@ -164,10 +243,17 @@
                     @endif
                 </div>
 
+                @if (!empty($duplicatePengawasKeys))
+                    <div class="px-3.5 py-2.5 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 text-xs">
+                        <strong>Peringatan Bentrok:</strong> Ditemukan pengawas yang ditugaskan di lebih dari 1 ruang pada sesi yang sama. Aturan sistem: <strong>1 pengawas / guru = 1 ruang per sesi</strong>. Silakan ganti salah satu pengawas di tabel bawah.
+                    </div>
+                @endif
+
                 <div class="overflow-x-auto pb-64 -mb-64">
                     <table class="w-full text-left text-xs sm:text-sm border-collapse">
                         <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 uppercase text-[11px]">
                             <tr>
+                                <th class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">Ujian</th>
                                 <th class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">Ruang / Lab</th>
                                 <th class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">Sesi</th>
                                 <th class="px-4 py-3 border-b border-neutral-200 dark:border-neutral-800">Pengawas Ruang (Pengawas / Guru)</th>
@@ -177,11 +263,26 @@
                         </thead>
                         <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
                             @forelse ($plottings as $plot)
-                                <tr wire:key="plot-row-{{ $plot->id }}-{{ $plot->pengawas_id ?? 0 }}">
-                                    <td class="px-4 py-3 font-semibold text-neutral-900 dark:text-white">
+                                @php
+                                    $plotConflictKey = !empty($plot->pengawas_id) ? mb_strtolower(trim((string) $plot->sesi)).'|'.$plot->pengawas_id : null;
+                                    $isPengawasConflict = $plotConflictKey && in_array($plotConflictKey, $duplicatePengawasKeys ?? [], true);
+                                @endphp
+                                <tr wire:key="plot-row-{{ $plot->id }}-{{ $plot->pengawas_id ?? 0 }}" class="{{ $isPengawasConflict ? 'bg-amber-50/60 dark:bg-amber-950/20' : 'hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40' }}">
+                                    <td class="px-4 py-3 min-w-[210px]">
+                                        <div class="font-semibold text-neutral-900 dark:text-white leading-snug">
+                                            {{ $selectedUjian->judul }}
+                                        </div>
+                                        <div class="text-[11px] text-neutral-500 dark:text-neutral-400 mt-0.5">
+                                            {{ $selectedUjian->mataPelajaran?->nama ?? '-' }}
+                                            @if ($selectedUjian->waktu_mulai)
+                                                &bull; {{ $selectedUjian->waktu_mulai->translatedFormat('d M Y, H:i') }}
+                                            @endif
+                                        </div>
+                                    </td>
+                                    <td class="px-4 py-3 font-semibold text-neutral-900 dark:text-white whitespace-nowrap">
                                         {{ $plot->ruangUjian?->kode }} — {{ $plot->ruangUjian?->nama }}
                                     </td>
-                                    <td class="px-4 py-3">{{ $plot->sesi }}</td>
+                                    <td class="px-4 py-3 whitespace-nowrap">{{ $plot->sesi }}</td>
                                     <td class="px-4 py-3 min-w-[240px]">
                                         <x-searchable-select
                                             wire:change="updatePengawas({{ $plot->id }}, $event.target.value)"
@@ -195,8 +296,13 @@
                                                 </option>
                                             @endforeach
                                         </x-searchable-select>
+                                        @if ($isPengawasConflict)
+                                            <p class="mt-1 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                                                Bentrok: bertugas di &gt;1 ruang pada {{ $plot->sesi }}
+                                            </p>
+                                        @endif
                                     </td>
-                                    <td class="px-4 py-3 text-center font-bold">
+                                    <td class="px-4 py-3 text-center font-bold whitespace-nowrap">
                                         {{ $plot->siswa_allocations_count }} / {{ $plot->ruangUjian?->kapasitas ?? '-' }}
                                     </td>
                                     <td class="px-4 py-3 text-right space-x-2 whitespace-nowrap">
@@ -207,7 +313,7 @@
                                 </tr>
                             @empty
                                 <tr>
-                                    <td colspan="5" class="px-4 py-8 text-center text-neutral-500">Belum ada ruang yang di-plot untuk ujian ini.</td>
+                                    <td colspan="6" class="px-4 py-8 text-center text-neutral-500">Belum ada ruang yang di-plot untuk ujian ini.</td>
                                 </tr>
                             @endforelse
                         </tbody>
