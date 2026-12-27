@@ -240,7 +240,8 @@ class AbsenHarian extends Component
         $layout = $isAdminRoute ? 'layouts.admin' : 'layouts.guru';
         $pageTitle = $isAdminRoute ? 'Papan Piket Harian - CBT Admin' : 'Absen Piket Harian - CBT Guru';
 
-        return view('livewire.guru.piket.absen-harian', [
+        /** @var mixed $view */
+        $view = view('livewire.guru.piket.absen-harian', [
             'kelasList' => $kelasList,
             'savedToday' => $savedToday,
             'studentCounts' => $studentCounts,
@@ -253,6 +254,10 @@ class AbsenHarian extends Component
             'doneCount' => $savedToday->count(),
             'totalClasses' => $totalClasses,
             'dateLabel' => $date->translatedFormat('l, d F Y'),
-        ])->layout($layout)->with('title', $pageTitle);
+        ]);
+
+        return $view->layout($layout, [
+            'title' => $pageTitle,
+        ]);
     }
 }
