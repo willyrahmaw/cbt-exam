@@ -86,6 +86,11 @@
     @php
         $activePemilosEvent = \App\Models\PemilosEvent::where('status', 'aktif')->latest('id')->first();
         $isPemilosOpen = $activePemilosEvent && $activePemilosEvent->isOpenForVoting();
+        $studentHasVotedPemilos = $activePemilosEvent && auth()->check()
+            ? \App\Models\PemilosVoter::where('event_id', $activePemilosEvent->id)
+                ->where('user_id', auth()->id())
+                ->exists()
+            : false;
         $canManagePemilosStudent = auth()->user()?->canManagePemilos() ?? false;
     @endphp
     @if ($isPemilosOpen || $canManagePemilosStudent)
@@ -94,11 +99,13 @@
                 <div class="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
                     Program Kesiswaan &bull; E-Voting OSIS
                 </div>
-                <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                <div class="text-sm sm:text-base font-black text-neutral-900 dark:text-white">
                     {{ $activePemilosEvent ? $activePemilosEvent->judul : 'Portal Panitia E-Voting OSIS (Pemilos)' }}
                 </div>
-                <p class="text-xs text-slate-600 dark:text-neutral-300">
-                    @if ($isPemilosOpen)
+                <p class="text-xs text-neutral-600 dark:text-neutral-300">
+                    @if ($isPemilosOpen && $studentHasVotedPemilos)
+                        Terima kasih, hak pilih Anda telah tercatat secara rahasia (LUBERJURDIL).
+                    @elseif ($isPemilosOpen)
                         Pemungutan suara sedang dibuka. Gunakan hak pilih Anda secara rahasia (1 siswa 1 suara).
                     @else
                         Anda terdaftar sebagai Panitia Pemilos. Kelola jadwal, paslon, dan DPT di panel panitia.
@@ -107,9 +114,18 @@
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
                 @if ($isPemilosOpen)
-                    <a href="{{ $activePemilosEvent->allowsSsoLogin() ? route('evoting.bilik') : route('evoting.index') }}" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-black shadow-xs transition">
-                        Gunakan Hak Pilihmu
-                    </a>
+                    @if ($studentHasVotedPemilos)
+                        <span class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-300 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300 text-xs font-black">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                            </svg>
+                            <span>Sudah Memilih</span>
+                        </span>
+                    @else
+                        <a href="{{ $activePemilosEvent->allowsSsoLogin() ? route('evoting.bilik') : route('evoting.index') }}" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-black shadow-xs transition">
+                            Gunakan Hak Pilihmu
+                        </a>
+                    @endif
                 @endif
                 @if ($canManagePemilosStudent)
                     <a href="{{ route('evoting.panitia') }}" class="px-4 py-2.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-neutral-900 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-50 transition">
