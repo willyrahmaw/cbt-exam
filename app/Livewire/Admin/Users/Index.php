@@ -101,6 +101,8 @@ class Index extends Component
 
     public bool $is_waka_kesiswaan = false;
 
+    public bool $is_panitia_pemilos = false;
+
     /** @var TemporaryUploadedFile|null */
     public $foto = null;
 
@@ -139,6 +141,7 @@ class Index extends Component
             'is_kepala_sekolah' => ['boolean'],
             'is_waka_akademik' => ['boolean'],
             'is_waka_kesiswaan' => ['boolean'],
+            'is_panitia_pemilos' => ['boolean'],
         ];
     }
 
@@ -179,7 +182,7 @@ class Index extends Component
 
     public function openCreateModal()
     {
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'is_anggota_kesiswaan', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'is_anggota_kesiswaan', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_panitia_pemilos', 'foto', 'current_foto']);
         $this->role = 'siswa';
         $this->is_active = true;
         $this->resetErrorBag();
@@ -210,6 +213,7 @@ class Index extends Component
         $this->is_kepala_sekolah = (bool) ($user->is_kepala_sekolah ?? false);
         $this->is_waka_akademik = (bool) ($user->is_waka_akademik ?? false);
         $this->is_waka_kesiswaan = (bool) ($user->is_waka_kesiswaan ?? false);
+        $this->is_panitia_pemilos = (bool) ($user->is_panitia_pemilos ?? false);
         $this->current_foto = $user->foto ?? null;
         $this->foto = null;
         $this->resetErrorBag();
@@ -219,7 +223,7 @@ class Index extends Component
     public function closeModal()
     {
         $this->isModalOpen = false;
-        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'is_anggota_kesiswaan', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'foto', 'current_foto']);
+        $this->reset(['userId', 'name', 'email', 'role', 'nomor_induk', 'nis', 'nomor_peserta', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'password', 'is_active', 'can_access_all_mapel', 'can_manage_central_exam', 'is_bk', 'is_sekretaris_akademik', 'is_anggota_kesiswaan', 'is_kepala_sekolah', 'is_waka_akademik', 'is_waka_kesiswaan', 'is_panitia_pemilos', 'foto', 'current_foto']);
         $this->resetErrorBag();
     }
 
@@ -272,6 +276,7 @@ class Index extends Component
             'is_kepala_sekolah' => $this->role === 'guru' && $this->is_kepala_sekolah,
             'is_waka_akademik' => $this->role === 'guru' && $this->is_waka_akademik,
             'is_waka_kesiswaan' => $this->role === 'guru' && $this->is_waka_kesiswaan,
+            'is_panitia_pemilos' => in_array($this->role, ['guru', 'siswa'], true) && $this->is_panitia_pemilos,
         ];
 
         if (! empty($this->password)) {
@@ -444,6 +449,7 @@ class Index extends Component
                     'is_kepala_sekolah',
                     'is_waka_akademik',
                     'is_waka_kesiswaan',
+                    'is_panitia_pemilos',
                     'is_bk',
                     'is_sekretaris_akademik',
                     'is_anggota_kesiswaan',

@@ -51,6 +51,7 @@ class User extends Authenticatable
         'is_bk',
         'is_sekretaris_akademik',
         'is_anggota_kesiswaan',
+        'is_panitia_pemilos',
         'is_kepala_sekolah',
         'is_waka_akademik',
         'is_waka_kesiswaan',
@@ -135,6 +136,7 @@ class User extends Authenticatable
             'is_bk' => 'boolean',
             'is_sekretaris_akademik' => 'boolean',
             'is_anggota_kesiswaan' => 'boolean',
+            'is_panitia_pemilos' => 'boolean',
             'is_kepala_sekolah' => 'boolean',
             'is_waka_akademik' => 'boolean',
             'is_waka_kesiswaan' => 'boolean',
@@ -163,6 +165,19 @@ class User extends Authenticatable
         return (bool) $this->is_waka_kesiswaan;
     }
 
+    public function isPanitiaPemilos(): bool
+    {
+        return (bool) $this->is_panitia_pemilos;
+    }
+
+    public function canManagePemilos(): bool
+    {
+        return $this->isAdmin()
+            || $this->isKesiswaan()
+            || $this->isWakaKesiswaan()
+            || $this->isPanitiaPemilos();
+    }
+
     public function isWakaSarpras(): bool
     {
         return (bool) $this->is_waka_sarpras;
@@ -189,6 +204,9 @@ class User extends Authenticatable
         }
         if ($this->is_waka_kesiswaan) {
             $labels[] = 'Waka Kesiswaan';
+        }
+        if ($this->is_panitia_pemilos) {
+            $labels[] = 'Panitia Pemilos';
         }
 
         return $labels;

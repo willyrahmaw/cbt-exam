@@ -6,6 +6,9 @@ use App\Http\Controllers\Admin\ServerMonitorController;
 use App\Http\Controllers\Admin\UserTemplateController;
 use App\Http\Controllers\Api\LoadTestController;
 use App\Http\Controllers\DocsController;
+use App\Http\Controllers\Evoting\KartuPemilihController;
+use App\Http\Controllers\Evoting\ResultController;
+use App\Http\Controllers\Evoting\VotingPortalController;
 use App\Http\Controllers\Guru\BkSuratController;
 use App\Http\Controllers\Guru\NilaiExportController;
 use App\Http\Controllers\Guru\SoalExportController;
@@ -46,6 +49,7 @@ use App\Livewire\Admin\Ujian\Editor as AdminUjianEditor;
 use App\Livewire\Admin\Ujian\Index as AdminUjianIndex;
 use App\Livewire\Admin\Users\Index as UsersIndex;
 use App\Livewire\Auth\Login;
+use App\Livewire\Evoting\Panitia\Index;
 use App\Livewire\Guru\Bk\Index as GuruBkIndex;
 use App\Livewire\Guru\BukuPoin\Index as GuruBukuPoinIndex;
 use App\Livewire\Guru\Cetak\KartuPeserta as GuruCetakKartuPeserta;
@@ -509,6 +513,30 @@ Route::prefix('portal')->name('portal.')->group(function () {
         Route::get('/pengawas-pembina/pembinaan', [ExecutivePortalController::class, 'pengawasPembinaPembinaan'])->name('pengawas-pembina.pembinaan');
         Route::post('/pengawas-pembina/supervision', [ExecutivePortalController::class, 'storeSupervision'])->name('pengawas-pembina.supervision.store');
         Route::get('/pengawas-pembina/export-csv', [ExecutivePortalController::class, 'exportPembinaCsv'])->name('pengawas-pembina.export-csv');
+    });
+});
+
+// Portal Mandiri E-Voting OSIS / Pemilos
+Route::prefix('evoting')->name('evoting.')->group(function () {
+    Route::get('/', [VotingPortalController::class, 'index'])->name('index');
+    Route::post('/login-token', [VotingPortalController::class, 'loginWithToken'])->name('login-token');
+    Route::get('/bilik', [VotingPortalController::class, 'bilik'])->name('bilik');
+    Route::post('/vote', [VotingPortalController::class, 'submitVote'])->name('vote');
+    Route::get('/selesai', [VotingPortalController::class, 'selesai'])->name('selesai');
+    Route::post('/logout', [VotingPortalController::class, 'logout'])->name('logout');
+    Route::get('/live', [ResultController::class, 'live'])->name('live');
+    Route::get('/live/data', [ResultController::class, 'liveData'])->name('live.data');
+
+    Route::middleware(['auth'])->group(function () {
+        Route::get('/panitia', Index::class)->name('panitia');
+        Route::get('/panitia/paslon', Index::class)->name('panitia.paslon');
+        Route::get('/panitia/dpt', Index::class)->name('panitia.dpt');
+        Route::get('/panitia/hasil', Index::class)->name('panitia.hasil');
+        Route::get('/panitia/tampilan', Index::class)->name('panitia.tampilan');
+        Route::get('/panitia/bast', [ResultController::class, 'bast'])->name('panitia.bast');
+        Route::get('/panitia/sk-penetapan', [ResultController::class, 'skPenetapan'])->name('panitia.sk');
+        Route::get('/panitia/{event}/kartu-pemilih', [KartuPemilihController::class, 'print'])->name('panitia.kartu');
+        Route::get('/panitia/{event}/berita-acara', [ResultController::class, 'beritaAcara'])->name('panitia.berita-acara');
     });
 });
 

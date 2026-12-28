@@ -13,6 +13,10 @@ class NomorSuratService
 
     public const DOC_BK = 'bk';
 
+    public const DOC_PEMILOS_BAST = 'pemilos_bast';
+
+    public const DOC_PEMILOS_SK = 'pemilos_sk';
+
     /** @var array<int, string> */
     private const ROMAN_MONTHS = [
         1 => 'I',
@@ -43,6 +47,20 @@ class NomorSuratService
             'template_key' => 'bk_nomor_template',
             'seq_key' => 'bk_nomor_next_seq',
             'default_template' => '421.3/{SEQ3}/BK/{BULAN_ROMAWI}/{TAHUN}',
+            'group' => 'surat',
+        ],
+        self::DOC_PEMILOS_BAST => [
+            'enabled_key' => 'pemilos_bast_nomor_auto_enabled',
+            'template_key' => 'pemilos_bast_nomor_template',
+            'seq_key' => 'pemilos_bast_nomor_next_seq',
+            'default_template' => '{SEQ3}/BAST-PEMILOS/{BULAN_ROMAWI}/{TAHUN}',
+            'group' => 'surat',
+        ],
+        self::DOC_PEMILOS_SK => [
+            'enabled_key' => 'pemilos_sk_nomor_auto_enabled',
+            'template_key' => 'pemilos_sk_nomor_template',
+            'seq_key' => 'pemilos_sk_nomor_next_seq',
+            'default_template' => '421.3/{SEQ3}/SK-OSIS/{BULAN_ROMAWI}/{TAHUN}',
             'group' => 'surat',
         ],
     ];

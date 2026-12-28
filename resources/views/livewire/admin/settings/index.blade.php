@@ -364,6 +364,35 @@
                     @error('school_social') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
                 </div>
 
+                <div>
+                    <label for="footer_text" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Teks Footer Web Global <span class="text-neutral-400 font-normal">(Opsional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="footer_text"
+                        wire:model="footer_text"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: © {TAHUN} Nama Sekolah • Portal Digital"
+                    />
+                    <p class="mt-1 text-[11px] text-neutral-500">Gunakan <code>{TAHUN}</code> agar tahun otomatis mengikuti tahun berjalan ({{ date('Y') }}).</p>
+                    @error('footer_text') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
+                <div>
+                    <label for="footer_badge" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">
+                        Keterangan Kanan Footer <span class="text-neutral-400 font-normal">(Opsional)</span>
+                    </label>
+                    <input
+                        type="text"
+                        id="footer_badge"
+                        wire:model="footer_badge"
+                        class="w-full px-3.5 py-2.5 rounded-xl border bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white text-sm border-neutral-300 dark:border-neutral-700 focus:border-primary focus:outline-none transition"
+                        placeholder="Contoh: Pilihan Rahasia (LUBERJURDIL)"
+                    />
+                    @error('footer_badge') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
+                </div>
+
                 <div class="sm:col-span-2 p-4 rounded-xl border border-primary-200/80 dark:border-primary-900/60 bg-primary-50/40 dark:bg-primary-950/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div class="space-y-0.5">
                         <span class="block text-[11px] font-bold uppercase tracking-wider text-primary-700 dark:text-primary-300">
@@ -733,6 +762,70 @@
                 <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 text-xs">
                     <span class="text-neutral-500 dark:text-neutral-400">Preview Nomor Surat BK:</span>
                     <span class="font-mono font-bold text-neutral-900 dark:text-white">{{ $bkNomorPreview ?: '-' }}</span>
+                </div>
+            </div>
+
+            <!-- BAST Pemilos -->
+            <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">BAST Hasil E-Voting OSIS (Pemilos)</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                            Jika <strong>ON</strong>, nomor BAST di <code>/evoting/panitia/bast</code> terisi otomatis sesuai format (tetap bisa diedit manual).
+                        </p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" wire:model.live="pemilos_bast_nomor_auto_enabled" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 {{ $pemilos_bast_nomor_auto_enabled ? '' : 'opacity-60' }}">
+                    <div class="sm:col-span-2">
+                        <label for="pemilos_bast_nomor_template" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Format Nomor BAST Pemilos</label>
+                        <input type="text" id="pemilos_bast_nomor_template" wire:model.live.debounce.300ms="pemilos_bast_nomor_template" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition" />
+                    </div>
+                    <div>
+                        <label for="pemilos_bast_nomor_next_seq" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Nomor Urut Berikutnya</label>
+                        <input type="number" id="pemilos_bast_nomor_next_seq" wire:model.live.debounce.300ms="pemilos_bast_nomor_next_seq" min="1" max="999999" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 text-xs">
+                    <span class="text-neutral-500 dark:text-neutral-400">Preview Nomor BAST Pemilos:</span>
+                    <span class="font-mono font-bold text-neutral-900 dark:text-white">{{ $pemilosBastNomorPreview ?: '-' }}</span>
+                </div>
+            </div>
+
+            <!-- SK Penetapan Pemenang Pemilos -->
+            <div class="p-5 rounded-xl border border-neutral-200 dark:border-neutral-800 space-y-4">
+                <div class="flex items-center justify-between gap-4">
+                    <div>
+                        <span class="text-sm font-bold text-neutral-900 dark:text-white block">SK Penetapan Pemenang (Pemilos)</span>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                            Jika <strong>ON</strong>, nomor SK di <code>/evoting/panitia/sk-penetapan</code> terisi otomatis sesuai format (tetap bisa diedit manual).
+                        </p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer shrink-0">
+                        <input type="checkbox" wire:model.live="pemilos_sk_nomor_auto_enabled" class="sr-only peer">
+                        <div class="w-11 h-6 bg-neutral-200 dark:bg-neutral-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-neutral-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+                    </label>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 {{ $pemilos_sk_nomor_auto_enabled ? '' : 'opacity-60' }}">
+                    <div class="sm:col-span-2">
+                        <label for="pemilos_sk_nomor_template" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Format Nomor SK Pemilos</label>
+                        <input type="text" id="pemilos_sk_nomor_template" wire:model.live.debounce.300ms="pemilos_sk_nomor_template" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition" />
+                    </div>
+                    <div>
+                        <label for="pemilos_sk_nomor_next_seq" class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1.5">Nomor Urut Berikutnya</label>
+                        <input type="number" id="pemilos_sk_nomor_next_seq" wire:model.live.debounce.300ms="pemilos_sk_nomor_next_seq" min="1" max="999999" class="w-full px-3.5 py-2.5 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-neutral-900 dark:text-white focus:border-primary focus:outline-none text-sm font-mono transition" />
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-lg bg-neutral-50 dark:bg-neutral-800/60 border border-neutral-200 dark:border-neutral-700/80 text-xs">
+                    <span class="text-neutral-500 dark:text-neutral-400">Preview Nomor SK Pemilos:</span>
+                    <span class="font-mono font-bold text-neutral-900 dark:text-white">{{ $pemilosSkNomorPreview ?: '-' }}</span>
                 </div>
             </div>
         </div>

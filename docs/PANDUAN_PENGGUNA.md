@@ -201,3 +201,30 @@ Jika kebijakan Anti-Cheat diaktifkan pada ujian:
 | **Waktu ujian habis tapi siswa perlu perpanjangan** | Durasi awal sudah tercapai (`waktu_habis`). | Pengawas/Guru/Admin klik **`+ Waktu`** pada siswa terkait atau **`+ Waktu Semua`**; status `waktu_habis` otomatis kembali `berlangsung`. |
 | **Koneksi internet ruang ujian terputus sebentar** | Wi-Fi/jaringan lokal tidak stabil. | Jawaban tetap tersimpan di `localStorage` perangkat dan otomatis di-sync saat koneksi pulih. |
 | **Siswa tidak ikut ujian hilang dari urutan absen rekap** | Filter lama hanya menampilkan yang mengerjakan. | Versi terbaru **tetap menampilkan semua siswa kelas** dengan nilai `-` untuk yang belum ujian. |
+
+
+---
+
+## Pembaruan Terbaru: E-Voting OSIS (Pemilos) & Penyempurnaan CBTv3
+
+### 1. Portal Mandiri E-Voting OSIS / Pemilos (`/evoting`)
+- **Bilik Suara & Login Fokus (`/evoting`, `/evoting/bilik`, `/evoting/selesai`):** Mendukung mode login **NIS/NIP + Token Unik 6 karakter** (disamarkan dengan toggle intip), **Akun CBT (SSO)**, atau **Keduanya**, plus auto-fill via **Scan QR Code** pada Kartu Pemilih.
+- **Kerahasiaan & Anti-Double Vote:** Kotak suara (`pemilos_votes`) terpisah tanpa `user_id`; partisipasi dikunci `UNIQUE(event_id, user_id)`. Mendukung opsi **Kotak Kosong / Abstain**.
+- **Panel Panitia Bersidebar (`/evoting/panitia`):** Halaman terpisah untuk **Event Pemilihan** (+ Duplikat Multi-Jabatan), **Paslon / Kandidat** (foto otomatis WebP), **DPT & Token** (monitoring per kelas, Export Token & Belum Memilih `.xlsx`, reset token satuan/massal, reset uji coba khusus Admin), **Rekap & Arsip Hasil** (`/evoting/panitia/hasil` + tombol 1-klik **Buat Putaran Kedua** saat seri), dan **Tampilan Bilik** (`/evoting/panitia/tampilan`).
+- **Quick Count Realtime (`/evoting/live`):** Murni menampilkan perolehan suara realtime (auto-refresh 5 detik) dan otomatis terkunci saat hasil belum dibuka.
+- **Dokumen Resmi A4:** Kartu Pemilih 2 kolom (header light, QR Code offline, filter *Hanya Belum Memilih*), **Berita Acara**, **BAST Hasil E-Voting**, dan **SK Penetapan Pemenang** (deteksi suara seri otomatis).
+- **Hak Akses:** Tersedia tugas tambahan `Panitia Pemilos` di `/admin/users` (Guru & Siswa OSIS/MPK) dan `/admin/guru-mapel` — shortcut otomatis tampil di sidebar Admin, Guru, dan Portal Kesiswaan.
+
+### 2. Penyempurnaan CBTv3 Lainnya
+- **Penomoran Surat Otomatis (ON/OFF + Romawi):** Tab **Nomor Surat** di `/admin/settings` untuk **SKL**, **Surat BK**, **BAST Pemilos**, dan **SK Pemilos**.
+- **Arsip & Riwayat Cetak SKL:** Snapshot nilai & nomor surat, deteksi duplikat, edit nomor belakangan, dan cetak ulang konsisten.
+- **Footer Web Global:** Pengaturan `footer_text` (mendukung `{TAHUN}` otomatis) dan `footer_badge` di `/admin/settings`.
+- **Papan Piket Admin (`/admin/piket`) & Ruang Ujian (`/admin/ruang-ujian`):** Layout Admin khusus untuk Papan Piket, info lengkap ujian di plotting ruang, serta validasi **1 pengawas / guru = 1 ruang per sesi**.
+- **Pantau Server (`/admin/server-monitor`), Filter Progres Monitoring, & Cetak Naskah Soal:** Dashboard kesehatan server + proteksi `APP_DEMO`, filter progres di Guru/Pengawas, serta perbaikan kunci jawaban & Lampiran Kunci 1 Halaman.
+- **Portal Akademik:** Penyeragaman kolom **`NIS / NISN`**, jarak kartu `space-y-6`, dan accent bar KPI pada `perbandingan-kelas`, `progres-nilai`, `remedial`, `nilai-ijazah`, `rapor-karakter`, `rekap-matrix`, dan `rekap-semester`.
+
+---
+
+## Kontak Developer & Dukungan Teknis
+- **Nama:** Willy Rahma Wijaya
+- **Telepon / WhatsApp:** [+6289516516711](https://wa.me/6289516516711) / [+6285655845721](https://wa.me/6285655845721)

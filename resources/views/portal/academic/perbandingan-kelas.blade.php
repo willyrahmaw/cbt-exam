@@ -3,7 +3,8 @@
 @section('content')
     @include('portal.academic._admin-print-landscape')
 
-    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-6">
+    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
         <form method="GET" action="{{ route("{$routePrefix}.perbandingan-kelas") }}" class="flex flex-wrap items-end gap-3">
             <div class="w-40">
                 <label class="block text-xs font-semibold text-neutral-500 mb-1">Jenjang / Tingkat</label>
@@ -61,22 +62,26 @@
     </div>
 
     <!-- KPI Ringkasan Jenjang -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-primary p-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-primary"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Rata-rata Tingkat {{ $selectedTingkat }}</div>
             <div class="text-2xl font-black text-primary mt-1 tabular-nums">
                 {{ $summary['jenjang_avg'] !== null ? number_format((float) $summary['jenjang_avg'], 2, ',', '.') : '-' }}
             </div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-emerald-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Kelas Tertinggi</div>
             <div class="text-xl font-black text-emerald-600 mt-1">{{ $summary['kelas_tertinggi'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-rose-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-rose-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Kelas Perlu Perhatian</div>
             <div class="text-xl font-black text-rose-600 mt-1">{{ $summary['kelas_terendah'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-sky-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-sky-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Ketuntasan Jenjang</div>
             <div class="text-2xl font-black text-sky-600 mt-1 tabular-nums">
                 {{ $summary['jenjang_ketuntasan'] !== null ? $summary['jenjang_ketuntasan'].'%' : '-' }}
@@ -193,5 +198,6 @@
                 {{ $rows->links() }}
             </div>
         @endif
+    </div>
     </div>
 @endsection

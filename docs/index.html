@@ -640,6 +640,19 @@
                 <li><a href="#siswa-ruang-ujian" onclick="closeMobileSidebar()">6.2 Ruang Ujian Inertia React <span class="badge-role badge-role-siswa">Siswa</span></a></li>
                 <li><a href="#siswa-nilai-tatib" onclick="closeMobileSidebar()">6.3 Tata Tertib, Nilai &amp; Profil <span class="badge-role badge-role-siswa">Siswa</span></a></li>
             </ul>
+
+            <div class="sidebar-section-title">E-Voting OSIS (Pemilos)</div>
+            <ul class="sidebar-menu">
+                <li><a href="#evoting-pemilih" onclick="closeMobileSidebar()">7.1 Bilik Suara &amp; Token/QR <span class="badge-role badge-role-portal">Pemilih</span></a></li>
+                <li><a href="#evoting-panitia" onclick="closeMobileSidebar()">7.2 Panel Panitia &amp; Putaran 2 <span class="badge-role badge-role-admin">Panitia</span></a></li>
+                <li><a href="#evoting-dokumen" onclick="closeMobileSidebar()">7.3 Kartu QR, BAST &amp; SK <span class="badge-role badge-role-admin">Panitia</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Pembaruan Sistem</div>
+            <ul class="sidebar-menu">
+                <li><a href="#update-terbaru" onclick="closeMobileSidebar()">8.1 Ringkasan Update CBTv3 <span class="badge-role badge-role-admin">Terbaru</span></a></li>
+                <li><a href="#kontak-developer" onclick="closeMobileSidebar()">8.2 Kontak Developer</a></li>
+            </ul>
         </aside>
 
         <main class="content">
@@ -1278,6 +1291,99 @@
                         <img src="assets/siswa/06_siswa_profil.png" alt="Profil Siswa" loading="lazy">
                         <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
                     </div>
+                </article>
+            </section>
+
+            <section class="chapter-section" id="bab-evoting">
+                <div class="chapter-header">
+                    <h2>Bab 7: Portal Mandiri E-Voting OSIS (Pemilos)</h2>
+                    <p>Panduan pelaksanaan pemilihan Ketua &amp; Wakil Ketua OSIS, MPK, maupun pemilihan organisasi siswa lainnya secara digital, cepat, dan rahasia (<strong>LUBERJURDIL</strong>).</p>
+                </div>
+
+                <article class="guide-article" id="evoting-pemilih">
+                    <div class="article-title">
+                        <span>7.1 Bilik Suara Digital, Login Token/QR &amp; Quick Count</span>
+                        <span class="route-pill">/evoting &bull; /evoting/bilik &bull; /evoting/selesai &bull; /evoting/live</span>
+                    </div>
+                    <p class="article-desc">
+                        Portal pemilih dirancang fokus tanpa distraksi sidebar CBT, responsif untuk HP maupun bilik suara komputer.
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Mode Login Fleksibel per Event:</strong> Mendukung <strong>NIS/NIP + Token Unik 6 Karakter</strong> (default, kolom token otomatis disamarkan dengan tombol intip), <strong>Akun CBT (SSO)</strong>, atau <strong>Keduanya</strong>.</li>
+                        <li><strong>Scan QR Code:</strong> Pemilih cukup memindai QR Code pada Kartu Pemilih untuk mengisi NIS &amp; Token secara otomatis.</li>
+                        <li><strong>Bilik Suara Fokus:</strong> Kartu paslon tampil berjejer simetris (2 kolom untuk 2 paslon, 3 kolom untuk 3+ paslon), dilengkapi modal <strong>Visi &amp; Misi</strong>, opsi <strong>Kotak Kosong / Abstain</strong> (bila diaktifkan), konfirmasi final via <strong>SweetAlert2</strong>, dan tombol <strong>Keluar</strong> merah di top bar dengan dialog konfirmasi.</li>
+                        <li><strong>Kerahasiaan &amp; Anti-Double Vote:</strong> Kotak suara (<code>pemilos_votes</code>) terpisah tanpa kolom <code>user_id</code>, sementara partisipasi dikunci oleh <code>UNIQUE(event_id, user_id)</code>. Token otomatis hangus setelah dipakai.</li>
+                        <li><strong>Quick Count Realtime (<code>/evoting/live</code>):</strong> Murni menampilkan grafik bar perolehan suara paslon (auto-refresh setiap 5 detik) dan otomatis terkunci bila opsi <em>Tampilkan Hasil Live</em> dimatikan.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="evoting-panitia">
+                    <div class="article-title">
+                        <span>7.2 Panel Panitia Bersidebar &amp; Putaran Kedua Otomatis</span>
+                        <span class="route-pill">/evoting/panitia &bull; /paslon &bull; /dpt &bull; /hasil &bull; /tampilan</span>
+                    </div>
+                    <p class="article-desc">
+                        Dapat diakses oleh <strong>Admin</strong>, <strong>Kesiswaan / Waka Kesiswaan</strong>, serta guru maupun siswa OSIS/MPK yang diberi tugas tambahan <strong>Panitia Pemilos</strong> di <code>/admin/users</code> atau <code>/admin/guru-mapel</code>. Seluruh dropdown dilengkapi pencarian (<em>searchable select</em>).
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Event Pemilihan (<code>/evoting/panitia</code>):</strong> Kelola jadwal, target pemilih (Siswa saja / Siswa + Guru &amp; Staf), mode login, toggle hasil live, opsi Kotak Kosong/Abstain, serta tombol <strong>Duplikat</strong> untuk pemilihan multi-jabatan (OSIS, MPK, Ekskul).</li>
+                        <li><strong>Paslon / Kandidat (<code>/evoting/panitia/paslon</code>):</strong> CRUD paslon dengan nomor urut unik, nama &amp; kelas Ketua/Wakil, tagline, visi, misi, dan upload foto otomatis dikonversi ke <strong>WebP</strong>.</li>
+                        <li><strong>DPT &amp; Token (<code>/evoting/panitia/dpt</code>):</strong> Tarik pemilih otomatis dari tabel <code>users</code>, pantau partisipasi per kelas, <strong>Export Token (.xlsx)</strong>, <strong>Export Belum Memilih (.xlsx)</strong>, reset token satuan/massal, serta <strong>Reset Suara Uji Coba</strong> (khusus Admin + AuditLog).</li>
+                        <li><strong>Rekap Hasil &amp; Putaran Kedua (<code>/evoting/panitia/hasil</code>):</strong> Grafik final, export Excel hasil, serta tombol 1-klik <strong>Buat Putaran Kedua</strong> yang otomatis muncul jika terdapat suara <strong>SERI / IMBANG</strong> (menutup Putaran 1 sebagai arsip, menyalin paslon seri beserta foto, dan otomatis menarik DPT + token baru).</li>
+                        <li><strong>Tampilan Bilik (<code>/evoting/panitia/tampilan</code>):</strong> Unggah/ganti gambar ilustrasi halaman masuk <code>/evoting</code> (otomatis WebP) atau kembalikan ke gambar default kapan saja.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="evoting-dokumen">
+                    <div class="article-title">
+                        <span>7.3 Dokumen Resmi: Kartu QR, Berita Acara, BAST &amp; SK</span>
+                        <span class="route-pill">kartu-pemilih &bull; berita-acara &bull; bast &bull; sk-penetapan</span>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Kartu Pemilih A4 (<code>/evoting/panitia/{event}/kartu-pemilih</code>):</strong> Layout grid 2 kolom (8 kartu/lembar A4), header light hemat tinta dengan logo &amp; nama sekolah, token sekali pakai, QR Code SVG offline, dan filter <strong>Hanya Belum Memilih</strong>.</li>
+                        <li><strong>Berita Acara Rekap (<code>/evoting/panitia/{event}/berita-acara</code>):</strong> Memakai Kop Surat otomatis dari <code>CbtSetting</code> lengkap dengan rekap per paslon dan tabel partisipasi per kelas.</li>
+                        <li><strong>BAST Hasil E-Voting (<code>/evoting/panitia/bast</code>):</strong> Serah terima hasil pemungutan suara dari Ketua Panitia / Waka Kesiswaan kepada Kepala Sekolah — otomatis mendeteksi kondisi <strong>suara seri</strong> agar tidak salah menetapkan pemenang.</li>
+                        <li><strong>SK Penetapan Pemenang (<code>/evoting/panitia/sk-penetapan</code>):</strong> Format resmi Keputusan Kepala Sekolah (<em>Menimbang, Mengingat Permendiknas No. 39 Tahun 2008, Memperhatikan, Menetapkan KESATU–KETIGA</em>) dengan penomoran otomatis yang dapat diedit.</li>
+                    </ol>
+                </article>
+            </section>
+
+            <section class="chapter-section" id="bab-update-terbaru">
+                <div class="chapter-header">
+                    <h2>Bab 8: Pembaruan Terbaru Sistem CBTv3</h2>
+                    <p>Ringkasan fitur dan penyempurnaan terbaru yang telah diaktifkan di seluruh modul CBTv3.</p>
+                </div>
+
+                <article class="guide-article" id="update-terbaru">
+                    <div class="article-title">
+                        <span>8.1 Ringkasan Pembaruan Sistem (Desember 2026)</span>
+                        <span class="route-pill">/admin/settings &bull; /admin/piket &bull; /admin/server-monitor &bull; /admin/ruang-ujian</span>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Penomoran Surat Otomatis (ON/OFF + Angka Romawi):</strong> Tab baru <strong>Nomor Surat</strong> di <code>/admin/settings</code> untuk mengatur format seri bebas (<code>{SEQ}</code>, <code>{SEQ3}</code>, <code>{BULAN}</code>, <code>{BULAN_ROMAWI}</code>, <code>{TAHUN}</code>) secara terpisah untuk <strong>SKL</strong>, <strong>Surat BK</strong>, <strong>BAST Pemilos</strong>, dan <strong>SK Pemilos</strong>. Saat OFF tetap bisa diisi manual.</li>
+                        <li><strong>Arsip &amp; Riwayat Cetak SKL:</strong> Menyimpan snapshot nilai &amp; nomor surat SKL (manual maupun otomatis), peringatan duplikat nomor, edit nomor belakangan, dan cetak ulang konsisten dari portal Admin, Waka Akademik, &amp; Sekretaris.</li>
+                        <li><strong>Footer Web Global:</strong> Input <em>Teks Footer Web Global</em> (mendukung placeholder <code>{TAHUN}</code> otomatis) dan <em>Keterangan Kanan Footer</em> di <code>/admin/settings</code> tab Identitas &amp; Kop.</li>
+                        <li><strong>Papan Piket Harian Admin (<code>/admin/piket</code>):</strong> Admin kini memiliki rute &amp; sidebar khusus dengan layout Admin (tidak lagi dialihkan ke portal guru).</li>
+                        <li><strong>Ruang Ujian &amp; Validasi Pengawas:</strong> Menampilkan ringkasan lengkap paket ujian &amp; kolom ujian di tabel plotting, serta validasi otomatis <strong>1 pengawas / guru = 1 ruang per sesi</strong>.</li>
+                        <li><strong>Monitoring Ujian &amp; Cetak Naskah:</strong> Filter progres pengerjaan siswa &amp; tombol salin token kini tersedia di Guru &amp; Pengawas; tombol <em>Tampil Kunci</em> &amp; <em>Lampiran Kunci 1 Halaman</em> diperbaiki pada cetak naskah soal.</li>
+                        <li><strong>Pantau Server Admin (<code>/admin/server-monitor</code>):</strong> Monitoring DB, OS RAM, Disk, log Laravel, serta aksi pemeliharaan cache dengan proteksi mode <code>APP_DEMO</code> (terpisah dari <code>BACKUP_ENABLED</code>).</li>
+                        <li><strong>Kerapihan Portal Akademik:</strong> Konsistensi kolom <strong>NIS / NISN</strong> di seluruh rekap &amp; export Excel, perbaikan jarak antar kartu (<code>space-y-6</code>), dan inner accent bar kartu KPI pada <code>perbandingan-kelas</code>, <code>progres-nilai</code>, dan <code>remedial</code>.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="kontak-developer">
+                    <div class="article-title">
+                        <span>8.2 Kontak Developer &amp; Dukungan Teknis</span>
+                        <span class="route-pill">Support</span>
+                    </div>
+                    <p class="article-desc">
+                        Jika membutuhkan bantuan teknis, pelaporan kendala, atau permintaan pengembangan fitur baru, silakan hubungi pengembang:
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Nama Developer:</strong> Willy Rahma Wijaya</li>
+                        <li><strong>Telepon / WhatsApp 1:</strong> <a href="https://wa.me/6289516516711" target="_blank" rel="noopener">+6289516516711</a></li>
+                        <li><strong>Telepon / WhatsApp 2:</strong> <a href="https://wa.me/6285655845721" target="_blank" rel="noopener">+6285655845721</a></li>
+                    </ol>
                 </article>
             </section>
         </main>

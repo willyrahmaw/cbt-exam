@@ -94,6 +94,7 @@
                 <option value="is_kepala_sekolah">Kepala Sekolah</option>
                 <option value="is_waka_akademik">Waka Akademik</option>
                 <option value="is_waka_kesiswaan">Waka Kesiswaan</option>
+                <option value="is_panitia_pemilos">Panitia Pemilos</option>
                 <option value="is_bk">Guru BK</option>
                 <option value="is_sekretaris_akademik">Sekretaris Akademik</option>
                 <option value="is_anggota_kesiswaan">Anggota Kesiswaan</option>
@@ -616,8 +617,22 @@
                                         <input type="checkbox" wire:model="is_waka_kesiswaan" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />
                                         <span><strong>Waka Kesiswaan</strong></span>
                                     </label>
+                                    <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                        <input type="checkbox" wire:model="is_panitia_pemilos" class="rounded border-neutral-300 text-sky-600 focus:ring-sky-500 h-4 w-4" />
+                                        <span><strong>Panitia Pemilos</strong></span>
+                                    </label>
                                 </div>
                             </div>
+                        </div>
+                    @endif
+
+                    @if ($role === 'siswa')
+                        <div class="p-3 rounded-lg bg-indigo-50/70 border border-indigo-200 space-y-1.5">
+                            <div class="text-[11px] font-bold text-indigo-900">Tugas Tambahan OSIS / MPK</div>
+                            <label class="flex items-center gap-2 text-xs text-neutral-700 cursor-pointer">
+                                <input type="checkbox" wire:model="is_panitia_pemilos" class="rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500 h-4 w-4" />
+                                <span><strong>Panitia Pemilos (E-Voting OSIS)</strong> — bisa kelola event &amp; token, tetap hanya memilih 1x.</span>
+                            </label>
                         </div>
                     @endif
 

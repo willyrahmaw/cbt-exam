@@ -153,6 +153,7 @@
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>
+            @include('layouts.partials._global-footer', ['footerSuffix' => 'Portal Peserta Ujian'])
         </div>
     </div>
 

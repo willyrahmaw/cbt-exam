@@ -2,7 +2,8 @@
 
 @section('content')
     @include('portal.academic._admin-print-landscape')
-    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 flex flex-wrap items-end justify-between gap-4">
+    <div class="space-y-6">
+    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 flex flex-wrap items-end justify-between gap-4">
         <form method="GET" action="{{ route("{$routePrefix}.{$activeTab}") }}" class="flex flex-wrap items-end gap-3">
             <div class="w-44">
                 <label class="block text-xs font-semibold text-neutral-500 mb-1">Kelas</label>
@@ -61,7 +62,7 @@
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-700 dark:text-neutral-200">
                     <tr>
                         <th class="px-2.5 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">No</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">NIS</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap">NIS / NISN</th>
                         <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[180px]">Nama Siswa</th>
                         @foreach ($mapels as $m)
                             <th class="px-2 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center" title="{{ $m->nama }}">
@@ -77,7 +78,11 @@
                     @forelse ($rows as $row)
                         <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
                             <td class="px-2.5 py-2 border border-neutral-200 dark:border-neutral-800 text-center">{{ $row['no'] }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono">{{ $row['nomor_induk'] }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono text-xs whitespace-nowrap">
+                                {{ ($row['nis'] ?? '') !== '' && $row['nis'] !== '-' ? $row['nis'] : '-' }}
+                                <span class="text-neutral-400">/</span>
+                                {{ ($row['nomor_induk'] ?? '') !== '' && $row['nomor_induk'] !== '-' ? $row['nomor_induk'] : '-' }}
+                            </td>
                             <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-semibold">{{ $row['name'] }}</td>
                             @foreach ($mapels as $m)
                                 <td class="px-2 py-2 border border-neutral-200 dark:border-neutral-800 text-center">
@@ -101,5 +106,6 @@
                 {{ $rows->links() }}
             </div>
         @endif
+    </div>
     </div>
 @endsection

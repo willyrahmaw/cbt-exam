@@ -47,6 +47,10 @@ class Index extends Component
 
     public string $school_social = '';
 
+    public string $footer_text = '';
+
+    public string $footer_badge = '';
+
     public string $academic_year = '2026/2027';
 
     public string $semester = 'Ganjil';
@@ -109,6 +113,18 @@ class Index extends Component
 
     public int $bk_nomor_next_seq = 1;
 
+    public bool $pemilos_bast_nomor_auto_enabled = false;
+
+    public string $pemilos_bast_nomor_template = '{SEQ3}/BAST-PEMILOS/{BULAN_ROMAWI}/{TAHUN}';
+
+    public int $pemilos_bast_nomor_next_seq = 1;
+
+    public bool $pemilos_sk_nomor_auto_enabled = false;
+
+    public string $pemilos_sk_nomor_template = '421.3/{SEQ3}/SK-OSIS/{BULAN_ROMAWI}/{TAHUN}';
+
+    public int $pemilos_sk_nomor_next_seq = 1;
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -131,6 +147,8 @@ class Index extends Component
         $this->school_email = CbtSetting::get('school_email', '');
         $this->school_website = CbtSetting::get('school_website', '');
         $this->school_social = CbtSetting::get('school_social', '');
+        $this->footer_text = CbtSetting::get('footer_text', '');
+        $this->footer_badge = CbtSetting::get('footer_badge', '');
         $this->academic_year = CbtSetting::get('academic_year', '2026/2027');
         $this->semester = CbtSetting::get('semester', 'Ganjil');
         $this->headmaster_name = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
@@ -161,6 +179,14 @@ class Index extends Component
         $this->bk_nomor_auto_enabled = $nomorSurat->isEnabled(NomorSuratService::DOC_BK);
         $this->bk_nomor_template = $nomorSurat->getTemplate(NomorSuratService::DOC_BK);
         $this->bk_nomor_next_seq = $nomorSurat->getNextSequence(NomorSuratService::DOC_BK);
+
+        $this->pemilos_bast_nomor_auto_enabled = $nomorSurat->isEnabled(NomorSuratService::DOC_PEMILOS_BAST);
+        $this->pemilos_bast_nomor_template = $nomorSurat->getTemplate(NomorSuratService::DOC_PEMILOS_BAST);
+        $this->pemilos_bast_nomor_next_seq = $nomorSurat->getNextSequence(NomorSuratService::DOC_PEMILOS_BAST);
+
+        $this->pemilos_sk_nomor_auto_enabled = $nomorSurat->isEnabled(NomorSuratService::DOC_PEMILOS_SK);
+        $this->pemilos_sk_nomor_template = $nomorSurat->getTemplate(NomorSuratService::DOC_PEMILOS_SK);
+        $this->pemilos_sk_nomor_next_seq = $nomorSurat->getNextSequence(NomorSuratService::DOC_PEMILOS_SK);
     }
 
     public function saveSettings(): void
@@ -180,6 +206,8 @@ class Index extends Component
             'school_email' => ['nullable', 'email', 'max:150'],
             'school_website' => ['nullable', 'string', 'max:200'],
             'school_social' => ['nullable', 'string', 'max:100'],
+            'footer_text' => ['nullable', 'string', 'max:255'],
+            'footer_badge' => ['nullable', 'string', 'max:100'],
             'headmaster_name' => ['nullable', 'string', 'max:255'],
             'headmaster_nip' => ['nullable', 'string', 'max:50'],
             'school_logo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
@@ -194,6 +222,12 @@ class Index extends Component
             'bk_nomor_auto_enabled' => ['boolean'],
             'bk_nomor_template' => ['required', 'string', 'max:120'],
             'bk_nomor_next_seq' => ['required', 'integer', 'min:1', 'max:999999'],
+            'pemilos_bast_nomor_auto_enabled' => ['boolean'],
+            'pemilos_bast_nomor_template' => ['required', 'string', 'max:120'],
+            'pemilos_bast_nomor_next_seq' => ['required', 'integer', 'min:1', 'max:999999'],
+            'pemilos_sk_nomor_auto_enabled' => ['boolean'],
+            'pemilos_sk_nomor_template' => ['required', 'string', 'max:120'],
+            'pemilos_sk_nomor_next_seq' => ['required', 'integer', 'min:1', 'max:999999'],
         ], [
             'school_name.required' => 'Nama sekolah / institusi wajib diisi.',
             'academic_year.required' => 'Tahun ajaran wajib diisi.',
@@ -252,6 +286,8 @@ class Index extends Component
         CbtSetting::set('school_email', $this->school_email, 'school', 'string');
         CbtSetting::set('school_website', $this->school_website, 'school', 'string');
         CbtSetting::set('school_social', $this->school_social, 'school', 'string');
+        CbtSetting::set('footer_text', trim($this->footer_text), 'school', 'string');
+        CbtSetting::set('footer_badge', trim($this->footer_badge), 'school', 'string');
         CbtSetting::set('headmaster_name', $this->headmaster_name, 'school', 'string');
         CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
@@ -281,6 +317,14 @@ class Index extends Component
         CbtSetting::set('bk_nomor_auto_enabled', $this->bk_nomor_auto_enabled, 'surat', 'boolean');
         CbtSetting::set('bk_nomor_template', trim($this->bk_nomor_template), 'surat', 'string');
         CbtSetting::set('bk_nomor_next_seq', max(1, (int) $this->bk_nomor_next_seq), 'surat', 'integer');
+
+        CbtSetting::set('pemilos_bast_nomor_auto_enabled', $this->pemilos_bast_nomor_auto_enabled, 'surat', 'boolean');
+        CbtSetting::set('pemilos_bast_nomor_template', trim($this->pemilos_bast_nomor_template), 'surat', 'string');
+        CbtSetting::set('pemilos_bast_nomor_next_seq', max(1, (int) $this->pemilos_bast_nomor_next_seq), 'surat', 'integer');
+
+        CbtSetting::set('pemilos_sk_nomor_auto_enabled', $this->pemilos_sk_nomor_auto_enabled, 'surat', 'boolean');
+        CbtSetting::set('pemilos_sk_nomor_template', trim($this->pemilos_sk_nomor_template), 'surat', 'string');
+        CbtSetting::set('pemilos_sk_nomor_next_seq', max(1, (int) $this->pemilos_sk_nomor_next_seq), 'surat', 'integer');
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
@@ -341,6 +385,16 @@ class Index extends Component
                 NomorSuratService::DOC_BK,
                 max(1, (int) $this->bk_nomor_next_seq),
                 $this->bk_nomor_template
+            ),
+            'pemilosBastNomorPreview' => $nomorSurat->preview(
+                NomorSuratService::DOC_PEMILOS_BAST,
+                max(1, (int) $this->pemilos_bast_nomor_next_seq),
+                $this->pemilos_bast_nomor_template
+            ),
+            'pemilosSkNomorPreview' => $nomorSurat->preview(
+                NomorSuratService::DOC_PEMILOS_SK,
+                max(1, (int) $this->pemilos_sk_nomor_next_seq),
+                $this->pemilos_sk_nomor_template
             ),
         ]);
     }

@@ -3,7 +3,8 @@
 @section('content')
     @include('portal.academic._admin-print-landscape')
 
-    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+    <div class="space-y-6">
+    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 space-y-3">
         <form method="GET" action="{{ route("{$routePrefix}.remedial") }}" class="flex flex-wrap items-end gap-3">
             @if ($isWaka && $tingkatOptions->count() > 1)
                 <div class="w-36">
@@ -75,16 +76,19 @@
     </div>
 
     <!-- KPI Ringkasan -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-rose-500 p-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-rose-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Total Kasus Remedial</div>
             <div class="text-2xl font-black text-rose-600 mt-1 tabular-nums">{{ $stats['total_kasus'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-amber-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-amber-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Siswa Terdampak</div>
             <div class="text-2xl font-black text-amber-600 mt-1 tabular-nums">{{ $stats['siswa_terdampak'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-indigo-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-indigo-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Mapel Terbanyak Remedial</div>
             <div class="text-sm font-black text-indigo-700 dark:text-indigo-300 mt-1.5 truncate" title="{{ $stats['mapel_terbanyak'] }}">
                 {{ $stats['mapel_terbanyak'] }}
@@ -93,7 +97,8 @@
                 <div class="text-[11px] text-neutral-400">{{ $stats['mapel_terbanyak_count'] }} kasus</div>
             @endif
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-slate-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-neutral-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Rata-rata Kekurangan</div>
             <div class="text-2xl font-black text-neutral-800 dark:text-neutral-200 mt-1 tabular-nums">
                 {{ $stats['total_kasus'] > 0 ? '-'.number_format((float) $stats['avg_selisih'], 2, ',', '.') : '-' }}
@@ -117,7 +122,7 @@
                 <thead class="bg-neutral-50 dark:bg-neutral-800/70">
                     <tr>
                         <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">No</th>
-                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">NIS</th>
+                        <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 whitespace-nowrap">NIS / NISN</th>
                         <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 min-w-[160px]">Nama Siswa</th>
                         <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700 text-center">Kelas</th>
                         <th class="px-3 py-2.5 border border-neutral-200 dark:border-neutral-700">Mata Pelajaran</th>
@@ -132,7 +137,13 @@
                         @php $rowNo = ($rows instanceof \Illuminate\Pagination\LengthAwarePaginator ? $rows->firstItem() : 1) + $idx; @endphp
                         <tr class="hover:bg-neutral-50 dark:hover:bg-neutral-800/40">
                             <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-center">{{ $rowNo }}</td>
-                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono">{{ $row['nis'] }}</td>
+                            <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-mono text-xs whitespace-nowrap">
+                                {{ ($row['nis'] ?? '') !== '' && $row['nis'] !== '-' ? $row['nis'] : '-' }}
+                                @if (isset($row['nomor_induk']))
+                                    <span class="text-neutral-400">/</span>
+                                    {{ $row['nomor_induk'] !== '' && $row['nomor_induk'] !== '-' ? $row['nomor_induk'] : '-' }}
+                                @endif
+                            </td>
                             <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 font-semibold">{{ $row['name'] }}</td>
                             <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800 text-center whitespace-nowrap">{{ $row['kelas_nama'] }}</td>
                             <td class="px-3 py-2 border border-neutral-200 dark:border-neutral-800">{{ $row['mapel_nama'] }}</td>
@@ -164,5 +175,6 @@
                 {{ $rows->links() }}
             </div>
         @endif
+    </div>
     </div>
 @endsection

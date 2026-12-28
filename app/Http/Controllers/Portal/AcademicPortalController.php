@@ -690,7 +690,7 @@ class AcademicPortalController extends Controller
         $rows = $this->recapService->getSemester1To6ByMapel($kelas->id, $mapel->id, $maxSemester);
 
         $filename = 'rekap-sem'.$nrMode.'-'.str_replace(' ', '-', strtolower($kelas->nama.'-'.$mapel->nama)).'.xlsx';
-        $header = ['No', 'NIS', 'No. Peserta', 'Nama Siswa'];
+        $header = ['No', 'NIS', 'NISN', 'No. Peserta', 'Nama Siswa'];
         for ($s = 1; $s <= $maxSemester; $s++) {
             $header[] = 'Sem '.$s;
         }
@@ -700,7 +700,8 @@ class AcademicPortalController extends Controller
         foreach ($rows as $r) {
             $line = [
                 $r['no'],
-                $r['nomor_induk'],
+                $r['nis'] ?? '-',
+                $r['nomor_induk'] ?? '-',
                 $r['nomor_peserta'],
                 $r['name'],
             ];

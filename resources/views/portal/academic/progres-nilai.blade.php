@@ -3,7 +3,8 @@
 @section('content')
     @include('portal.academic._admin-print-landscape')
 
-    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 space-y-3">
+    <div class="space-y-6">
+    <div class="no-print rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 sm:p-5 space-y-3">
         <form method="GET" action="{{ route("{$routePrefix}.progres-nilai") }}" class="flex flex-wrap items-end gap-3">
             @if ($tingkatOptions->count() > 1)
                 <div class="w-36">
@@ -83,20 +84,24 @@
     </div>
 
     <!-- KPI Ringkasan & Progress Bar Keseluruhan -->
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-primary p-4">
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-primary"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Total Kelas &times; Mapel</div>
             <div class="text-2xl font-black text-primary mt-1 tabular-nums">{{ $stats['total_pasangan'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-emerald-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-emerald-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Selesai Lengkap</div>
             <div class="text-2xl font-black text-emerald-600 mt-1 tabular-nums">{{ $stats['selesai'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-amber-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-amber-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Terisi Sebagian</div>
             <div class="text-2xl font-black text-amber-600 mt-1 tabular-nums">{{ $stats['sebagian'] }}</div>
         </div>
-        <div class="rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 border-t-4 border-t-rose-500 p-4">
+        <div class="relative overflow-hidden rounded-2xl bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 p-4 pt-5 shadow-xs">
+            <div class="absolute inset-x-0 top-0 h-1 bg-rose-500"></div>
             <div class="text-[11px] font-semibold text-neutral-500">Belum Input</div>
             <div class="text-2xl font-black text-rose-600 mt-1 tabular-nums">{{ $stats['belum'] }}</div>
         </div>
@@ -200,5 +205,6 @@
                 {{ $rows->links() }}
             </div>
         @endif
+    </div>
     </div>
 @endsection

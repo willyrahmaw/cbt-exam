@@ -429,6 +429,7 @@
                     </div>
                 </div>
             </main>
+            @include('layouts.partials._global-footer', ['footerSuffix' => 'Portal Akademik'])
         </div>
     </div>
 

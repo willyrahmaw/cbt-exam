@@ -198,6 +198,7 @@
                 <option value="is_kepala_sekolah">Kepala Sekolah</option>
                 <option value="is_waka_akademik">Waka Akademik</option>
                 <option value="is_waka_kesiswaan">Waka Kesiswaan</option>
+                <option value="is_panitia_pemilos">Panitia Pemilos</option>
                 <option value="is_bk">Guru BK</option>
                 <option value="is_sekretaris_akademik">Sekretaris Akademik</option>
                 <option value="is_anggota_kesiswaan">Anggota Kesiswaan</option>

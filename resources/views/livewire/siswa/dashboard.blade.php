@@ -83,6 +83,43 @@
         </x-slot:actions>
     </x-welcome-banner>
 
+    @php
+        $activePemilosEvent = \App\Models\PemilosEvent::where('status', 'aktif')->latest('id')->first();
+        $isPemilosOpen = $activePemilosEvent && $activePemilosEvent->isOpenForVoting();
+        $canManagePemilosStudent = auth()->user()?->canManagePemilos() ?? false;
+    @endphp
+    @if ($isPemilosOpen || $canManagePemilosStudent)
+        <div class="rounded-2xl border border-indigo-200 dark:border-indigo-900/70 bg-indigo-50/70 dark:bg-indigo-950/30 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="space-y-0.5">
+                <div class="text-[11px] font-black uppercase tracking-wider text-indigo-700 dark:text-indigo-300">
+                    Program Kesiswaan &bull; E-Voting OSIS
+                </div>
+                <div class="text-sm sm:text-base font-black text-slate-900 dark:text-white">
+                    {{ $activePemilosEvent ? $activePemilosEvent->judul : 'Portal Panitia E-Voting OSIS (Pemilos)' }}
+                </div>
+                <p class="text-xs text-slate-600 dark:text-neutral-300">
+                    @if ($isPemilosOpen)
+                        Pemungutan suara sedang dibuka. Gunakan hak pilih Anda secara rahasia (1 siswa 1 suara).
+                    @else
+                        Anda terdaftar sebagai Panitia Pemilos. Kelola jadwal, paslon, dan DPT di panel panitia.
+                    @endif
+                </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+                @if ($isPemilosOpen)
+                    <a href="{{ $activePemilosEvent->allowsSsoLogin() ? route('evoting.bilik') : route('evoting.index') }}" class="px-4 py-2.5 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-black shadow-xs transition">
+                        Gunakan Hak Pilihmu
+                    </a>
+                @endif
+                @if ($canManagePemilosStudent)
+                    <a href="{{ route('evoting.panitia') }}" class="px-4 py-2.5 rounded-xl border border-indigo-300 dark:border-indigo-700 bg-white dark:bg-neutral-900 text-indigo-700 dark:text-indigo-300 text-xs font-bold hover:bg-indigo-50 transition">
+                        Panel Panitia Pemilos
+                    </a>
+                @endif
+            </div>
+        </div>
+    @endif
+
     <!-- 2. HIGH PRIORITY: ONGOING EXAM ALERT -->
     @if ($activeAttempt)
         <div class="bg-primary-50 dark:bg-primary-950/50 border-2 border-primary-500 dark:border-primary-600 rounded-2xl p-5 sm:p-6 shadow-sm">

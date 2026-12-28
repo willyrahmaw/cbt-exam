@@ -491,6 +491,7 @@ class KesiswaanAndAbsenController extends Controller
             $user?->canModule('bk_konseling', 'read') ? ['label' => 'Catatan BK', 'url' => route('kesiswaan.catatan-bk'), 'active' => $currentRoute === 'kesiswaan.catatan-bk'] : null,
             $user?->canModule('restitusi', 'read') ? ['label' => 'Catatan Restitusi', 'url' => route('kesiswaan.buku-poin'), 'active' => $currentRoute === 'kesiswaan.buku-poin'] : null,
             $user?->canModule('absen_piket', 'read') ? ['label' => 'Input Absen Piket', 'url' => route('guru.piket'), 'active' => false] : null,
+            $user?->canManagePemilos() ? ['label' => 'E-Voting OSIS (Pemilos)', 'url' => route('evoting.panitia'), 'active' => false] : null,
         ]));
     }
 
