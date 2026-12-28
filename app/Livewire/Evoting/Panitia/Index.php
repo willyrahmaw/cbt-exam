@@ -95,6 +95,11 @@ class Index extends Component
 
     public string $dptVoteStatus = '';
 
+    // Filter Log Aktivitas
+    public string $auditSearch = '';
+
+    public string $auditAction = '';
+
     // Gambar Halaman Bilik Suara (/evoting)
     /** @var TemporaryUploadedFile|null */
     public $bilik_image = null;
@@ -116,6 +121,7 @@ class Index extends Component
             'evoting.panitia.dpt' => 'dpt',
             'evoting.panitia.hasil' => 'hasil',
             'evoting.panitia.tampilan' => 'tampilan',
+            'evoting.panitia.audit-logs' => 'audit',
             default => 'events',
         };
 
@@ -140,6 +146,16 @@ class Index extends Component
     public function updatedDptVoteStatus(): void
     {
         $this->resetPage('dptPage');
+    }
+
+    public function updatedAuditSearch(): void
+    {
+        $this->resetPage('auditPage');
+    }
+
+    public function updatedAuditAction(): void
+    {
+        $this->resetPage('auditPage');
     }
 
     public function selectEvent(int $eventId, string $tab = 'kandidat'): void
@@ -388,13 +404,16 @@ class Index extends Component
             ->withCount('votes')
             ->orderBy('no_urut')
             ->get()
-            ->map(fn (PemilosKandidat $k): array => [
-                $k->no_urut,
-                $k->displayName(),
-                $k->kelas_ketua ?: '-',
-                (int) $k->votes_count,
-                $totalVotes > 0 ? round(($k->votes_count / $totalVotes) * 100, 2).'%' : '0%',
-            ])
+            ->map(function ($k) use ($totalVotes): array {
+                /** @var PemilosKandidat $k */
+                return [
+                    $k->no_urut,
+                    $k->displayName(),
+                    $k->kelas_ketua ?: '-',
+                    (int) $k->votes_count,
+                    $totalVotes > 0 ? round(($k->votes_count / $totalVotes) * 100, 2).'%' : '0%',
+                ];
+            })
             ->all();
 
         if ($event->allow_abstain || $abstainVotes > 0) {
@@ -870,67 +889,25 @@ class Index extends Component
                 ->get()
             : collect();
 
-        $dptQuery = $selectedEvent
-            ? PemilosDpt::with(['user.kelas:id,nama'])
-                ->where('event_id', $selectedEvent->id)
-                ->when($this->dptKelasId !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('kelas_id', (int) $this->dptKelasId)))
-                ->when($this->dptVoteStatus === 'voted', fn ($q) => $q->where('is_voted', true))
-                ->when($this->dptVoteStatus === 'pending', fn ($q) => $q->where('is_voted', false)->where('is_eligible', true))
-                ->when($this->dptVoteStatus === 'disabled', fn ($q) => $q->where('is_eligible', false))
-                ->when(trim($this->dptSearch) !== '', function ($q): void {
-                    $s = trim($this->dptSearch);
-                    $q->where(function ($sub) use ($s): void {
-                        $sub->where('token', 'like', "%{$s}%")
-                            ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$s}%")
-                                ->orWhere('nis', 'like', "%{$s}%")
-                                ->orWhere('nomor_induk', 'like', "%{$s}%"));
-                    });
-                })
-                ->orderBy('id')
-            : null;
-
-        $dpts = $dptQuery ? $dptQuery->paginate(20, ['*'], 'dptPage') : null;
-        $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']);
-
-        $dptStats = [
-            'total' => $selectedEvent ? PemilosDpt::where('event_id', $selectedEvent->id)->where('is_eligible', true)->count() : 0,
-            'voted' => $selectedEvent ? PemilosDpt::where('event_id', $selectedEvent->id)->where('is_voted', true)->count() : 0,
-        ];
-        $dptStats['pending'] = max(0, $dptStats['total'] - $dptStats['voted']);
-        $dptStats['percent'] = $dptStats['total'] > 0 ? round(($dptStats['voted'] / $dptStats['total']) * 100, 1) : 0;
-
-        $kelasParticipation = $selectedEvent
-            ? PemilosDpt::with(['user.kelas:id,nama'])
-                ->where('event_id', $selectedEvent->id)
-                ->where('is_eligible', true)
-                ->get()
-                ->groupBy(fn (PemilosDpt $d) => $d->user?->kelas?->nama ?? 'Guru / Staf')
-                ->map(function ($group, string $label): array {
-                    $total = $group->count();
-                    $voted = $group->where('is_voted', true)->count();
-
-                    return [
-                        'label' => $label,
-                        'total' => $total,
-                        'voted' => $voted,
-                        'pending' => max(0, $total - $voted),
-                        'percent' => $total > 0 ? round(($voted / $total) * 100, 1) : 0,
-                    ];
-                })
-                ->sortBy('label')
-                ->values()
-            : collect();
+        $dpts = $selectedEvent ? $this->paginateDpts($selectedEvent->id) : null;
+        $dptStats = $this->buildDptStats($selectedEvent?->id);
+        $kelasParticipation = $selectedEvent ? $this->buildKelasParticipation($selectedEvent->id) : collect();
 
         $totalVotes = $selectedEvent ? PemilosVote::where('event_id', $selectedEvent->id)->count() : 0;
         $abstainVotes = $selectedEvent ? PemilosVote::where('event_id', $selectedEvent->id)->whereNull('kandidat_id')->count() : 0;
         $maxKandidatVotes = (int) ($kandidats->max('votes_count') ?? 0);
         $tiedKandidats = $maxKandidatVotes > 0 ? $kandidats->where('votes_count', $maxKandidatVotes)->values() : collect();
         $isHasilTie = $tiedKandidats->count() > 1;
+
+        /** @var User|null $authUser */
+        $authUser = Auth::user();
         $canViewResult = $selectedEvent && (
             $selectedEvent->status === 'selesai'
             || $selectedEvent->tampilkan_hasil_live
-            || (Auth::user()?->isAdmin() ?? false)
+            || ($authUser?->isAdmin() ?? false)
         );
+
+        $auditData = $this->buildAuditLogData();
 
         return view('livewire.evoting.panitia.index', [
             'events' => $events,
@@ -944,10 +921,108 @@ class Index extends Component
             'tiedKandidats' => $tiedKandidats,
             'isHasilTie' => $isHasilTie,
             'canViewResult' => $canViewResult,
-            'kelasList' => $kelasList,
+            'auditLogs' => $auditData['logs'],
+            'auditActions' => $auditData['actions'],
+            'kelasList' => Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']),
             'statusOptions' => PemilosEvent::STATUS_OPTIONS,
             'targetOptions' => PemilosEvent::TARGET_OPTIONS,
             'loginModeOptions' => PemilosEvent::LOGIN_MODE_OPTIONS,
         ]);
+    }
+
+    private function paginateDpts(int $eventId): mixed
+    {
+        return PemilosDpt::with(['user.kelas:id,nama'])
+            ->where('event_id', $eventId)
+            ->when($this->dptKelasId !== '', fn ($q) => $q->whereHas('user', fn ($uq) => $uq->where('kelas_id', (int) $this->dptKelasId)))
+            ->when($this->dptVoteStatus === 'voted', fn ($q) => $q->where('is_voted', true))
+            ->when($this->dptVoteStatus === 'pending', fn ($q) => $q->where('is_voted', false)->where('is_eligible', true))
+            ->when($this->dptVoteStatus === 'disabled', fn ($q) => $q->where('is_eligible', false))
+            ->when(trim($this->dptSearch) !== '', function ($q): void {
+                $s = trim($this->dptSearch);
+                $q->where(function ($sub) use ($s): void {
+                    $sub->where('token', 'like', "%{$s}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$s}%")
+                            ->orWhere('nis', 'like', "%{$s}%")
+                            ->orWhere('nomor_induk', 'like', "%{$s}%"));
+                });
+            })
+            ->orderBy('id')
+            ->paginate(20, ['*'], 'dptPage');
+    }
+
+    /**
+     * @return array{total: int, voted: int, pending: int, percent: float}
+     */
+    private function buildDptStats(?int $eventId): array
+    {
+        $total = $eventId ? PemilosDpt::where('event_id', $eventId)->where('is_eligible', true)->count() : 0;
+        $voted = $eventId ? PemilosDpt::where('event_id', $eventId)->where('is_voted', true)->count() : 0;
+
+        return [
+            'total' => $total,
+            'voted' => $voted,
+            'pending' => max(0, $total - $voted),
+            'percent' => $total > 0 ? round(($voted / $total) * 100, 1) : 0.0,
+        ];
+    }
+
+    private function buildKelasParticipation(int $eventId): mixed
+    {
+        return PemilosDpt::with(['user.kelas:id,nama'])
+            ->where('event_id', $eventId)
+            ->where('is_eligible', true)
+            ->get()
+            ->groupBy(function ($d): string {
+                /** @var PemilosDpt $d */
+                return $d->user?->kelas?->nama ?? 'Guru / Staf';
+            })
+            ->map(function ($group, string $label): array {
+                $total = $group->count();
+                $voted = $group->where('is_voted', true)->count();
+
+                return [
+                    'label' => $label,
+                    'total' => $total,
+                    'voted' => $voted,
+                    'pending' => max(0, $total - $voted),
+                    'percent' => $total > 0 ? round(($voted / $total) * 100, 1) : 0.0,
+                ];
+            })
+            ->sortBy('label')
+            ->values();
+    }
+
+    /**
+     * @return array{logs: mixed, actions: array<int, string>}
+     */
+    private function buildAuditLogData(): array
+    {
+        if ($this->activeTab !== 'audit') {
+            return ['logs' => null, 'actions' => []];
+        }
+
+        $logs = AuditLog::with('user:id,name,role')
+            ->where('action', 'like', 'pemilos.%')
+            ->when($this->auditAction !== '', fn ($q) => $q->where('action', $this->auditAction))
+            ->when(trim($this->auditSearch) !== '', function ($q): void {
+                $s = trim($this->auditSearch);
+                $q->where(function ($sub) use ($s): void {
+                    $sub->where('description', 'like', "%{$s}%")
+                        ->orWhereHas('user', fn ($uq) => $uq->where('name', 'like', "%{$s}%"));
+                });
+            })
+            ->latest('created_at')
+            ->latest('id')
+            ->paginate(25, ['*'], 'auditPage');
+
+        $actions = AuditLog::where('action', 'like', 'pemilos.%')
+            ->select('action')
+            ->distinct()
+            ->orderBy('action')
+            ->pluck('action')
+            ->all();
+
+        return ['logs' => $logs, 'actions' => $actions];
     }
 }

@@ -11,6 +11,8 @@
                     Rekap &amp; Arsip Hasil Pemilihan
                 @elseif ($activeTab === 'tampilan')
                     Tampilan Bilik Suara
+                @elseif ($activeTab === 'audit')
+                    Log Aktivitas Panitia
                 @else
                     Event Pemilihan (Pemilos)
                 @endif
@@ -24,6 +26,8 @@
                     Lihat rekap perolehan suara, partisipasi per kelas, unduh Excel, dan cetak Berita Acara resmi.
                 @elseif ($activeTab === 'tampilan')
                     Ganti gambar ilustrasi pada halaman masuk bilik suara (/evoting).
+                @elseif ($activeTab === 'audit')
+                    Riwayat lengkap aktivitas panitia &amp; admin di portal E-Voting OSIS (tanpa menampilkan pilihan pemilih).
                 @else
                     Kelola jadwal pemilihan, target pemilih, mode login (Token / SSO), dan status hasil.
                 @endif
@@ -49,8 +53,8 @@
         </div>
     </div>
 
-    <!-- Pemilih Event Aktif (untuk Tab Paslon & DPT) -->
-    @if ($activeTab !== 'events' && $events->isNotEmpty())
+    <!-- Pemilih Event Aktif (untuk Tab Paslon, DPT & Hasil) -->
+    @if (! in_array($activeTab, ['events', 'tampilan', 'audit'], true) && $events->isNotEmpty())
         <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="flex items-center gap-3 flex-1 min-w-0">
                 <label class="text-xs font-bold text-neutral-600 dark:text-neutral-300 shrink-0">Event Aktif:</label>
@@ -638,6 +642,79 @@
                     @endif
                 </div>
             </form>
+        </div>
+    @endif
+
+    <!-- TAB 6: LOG AKTIVITAS PANITIA (AUDIT LOG PEMILOS) -->
+    @if ($activeTab === 'audit')
+        <div class="space-y-4">
+            <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                    type="text"
+                    wire:model.live.debounce.300ms="auditSearch"
+                    placeholder="Cari nama pelaku atau deskripsi aktivitas..."
+                    class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 text-xs"
+                />
+                <x-searchable-select wire:model.live="auditAction" placeholder="Semua Jenis Aksi">
+                    <option value="">Semua Jenis Aksi</option>
+                    @foreach ($auditActions as $act)
+                        <option value="{{ $act }}">{{ $act }}</option>
+                    @endforeach
+                </x-searchable-select>
+            </div>
+
+            <div class="bg-white dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-2xl overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left text-xs">
+                        <thead class="bg-neutral-50 dark:bg-neutral-800/70 text-neutral-600 dark:text-neutral-300 uppercase text-[11px] border-b border-neutral-200 dark:border-neutral-800">
+                            <tr>
+                                <th class="px-4 py-3 whitespace-nowrap">Waktu</th>
+                                <th class="px-4 py-3 whitespace-nowrap">Pelaku</th>
+                                <th class="px-4 py-3 whitespace-nowrap">Aksi</th>
+                                <th class="px-4 py-3">Deskripsi</th>
+                                <th class="px-4 py-3 whitespace-nowrap">IP</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+                            @forelse ($auditLogs as $log)
+                                <tr class="hover:bg-neutral-50/70 dark:hover:bg-neutral-800/40">
+                                    <td class="px-4 py-3 font-mono text-[11px] text-neutral-500 whitespace-nowrap">
+                                        {{ $log->created_at?->format('d/m/Y H:i:s') ?? '-' }}
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <div class="font-bold text-neutral-900 dark:text-white">{{ $log->user?->name ?? 'Sistem' }}</div>
+                                        @if ($log->user)
+                                            <div class="text-[10px] uppercase text-neutral-500">{{ $log->user->role }}</div>
+                                        @endif
+                                    </td>
+                                    <td class="px-4 py-3 whitespace-nowrap">
+                                        <span class="px-2 py-0.5 rounded-md bg-neutral-100 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700 font-mono text-[10px] font-bold text-neutral-700 dark:text-neutral-200">
+                                            {{ $log->action }}
+                                        </span>
+                                    </td>
+                                    <td class="px-4 py-3 text-neutral-700 dark:text-neutral-200">
+                                        {{ $log->description }}
+                                    </td>
+                                    <td class="px-4 py-3 font-mono text-[11px] text-neutral-500 whitespace-nowrap">
+                                        {{ $log->ip_address ?: '-' }}
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="5" class="px-4 py-10 text-center text-neutral-500">
+                                        Belum ada riwayat aktivitas panitia Pemilos.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
+                @if ($auditLogs && $auditLogs->hasPages())
+                    <div class="px-4 py-3 border-t border-neutral-100 dark:border-neutral-800">
+                        {{ $auditLogs->links() }}
+                    </div>
+                @endif
+            </div>
         </div>
     @endif
 

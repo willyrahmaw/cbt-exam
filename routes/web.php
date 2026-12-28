@@ -533,6 +533,7 @@ Route::prefix('evoting')->name('evoting.')->group(function () {
         Route::get('/panitia/dpt', Index::class)->name('panitia.dpt');
         Route::get('/panitia/hasil', Index::class)->name('panitia.hasil');
         Route::get('/panitia/tampilan', Index::class)->name('panitia.tampilan');
+        Route::get('/panitia/audit-logs', Index::class)->name('panitia.audit-logs');
         Route::get('/panitia/bast', [ResultController::class, 'bast'])->name('panitia.bast');
         Route::get('/panitia/sk-penetapan', [ResultController::class, 'skPenetapan'])->name('panitia.sk');
         Route::get('/panitia/{event}/kartu-pemilih', [KartuPemilihController::class, 'print'])->name('panitia.kartu');
