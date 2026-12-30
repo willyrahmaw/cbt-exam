@@ -283,7 +283,7 @@
       <div class="callout warn">
         <strong>Penting:</strong> Dependensi di <code>composer.lock</code> (Symfony <code>8.2.2</code>) mewajibkan <strong>PHP &ge; 8.4.1</strong>. Jika OS bawaan masih PHP 8.2/8.3, gunakan repositori <strong>Sury</strong> (Debian) atau <strong>Ondrej PPA</strong> (Ubuntu).
       </div>
-      <p><strong>Ekstensi PHP wajib:</strong> <code>fpm</code>, <code>cli</code>, <code>mysql</code>, <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>gd</code>, <code>intl</code>, <code>bcmath</code>, <code>opcache</code>, <code>redis</code>.</p>
+      <p><strong>Ekstensi PHP wajib:</strong> <code>fpm</code>, <code>cli</code>, <code>mysql</code>, <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>gd</code>, <code>intl</code>, <code>bcmath</code>, <code>opcache</code>, <code>redis</code>. <strong>Paket sistem tambahan:</strong> <code>ffmpeg</code> (auto-kompres soal &amp; jawaban audio ke MP3 mono 64kbps).</p>
     </section>
 
     <section id="vps">
@@ -291,7 +291,7 @@
 
       <h3>Langkah 1: Pasang Paket Dasar, PHP 8.5, MySQL, Redis &amp; Nginx (Ubuntu 24.04 LTS)</h3>
       <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt update && sudo apt install -y \
-  nginx mysql-server redis-server curl unzip acl git software-properties-common
+  nginx mysql-server redis-server ffmpeg curl unzip acl git software-properties-common
 
 # Tambahkan PPA Ondrej untuk PHP 8.5
 sudo add-apt-repository -y ppa:ondrej/php
@@ -459,7 +459,7 @@ sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
       <div class="disk-tabs" role="tablist">
         <button type="button" class="disk-tab active" data-disk-target="disk-single">
           <strong>Tipe 1: Harddisk Jadi Satu (1 Disk)</strong>
-          <span>1 file <code>.vhdx</code> (60 GB Dynamic) — OS, DB, media &amp; backup menyatu</span>
+          <span>1 file <code>.vhdx</code> (100 GB Dynamic) — OS, DB, media &amp; backup menyatu</span>
         </button>
         <button type="button" class="disk-tab" data-disk-target="disk-dual">
           <strong>Tipe 2: Harddisk Jadi 2 (Rekomendasi Dinas)</strong>
@@ -469,7 +469,7 @@ sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
 
       <!-- TIPE 1: 1 DISK -->
       <div id="disk-single" class="disk-panel active">
-        <div class="disk-print-head">Tipe 1: Harddisk Jadi Satu (1 Disk — 60 GB Dynamic)</div>
+        <div class="disk-print-head">Tipe 1: Harddisk Jadi Satu (1 Disk — 100 GB Dynamic)</div>
         <div class="callout info">
           <strong>Skema 1 Disk:</strong> Semua berada di satu file <code>.vhdx</code> (Ubuntu 24.04 + CBTv3 + MySQL + Redis + media soal gambar/audio + backup). Paling simpel untuk server sekolah mandiri.
         </div>
@@ -479,7 +479,7 @@ sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
 npm ci
 npm run build</code></pre></div>
           </li>
-          <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 60 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
+          <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 100 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
           <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project CBTv3 ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
           <li>Jalankan setup otomatis (tambahkan <code>ffmpeg</code> jika memakai soal audio):
             <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio

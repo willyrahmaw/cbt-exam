@@ -283,7 +283,7 @@
       <div class="callout warn">
         <strong>Penting:</strong> Dependensi di <code>composer.lock</code> (Symfony <code>8.2.2</code>) mewajibkan <strong>PHP &ge; 8.4.1</strong>. Jika OS bawaan masih PHP 8.2/8.3, gunakan repositori <strong>Sury</strong> (Debian) atau <strong>Ondrej PPA</strong> (Ubuntu).
       </div>
-      <p><strong>Ekstensi PHP wajib:</strong> <code>fpm</code>, <code>cli</code>, <code>mysql</code>, <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>gd</code>, <code>intl</code>, <code>bcmath</code>, <code>opcache</code>, <code>redis</code>.</p>
+      <p><strong>Ekstensi PHP wajib:</strong> <code>fpm</code>, <code>cli</code>, <code>mysql</code>, <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>gd</code>, <code>intl</code>, <code>bcmath</code>, <code>opcache</code>, <code>redis</code>. <strong>Paket sistem tambahan:</strong> <code>ffmpeg</code> (auto-kompres soal &amp; jawaban audio ke MP3 mono 64kbps).</p>
     </section>
 
     <section id="vps">
@@ -291,7 +291,7 @@
 
       <h3>Langkah 1: Pasang Paket Dasar, PHP 8.5, MySQL, Redis &amp; Nginx (Ubuntu 24.04 LTS)</h3>
       <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt update && sudo apt install -y \
-  nginx mysql-server redis-server curl unzip acl git software-properties-common
+  nginx mysql-server redis-server ffmpeg curl unzip acl git software-properties-common
 
 # Tambahkan PPA Ondrej untuk PHP 8.5
 sudo add-apt-repository -y ppa:ondrej/php
