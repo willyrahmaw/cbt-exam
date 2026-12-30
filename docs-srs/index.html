@@ -1,0 +1,951 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SRS — Espero CBT (Software Requirements Specification)</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --paper: #ffffff;
+      --ink: #0f172a;
+      --text: #1e293b;
+      --muted: #64748b;
+      --line: #cbd5e1;
+      --line-soft: #e2e8f0;
+      --accent: #0c4a6e;
+      --accent-mid: #0284c7;
+      --accent-bg: #f0f9ff;
+      --accent-bd: #bae6fd;
+      --ok: #047857;
+      --ok-bg: #ecfdf5;
+      --ok-bd: #a7f3d0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px 16px 56px;
+    }
+    svg text { font-family: "Times New Roman", Times, serif; }
+    .topbar {
+      max-width: 980px;
+      margin: 0 auto 14px;
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+      border-radius: 12px;
+      padding: 10px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      position: sticky;
+      top: 10px;
+      z-index: 20;
+      box-shadow: 0 6px 18px -12px rgba(15,23,42,.25);
+    }
+    .topbar a {
+      text-decoration: none;
+      color: #334155;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 7px;
+    }
+    .topbar a:hover { background: var(--accent-bg); color: var(--accent-mid); }
+    .topbar .print-btn {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .topbar .print-btn:hover { background: #075985; }
+    .doc {
+      max-width: 980px;
+      margin: 0 auto;
+      background: var(--paper);
+      border: 1px solid var(--line-soft);
+      border-radius: 14px;
+      padding: 42px 46px;
+      box-shadow: 0 12px 30px -18px rgba(15,23,42,.18);
+    }
+    .cover {
+      border: 1px solid var(--line);
+      border-top: 6px solid var(--accent);
+      border-radius: 6px;
+      padding: 48px 42px 38px;
+      margin-bottom: 34px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 540px;
+      background: linear-gradient(180deg, #f8fafc 0%, #ffffff 34%);
+    }
+    .cover-kicker {
+      font-size: 11px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+      font-weight: 800;
+      color: var(--accent-mid);
+      margin-bottom: 14px;
+    }
+    .cover-title {
+      font-size: 30px;
+      line-height: 1.2;
+      font-weight: 900;
+      color: var(--ink);
+      margin: 0 0 10px;
+      letter-spacing: -0.02em;
+    }
+    .cover-subtitle {
+      font-size: 16px;
+      color: #334155;
+      margin: 0 0 18px;
+      font-weight: 500;
+    }
+    .cover-app {
+      display: inline-block;
+      padding: 7px 14px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 14px;
+      font-weight: 800;
+      letter-spacing: .02em;
+    }
+    .cover-meta {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 32px;
+      font-size: 12.5px;
+    }
+    .cover-meta td {
+      padding: 7px 10px;
+      border-top: 1px solid var(--line-soft);
+    }
+    .cover-meta td:first-child {
+      width: 34%;
+      color: var(--muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 11px;
+      letter-spacing: .04em;
+    }
+    .cover-meta tr:last-child td { border-bottom: 1px solid var(--line-soft); }
+    .chapter { margin-top: 34px; }
+    .chapter-head {
+      border-bottom: 2px solid var(--ink);
+      padding-bottom: 6px;
+      margin: 0 0 14px;
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .chapter-num {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      color: var(--accent-mid);
+      white-space: nowrap;
+    }
+    h1.chapter-title {
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 0;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+    h2 {
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 18px 0 6px;
+    }
+    h3 {
+      font-size: 14pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 14px 0 4px;
+    }
+    p, li { font-size: 12pt; color: var(--text); line-height: 1.5; }
+    p { margin: 6px 0 10px; text-align: justify; }
+    ul, ol { margin: 4px 0 10px; padding-left: 22px; }
+    li { margin-bottom: 4px; }
+    code {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      background: #f1f5f9;
+      padding: 0 3px;
+      border-radius: 2px;
+      color: #0f172a;
+    }
+    .toc-list { list-style: none; padding: 0; margin: 10px 0 22px; }
+    .toc-list li {
+      display: flex;
+      align-items: baseline;
+      padding: 2.5px 0;
+      margin: 0;
+      font-size: 12pt;
+      line-height: 1.5;
+    }
+    .toc-list li.bab { margin-top: 7px; font-weight: 700; }
+    .toc-list li.sub { padding-left: 26px; font-weight: 400; color: #1e293b; }
+    .toc-list a {
+      text-decoration: none;
+      color: inherit;
+      flex: 1;
+      display: flex;
+      align-items: baseline;
+      min-width: 0;
+    }
+    .toc-list a:hover { color: var(--accent-mid); }
+    .toc-list a .toc-label {
+      flex-shrink: 0;
+      max-width: 86%;
+    }
+    .toc-list a::after {
+      content: "";
+      flex: 1;
+      border-bottom: 1px dotted #475569;
+      margin: 0 8px 4px;
+      min-width: 18px;
+    }
+    .toc-tag {
+      font-family: "Times New Roman", Times, serif;
+      font-size: 12pt;
+      color: #0f172a;
+      white-space: nowrap;
+      flex-shrink: 0;
+      text-align: right;
+    }
+    .toc-section-title {
+      font-size: 14pt;
+      font-weight: 700;
+      text-align: center;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #0f172a;
+      margin: 26px 0 12px;
+      padding-bottom: 4px;
+      border-bottom: 1.5px solid #0f172a;
+    }
+    table.std {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 8px 0 14px;
+      font-size: 12pt;
+      border: 1px solid var(--line);
+      table-layout: fixed;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+    table.std th, table.std td {
+      padding: 6px 8px;
+      border: 1px solid var(--line-soft);
+      text-align: left;
+      vertical-align: top;
+      font-size: 12pt;
+      line-height: 1.4;
+    }
+    table.std th {
+      background: #f1f5f9;
+      color: var(--ink);
+      font-size: 12pt;
+      font-weight: 700;
+    }
+    .tbl-cap, .fig-cap {
+      font-size: 12pt;
+      font-weight: 700;
+      color: var(--ink);
+      margin: 12px 0 4px;
+    }
+    .fig-cap { text-align: center; margin-top: 6px; color: #334155; }
+    .figure-box {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fcfdff;
+      padding: 14px 12px 10px;
+      margin: 12px 0 16px;
+    }
+    .figure-box svg { width: 100%; height: auto; display: block; }
+    .badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 7px;
+      border-radius: 999px;
+      border: 1px solid var(--accent-bd);
+      background: var(--accent-bg);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+    .badge.ok { background: var(--ok-bg); border-color: var(--ok-bd); color: var(--ok); }
+    .note {
+      border-left: 3.5px solid var(--accent-mid);
+      background: var(--accent-bg);
+      padding: 9px 12px;
+      border-radius: 4px;
+      font-size: 12.2px;
+      margin: 10px 0 14px;
+      color: #0c4a6e;
+    }
+    .doc-foot {
+      margin-top: 32px;
+      padding-top: 12px;
+      border-top: 1px solid var(--line);
+      font-size: 11px;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    @page {
+      size: A4 portrait;
+      margin: 16mm 14mm 17mm 14mm;
+    }
+    @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+      body {
+        background: #fff;
+        padding: 0;
+        font-family: "Times New Roman", Times, serif;
+        font-size: 12pt;
+        line-height: 1.5;
+      }
+      .topbar { display: none !important; }
+      .doc { max-width: 100%; border: none; border-radius: 0; padding: 0; box-shadow: none; }
+      .cover {
+        min-height: 252mm;
+        margin: 0;
+        border: 1px solid #cbd5e1;
+        border-top: 6px solid #0c4a6e;
+        break-after: page;
+        page-break-after: always;
+      }
+      .page-break { break-before: page; page-break-before: always; }
+      .chapter { margin-top: 18px; }
+      .chapter-head { break-after: avoid; page-break-after: avoid; }
+      h1.chapter-title, h2, h3 { font-size: 14pt; font-weight: 700; break-after: avoid; page-break-after: avoid; }
+      .tbl-cap { font-size: 12pt; break-after: avoid; page-break-after: avoid; }
+      .figure-box, .note { break-inside: avoid; page-break-inside: avoid; }
+      table.std { font-size: 12pt; break-inside: auto; }
+      table.std th, table.std td { font-size: 12pt; padding: 5px 6px; line-height: 1.35; }
+      thead { display: table-header-group; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+      p, li { font-size: 12pt; }
+      code { font-size: 12pt; font-family: "Times New Roman", Times, serif; }
+      .toc-list li, .toc-list li.sub { font-size: 12pt; padding: 3px 0; }
+    }
+  </style>
+</head>
+<body>
+  <nav class="topbar">
+    <a href="#daftar-isi">Daftar Isi</a>
+    <a href="#bab-1">Bab 1</a>
+    <a href="#bab-2">Bab 2</a>
+    <a href="#bab-3">Bab 3 (FR)</a>
+    <a href="#bab-4">Bab 4 (NFR)</a>
+    <a href="#bab-5">Bab 5 (API)</a>
+    <a href="#bab-6">Bab 6 (Data)</a>
+    <a href="#bab-7">Bab 7 (Uji)</a>
+    <button class="print-btn" onclick="window.print()">Cetak / Simpan PDF</button>
+  </nav>
+
+  <main class="doc">
+    <!-- ==================== SAMPUL ==================== -->
+    <section class="cover">
+      <div>
+        <div class="cover-kicker">Software Requirements Specification (SRS) &bull; Mengacu IEEE 830 / ISO/IEC/IEEE 29148</div>
+        <h1 class="cover-title">Dokumen Spesifikasi Kebutuhan Perangkat Lunak</h1>
+        <p class="cover-subtitle">Ekosistem Aplikasi Web Terpadu untuk Layanan E-Learning, Asesmen CBT, Akademik, Kesiswaan, dan Administrasi Sekolah</p>
+        <div class="cover-app">ESPERO CBT &bull; Versi 1.0</div>
+      </div>
+
+      <div>
+        <table class="cover-meta">
+          <tr><td>Nama Sistem</td><td><strong>Espero CBT</strong></td></tr>
+          <tr><td>Layanan Bidang</td><td>Pendidikan (SMP Negeri 2 Wonosari)</td></tr>
+          <tr><td>Kode Dokumen</td><td><code>SRS-ESPERO-CBT-2026-01</code></td></tr>
+          <tr><td>Versi &amp; Tanggal</td><td>Versi 1.0 &bull; 30 Desember 2026</td></tr>
+          <tr><td>Lingkungan Server</td><td>Ubuntu 24.04 LTS &bull; 8 Core CPU &bull; 16 GB RAM &bull; Nginx &bull; Redis</td></tr>
+          <tr><td>Tumpukan Teknologi</td><td>Laravel 13.50 &bull; PHP 8.5.12 &bull; MySQL &bull; Livewire 4.4.14 &bull; Inertia React</td></tr>
+          <tr><td>URL Layanan / API</td><td><code>https://ekosistem-smp2wonosari.pendidikan.gunungkidulkab.go.id</code></td></tr>
+          <tr><td>Status Integrasi API</td><td>Dalam Pengembangan &bull; Belum terintegrasi (Read-Only JWT HS256 siap)</td></tr>
+          <tr><td>Status Audit Keamanan</td><td><code>composer audit</code>: 0 Security Advisories (Bersih)</td></tr>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== RIWAYAT REVISI & DAFTAR ISI ==================== -->
+    <section class="chapter" id="daftar-isi" style="margin-top:0">
+      <div class="chapter-head">
+        <span class="chapter-num">Bagian Awal</span>
+        <h1 class="chapter-title">Riwayat Revisi Dokumen</h1>
+      </div>
+      <div class="tbl-cap">Tabel 0.1 — Riwayat Revisi Dokumen SRS</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:12%">Versi</th><th style="width:20%">Tanggal</th><th style="width:26%">Penyusun</th><th>Keterangan Perubahan</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1.0</td><td>30 Desember 2026</td><td>Tim Pengembang Espero CBT</td><td>Rilis awal dokumen SRS lengkap mencakup seluruh modul CBT, Audio Listening + <code>MediaRecorder</code>, Buku Nilai, E-Voting Pemilos, API Sync JWT HS256, arsitektur VHDX Dual-Disk 100 GB, dan hasil uji beban 665 siswa.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 class="toc-section-title">DAFTAR ISI</h2>
+      <ul class="toc-list">
+        <li class="bab"><a href="#daftar-isi"><span class="toc-label">Riwayat Revisi Dokumen</span></a><span class="toc-tag">Hal. ii</span></li>
+        <li class="bab"><a href="#daftar-gambar"><span class="toc-label">Daftar Gambar</span></a><span class="toc-tag">Hal. iii</span></li>
+        <li class="bab"><a href="#daftar-tabel"><span class="toc-label">Daftar Tabel</span></a><span class="toc-tag">Hal. iii</span></li>
+        <li class="bab"><a href="#bab-1"><span class="toc-label">BAB 1 &nbsp; PENDAHULUAN</span></a><span class="toc-tag">Bab 1</span></li>
+        <li class="sub"><a href="#s-1-1"><span class="toc-label">1.1 Tujuan Dokumen</span></a><span class="toc-tag">1.1</span></li>
+        <li class="sub"><a href="#s-1-2"><span class="toc-label">1.2 Ruang Lingkup Sistem</span></a><span class="toc-tag">1.2</span></li>
+        <li class="sub"><a href="#s-1-3"><span class="toc-label">1.3 Definisi, Akronim, dan Singkatan</span></a><span class="toc-tag">1.3</span></li>
+        <li class="sub"><a href="#s-1-4"><span class="toc-label">1.4 Referensi</span></a><span class="toc-tag">1.4</span></li>
+        <li class="bab"><a href="#bab-2"><span class="toc-label">BAB 2 &nbsp; DESKRIPSI UMUM SISTEM</span></a><span class="toc-tag">Bab 2</span></li>
+        <li class="sub"><a href="#s-2-1"><span class="toc-label">2.1 Perspektif Produk &amp; Arsitektur Deployment</span></a><span class="toc-tag">2.1</span></li>
+        <li class="sub"><a href="#s-2-2"><span class="toc-label">2.2 Karakteristik Pengguna &amp; Hak Akses (RBAC)</span></a><span class="toc-tag">2.2</span></li>
+        <li class="sub"><a href="#s-2-3"><span class="toc-label">2.3 Lingkungan Operasi &amp; Spesifikasi Server</span></a><span class="toc-tag">2.3</span></li>
+        <li class="sub"><a href="#s-2-4"><span class="toc-label">2.4 Batasan, Asumsi, dan Ketergantungan</span></a><span class="toc-tag">2.4</span></li>
+        <li class="bab"><a href="#bab-3"><span class="toc-label">BAB 3 &nbsp; KEBUTUHAN FUNGSIONAL</span></a><span class="toc-tag">Bab 3</span></li>
+        <li class="sub"><a href="#s-3-1"><span class="toc-label">3.1 Diagram Use Case &amp; Alur Pelaksanaan Ujian</span></a><span class="toc-tag">3.1</span></li>
+        <li class="sub"><a href="#s-3-2"><span class="toc-label">3.2 Daftar Kebutuhan Fungsional (FR-01 s.d. FR-12)</span></a><span class="toc-tag">3.2</span></li>
+        <li class="sub"><a href="#s-3-3"><span class="toc-label">3.3 Daftar 12 Tipe Butir Soal yang Didukung</span></a><span class="toc-tag">3.3</span></li>
+        <li class="bab"><a href="#bab-4"><span class="toc-label">BAB 4 &nbsp; KEBUTUHAN NON-FUNGSIONAL</span></a><span class="toc-tag">Bab 4</span></li>
+        <li class="sub"><a href="#s-4-1"><span class="toc-label">4.1 Performa, Kapasitas &amp; Hasil Uji Beban 665 Siswa</span></a><span class="toc-tag">4.1</span></li>
+        <li class="sub"><a href="#s-4-2"><span class="toc-label">4.2 Keamanan Sistem &amp; Kepatuhan Audit</span></a><span class="toc-tag">4.2</span></li>
+        <li class="sub"><a href="#s-4-3"><span class="toc-label">4.3 Ketersediaan, Backup &amp; Pemulihan Bencana</span></a><span class="toc-tag">4.3</span></li>
+        <li class="sub"><a href="#s-4-4"><span class="toc-label">4.4 Kegunaan, Multi-Bahasa &amp; Kompatibilitas</span></a><span class="toc-tag">4.4</span></li>
+        <li class="bab"><a href="#bab-5"><span class="toc-label">BAB 5 &nbsp; SPESIFIKASI ANTARMUKA EKSTERNAL</span></a><span class="toc-tag">Bab 5</span></li>
+        <li class="sub"><a href="#s-5-1"><span class="toc-label">5.1 Antarmuka Pengguna (Web UI)</span></a><span class="toc-tag">5.1</span></li>
+        <li class="sub"><a href="#s-5-2"><span class="toc-label">5.2 Antarmuka API Sinkronisasi (JWT HS256)</span></a><span class="toc-tag">5.2</span></li>
+        <li class="sub"><a href="#s-5-3"><span class="toc-label">5.3 Format Pertukaran File &amp; Penyimpanan Dual-Disk</span></a><span class="toc-tag">5.3</span></li>
+        <li class="bab"><a href="#bab-6"><span class="toc-label">BAB 6 &nbsp; GAMBARAN MODEL &amp; ENTITAS DATA UTAMA</span></a><span class="toc-tag">Bab 6</span></li>
+        <li class="bab"><a href="#bab-7"><span class="toc-label">BAB 7 &nbsp; MATRIKS KETERTELUSURAN &amp; KRITERIA PENERIMAAN</span></a><span class="toc-tag">Bab 7</span></li>
+      </ul>
+
+      <h2 class="toc-section-title page-break" id="daftar-gambar">DAFTAR GAMBAR</h2>
+      <ul class="toc-list">
+        <li><a href="#fig-1"><span class="toc-label">Gambar 1 &nbsp; Arsitektur Sistem &amp; Topologi Deployment Dual-Disk</span></a><span class="toc-tag">2.1</span></li>
+        <li><a href="#fig-2"><span class="toc-label">Gambar 2 &nbsp; Diagram Use Case Interaksi Aktor Utama Espero CBT</span></a><span class="toc-tag">3.1</span></li>
+        <li><a href="#fig-3"><span class="toc-label">Gambar 3 &nbsp; Diagram Alur Pelaksanaan Ujian CBT End-to-End</span></a><span class="toc-tag">3.1</span></li>
+        <li><a href="#fig-4"><span class="toc-label">Gambar 4 &nbsp; Diagram Alur Sinkronisasi API JWT HS256</span></a><span class="toc-tag">5.2</span></li>
+      </ul>
+
+      <h2 class="toc-section-title" id="daftar-tabel">DAFTAR TABEL</h2>
+      <ul class="toc-list">
+        <li><a href="#daftar-isi"><span class="toc-label">Tabel 0.1 &nbsp; Riwayat Revisi Dokumen SRS</span></a><span class="toc-tag">Awal</span></li>
+        <li><a href="#s-1-3"><span class="toc-label">Tabel 1.1 &nbsp; Definisi, Akronim, dan Singkatan</span></a><span class="toc-tag">1.3</span></li>
+        <li><a href="#s-2-2"><span class="toc-label">Tabel 2.1 &nbsp; Daftar Peran Pengguna (Role) &amp; Hak Akses Sistem</span></a><span class="toc-tag">2.2</span></li>
+        <li><a href="#s-2-3"><span class="toc-label">Tabel 2.2 &nbsp; Spesifikasi Teknis Server Target (8 Core / 16 GB RAM)</span></a><span class="toc-tag">2.3</span></li>
+        <li><a href="#s-3-2"><span class="toc-label">Tabel 3.1 &nbsp; Spesifikasi Kebutuhan Fungsional (FR-01 s.d. FR-12)</span></a><span class="toc-tag">3.2</span></li>
+        <li><a href="#s-3-3"><span class="toc-label">Tabel 3.2 &nbsp; Daftar 12 Tipe Butir Soal &amp; Metode Penilaian</span></a><span class="toc-tag">3.3</span></li>
+        <li><a href="#s-4-1"><span class="toc-label">Tabel 4.1 &nbsp; Hasil Uji Beban 665 Siswa Serentak</span></a><span class="toc-tag">4.1</span></li>
+        <li><a href="#s-4-2"><span class="toc-label">Tabel 4.2 &nbsp; Ringkasan Kontrol Keamanan Aplikasi &amp; Dependensi</span></a><span class="toc-tag">4.2</span></li>
+        <li><a href="#s-5-2"><span class="toc-label">Tabel 5.1 &nbsp; Spesifikasi Endpoint API Sinkronisasi</span></a><span class="toc-tag">5.2</span></li>
+        <li><a href="#s-5-3"><span class="toc-label">Tabel 5.2 &nbsp; Perbandingan Skema Penyimpanan VHDX (1 Disk vs 2 Disk)</span></a><span class="toc-tag">5.3</span></li>
+        <li><a href="#bab-6"><span class="toc-label">Tabel 6.1 &nbsp; Entitas Basis Data Utama (MySQL utf8mb4)</span></a><span class="toc-tag">6</span></li>
+        <li><a href="#bab-7"><span class="toc-label">Tabel 7.1 &nbsp; Matriks Kriteria Penerimaan &amp; Status Verifikasi</span></a><span class="toc-tag">7</span></li>
+      </ul>
+    </section>
+
+    <!-- ==================== BAB 1 ==================== -->
+    <section class="chapter page-break" id="bab-1">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 1</span>
+        <h1 class="chapter-title">Pendahuluan</h1>
+      </div>
+
+      <h2 id="s-1-1">1.1 Tujuan Dokumen</h2>
+      <p>Dokumen <em>Software Requirements Specification</em> (SRS) ini mendefinisikan secara komprehensif kebutuhan fungsional, kebutuhan non-fungsional, arsitektur perangkat lunak, antarmuka eksternal, serta batasan teknis dari aplikasi <strong>Espero CBT</strong>. Dokumen ini menjadi acuan resmi bagi pengembang, tim teknis Dinas Pendidikan, administrator sekolah, serta penguji sistem dalam proses implementasi, verifikasi, dan pemeliharaan.</p>
+
+      <h2 id="s-1-2">1.2 Ruang Lingkup Sistem</h2>
+      <p><strong>Espero CBT</strong> adalah ekosistem aplikasi web terpadu untuk mendukung layanan e-learning, pelaksanaan asesmen berbasis komputer (CBT), pengolahan buku nilai rapor, pemilihan ketua OSIS (E-Voting Pemilos), monitoring ujian real-time, administrasi kesiswaan, presensi, bimbingan konseling (BK), serta sinkronisasi nilai dua lingkungan server (<strong>Server Dinas Pendidikan</strong> dan <strong>Server Hosting Mandiri Sekolah</strong>) tanpa tumpang tindih data.</p>
+
+      <h2 id="s-1-3">1.3 Definisi, Akronim, dan Singkatan</h2>
+      <div class="tbl-cap">Tabel 1.1 — Definisi, Akronim, dan Singkatan</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:20%">Istilah</th><th>Definisi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>CBT</strong></td><td><em>Computer-Based Test</em>, sistem asesmen/ujian berbasis komputer melalui browser web.</td></tr>
+          <tr><td><strong>SRS</strong></td><td><em>Software Requirements Specification</em>, dokumen spesifikasi kebutuhan perangkat lunak.</td></tr>
+          <tr><td><strong>RBAC</strong></td><td><em>Role-Based Access Control</em>, pengaturan hak akses modul berdasarkan peran pengguna.</td></tr>
+          <tr><td><strong>JWT HS256</strong></td><td><em>JSON Web Token</em> bertanda tangan HMAC SHA-256 untuk autentikasi API sinkronisasi berbatas waktu (15 menit).</td></tr>
+          <tr><td><strong>LUBERJURDIL</strong></td><td>Prinsip pemilu (Langsung, Umum, Bebas, Rahasia, Jujur, Adil) yang diterapkan pada E-Voting Pemilos melalui penyimpanan suara anonim agregat.</td></tr>
+          <tr><td><strong>VHDX</strong></td><td>Format harddisk virtual Hyper-V generasi modern yang digunakan untuk distribusi VM Linux Ubuntu 24.04 LTS.</td></tr>
+          <tr><td><strong>MCMA</strong></td><td><em>Multiple Choice Multiple Answers</em> (Pilihan Ganda Kompleks / Kotak Centang).</td></tr>
+          <tr><td><strong>NIS / NISN</strong></td><td>Nomor Induk Siswa sekolah dan Nomor Induk Siswa Nasional sebagai kunci natural sinkronisasi nilai.</td></tr>
+          <tr><td><strong><code>ffmpeg</code></strong></td><td>Utilitas pengolahan multimedia server untuk mengompres otomatis berkas audio soal/jawaban ke format MP3 mono 64kbps.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-1-4">1.4 Referensi</h2>
+      <ul>
+        <li>IEEE Std 830-1998 &amp; ISO/IEC/IEEE 29148:2018 &mdash; <em>Systems and Software Engineering — Requirements Engineering</em>.</li>
+        <li>Dokumentasi Instalasi Teknis Espero CBT (<code>docs-instalasi/index.html</code>).</li>
+        <li>Laporan Audit Keamanan Dependensi &amp; Kode Sumber Espero CBT (<code>security-audit/index.html</code>).</li>
+        <li>Laporan Pengujian Beban 665 Siswa Serentak (<code>tests/k6/data/index.html</code>).</li>
+      </ul>
+    </section>
+
+    <!-- ==================== BAB 2 ==================== -->
+    <section class="chapter page-break" id="bab-2">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 2</span>
+        <h1 class="chapter-title">Deskripsi Umum Sistem</h1>
+      </div>
+
+      <h2 id="s-2-1">2.1 Perspektif Produk &amp; Arsitektur Deployment</h2>
+      <p>Espero CBT merupakan aplikasi web <em>full-stack</em> berbasis <strong>Laravel 13</strong> dengan antarmuka reaktif menggunakan <strong>Livewire 4</strong>, <strong>Alpine.js</strong>, serta modul modern <strong>Inertia.js + React</strong>. Pada lingkungan produksi, aplikasi berjalan di belakang reverse proxy <strong>Nginx</strong>, diproses oleh <strong>PHP-FPM 8.5</strong> (dengan OPcache &amp; JIT), menyimpan data relasional di <strong>MySQL</strong>, dan memanfaatkan <strong>Redis</strong> untuk cache lintas request serta manajemen sesi berkecepatan tinggi.</p>
+
+      <div class="figure-box" id="fig-1">
+        <svg viewBox="0 0 820 265" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Arsitektur Sistem Espero CBT">
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569"/>
+            </marker>
+          </defs>
+          <!-- Clients -->
+          <rect x="14" y="55" width="142" height="150" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="85" y="79" text-anchor="middle" font-size="11.5" font-weight="800" fill="#0c4a6e">KLIEN (BROWSER)</text>
+          <rect x="26" y="92" width="118" height="28" rx="6" fill="#fff" stroke="#bae6fd"/>
+          <text x="85" y="110" text-anchor="middle" font-size="10.5" fill="#0f172a">Siswa (665+ Serentak)</text>
+          <rect x="26" y="128" width="118" height="28" rx="6" fill="#fff" stroke="#bae6fd"/>
+          <text x="85" y="146" text-anchor="middle" font-size="10.5" fill="#0f172a">Guru &amp; Pengawas</text>
+          <rect x="26" y="164" width="118" height="28" rx="6" fill="#fff" stroke="#bae6fd"/>
+          <text x="85" y="182" text-anchor="middle" font-size="10.5" fill="#0f172a">Admin &amp; Pimpinan</text>
+
+          <!-- Server Outer Box -->
+          <rect x="200" y="14" width="445" height="236" rx="12" fill="#f8fafc" stroke="#334155" stroke-width="1.5" stroke-dasharray="5,3"/>
+          <text x="422" y="34" text-anchor="middle" font-size="11" font-weight="800" fill="#0f172a">SERVER UBUNTU 24.04 LTS &bull; 8 CORE CPU &bull; 16 GB RAM (DISK 1: VHDX)</text>
+
+          <!-- Nginx -->
+          <rect x="218" y="88" width="96" height="86" rx="8" fill="#0c4a6e"/>
+          <text x="266" y="118" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">NGINX</text>
+          <text x="266" y="135" text-anchor="middle" font-size="9" fill="#bae6fd">TLS / Gzip</text>
+          <text x="266" y="148" text-anchor="middle" font-size="9" fill="#bae6fd">4096 conn</text>
+          <text x="266" y="161" text-anchor="middle" font-size="9" fill="#bae6fd">64M upload</text>
+
+          <!-- PHP-FPM -->
+          <rect x="348" y="66" width="128" height="130" rx="8" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+          <text x="412" y="88" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">PHP-FPM 8.5</text>
+          <text x="412" y="104" text-anchor="middle" font-size="9.2" fill="#334155">Laravel 13.50</text>
+          <text x="412" y="118" text-anchor="middle" font-size="9.2" fill="#334155">Livewire 4.4 / Inertia</text>
+          <text x="412" y="134" text-anchor="middle" font-size="9" fill="#64748b">max_children: 120</text>
+          <text x="412" y="147" text-anchor="middle" font-size="9" fill="#64748b">OPcache 512M + JIT</text>
+          <rect x="364" y="160" width="96" height="24" rx="5" fill="#ecfdf5" stroke="#6ee7b7"/>
+          <text x="412" y="176" text-anchor="middle" font-size="9" font-weight="700" fill="#047857">ffmpeg (MP3 64k)</text>
+
+          <!-- Redis -->
+          <rect x="514" y="52" width="114" height="66" rx="8" fill="#fff1f2" stroke="#e11d48" stroke-width="1.3"/>
+          <text x="571" y="75" text-anchor="middle" font-size="11" font-weight="800" fill="#9f1239">REDIS</text>
+          <text x="571" y="90" text-anchor="middle" font-size="9" fill="#881337">Cache &amp; Session</text>
+          <text x="571" y="104" text-anchor="middle" font-size="9" fill="#881337">1024 MB (no save)</text>
+
+          <!-- MySQL -->
+          <rect x="514" y="138" width="114" height="72" rx="8" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.3"/>
+          <text x="571" y="162" text-anchor="middle" font-size="11" font-weight="800" fill="#1e3a8a">MySQL 8+</text>
+          <text x="571" y="177" text-anchor="middle" font-size="9" fill="#1e40af">Pool 4 GB (4 inst)</text>
+          <text x="571" y="191" text-anchor="middle" font-size="9" fill="#1e40af">max_conn: 400</text>
+          <text x="571" y="203" text-anchor="middle" font-size="8.5" fill="#1e40af">utf8mb4</text>
+
+          <!-- Disk 2 -->
+          <rect x="680" y="52" width="126" height="158" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.5"/>
+          <text x="743" y="76" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">DISK 2 (100 GB)</text>
+          <text x="743" y="91" text-anchor="middle" font-size="9" fill="#047857">Mount: /data (ext4)</text>
+          <rect x="692" y="104" width="102" height="40" rx="6" fill="#fff" stroke="#a7f3d0"/>
+          <text x="743" y="121" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f172a">Media Soal</text>
+          <text x="743" y="135" text-anchor="middle" font-size="8.3" fill="#475569">WebP &amp; Audio MP3</text>
+          <rect x="692" y="152" width="102" height="42" rx="6" fill="#fff" stroke="#a7f3d0"/>
+          <text x="743" y="169" text-anchor="middle" font-size="9.2" font-weight="700" fill="#0f172a">Backup DB</text>
+          <text x="743" y="183" text-anchor="middle" font-size="8.3" fill="#475569">/data/cbt/backups</text>
+
+          <!-- Arrows -->
+          <line x1="156" y1="131" x2="215" y2="131" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+          <text x="186" y="123" text-anchor="middle" font-size="8.5" fill="#475569">HTTPS</text>
+          <line x1="314" y1="131" x2="345" y2="131" stroke="#475569" stroke-width="1.6" marker-end="url(#arr)"/>
+          <line x1="476" y1="102" x2="511" y2="85" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="476" y1="152" x2="511" y2="170" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+          <line x1="628" y1="131" x2="677" y2="131" stroke="#059669" stroke-width="1.5" stroke-dasharray="4,2" marker-end="url(#arr)"/>
+          <text x="653" y="123" text-anchor="middle" font-size="8" fill="#047857">symlink</text>
+        </svg>
+        <div class="fig-cap">Gambar 1 &mdash; Arsitektur Sistem &amp; Topologi Deployment Dual-Disk Espero CBT</div>
+      </div>
+
+      <h2 id="s-2-2">2.2 Karakteristik Pengguna &amp; Hak Akses (RBAC)</h2>
+      <div class="tbl-cap">Tabel 2.1 — Daftar Peran Pengguna (Role) &amp; Hak Akses Sistem</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:20%">Peran (Role)</th><th style="width:22%">Portal Utama</th><th>Tanggung Jawab &amp; Hak Akses Inti</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Super Admin</strong> (<code>admin</code>)</td><td><code>/admin/*</code> (+ seluruh portal non-siswa)</td><td>Mengelola master data, pengguna, hak akses dinamis, pengaturan, buku nilai, rekap ujian, sinkronisasi API/JSON/ZIP, backup DB, dan pantau server.</td></tr>
+          <tr><td><strong>Guru</strong> (<code>guru</code>)</td><td><code>/guru/*</code></td><td>Mengelola bank soal (teks/gambar/audio/rekam), jadwal ujian, monitoring, koreksi essay, analisis soal, buku nilai, presensi, dan agenda harian.</td></tr>
+          <tr><td><strong>Pengawas Ujian</strong> (<code>pengawas</code>)</td><td><code>/pengawas/*</code></td><td>Memantau ruang ujian, reset sesi/perangkat, tambah waktu, mencetak daftar hadir &amp; berita acara (per ruang atau semua ruang).</td></tr>
+          <tr><td><strong>Wali Kelas</strong> (<code>wali_kelas</code>)</td><td><code>/wali-kelas/*</code></td><td>Memantau perkembangan akademik, presensi, catatan poin, dan rekap kelas binaannya.</td></tr>
+          <tr><td><strong>Waka Akademik</strong> (<code>waka_akademik</code>)</td><td><code>/waka/*</code></td><td>Supervisi jadwal evaluasi, analisis perbandingan kelas, dan pemantauan akademik lintas mata pelajaran.</td></tr>
+          <tr><td><strong>Sekretaris Akademik</strong></td><td><code>/sekretaris/*</code></td><td>Membantu administrasi ujian, arsip dokumen, serta pengelolaan data akademik sesuai izin.</td></tr>
+          <tr><td><strong>Kesiswaan &amp; BK</strong> (<code>kesiswaan</code>)</td><td><code>/kesiswaan/*</code></td><td>Mengelola poin pelanggaran/prestasi, catatan &amp; surat BK, serta kolaborasi orang tua.</td></tr>
+          <tr><td><strong>Kepala Sekolah &amp; Pembina</strong></td><td><code>/kepala-sekolah/*</code></td><td>Memantau dashboard eksekutif, mutu evaluasi, dan catatan supervisi (read-mostly).</td></tr>
+          <tr><td><strong>Siswa</strong> (<code>siswa</code>)</td><td><code>/siswa/*</code></td><td>Mengerjakan ujian CBT, melihat nilai yang sudah dirilis, berpartisipasi dalam E-Voting Pemilos, dan mengelola profil/password.</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-2-3">2.3 Lingkungan Operasi &amp; Spesifikasi Server</h2>
+      <div class="tbl-cap">Tabel 2.2 — Spesifikasi Teknis Server Target (8 Core / 16 GB RAM)</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:26%">Komponen</th><th>Spesifikasi Target Produksi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Sistem Operasi</td><td><strong>Ubuntu 24.04 LTS</strong> (didukung juga Debian 12/13)</td></tr>
+          <tr><td>CPU &amp; Memori</td><td><strong>8 Core vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory, estimasi puncak ~12,2 GB)</td></tr>
+          <tr><td>Penyimpanan</td><td>Opsi 1: 1 Disk 100 GB Dynamic &bull; Opsi 2: Disk 1 VHDX (&plusmn;4–6 GB compact, alokasi 15–20 GB) + Disk 2 <strong>100 GB</strong> (<code>/data</code>)</td></tr>
+          <tr><td>Web Server</td><td>Nginx (<code>worker_rlimit_nofile 65535</code>, <code>worker_connections 4096</code>, <code>multi_accept on</code>)</td></tr>
+          <tr><td>Runtime &amp; Framework</td><td><strong>PHP 8.5.12</strong> (OPcache 512 MB + JIT 128 MB), <strong>Laravel 13.50</strong>, Livewire 4.4.14, Inertia React</td></tr>
+          <tr><td>Basis Data &amp; Cache</td><td><strong>MySQL</strong> (<code>innodb_buffer_pool_size = 4G</code>, 4 instances, <code>max_connections = 400</code>) &bull; <strong>Redis</strong> (<code>1024 MB</code>, <code>allkeys-lru</code>)</td></tr>
+          <tr><td>Multimedia Server</td><td><code>ffmpeg</code> (opsional namun direkomendasikan untuk auto-kompres audio ke MP3 mono 64kbps)</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-2-4">2.4 Batasan, Asumsi, dan Ketergantungan</h2>
+      <ul>
+        <li>Fitur rekam suara langsung di browser (<code>MediaRecorder</code>) mensyaratkan koneksi <strong>HTTPS</strong> (atau <code>localhost</code>) serta izin mikrofon dari pengguna.</li>
+        <li>Integrasi API sinkronisasi dengan server eksternal Dinas Pendidikan berjalan satu arah (<em>read-only</em>) dan membutuhkan <code>API Key</code> aktif.</li>
+        <li>Pembangunan aset frontend dilakukan melalui Node.js/Vite (<code>npm run build</code>) sebelum aplikasi didistribusikan ke VM offline/VHDX.</li>
+        <li>Data pribadi dan kredensial awal (<code>admin@cbt.com</code>) wajib diganti oleh administrator setelah login pertama.</li>
+      </ul>
+    </section>
+
+    <!-- ==================== BAB 3 ==================== -->
+    <section class="chapter page-break" id="bab-3">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 3</span>
+        <h1 class="chapter-title">Kebutuhan Fungsional</h1>
+      </div>
+
+      <h2 id="s-3-1">3.1 Diagram Use Case &amp; Alur Pelaksanaan Ujian</h2>
+
+      <div class="figure-box" id="fig-2">
+        <svg viewBox="0 0 820 230" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagram Use Case Espero CBT">
+          <rect x="200" y="12" width="420" height="206" rx="14" fill="#f8fafc" stroke="#0c4a6e" stroke-width="1.6"/>
+          <text x="410" y="33" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">SISTEM ESPERO CBT</text>
+
+          <!-- Use cases -->
+          <ellipse cx="320" cy="66" rx="92" ry="18" fill="#fff" stroke="#0284c7"/><text x="320" y="70" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Kelola Master Data &amp; RBAC</text>
+          <ellipse cx="505" cy="66" rx="88" ry="18" fill="#fff" stroke="#0284c7"/><text x="505" y="70" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Sinkron API JWT / JSON / ZIP</text>
+          <ellipse cx="320" cy="112" rx="96" ry="18" fill="#fff" stroke="#0284c7"/><text x="320" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Bank Soal (Teks/Gambar/Audio)</text>
+          <ellipse cx="505" cy="112" rx="88" ry="18" fill="#fff" stroke="#0284c7"/><text x="505" y="116" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Jadwal Ujian &amp; Token</text>
+          <ellipse cx="320" cy="158" rx="92" ry="18" fill="#fff" stroke="#0284c7"/><text x="320" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Monitoring &amp; Berita Acara</text>
+          <ellipse cx="505" cy="158" rx="88" ry="18" fill="#fff" stroke="#0284c7"/><text x="505" y="162" text-anchor="middle" font-size="9.5" font-weight="700" fill="#0f172a">Kerjakan Ujian &amp; Pemilos</text>
+          <ellipse cx="412" cy="196" rx="116" ry="15" fill="#ecfdf5" stroke="#059669"/><text x="412" y="200" text-anchor="middle" font-size="9.2" font-weight="700" fill="#065f46">Koreksi, Rekap &amp; Buku Nilai (e-Rapor)</text>
+
+          <!-- Left Actors -->
+          <rect x="24" y="48" width="110" height="34" rx="8" fill="#0c4a6e"/><text x="79" y="69" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Super Admin</text>
+          <rect x="24" y="102" width="110" height="34" rx="8" fill="#0284c7"/><text x="79" y="123" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Guru Mapel</text>
+          <rect x="24" y="156" width="110" height="34" rx="8" fill="#475569"/><text x="79" y="177" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Pengawas</text>
+
+          <!-- Right Actors -->
+          <rect x="686" y="70" width="110" height="34" rx="8" fill="#0f766e"/><text x="741" y="91" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Server Dinas</text>
+          <rect x="686" y="140" width="110" height="34" rx="8" fill="#059669"/><text x="741" y="161" text-anchor="middle" font-size="10.5" font-weight="700" fill="#fff">Siswa</text>
+
+          <!-- Connectors -->
+          <line x1="134" y1="65" x2="228" y2="66" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="134" y1="119" x2="224" y2="112" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="134" y1="126" x2="296" y2="195" stroke="#64748b" stroke-width="1.1" stroke-dasharray="3,2"/>
+          <line x1="134" y1="173" x2="228" y2="158" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="686" y1="87" x2="593" y2="68" stroke="#64748b" stroke-width="1.2"/>
+          <line x1="686" y1="157" x2="593" y2="158" stroke="#64748b" stroke-width="1.2"/>
+        </svg>
+        <div class="fig-cap">Gambar 2 &mdash; Diagram Use Case Interaksi Aktor Utama Espero CBT</div>
+      </div>
+
+      <div class="figure-box" id="fig-3">
+        <svg viewBox="0 0 820 112" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alur Ujian CBT">
+          <defs>
+            <marker id="arr2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0284c7"/>
+            </marker>
+          </defs>
+          <rect x="8" y="24" width="116" height="62" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3"/>
+          <text x="66" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0c4a6e">1. Bank Soal</text>
+          <text x="66" y="63" text-anchor="middle" font-size="8.2" fill="#334155">12 Tipe, Gambar,</text>
+          <text x="66" y="75" text-anchor="middle" font-size="8.2" fill="#334155">Audio &amp; Rekam</text>
+
+          <rect x="148" y="24" width="116" height="62" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3"/>
+          <text x="206" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0c4a6e">2. Jadwal &amp; Token</text>
+          <text x="206" y="63" text-anchor="middle" font-size="8.2" fill="#334155">Kelas, Durasi,</text>
+          <text x="206" y="75" text-anchor="middle" font-size="8.2" fill="#334155">KKM &amp; Acak</text>
+
+          <rect x="288" y="24" width="116" height="62" rx="8" fill="#ecfdf5" stroke="#059669" stroke-width="1.3"/>
+          <text x="346" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#065f46">3. Ujian Siswa</text>
+          <text x="346" y="63" text-anchor="middle" font-size="8.2" fill="#334155">Autosave Redis,</text>
+          <text x="346" y="75" text-anchor="middle" font-size="8.2" fill="#334155">Play Audio, Timer</text>
+
+          <rect x="428" y="24" width="116" height="62" rx="8" fill="#fffbeb" stroke="#d97706" stroke-width="1.3"/>
+          <text x="486" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#92400e">4. Monitoring</text>
+          <text x="486" y="63" text-anchor="middle" font-size="8.2" fill="#334155">Reset Sesi, BA,</text>
+          <text x="486" y="75" text-anchor="middle" font-size="8.2" fill="#334155">Daftar Hadir</text>
+
+          <rect x="568" y="24" width="116" height="62" rx="8" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.3"/>
+          <text x="626" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#0c4a6e">5. Koreksi &amp; Rekap</text>
+          <text x="626" y="63" text-anchor="middle" font-size="8.2" fill="#334155">Skor Otomatis,</text>
+          <text x="626" y="75" text-anchor="middle" font-size="8.2" fill="#334155">Essay &amp; Analisis</text>
+
+          <rect x="708" y="24" width="104" height="62" rx="8" fill="#0c4a6e"/>
+          <text x="760" y="48" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">6. Buku Nilai</text>
+          <text x="760" y="63" text-anchor="middle" font-size="8.2" fill="#bae6fd">E-Bantu, e-Rapor</text>
+          <text x="760" y="75" text-anchor="middle" font-size="8.2" fill="#bae6fd">&amp; Sinkron API</text>
+
+          <line x1="124" y1="55" x2="145" y2="55" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="264" y1="55" x2="285" y2="55" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="404" y1="55" x2="425" y2="55" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="544" y1="55" x2="565" y2="55" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr2)"/>
+          <line x1="684" y1="55" x2="705" y2="55" stroke="#0284c7" stroke-width="1.6" marker-end="url(#arr2)"/>
+        </svg>
+        <div class="fig-cap">Gambar 3 &mdash; Diagram Alur Pelaksanaan Ujian CBT End-to-End</div>
+      </div>
+
+      <h2 id="s-3-2">3.2 Daftar Spesifikasi Kebutuhan Fungsional (FR-01 s.d. FR-12)</h2>
+      <div class="tbl-cap">Tabel 3.1 — Spesifikasi Kebutuhan Fungsional (FR-01 s.d. FR-12)</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:9%">Kode</th><th style="width:22%">Modul</th><th>Deskripsi Kebutuhan Fungsional</th><th style="width:12%">Prioritas</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>FR-01</code></td><td>Autentikasi &amp; Profil</td><td>Login menggunakan Email / NISN / Nomor Peserta dengan <em>rate limiting</em>, <em>device binding</em> opsional, peringatan ganti password default, halaman profil dengan tab sidebar (Profil &amp; Ganti Kata Sandi + tombol show/hide), serta <em>gate</em> ketat fitur demo hanya pada non-produksi.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-02</code></td><td>Master Data &amp; RBAC</td><td>CRUD &amp; ekspor/impor Excel (<em>upsert</em>) untuk Mata Pelajaran, Kelas, Penugasan Guru-Mapel, Tahun Pelajaran, Ruang Ujian, Hari Libur, serta pengaturan hak akses dinamis per modul &amp; peran.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-03</code></td><td>Bank Soal Multimodal</td><td>Mendukung 12 tipe soal, rumus matematika KaTeX/mhchem, multi-bahasa (Arab RTL, Jawa, Jepang, dll.), wacana/stimulus, impor Word &amp; <em>Smart Paste</em>, gambar otomatis dikonversi ke <strong>WebP</strong>, serta <strong>Soal &amp; Opsi Jawaban Audio</strong> (upload MP3/WAV/M4A/OGG/AAC/WebM, <strong>rekam suara langsung via <code>MediaRecorder</code></strong>, dan auto-kompres MP3 mono 64kbps bila <code>ffmpeg</code> aktif).</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-04</code></td><td>Manajemen Ujian</td><td>Penjadwalan ujian (mapel, kelas, durasi, minimal submit, KKM, token, jadwal rilis nilai, remedial/susulan, filter agama), acak soal/opsi, serta validasi formulir penuh dalam Bahasa Indonesia.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-05</code></td><td>Portal Ujian Siswa</td><td>Pengerjaan responsif, navigasi nomor soal, penanda ragu-ragu, simpan otomatis jawaban, timer server-side, lightbox gambar, pemutar audio wacana/soal/opsi dengan proteksi <code>@click.stop</code>, serta pencatatan pelanggaran/aktivitas.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-06</code></td><td>Monitoring &amp; Dokumen Pengawas</td><td>Pemantauan status peserta real-time, reset login perangkat, tambah waktu ekstra, paksa selesai, cetak Daftar Hadir &amp; Berita Acara per ruang maupun <strong>Cetak Semua Ruang</strong> (<code>?all_rooms=1</code>).</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-07</code></td><td>Koreksi, Analisis &amp; Rekap</td><td>Skoring otomatis untuk soal objektif, koreksi manual untuk essay, analisis butir soal, serta Rekap Nilai terkelompok per ujian dengan modal detail dan ekspor <code>JSON</code>, <code>XLSX</code>, dan <code>PDF</code>.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-08</code></td><td>Buku Nilai &amp; e-Rapor</td><td>Input manual, tarik nilai dari ujian CBT (dropdown dengan fitur pencarian), impor Excel dengan pencocokan kunci natural (NISN &rarr; NIS &rarr; No. Peserta), proteksi kolom <em>field-level</em> (Ulangan Harian &amp; Praktik tidak tertimpa secara default), audit log nilai, serta ekspor E-Bantu &amp; e-Rapor.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-09</code></td><td>Sinkronisasi Antar Server</td><td>Ekspor/impor paket Buku Nilai (<code>.json</code>), Rekap Ujian CBT (<code>.json</code>), Bank Soal + media (<code>.zip</code> dengan proteksi Zip Slip), serta penarikan otomatis <strong>1-klik via API Read-Only JWT HS256</strong> dari Server Dinas.</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-10</code></td><td>E-Voting Pemilos</td><td>Pengelolaan event, DPT, kandidat, bilik suara digital yang menjaga kerahasiaan (LUBERJURDIL: tanpa relasi <code>user_id</code> pada tabel suara), serta backup/impor <code>.json</code> agregat anonim.</td><td><span class="badge">Sedang</span></td></tr>
+          <tr><td><code>FR-11</code></td><td>Pantau Server &amp; Backup</td><td>Monitoring latency DB, penggunaan RAM/Disk, job antrean, 25 baris log terakhir, ekstensi PHP (termasuk <code>redis</code>), indikator status &amp; versi <strong><code>ffmpeg</code></strong>, serta Backup &amp; Restore database (aktif melalui <code>BACKUP_ENABLED=true</code>).</td><td><span class="badge ok">Tinggi</span></td></tr>
+          <tr><td><code>FR-12</code></td><td>Akademik, BK &amp; Kesiswaan</td><td>Agenda harian, presensi siswa, jadwal piket, buku poin &amp; prestasi, catatan/surat BK, kolaborasi orang tua, SKL/Ijazah, serta laporan supervisi pimpinan.</td><td><span class="badge">Sedang</span></td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-3-3">3.3 Daftar 12 Tipe Butir Soal yang Didukung</h2>
+      <div class="tbl-cap">Tabel 3.2 — Daftar 12 Tipe Butir Soal &amp; Metode Penilaian</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:6%">No</th><th style="width:28%">Kode Tipe</th><th style="width:30%">Label Sistem</th><th>Metode Penilaian &amp; Media</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1</td><td><code>pilihan_ganda</code></td><td>Pilihan Ganda</td><td>Otomatis &bull; Teks, Gambar, Audio Soal &amp; Audio Opsi</td></tr>
+          <tr><td>2</td><td><code>pilihan_ganda_kompleks</code></td><td>Kotak Centang (MCMA)</td><td>Otomatis &bull; Teks, Gambar, Audio Soal &amp; Audio Opsi</td></tr>
+          <tr><td>3</td><td><code>benar_salah</code></td><td>Benar / Salah</td><td>Otomatis &bull; Teks, Gambar, Audio Soal</td></tr>
+          <tr><td>4</td><td><code>matrik_benar_salah</code></td><td>Matrik Benar / Salah</td><td>Otomatis per baris pernyataan</td></tr>
+          <tr><td>5</td><td><code>isian_singkat</code></td><td>Isian Singkat</td><td>Otomatis (normalisasi teks)</td></tr>
+          <tr><td>6</td><td><code>isian_angka</code></td><td>Isian Angka Toleransi</td><td>Otomatis (rentang toleransi numerik)</td></tr>
+          <tr><td>7</td><td><code>penjodohan</code></td><td>Menjodohkan</td><td>Otomatis per pasangan premis</td></tr>
+          <tr><td>8</td><td><code>penjodohan_banyak</code></td><td>Menjodohkan Banyak Pasangan</td><td>Otomatis (multi-target)</td></tr>
+          <tr><td>9</td><td><code>mengurutkan</code></td><td>Mengurutkan</td><td>Otomatis sesuai urutan benar</td></tr>
+          <tr><td>10</td><td><code>pg_kategori</code></td><td>Pilihan Ganda Kategori</td><td>Otomatis per kategori pernyataan</td></tr>
+          <tr><td>11</td><td><code>klasifikasi</code></td><td>Tarik &amp; Letakkan Klasifikasi</td><td>Otomatis per kelompok target</td></tr>
+          <tr><td>12</td><td><code>essay</code></td><td>Paragraf / Essay</td><td>Koreksi manual guru (bobot skor fleksibel)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ==================== BAB 4 ==================== -->
+    <section class="chapter page-break" id="bab-4">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 4</span>
+        <h1 class="chapter-title">Kebutuhan Non-Fungsional</h1>
+      </div>
+
+      <h2 id="s-4-1">4.1 Performa, Kapasitas &amp; Hasil Uji Beban 665 Siswa</h2>
+      <p>Sistem wajib mampu melayani minimal <strong>665 siswa serentak</strong> tanpa kehilangan suara/jawaban. Pengujian beban aktual menggunakan <em>k6</em> telah dilakukan pada profil terbatas 4 vCPU / 4 GB RAM untuk memvalidasi dampak Redis:</p>
+      <div class="tbl-cap">Tabel 4.1 — Hasil Uji Beban 665 Siswa Serentak (Dengan Redis vs Tanpa Redis)</div>
+      <table class="std">
+        <thead>
+          <tr><th>Metrik Pengujian (4 vCPU / 4 GB RAM)</th><th>Dengan Redis (Direkomendasikan)</th><th>Tanpa Redis (File Session/Cache)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Tingkat Error</td><td><strong>0,00%</strong></td><td>0,39% (13 timeout login)</td></tr>
+          <tr><td>Keberhasilan Aksi Inti</td><td><strong>663 / 663 (100%)</strong></td><td>652 / 665 (98,05%)</td></tr>
+          <tr><td>Total Durasi Pengujian</td><td><strong>1m 30s</strong></td><td>1m 52s</td></tr>
+          <tr><td>Latensi Aksi Vote / Submit p(95)</td><td><strong>9,97 detik</strong></td><td>13,53 detik</td></tr>
+          <tr><td>Latensi Keseluruhan p(95)</td><td><strong>31,66 detik</strong></td><td>36,54 detik</td></tr>
+        </tbody>
+      </table>
+      <div class="note">Pada server target produksi <strong>8 Core CPU / 16 GB RAM + Redis + MySQL Pool 4 GB + PHP-FPM 120 worker</strong>, kapasitas aman memiliki headroom memori ~3,8 GB untuk menangani lonjakan 665–700+ siswa serentak.</div>
+
+      <h2 id="s-4-2">4.2 Keamanan Sistem &amp; Kepatuhan Audit</h2>
+      <div class="tbl-cap">Tabel 4.2 — Ringkasan Kontrol Keamanan Aplikasi &amp; Dependensi</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:28%">Aspek Keamanan</th><th>Implementasi pada Espero CBT</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Autentikasi &amp; Sesi</td><td>Hashing password Bcrypt, proteksi CSRF, <em>rate limiting</em> login &amp; API, blokir overwrite password siswa, <code>quickLogin()</code> diblokir di produksi &amp; disembunyikan otomatis.</td></tr>
+          <tr><td>Keamanan API Sinkronisasi</td><td>JWT HS256 (masa berlaku 15 menit, <code>scope: sync:read</code>), kunci bertanda domain terpisah, verifikasi <code>hash_equals</code>, IP allowlist opsional, read-only, dan <code>AuditLog</code>.</td></tr>
+          <tr><td>Endpoint Uji Beban</td><td><code>/api/load-test/*</code> nonaktif secara default (<code>LOAD_TEST_ENABLED=false</code>) dan hanya teregistrasi pada lingkungan <code>local</code>/<code>testing</code>.</td></tr>
+          <tr><td>Keamanan Berkas &amp; Path</td><td>Proteksi <em>Zip Slip</em> pada impor Bank Soal <code>.zip</code>, validasi MIME/ekstensi pada upload gambar/audio, dan pengecekan pemisah direktori pada <code>DocsController</code>.</td></tr>
+          <tr><td>Header HTTP &amp; Escaping</td><td><code>X-Content-Type-Options: nosniff</code>, <code>X-Frame-Options: SAMEORIGIN</code>, <code>Referrer-Policy</code>, <code>Permissions-Policy</code>, dan escaping Blade <code>{{ }}</code> / <code>e()</code>.</td></tr>
+          <tr><td>Audit Dependensi</td><td><code>composer audit</code>: <strong>0 Security Vulnerability Advisories</strong> (Laravel <code>13.50.0</code>, Livewire <code>4.4.14</code>, Symfony <code>8.2.2</code>).</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-4-3">4.3 Ketersediaan, Backup &amp; Pemulihan Bencana</h2>
+      <ul>
+        <li>Fitur Backup &amp; Restore database MySQL tersedia pada panel Admin (<code>BACKUP_ENABLED=true</code>).</li>
+        <li>Pada topologi 2 Disk, seluruh media soal (<code>storage/app/public</code>) dan backup database (<code>storage/app/backups</code>) ditempatkan pada <strong>Disk 2 (100 GB, <code>/data</code>)</strong> melalui <code>link-data-disk.sh</code> agar tetap aman saat Disk 1 (<code>.vhdx</code>) diperbarui.</li>
+        <li>Konfigurasi Redis menggunakan <code>save ""</code> dan <code>appendonly no</code> untuk menghilangkan jeda I/O saat ujian berlangsung.</li>
+      </ul>
+
+      <h2 id="s-4-4">4.4 Kegunaan, Multi-Bahasa &amp; Kompatibilitas</h2>
+      <ul>
+        <li>Seluruh pesan validasi form otomatis tampil dalam <strong>Bahasa Indonesia</strong> yang jelas melalui <code>lang/id/validation.php</code>.</li>
+        <li>Mendukung tampilan responsif desktop, laptop, tablet, dan ponsel (Chrome, Edge, Firefox, Safari versi modern).</li>
+        <li>Mendukung aksara multi-bahasa (Latin, Arab RTL, Jawa, Jepang/Furigana) serta notasi matematika KaTeX/mhchem.</li>
+      </ul>
+    </section>
+
+    <!-- ==================== BAB 5 ==================== -->
+    <section class="chapter page-break" id="bab-5">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 5</span>
+        <h1 class="chapter-title">Spesifikasi Antarmuka Eksternal</h1>
+      </div>
+
+      <h2 id="s-5-1">5.1 Antarmuka Pengguna (Web UI)</h2>
+      <p>Antarmuka web dirancang modern dengan dukungan mode terang/gelap (<em>dark mode</em>), komponen pencarian dropdown (<code>x-searchable-select</code>), navigasi sidebar terstruktur per peran, serta halaman cetak bersih (Daftar Hadir, Berita Acara, Kartu Peserta, dan Naskah Soal).</p>
+
+      <h2 id="s-5-2">5.2 Antarmuka API Sinkronisasi (JWT HS256)</h2>
+      <div class="figure-box" id="fig-4">
+        <svg viewBox="0 0 820 120" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Alur Sinkronisasi API JWT HS256">
+          <defs>
+            <marker id="arr3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#0c4a6e"/>
+            </marker>
+          </defs>
+          <rect x="20" y="20" width="220" height="80" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+          <text x="130" y="47" text-anchor="middle" font-size="11" font-weight="800" fill="#0c4a6e">SERVER HOSTING MANDIRI</text>
+          <text x="130" y="64" text-anchor="middle" font-size="9" fill="#334155">ekosistem.smp2wonosari.sch.id</text>
+          <text x="130" y="80" text-anchor="middle" font-size="8.6" font-weight="700" fill="#0284c7">Klien Penerima (1-Klik Tarik)</text>
+
+          <rect x="580" y="20" width="220" height="80" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.6"/>
+          <text x="690" y="47" text-anchor="middle" font-size="11" font-weight="800" fill="#065f46">SERVER DINAS PENDIDIKAN</text>
+          <text x="690" y="64" text-anchor="middle" font-size="8.3" fill="#334155">...pendidikan.gunungkidulkab.go.id</text>
+          <text x="690" y="80" text-anchor="middle" font-size="8.6" font-weight="700" fill="#047857">Sumber Read-Only (AuditLog)</text>
+
+          <line x1="244" y1="38" x2="574" y2="38" stroke="#0c4a6e" stroke-width="1.5" marker-end="url(#arr3)"/>
+          <text x="410" y="32" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0c4a6e">1. POST /api/v1/sync/token (API Key)</text>
+
+          <line x1="574" y1="62" x2="244" y2="62" stroke="#059669" stroke-width="1.5" marker-end="url(#arr3)"/>
+          <text x="410" y="56" text-anchor="middle" font-size="8.8" font-weight="700" fill="#047857">2. Bearer JWT HS256 (TTL 15 menit, scope: sync:read)</text>
+
+          <line x1="244" y1="86" x2="574" y2="86" stroke="#0c4a6e" stroke-width="1.5" marker-end="url(#arr3)"/>
+          <text x="410" y="100" text-anchor="middle" font-size="8.8" font-weight="700" fill="#0c4a6e">3. GET /ping | /rekap | /gradebooks | /pemilos (JSON)</text>
+        </svg>
+        <div class="fig-cap">Gambar 4 &mdash; Diagram Alur Sinkronisasi Nilai Antar Server via API JWT HS256</div>
+      </div>
+
+      <div class="tbl-cap">Tabel 5.1 — Spesifikasi Endpoint API Sinkronisasi (<code>/api/v1/sync/*</code>)</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:10%">Method</th><th style="width:26%">Endpoint</th><th style="width:16%">Rate Limit</th><th>Fungsi &amp; Keamanan</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>POST</code></td><td><code>/api/v1/sync/token</code></td><td>10 req / menit</td><td>Menukar <code>API Key</code> menjadi Bearer JWT HS256 (masa berlaku 15 menit, <code>scope: sync:read</code>).</td></tr>
+          <tr><td><code>GET</code></td><td><code>/api/v1/sync/ping</code></td><td>30 req / menit</td><td>Uji konektivitas dan verifikasi identitas sekolah sumber (wajib Bearer JWT).</td></tr>
+          <tr><td><code>GET</code></td><td><code>/api/v1/sync/rekap</code></td><td>30 req / menit</td><td>Mengambil paket rekap nilai per ujian CBT beserta <code>kelas_names</code> &amp; <code>kategori_evaluasi</code>.</td></tr>
+          <tr><td><code>GET</code></td><td><code>/api/v1/sync/gradebooks</code></td><td>30 req / menit</td><td>Mengambil data Buku Nilai untuk sinkronisasi terkontrol tanpa menimpa ulangan harian.</td></tr>
+          <tr><td><code>GET</code></td><td><code>/api/v1/sync/pemilos</code></td><td>30 req / menit</td><td>Mengambil rekap agregat suara anonim E-Voting Pemilos (tanpa identitas pemilih).</td></tr>
+        </tbody>
+      </table>
+
+      <h2 id="s-5-3">5.3 Format Pertukaran File &amp; Penyimpanan Dual-Disk</h2>
+      <p>Selain API, sistem mendukung pertukaran data luring dalam format <code>.xlsx</code> (Master Data &amp; Buku Nilai), <code>.json</code> (Paket Rekap Ujian, Buku Nilai, Pemilos), <code>.zip</code> (Bank Soal beserta media), serta <code>.pdf</code> (dokumen administrasi &amp; rekap). Untuk media soal audio, didukung format <code>mp3</code>, <code>wav</code>, <code>m4a</code>, <code>ogg</code>, <code>aac</code>, dan <code>webm</code>.</p>
+      <div class="tbl-cap">Tabel 5.2 — Perbandingan Skema Penyimpanan VHDX (1 Disk vs 2 Disk)</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:22%">Aspek</th><th>Tipe 1: Harddisk Jadi Satu (1 Disk)</th><th>Tipe 2: Harddisk Jadi 2 (Rekomendasi Dinas)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Alokasi Disk 1</td><td><strong>100 GB Dynamic</strong> (OS + App + DB + Media + Backup)</td><td><strong>15–20 GB Dynamic</strong> (OS + App; ukuran riil compact &plusmn;4–6 GB)</td></tr>
+          <tr><td>Alokasi Disk 2</td><td>Tidak ada</td><td><strong>100 GB</strong> (<code>ext4</code>, mount <code>/data</code> untuk Media &amp; Backup)</td></tr>
+          <tr><td>Isolasi Data</td><td>Menyatu pada satu file <code>.vhdx</code></td><td>Terpisah penuh; pembaruan Disk 1 tidak menghapus Disk 2</td></tr>
+          <tr><td>Skrip Otomasi</td><td><code>deploy/debian-vhd/setup-vhd.sh</code></td><td><code>setup-vhd.sh</code> + <code>link-data-disk.sh</code></td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ==================== BAB 6 ==================== -->
+    <section class="chapter page-break" id="bab-6">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 6</span>
+        <h1 class="chapter-title">Gambaran Model &amp; Entitas Data Utama</h1>
+      </div>
+      <p>Basis data relasional menggunakan <strong>MySQL</strong> dengan collation <code>utf8mb4_unicode_ci</code> untuk mendukung karakter multi-bahasa dan emoji secara penuh. Tabel berikut merangkum entitas inti sistem:</p>
+
+      <div class="tbl-cap">Tabel 6.1 — Entitas Basis Data Utama (MySQL <code>utf8mb4</code>)</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:24%">Nama Tabel</th><th>Deskripsi Peran &amp; Kolom Kunci</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>users</code></td><td>Akun pengguna lintas peran (<code>role</code>, <code>email</code>, <code>nomor_induk</code>/NISN, <code>nis</code>, <code>nomor_peserta</code>, <code>kelas_id</code>, <code>is_active</code>).</td></tr>
+          <tr><td><code>kelas</code>, <code>mata_pelajaran</code>, <code>guru_mapel</code></td><td>Master data rombongan belajar, mata pelajaran (termasuk kode agama/mulok), dan relasi pengampu guru.</td></tr>
+          <tr><td><code>role_permissions</code></td><td>Konfigurasi hak akses dinamis per peran dan modul sistem.</td></tr>
+          <tr><td><code>wacana</code>, <code>soal</code>, <code>soal_opsi</code></td><td>Bank soal multimodal. Kolom <code>media_path</code> digunakan bersama untuk gambar WebP maupun berkas audio MP3/WAV/M4A/OGG/WebM.</td></tr>
+          <tr><td><code>ujian</code>, <code>ujian_kelas</code>, <code>ujian_soal</code></td><td>Jadwal ujian, token, durasi, aturan acak, KKM, peserta kelas, dan daftar soal beserta bobot override.</td></tr>
+          <tr><td><code>exam_attempts</code>, <code>exam_answers</code></td><td>Sesi pengerjaan siswa, status submit, waktu ekstra, pelanggaran, jawaban tersimpan, dan skor otomatis/essay.</td></tr>
+          <tr><td><code>gradebooks</code>, <code>gradebook_entries</code>, <code>grade_audit_logs</code></td><td>Buku Nilai guru (Ulangan Harian/Sumatif, SAS Tes, SAS Non-Tes/Praktik) lengkap dengan riwayat audit perubahan nilai.</td></tr>
+          <tr><td><code>pemilos_events</code>, <code>pemilos_dpts</code>, <code>pemilos_kandidats</code>, <code>pemilos_votes</code></td><td>Modul E-Voting Pemilos; tabel <code>pemilos_votes</code> dirancang tanpa <code>user_id</code> demi prinsip kerahasiaan suara.</td></tr>
+          <tr><td><code>cbt_settings</code>, <code>audit_logs</code></td><td>Pengaturan aplikasi (termasuk token API sync, banner password default) dan jejak audit keamanan.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <!-- ==================== BAB 7 ==================== -->
+    <section class="chapter" id="bab-7">
+      <div class="chapter-head">
+        <span class="chapter-num">BAB 7</span>
+        <h1 class="chapter-title">Matriks Ketertelusuran &amp; Kriteria Penerimaan</h1>
+      </div>
+      <div class="tbl-cap">Tabel 7.1 — Matriks Kriteria Penerimaan &amp; Status Verifikasi</div>
+      <table class="std">
+        <thead>
+          <tr><th style="width:12%">Kode FR</th><th style="width:32%">Kriteria Penerimaan</th><th style="width:30%">Metode / Bukti Pengujian</th><th style="width:14%">Status</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>FR-01</code></td><td>Login aman, <code>quickLogin</code> terkunci di produksi, profil &amp; ganti password berfungsi.</td><td>Audit kode &amp; PHPUnit Auth</td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>FR-03</code></td><td>Upload/rekam audio pada soal &amp; opsi tersimpan dan dapat diputar di halaman siswa.</td><td><code>SoalAudioMediaTest</code> + <code>GuruBankSoalTest</code></td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>FR-06</code></td><td>Cetak naskah audio tidak rusak, daftar hadir &amp; berita acara mendukung semua ruang.</td><td><code>CetakSoalUjianTest</code></td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>FR-07</code> &amp; <code>FR-08</code></td><td>Rekap per ujian, impor Excel &amp; proteksi field-level Buku Nilai berjalan akurat.</td><td><code>ExamRekapSyncTest</code> + <code>GradebookSyncTest</code></td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>FR-09</code></td><td>Token JWT HS256 (15 menit) dan endpoint <code>/api/v1/sync/*</code> berjalan read-only &amp; tercatat.</td><td><code>SyncApiTest</code></td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>FR-10</code></td><td>E-Voting menjaga anonimitas suara &amp; round-trip backup/import JSON berhasil.</td><td><code>PemilosEvotingTest</code> + <code>PemilosBackupTest</code></td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>NFR-01</code></td><td>665 siswa serentak dengan Redis menghasilkan 0,00% error pada uji beban 4C/4G.</td><td>k6 Benchmark (<code>tests/k6/data/index.html</code>)</td><td><span class="badge ok">Terverifikasi</span></td></tr>
+          <tr><td><code>NFR-02</code></td><td>Seluruh dependensi Composer bebas kerentanan diketahui.</td><td><code>composer audit</code> (0 advisories)</td><td><span class="badge ok">Terverifikasi</span></td></tr>
+        </tbody>
+      </table>
+
+      <div class="doc-foot">
+        <span>Kode Dokumen: <code>SRS-ESPERO-CBT-2026-01</code> &bull; Versi 1.0</span>
+        <span>Espero CBT &bull; 30 Desember 2026</span>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
