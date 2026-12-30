@@ -8,15 +8,19 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('exam_attempts', function (Blueprint $table) {
-            $table->unsignedInteger('extra_minutes')->default(0)->after('violation_count');
-        });
+        if (! Schema::hasColumn('exam_attempts', 'extra_minutes')) {
+            Schema::table('exam_attempts', function (Blueprint $table) {
+                $table->unsignedInteger('extra_minutes')->default(0)->after('violation_count');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('exam_attempts', function (Blueprint $table) {
-            $table->dropColumn('extra_minutes');
-        });
+        if (Schema::hasColumn('exam_attempts', 'extra_minutes')) {
+            Schema::table('exam_attempts', function (Blueprint $table) {
+                $table->dropColumn('extra_minutes');
+            });
+        }
     }
 };

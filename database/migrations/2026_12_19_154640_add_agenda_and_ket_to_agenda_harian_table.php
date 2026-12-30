@@ -9,15 +9,23 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('agenda_harian', function (Blueprint $table): void {
-            $table->text('agenda')->nullable()->after('absensi_sesi_id');
-            $table->text('ket')->nullable()->after('evaluasi');
+            if (! Schema::hasColumn('agenda_harian', 'agenda')) {
+                $table->text('agenda')->nullable()->after('absensi_sesi_id');
+            }
+            if (! Schema::hasColumn('agenda_harian', 'ket')) {
+                $table->text('ket')->nullable()->after('evaluasi');
+            }
         });
     }
 
     public function down(): void
     {
         Schema::table('agenda_harian', function (Blueprint $table): void {
-            $table->dropColumn(['agenda', 'ket']);
+            foreach (['agenda', 'ket'] as $col) {
+                if (Schema::hasColumn('agenda_harian', $col)) {
+                    $table->dropColumn($col);
+                }
+            }
         });
     }
 };
