@@ -550,10 +550,12 @@ Route::prefix('evoting')->name('evoting.')->group(function () {
     });
 });
 
-// Endpoint Uji Beban & Simulasi k6 (High-Concurrency Load Testing)
-Route::prefix('api/load-test')->name('load-test.')->group(function () {
-    Route::post('/login', [LoadTestController::class, 'login'])->name('login');
-    Route::post('/start-exam', [LoadTestController::class, 'startExam'])->name('start-exam');
-    Route::post('/save-answer', [LoadTestController::class, 'saveAnswer'])->name('save-answer');
-    Route::post('/finish-exam', [LoadTestController::class, 'finishExam'])->name('finish-exam');
-});
+// Endpoint Uji Beban & Simulasi k6 (Nonaktif di produksi kecuali LOAD_TEST_ENABLED=true di local/testing)
+if (app()->environment(['local', 'testing']) && (bool) config('cbt.load_test_enabled', false)) {
+    Route::prefix('api/load-test')->name('load-test.')->middleware(['throttle:600,1'])->group(function () {
+        Route::post('/login', [LoadTestController::class, 'login'])->name('login');
+        Route::post('/start-exam', [LoadTestController::class, 'startExam'])->name('start-exam');
+        Route::post('/save-answer', [LoadTestController::class, 'saveAnswer'])->name('save-answer');
+        Route::post('/finish-exam', [LoadTestController::class, 'finishExam'])->name('finish-exam');
+    });
+}

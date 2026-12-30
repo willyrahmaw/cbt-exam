@@ -71,4 +71,14 @@ return [
     */
     'sync_allowed_ips' => (string) env('SYNC_ALLOWED_IPS', ''),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Aktifkan Endpoint Uji Beban (/api/load-test/*)
+    |--------------------------------------------------------------------------
+    |
+    | Default nonaktif demi keamanan. Hanya aktif bila diset true di lokal/staging.
+    |
+    */
+    'load_test_enabled' => (bool) env('LOAD_TEST_ENABLED', false),
+
 ];

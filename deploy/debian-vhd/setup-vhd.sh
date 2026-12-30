@@ -36,22 +36,22 @@ apt-get install -y -qq hyperv-daemons 2>/dev/null || true
 systemctl enable --now hyperv-daemons.service 2>/dev/null || true
 systemctl enable --now hv-kvp-daemon.service hv-vss-daemon.service hv-fcopy-daemon.service 2>/dev/null || true
 
-# Pastikan PHP >= 8.3 (Laravel 13 membutuhkan PHP 8.3+; Debian 12 default-nya PHP 8.2)
+# Pastikan PHP >= 8.4.1 (dependensi Symfony 8.2 / composer.lock membutuhkan PHP >= 8.4.1)
 NEED_SURY=false
 if command -v php >/dev/null 2>&1; then
-    if ! php -r 'exit(version_compare(PHP_VERSION, "8.3.0", ">=") ? 0 : 1);'; then
+    if ! php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);'; then
         NEED_SURY=true
     fi
 else
     # Cek versi kandidat php-cli di repo bawaan Debian
     CANDIDATE_VER=$(apt-cache policy php-cli | awk '/Candidate:/ {print $2}' | grep -oE '[0-9]+\.[0-9]+' | head -n1 || true)
-    if [[ -z "$CANDIDATE_VER" ]] || awk "BEGIN {exit !($CANDIDATE_VER < 8.3)}"; then
+    if [[ -z "$CANDIDATE_VER" ]] || awk "BEGIN {exit !($CANDIDATE_VER < 8.4)}"; then
         NEED_SURY=true
     fi
 fi
 
 if [[ "$NEED_SURY" == "true" ]]; then
-    echo "==> Menambahkan repositori Sury PHP 8.4 (PHP bawaan < 8.3)..."
+    echo "==> Menambahkan repositori Sury PHP 8.4 (PHP bawaan < 8.4.1)..."
     mkdir -p /etc/apt/keyrings
     curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg
     CODENAME=$(lsb_release -sc)
@@ -128,8 +128,28 @@ fi
 if ! grep -qE '^SYNC_API_TOKEN=' "$APP_DIR/.env"; then
     echo "SYNC_API_TOKEN=" >> "$APP_DIR/.env"
 fi
+if ! grep -qE '^SYNC_ALLOWED_IPS=' "$APP_DIR/.env"; then
+    echo "SYNC_ALLOWED_IPS=" >> "$APP_DIR/.env"
+fi
+if grep -qE '^LOAD_TEST_ENABLED=' "$APP_DIR/.env"; then
+    sed -i "s|^LOAD_TEST_ENABLED=.*|LOAD_TEST_ENABLED=false|" "$APP_DIR/.env"
+else
+    echo "LOAD_TEST_ENABLED=false" >> "$APP_DIR/.env"
+fi
 
-if [[ "$USE_REDIS" != "true" ]]; then
+if [[ "$USE_REDIS" == "true" ]]; then
+    sed -i "s|^CACHE_STORE=.*|CACHE_STORE=redis|" "$APP_DIR/.env"
+    sed -i "s|^SESSION_DRIVER=.*|SESSION_DRIVER=redis|" "$APP_DIR/.env"
+    sed -i "s|^QUEUE_CONNECTION=.*|QUEUE_CONNECTION=sync|" "$APP_DIR/.env"
+    sed -i "s|^REDIS_CLIENT=.*|REDIS_CLIENT=phpredis|" "$APP_DIR/.env"
+    sed -i "s|^CBT_SHARED_CACHE=.*|CBT_SHARED_CACHE=auto|" "$APP_DIR/.env"
+    grep -qE '^CACHE_STORE=' "$APP_DIR/.env" || echo "CACHE_STORE=redis" >> "$APP_DIR/.env"
+    grep -qE '^SESSION_DRIVER=' "$APP_DIR/.env" || echo "SESSION_DRIVER=redis" >> "$APP_DIR/.env"
+    grep -qE '^REDIS_CLIENT=' "$APP_DIR/.env" || echo "REDIS_CLIENT=phpredis" >> "$APP_DIR/.env"
+    grep -qE '^REDIS_HOST=' "$APP_DIR/.env" || echo "REDIS_HOST=127.0.0.1" >> "$APP_DIR/.env"
+    grep -qE '^REDIS_PORT=' "$APP_DIR/.env" || echo "REDIS_PORT=6379" >> "$APP_DIR/.env"
+    grep -qE '^CBT_SHARED_CACHE=' "$APP_DIR/.env" || echo "CBT_SHARED_CACHE=auto" >> "$APP_DIR/.env"
+else
     sed -i "s|^CACHE_STORE=.*|CACHE_STORE=file|" "$APP_DIR/.env"
     sed -i "s|^SESSION_DRIVER=.*|SESSION_DRIVER=file|" "$APP_DIR/.env"
     sed -i "s|^QUEUE_CONNECTION=.*|QUEUE_CONNECTION=sync|" "$APP_DIR/.env"
@@ -217,10 +237,10 @@ if grep -qE '^\s*#\s*multi_accept\s+on;' /etc/nginx/nginx.conf; then
     sed -i -E 's/^\s*#\s*multi_accept\s+on;/\tmulti_accept on;/' /etc/nginx/nginx.conf
 fi
 
-# Auto-tuning aman agar tidak OOM / 502 saat 700 siswa serentak
+# Auto-tuning aman agar tidak OOM / 502 saat 665-700 siswa serentak
 TOTAL_RAM_MB=$(awk '/MemTotal/ {printf "%d", $2/1024}' /proc/meminfo)
 if [[ "$TOTAL_RAM_MB" -ge 12288 ]]; then
-    # Profil 8 vCPU / 16 GB RAM: ~4.8G MariaDB + ~6.0G PHP-FPM + 1.0G Redis + 1.2G OS = ~13G peak (sisa ~3G aman)
+    # Profil 8 vCPU / 16 GB RAM: ~4G MariaDB + ~6G PHP-FPM + 1G Redis + 1.2G OS (sangat lega)
     FPM_MAX_CHILDREN=120
     FPM_START=32
     FPM_MIN_SPARE=24
@@ -234,17 +254,33 @@ if [[ "$TOTAL_RAM_MB" -ge 12288 ]]; then
     DB_POOL_INSTANCES=4
     DB_MAX_CONN=400
     REDIS_MAXMEM="1024mb"
+elif [[ "$TOTAL_RAM_MB" -ge 7168 ]]; then
+    # Profil 4-8 vCPU / 8 GB RAM
+    FPM_MAX_CHILDREN=80
+    FPM_START=20
+    FPM_MIN_SPARE=12
+    FPM_MAX_SPARE=28
+    FPM_MAX_REQ=800
+    OPCACHE_MEM=256
+    OPCACHE_STR=32
+    OPCACHE_JIT="1255"
+    OPCACHE_JIT_MEM="64M"
+    DB_POOL_SIZE="2G"
+    DB_POOL_INSTANCES=2
+    DB_MAX_CONN=300
+    REDIS_MAXMEM="512mb"
 else
-    FPM_MAX_CHILDREN=60
-    FPM_START=8
-    FPM_MIN_SPARE=4
-    FPM_MAX_SPARE=16
+    # Profil 4 vCPU / 4 GB RAM: start_servers=16 mencegah antrean fork saat 665 siswa login serentak
+    FPM_MAX_CHILDREN=45
+    FPM_START=16
+    FPM_MIN_SPARE=8
+    FPM_MAX_SPARE=20
     FPM_MAX_REQ=500
     OPCACHE_MEM=256
     OPCACHE_STR=32
     OPCACHE_JIT="disable"
     OPCACHE_JIT_MEM="0"
-    DB_POOL_SIZE="1G"
+    DB_POOL_SIZE="768M"
     DB_POOL_INSTANCES=1
     DB_MAX_CONN=200
     REDIS_MAXMEM="256mb"
@@ -343,10 +379,20 @@ systemctl enable --now nginx
 systemctl reload nginx
 
 LAN_IP=$(grep -E '^APP_URL=' "$APP_DIR/.env" | cut -d'=' -f2-)
+ACTIVE_CACHE=$(grep -E '^CACHE_STORE=' "$APP_DIR/.env" | cut -d'=' -f2-)
+ACTIVE_SESSION=$(grep -E '^SESSION_DRIVER=' "$APP_DIR/.env" | cut -d'=' -f2-)
+REDIS_EXT_STATUS=$(php -r 'echo extension_loaded("redis") ? "OK" : "MISSING";')
+REDIS_PING_STATUS="NONAKTIF"
+if [[ "$USE_REDIS" == "true" ]]; then
+    REDIS_PING_STATUS=$(redis-cli ping 2>/dev/null || echo "GAGAL")
+fi
 echo ""
 echo "=================================================================="
 echo " CBT Debian VHDX (Hyper-V) siap! Otomatis aktif saat VM menyala."
-echo " PHP: ${PHP_VER} | Redis: ${USE_REDIS} | DB: ${DB_NAME}"
+echo " PHP: ${PHP_VER} | RAM: ${TOTAL_RAM_MB} MB | FPM max_children: ${FPM_MAX_CHILDREN} (start: ${FPM_START})"
+echo " DB: ${DB_NAME} (pool: ${DB_POOL_SIZE}, max_conn: ${DB_MAX_CONN})"
+echo " Redis: ${USE_REDIS} (ping: ${REDIS_PING_STATUS}, ext phpredis: ${REDIS_EXT_STATUS})"
+echo " CACHE_STORE=${ACTIVE_CACHE} | SESSION_DRIVER=${ACTIVE_SESSION}"
 echo " Alamat APP_URL saat ini: ${LAN_IP}"
 echo ""
 echo " Interface Ethernet terdeteksi (untuk setup 2 Ethernet / Dual-NIC):"

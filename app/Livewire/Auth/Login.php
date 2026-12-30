@@ -109,6 +109,8 @@ class Login extends Component
      */
     public function quickLogin(int $userId): mixed
     {
+        abort_unless((bool) config('cbt.demo_mode', false) && ! app()->isProduction(), 403, 'Fitur login cepat hanya tersedia pada mode demo lokal.');
+
         $user = User::find($userId);
 
         if (! $user) {
@@ -266,10 +268,10 @@ class Login extends Component
 
         $passwordMatches = Hash::check($this->password, (string) $user->password);
 
-        // Jika siswa dan password yang dimasukkan sesuai dengan nomor induk (NISN pada kartu peserta)
-        // atau password default, izinkan masuk dan sinkronkan hash password.
-        if (! $passwordMatches && $user->role === 'siswa') {
-            $defaultPassword = CbtSetting::get('default_password', 'password123');
+        // Hanya izinkan inisialisasi password awal bila hash password siswa memang masih kosong.
+        // Password yang sudah tersimpan / diganti siswa tidak pernah ditimpa diam-diam.
+        if (! $passwordMatches && $user->role === 'siswa' && empty($user->password)) {
+            $defaultPassword = (string) CbtSetting::get('default_password', 'password123');
             if (
                 (! empty($user->nomor_induk) && $this->password === $user->nomor_induk) ||
                 $this->password === 'password' ||
