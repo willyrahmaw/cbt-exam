@@ -39,6 +39,9 @@
                     + Tambah Paslon
                 </button>
             @elseif ($activeTab === 'hasil' && $selectedEvent)
+                <button type="button" wire:click="exportBackupJson" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shadow-xs">
+                    Backup (.json)
+                </button>
                 <button type="button" wire:click="exportHasilExcel" class="px-3.5 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 hover:bg-neutral-50 dark:hover:bg-neutral-800 text-xs font-bold cursor-pointer">
                     Export Hasil (.xlsx)
                 </button>
@@ -46,6 +49,14 @@
                     Cetak Berita Acara
                 </a>
             @elseif ($activeTab === 'events')
+                <button type="button" wire:click="openImportBackupModal" class="px-3.5 py-2 rounded-xl border border-sky-300 dark:border-sky-700 bg-sky-50 dark:bg-sky-950/40 text-sky-800 dark:text-sky-200 hover:bg-sky-100 text-xs font-bold cursor-pointer">
+                    Import Backup (.json)
+                </button>
+                @if ($selectedEvent)
+                    <button type="button" wire:click="exportBackupJson" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold cursor-pointer shadow-xs">
+                        Backup (.json)
+                    </button>
+                @endif
                 <button type="button" wire:click="openCreateEvent" class="px-4 py-2 rounded-xl bg-primary hover:bg-primary-700 text-white text-xs font-bold cursor-pointer shadow-xs">
                     + Buat Event Pemilos
                 </button>
@@ -885,6 +896,56 @@
                     <div class="flex justify-end gap-2 pt-3 border-t border-neutral-100 dark:border-neutral-800">
                         <button type="button" wire:click="$set('isKandidatModalOpen', false)" class="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer">Batal</button>
                         <button type="submit" class="px-5 py-2 rounded-xl bg-primary text-white font-bold cursor-pointer">Simpan Paslon</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    <!-- Modal Import Backup JSON Pemilos -->
+    @if ($isImportBackupModalOpen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl w-full max-w-lg overflow-hidden">
+                <div class="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-neutral-900 dark:text-white">Import Backup Pemilos (.json)</h3>
+                        <p class="text-xs text-neutral-500 mt-0.5">Membuat event baru dari file backup Server Dinas (tidak menimpa event yang ada).</p>
+                    </div>
+                    <button type="button" wire:click="closeImportBackupModal" class="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <form wire:submit.prevent="importBackupJson" class="p-5 space-y-4 text-xs">
+                    <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 text-emerald-900 dark:text-emerald-200 space-y-1">
+                        <p class="font-bold">Jaminan Kerahasiaan (LUBERJURDIL)</p>
+                        <p>Data suara disimpan sebagai agregat anonim per paslon tanpa <code>user_id</code> maupun urutan waktu memilih. DPT dicocokkan otomatis lewat <code>NISN &rarr; NIS &rarr; No. Peserta</code>.</p>
+                    </div>
+
+                    <div>
+                        <label class="block font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Pilih File Backup (.json)</label>
+                        <input
+                            type="file"
+                            wire:model="backupJsonFile"
+                            accept=".json,application/json"
+                            class="block w-full text-xs text-neutral-600 dark:text-neutral-300 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-900 file:text-white border border-neutral-300 dark:border-neutral-700 rounded-xl bg-white dark:bg-neutral-800 cursor-pointer"
+                        >
+                        @error('backupJsonFile')
+                            <p class="text-rose-600 font-semibold mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <div class="flex justify-end gap-2 pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                        <button type="button" wire:click="closeImportBackupModal" class="px-4 py-2 rounded-xl border border-neutral-300 dark:border-neutral-700 font-semibold cursor-pointer">Batal</button>
+                        <button
+                            type="submit"
+                            wire:loading.attr="disabled"
+                            wire:target="importBackupJson,backupJsonFile"
+                            class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                        >
+                            <span wire:loading.remove wire:target="importBackupJson">Import Backup</span>
+                            <span wire:loading wire:target="importBackupJson">Mengimpor...</span>
+                        </button>
                     </div>
                 </form>
             </div>

@@ -13,9 +13,11 @@ use App\Models\PemilosVote;
 use App\Models\PemilosVoter;
 use App\Models\User;
 use App\Services\ImageOptimizerService;
+use App\Services\PemilosBackupService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
@@ -87,6 +89,12 @@ class Index extends Component
     public $kandidat_foto = null;
 
     public ?string $kandidat_current_foto = null;
+
+    // Modal Import Backup JSON Pemilos
+    public bool $isImportBackupModalOpen = false;
+
+    /** @var TemporaryUploadedFile|null */
+    public $backupJsonFile = null;
 
     // Filter DPT
     public string $dptSearch = '';
@@ -387,6 +395,99 @@ class Index extends Component
             'type' => 'success',
             'title' => 'Putaran Kedua Siap',
             'message' => "Putaran pertama ditutup & \"{$runoffEvent->judul}\" dibuat dengan {$tied->count()} paslon seri + DPT & token baru otomatis siap cetak!",
+        ]);
+    }
+
+    public function exportBackupJson(PemilosBackupService $backupService)
+    {
+        if (! $this->selectedEventId) {
+            return null;
+        }
+
+        $event = PemilosEvent::findOrFail($this->selectedEventId);
+        $package = $backupService->exportEvent($event);
+        $fileName = 'backup-pemilos-'.Str::slug($event->judul).'-'.date('Ymd-His').'.json';
+
+        AuditLog::record(
+            'pemilos.backup_exported',
+            "Mengekspor backup JSON event Pemilos: {$event->judul}",
+            'pemilos_events',
+            $event->id
+        );
+
+        return response()->streamDownload(function () use ($package): void {
+            echo json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        }, $fileName, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+        ]);
+    }
+
+    public function openImportBackupModal(): void
+    {
+        $this->backupJsonFile = null;
+        $this->resetValidation('backupJsonFile');
+        $this->isImportBackupModalOpen = true;
+    }
+
+    public function closeImportBackupModal(): void
+    {
+        $this->isImportBackupModalOpen = false;
+        $this->backupJsonFile = null;
+        $this->resetValidation('backupJsonFile');
+    }
+
+    public function importBackupJson(PemilosBackupService $backupService): void
+    {
+        $this->validate([
+            'backupJsonFile' => ['required', 'file', 'mimes:json,txt', 'max:20480'],
+        ], [
+            'backupJsonFile.required' => 'Pilih file backup Pemilos (.json) terlebih dahulu.',
+            'backupJsonFile.mimes' => 'Format file harus .json.',
+            'backupJsonFile.max' => 'Ukuran file maksimal 20 MB.',
+        ]);
+
+        $raw = (string) file_get_contents($this->backupJsonFile->getRealPath());
+        $payload = json_decode($raw, true);
+
+        if (! is_array($payload)) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'File JSON Tidak Valid',
+                'message' => 'Isi file backup tidak dapat dibaca sebagai JSON yang sah.',
+            ]);
+
+            return;
+        }
+
+        /** @var User|null $actor */
+        $actor = Auth::user();
+
+        try {
+            $result = $backupService->importPackage($payload, $actor);
+        } catch (\Throwable $e) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Impor Backup Gagal',
+                'message' => $e->getMessage(),
+            ]);
+
+            return;
+        }
+
+        AuditLog::record(
+            'pemilos.backup_imported',
+            "Mengimpor backup Pemilos: {$result['event_title']} ({$result['kandidat_count']} paslon, {$result['dpt_matched']} DPT, {$result['votes_imported']} suara anonim)",
+            'pemilos_events',
+            $result['event_id']
+        );
+
+        $this->selectedEventId = $result['event_id'];
+        $this->closeImportBackupModal();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Backup Pemilos Diimpor',
+            'message' => "Event \"{$result['event_title']}\" dibuat ({$result['kandidat_count']} paslon, {$result['dpt_matched']} DPT cocok, {$result['dpt_unmatched']} tidak cocok, {$result['votes_imported']} suara anonim).",
         ]);
     }
 
