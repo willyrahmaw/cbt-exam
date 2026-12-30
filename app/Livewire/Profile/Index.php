@@ -24,6 +24,8 @@ class Index extends Component
 
     public ?string $nomor_induk = '';
 
+    public ?string $nis = '';
+
     public ?string $telepon = '';
 
     public string $role = '';
@@ -48,6 +50,7 @@ class Index extends Component
         $this->name = $user->name ?? '';
         $this->email = $user->email ?? '';
         $this->nomor_induk = $user->nomor_induk ?? '';
+        $this->nis = $user->nis ?? '';
         $this->telepon = $user->telepon ?? '';
         $this->role = $user->role ?? '';
         $this->current_foto = $user->foto ?? null;
