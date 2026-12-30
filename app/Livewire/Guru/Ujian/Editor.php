@@ -15,9 +15,9 @@ use App\Models\User;
 use App\Services\ExamQualityService;
 use App\Services\ExamQuestionCache;
 use App\Services\ExamTokenService;
-use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -464,11 +464,24 @@ class Editor extends Component
             'judul.required' => 'Judul ujian wajib diisi.',
             'mata_pelajaran_id.required' => 'Pilih mata pelajaran untuk ujian ini.',
             'durasi_menit.required' => 'Durasi pengerjaan wajib diisi.',
+            'durasi_menit.min' => 'Durasi ujian minimal 1 menit.',
+            'durasi_menit.max' => 'Durasi ujian maksimal 600 menit.',
+            'min_submit_minutes.required' => 'Batas minimal waktu submit wajib diisi (isi 0 jika tanpa batas).',
+            'min_submit_minutes.min' => 'Batas minimal waktu submit tidak boleh bernilai negatif.',
             'min_submit_minutes.lte' => 'Batas minimal submit tidak boleh melebihi durasi ujian.',
             'waktu_mulai.required' => 'Waktu mulai ujian wajib diisi.',
+            'waktu_selesai.required' => 'Waktu selesai ujian wajib diisi.',
             'waktu_selesai.after' => 'Waktu selesai harus setelah waktu mulai.',
+            'kkm.required' => 'Nilai KKM wajib diisi.',
+            'kkm.min' => 'Nilai KKM minimal 0.',
+            'kkm.max' => 'Nilai KKM maksimal 100.',
+            'token.required' => 'Token ujian wajib diisi (4–10 karakter).',
+            'token.min' => 'Token ujian minimal 4 karakter.',
+            'token.max' => 'Token ujian maksimal 10 karakter.',
+            'selectedKelasIds.required' => 'Pilih minimal satu kelas peserta ujian.',
             'selectedKelasIds.min' => 'Pilih minimal satu kelas peserta ujian.',
-            'selectedSoalIds.min' => 'Pilih minimal satu butir soal untuk ujian ini.',
+            'selectedSoalIds.required' => 'Pilih minimal satu butir soal dari daftar bank soal untuk ujian ini.',
+            'selectedSoalIds.min' => 'Pilih minimal satu butir soal dari daftar bank soal untuk ujian ini.',
         ]);
 
         $selectedMapel = $this->mata_pelajaran_id ? MataPelajaran::find($this->mata_pelajaran_id) : null;
