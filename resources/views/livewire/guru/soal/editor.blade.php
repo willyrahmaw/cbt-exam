@@ -856,7 +856,7 @@
                     @error('pertanyaan') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
 
-                <!-- Unggah / Paste Gambar Soal -->
+                <!-- Unggah / Paste Gambar atau Audio Soal -->
                 <div
                     class="pt-2 border-t border-neutral-100"
                     tabindex="0"
@@ -864,24 +864,47 @@
                 >
                     <div class="flex items-center justify-between gap-2 mb-2">
                         <label class="block text-xs font-semibold uppercase tracking-wider text-neutral-600">
-                            Lampiran Gambar / Diagram Soal (Opsional)
+                            Lampiran Gambar / Audio Soal (Opsional)
                         </label>
-                        <span class="text-[11px] text-neutral-400">Mendukung <kbd class="px-1 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[10px]">Ctrl+V</kbd> gambar</span>
+                        <span class="text-[11px] text-neutral-400">Mendukung <kbd class="px-1 py-0.5 bg-neutral-100 border border-neutral-200 rounded text-[10px]">Ctrl+V</kbd> gambar atau upload MP3/WAV/M4A/OGG</span>
                     </div>
 
-                    @if ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
+                    @if ($mediaFile && \App\Support\MediaHelper::isAudioFile($mediaFile))
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-sky-50 border border-sky-200 rounded-md">
+                            <audio controls preload="metadata" class="w-full sm:max-w-sm h-10">
+                                <source src="{{ $mediaFile->temporaryUrl() }}">
+                                Browser Anda tidak mendukung pemutar audio.
+                            </audio>
+                            <div class="flex-1 text-xs min-w-0">
+                                <p class="font-semibold text-sky-900 truncate">Audio baru: {{ $mediaFile->getClientOriginalName() }}</p>
+                                <p class="text-sky-700 text-[11px]">{{ \App\Support\MediaHelper::ffmpegAvailable() ? 'Otomatis dikompres ke MP3 mono 64kbps saat disimpan.' : 'Disimpan dalam format asli (pasang ffmpeg untuk kompresi otomatis).' }}</p>
+                                <button type="button" wire:click="$set('mediaFile', null)" class="text-danger hover:underline mt-1 cursor-pointer font-semibold">Batalkan</button>
+                            </div>
+                        </div>
+                    @elseif ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
                         <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
                             <img src="{{ $mediaFile->temporaryUrl() }}" class="h-16 w-auto object-cover rounded border" alt="Preview Gambar Baru">
                             <div class="flex-1 text-xs">
-                                <p class="font-medium text-neutral-800">Berkas baru dipilih</p>
+                                <p class="font-medium text-neutral-800">Berkas gambar baru dipilih</p>
                                 <button type="button" wire:click="$set('mediaFile', null)" class="text-danger hover:underline mt-1 cursor-pointer">Batalkan</button>
                             </div>
                         </div>
                     @elseif ($mediaFile)
                         <div class="flex items-center space-x-4 p-3 bg-neutral-50 border border-neutral-200 rounded-md">
                             <div class="flex-1 text-xs text-danger-600">
-                                <p class="font-medium">Berkas bukan gambar yang valid.</p>
+                                <p class="font-medium">Berkas bukan gambar atau audio yang valid.</p>
                                 <button type="button" wire:click="$set('mediaFile', null)" class="text-danger hover:underline mt-1 cursor-pointer">Batalkan</button>
+                            </div>
+                        </div>
+                    @elseif ($existingMediaPath && \App\Support\MediaHelper::isAudio($existingMediaPath))
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-3 bg-sky-50 border border-sky-200 rounded-md">
+                            <audio controls preload="metadata" class="w-full sm:max-w-sm h-10">
+                                <source src="{{ Storage::url($existingMediaPath) }}" type="{{ \App\Support\MediaHelper::audioMimeType($existingMediaPath) }}">
+                                Browser Anda tidak mendukung pemutar audio.
+                            </audio>
+                            <div class="flex-1 text-xs">
+                                <p class="font-semibold text-sky-900">Audio soal aktif</p>
+                                <button type="button" wire:click="removeMedia" class="text-danger hover:underline mt-1 cursor-pointer font-semibold">Hapus Audio</button>
                             </div>
                         </div>
                     @elseif ($existingMediaPath)
@@ -896,7 +919,7 @@
                         <input
                             type="file"
                             wire:model="mediaFile"
-                            accept="image/*"
+                            accept="image/*,audio/*,.mp3,.wav,.m4a,.ogg,.aac,.webm"
                             class="block w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 border border-neutral-300 rounded p-1 cursor-pointer"
                         />
                     @endif
@@ -1030,9 +1053,23 @@
                                             style="min-height: 38px;"
                                         ></textarea>
 
-                                        <!-- Lampiran Gambar Opsi (Opsional) -->
+                                        <!-- Lampiran Gambar / Audio Opsi (Opsional) -->
                                         <div tabindex="0" @paste="handleImagePaste($event, 'opsiMediaFiles.{{ $index }}')">
-                                            @if (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
+                                            @if (isset($opsiMediaFiles[$index]) && \App\Support\MediaHelper::isAudioFile($opsiMediaFiles[$index]))
+                                                <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-2.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-lg">
+                                                    <audio controls preload="metadata" class="w-full sm:max-w-xs h-9">
+                                                        <source src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}">
+                                                        Browser Anda tidak mendukung pemutar audio.
+                                                    </audio>
+                                                    <div class="flex-1 min-w-0 text-xs">
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200 mb-1">
+                                                            Audio Baru
+                                                        </span>
+                                                        <p class="text-sky-700 dark:text-sky-300 text-[11px] truncate">{{ $opsiMediaFiles[$index]->getClientOriginalName() }}</p>
+                                                        <button type="button" wire:click="removeOptionMedia({{ $index }})" class="text-danger hover:underline mt-1 font-semibold text-xs cursor-pointer block">Hapus / Ganti</button>
+                                                    </div>
+                                                </div>
+                                            @elseif (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
                                                 <div class="flex items-center gap-3 p-2 bg-neutral-50 dark:bg-neutral-800/70 border border-neutral-200 dark:border-neutral-700 rounded-lg">
                                                     <img src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}" class="h-16 w-auto max-w-xs object-contain rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Preview Gambar Opsi {{ $op['label'] }}">
                                                     <div class="flex-1 min-w-0 text-xs">
@@ -1041,6 +1078,20 @@
                                                         </span>
                                                         <p class="text-neutral-600 dark:text-neutral-400 text-[11px] truncate">Akan disimpan sebagai WebP</p>
                                                         <button type="button" wire:click="removeOptionMedia({{ $index }})" class="text-danger hover:underline mt-1 font-semibold text-xs cursor-pointer block">Hapus / Ganti</button>
+                                                    </div>
+                                                </div>
+                                            @elseif (!empty($op['media_path']) && \App\Support\MediaHelper::isAudio($op['media_path']))
+                                                <div class="flex flex-col sm:flex-row sm:items-center gap-3 p-2.5 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-lg">
+                                                    <audio controls preload="metadata" class="w-full sm:max-w-xs h-9">
+                                                        <source src="{{ Storage::url($op['media_path']) }}" type="{{ \App\Support\MediaHelper::audioMimeType($op['media_path']) }}">
+                                                        Browser Anda tidak mendukung pemutar audio.
+                                                    </audio>
+                                                    <div class="flex-1 min-w-0 text-xs">
+                                                        <span class="inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200 mb-1">
+                                                            Audio Aktif
+                                                        </span>
+                                                        <p class="text-neutral-500 text-[11px]">Tersimpan di sistem</p>
+                                                        <button type="button" wire:click="removeOptionMedia({{ $index }})" class="text-danger hover:underline mt-1 font-semibold text-xs cursor-pointer block">Hapus Audio</button>
                                                     </div>
                                                 </div>
                                             @elseif (!empty($op['media_path']))
@@ -1060,17 +1111,17 @@
                                                         <svg class="w-3.5 h-3.5 text-neutral-400 group-hover:text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
                                                         </svg>
-                                                        <span>+ Gambar Opsi {{ $op['label'] }}</span>
+                                                        <span>+ Gambar / Audio Opsi {{ $op['label'] }}</span>
                                                         <input
                                                             type="file"
                                                             wire:model="opsiMediaFiles.{{ $index }}"
-                                                            accept="image/*"
+                                                            accept="image/*,audio/*,.mp3,.wav,.m4a,.ogg,.aac,.webm"
                                                             class="hidden"
                                                         />
                                                     </label>
                                                     <div wire:loading wire:target="opsiMediaFiles.{{ $index }}" class="text-[11px] text-neutral-500 flex items-center gap-1">
                                                         <svg class="w-3 h-3 animate-spin text-primary" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
-                                                        <span>Mengunggah gambar...</span>
+                                                        <span>Mengunggah media...</span>
                                                     </div>
                                                 </div>
                                             @endif
@@ -1727,10 +1778,24 @@
                         </div>
                     </div>
 
-                    <!-- Preview Gambar jika ada -->
-                    @if ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
+                    <!-- Preview Gambar / Audio jika ada -->
+                    @if ($mediaFile && \App\Support\MediaHelper::isAudioFile($mediaFile))
+                        <div class="p-3 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-1.5">Audio Soal (Listening)</span>
+                            <audio controls preload="metadata" class="w-full h-10">
+                                <source src="{{ $mediaFile->temporaryUrl() }}">
+                            </audio>
+                        </div>
+                    @elseif ($mediaFile && method_exists($mediaFile, 'isPreviewable') && $mediaFile->isPreviewable())
                         <div>
                             <img src="{{ $mediaFile->temporaryUrl() }}" class="max-h-48 w-auto rounded border" alt="Preview Gambar">
+                        </div>
+                    @elseif ($existingMediaPath && \App\Support\MediaHelper::isAudio($existingMediaPath))
+                        <div class="p-3 bg-sky-50 dark:bg-sky-950/40 border border-sky-200 dark:border-sky-800 rounded-xl">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-1.5">Audio Soal (Listening)</span>
+                            <audio controls preload="metadata" class="w-full h-10">
+                                <source src="{{ Storage::url($existingMediaPath) }}" type="{{ \App\Support\MediaHelper::audioMimeType($existingMediaPath) }}">
+                            </audio>
                         </div>
                     @elseif ($existingMediaPath)
                         <div>
@@ -1788,9 +1853,21 @@
                                             <span class="text-neutral-400 italic">(Opsi Kosong)</span>
                                         @endif
 
-                                        @if (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
+                                        @if (isset($opsiMediaFiles[$index]) && \App\Support\MediaHelper::isAudioFile($opsiMediaFiles[$index]))
+                                            <div class="mt-2">
+                                                <audio controls preload="metadata" class="w-full max-w-xs h-9">
+                                                    <source src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}">
+                                                </audio>
+                                            </div>
+                                        @elseif (isset($opsiMediaFiles[$index]) && method_exists($opsiMediaFiles[$index], 'isPreviewable') && $opsiMediaFiles[$index]->isPreviewable())
                                             <div class="mt-2">
                                                 <img src="{{ $opsiMediaFiles[$index]->temporaryUrl() }}" class="max-h-24 w-auto rounded border border-neutral-200 dark:border-neutral-700 bg-white p-1" alt="Preview Gambar Opsi">
+                                            </div>
+                                        @elseif (!empty($op['media_path']) && \App\Support\MediaHelper::isAudio($op['media_path']))
+                                            <div class="mt-2">
+                                                <audio controls preload="metadata" class="w-full max-w-xs h-9">
+                                                    <source src="{{ Storage::url($op['media_path']) }}" type="{{ \App\Support\MediaHelper::audioMimeType($op['media_path']) }}">
+                                                </audio>
                                             </div>
                                         @elseif (!empty($op['media_path']))
                                             <div class="mt-2">

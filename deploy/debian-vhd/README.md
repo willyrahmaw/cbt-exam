@@ -5,7 +5,8 @@ Folder ini berisi skrip dan template untuk membuat CBT **otomatis berjalan di ja
 ## Isi Berkas
 - [`.env.vhd.example`](../../.env.vhd.example) — template konfigurasi `.env` produksi lokal/offline (HTTP LAN, `SESSION_SECURE_COOKIE=false`, `QUEUE_CONNECTION=sync`, Redis cache/session, serta dukungan `CBT_LAN_INTERFACE`).
 - `setup-vhd.sh` — skrip instalasi sekali jalan di Debian:
-  - Otomatis memeriksa versi PHP (`>= 8.4.1` sesuai `composer.lock` / Symfony 8.2, memasang **PHP 8.4** via repo Sury bila Debian bawaan masih `< 8.4.1`).
+  - Otomatis mendeteksi **Ubuntu 24.04 LTS** (`ppa:ondrej/php`) maupun **Debian 12/13** (`packages.sury.org/php`) dan memasang **PHP 8.5** (target resmi; minimum `>= 8.4.1`) lengkap dengan ekstensi `phpredis` &amp; OPcache.
+  - Mendukung **MariaDB** (default) maupun **MySQL** (`DB_ENGINE=mysql`).
   - Memasang `hyperv-daemons` (integrasi Hyper-V), Nginx, PHP-FPM + OPcache, MariaDB (`cbtv3`), dan Redis (opsional).
   - **Auto-tuning sesuai RAM VM:**
     - **8 vCPU / 16 GB RAM** (atau `>= 12 GB`, sangat lega untuk **665–700+ siswa serentak**): Nginx `worker_connections = 4096` + `multi_accept on`, PHP-FPM `pm.max_children = 120` (`start = 32`, `max_spare = 48`, `listen.backlog = 4096`), OPcache `512 MB` + JIT `128 MB`, MariaDB `innodb_buffer_pool_size = 4G` (`4` instances), `max_connections = 400`, Redis `maxmemory 1024mb` (`allkeys-lru`, tanpa jeda RDB snapshot), serta `sysctl` / `nofile = 65535`.

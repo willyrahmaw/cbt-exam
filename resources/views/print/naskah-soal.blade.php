@@ -452,12 +452,18 @@
                                     <span class="font-bold text-neutral-900 w-4 shrink-0">{{ $opsi->label }}.</span>
                                     <div class="flex-1 math-content">
                                         @if($opsi->media_path)
-                                            <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
-                                            <div class="my-2 flex justify-center text-center">
-                                                <img src="{{ asset('storage/' . $opsi->media_path) }}"
-                                                     alt="Opsi {{ $opsi->label }}"
-                                                     class="max-h-36 max-w-full object-contain mx-auto border-none">
-                                            </div>
+                                            @if(\App\Support\MediaHelper::isAudio($opsi->media_path))
+                                                <div class="my-1 inline-block text-xs font-semibold text-neutral-700 border border-neutral-400 rounded px-2 py-0.5">
+                                                    [Lampiran Audio Opsi {{ $opsi->label }}]
+                                                </div>
+                                            @else
+                                                <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
+                                                <div class="my-2 flex justify-center text-center">
+                                                    <img src="{{ asset('storage/' . $opsi->media_path) }}"
+                                                         alt="Opsi {{ $opsi->label }}"
+                                                         class="max-h-36 max-w-full object-contain mx-auto border-none">
+                                                </div>
+                                            @endif
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)
@@ -480,12 +486,18 @@
                                     <span class="font-bold text-neutral-900 shrink-0">[ &nbsp; ] {{ $opsi->label }}.</span>
                                     <div class="flex-1 math-content">
                                         @if($opsi->media_path)
-                                            <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
-                                            <div class="my-2 flex justify-center text-center">
-                                                <img src="{{ asset('storage/' . $opsi->media_path) }}"
-                                                     alt="Opsi {{ $opsi->label }}"
-                                                     class="max-h-36 max-w-full object-contain mx-auto border-none">
-                                            </div>
+                                            @if(\App\Support\MediaHelper::isAudio($opsi->media_path))
+                                                <div class="my-1 inline-block text-xs font-semibold text-neutral-700 border border-neutral-400 rounded px-2 py-0.5">
+                                                    [Lampiran Audio Opsi {{ $opsi->label }}]
+                                                </div>
+                                            @else
+                                                <!-- Gambar Opsi: Tanpa Border dan Di-Center -->
+                                                <div class="my-2 flex justify-center text-center">
+                                                    <img src="{{ asset('storage/' . $opsi->media_path) }}"
+                                                         alt="Opsi {{ $opsi->label }}"
+                                                         class="max-h-36 max-w-full object-contain mx-auto border-none">
+                                                </div>
+                                            @endif
                                         @endif
                                         <span>{!! nl2br(e($opsi->teks)) !!}</span>
                                         @if($opsi->is_benar)

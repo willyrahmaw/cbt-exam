@@ -373,6 +373,8 @@ class Login extends Component
         $featuredSiswa = User::where('role', 'siswa')->where('is_active', true)->with('kelas')->first();
 
         $loginUi = app(LoginPageSettingsService::class)->getSettings();
+        $quickLoginAllowed = (bool) config('cbt.demo_mode', false) && ! app()->isProduction();
+        $loginUi['show_demo_accounts'] = ! empty($loginUi['show_demo_accounts']) && $quickLoginAllowed;
 
         return view('livewire.auth.login', [
             'users' => $users,

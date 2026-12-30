@@ -11,6 +11,7 @@ use App\Models\Wacana;
 use App\Services\DynamicQuestionService;
 use App\Services\ImageOptimizerService;
 use App\Services\WordTextQuestionParser;
+use App\Support\MediaHelper;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
@@ -117,11 +118,11 @@ class Editor extends Component
             'poin' => ['required', 'numeric', 'min:0.01'],
             'kunci_jawaban_singkat' => ['nullable', 'string'],
             'pembahasan' => ['nullable', 'string'],
-            'mediaFile' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'], // Max 3MB
+            'mediaFile' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,gif,mp3,wav,m4a,ogg,aac,webm', 'max:15360'], // Max 15MB (audio) / gambar dioptimasi ke WebP
             'newWacanaMediaFile' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'],
             'opsis.*.teks' => ['nullable', 'string'],
             'opsis.*.pair_teks' => ['nullable', 'string'],
-            'opsiMediaFiles.*' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,gif', 'max:3072'],
+            'opsiMediaFiles.*' => ['nullable', 'file', 'mimes:jpeg,png,jpg,webp,gif,mp3,wav,m4a,ogg,aac,webm', 'max:10240'], // Max 10MB (audio)
         ];
     }
 
@@ -133,11 +134,12 @@ class Editor extends Component
             'poin.required' => 'Bobot poin wajib diisi.',
             'poin.numeric' => 'Bobot poin harus berupa angka desimal yang valid (contoh: 1.0 atau 2.5).',
             'poin.min' => 'Bobot poin minimal 0.01.',
-            'mediaFile.image' => 'Berkas media harus berupa gambar.',
-            'mediaFile.max' => 'Ukuran gambar maksimal 3MB.',
-            'opsiMediaFiles.*.image' => 'Berkas gambar opsi harus berupa gambar yang valid.',
-            'opsiMediaFiles.*.mimes' => 'Format gambar opsi harus jpeg, png, jpg, webp, atau gif.',
-            'opsiMediaFiles.*.max' => 'Ukuran gambar opsi maksimal 3MB.',
+            'mediaFile.file' => 'Berkas media soal tidak valid.',
+            'mediaFile.mimes' => 'Format media soal harus gambar (jpeg, png, jpg, webp, gif) atau audio (mp3, wav, m4a, ogg, aac, webm).',
+            'mediaFile.max' => 'Ukuran media soal maksimal 15MB.',
+            'opsiMediaFiles.*.file' => 'Berkas media opsi tidak valid.',
+            'opsiMediaFiles.*.mimes' => 'Format media opsi harus gambar (jpeg, png, jpg, webp, gif) atau audio (mp3, wav, m4a, ogg, aac, webm).',
+            'opsiMediaFiles.*.max' => 'Ukuran media opsi maksimal 10MB.',
         ];
     }
 
@@ -1122,14 +1124,18 @@ class Editor extends Component
             $kategoriId = $kat->id;
         }
 
-        // Upload dan konversi media otomatis ke WebP jika ada berkas baru
+        // Upload media soal: audio (auto-kompres jika ffmpeg tersedia) atau gambar (konversi WebP)
         $mediaPath = $this->existingMediaPath;
         if ($this->mediaFile) {
             if ($mediaPath && Storage::disk('public')->exists($mediaPath)) {
                 Storage::disk('public')->delete($mediaPath);
             }
-            $optimizer = app(ImageOptimizerService::class);
-            $mediaPath = $optimizer->convertToWebp($this->mediaFile, 'soal_images', 1200, 82, 'public');
+            if (MediaHelper::isAudioFile($this->mediaFile)) {
+                $mediaPath = MediaHelper::storeAudio($this->mediaFile, 'soal_audio', 'public');
+            } else {
+                $optimizer = app(ImageOptimizerService::class);
+                $mediaPath = $optimizer->convertToWebp($this->mediaFile, 'soal_images', 1200, 82, 'public');
+            }
         }
 
         // Simpan / update Soal
@@ -1247,12 +1253,16 @@ class Editor extends Component
             foreach ($this->opsis as $urutan => $op) {
                 $optionMediaPath = $op['media_path'] ?? null;
 
-                // Jika ada berkas gambar baru yang diunggah untuk opsi ini
+                // Jika ada berkas media baru (audio atau gambar) yang diunggah untuk opsi ini
                 if (isset($this->opsiMediaFiles[$urutan]) && $this->opsiMediaFiles[$urutan]) {
                     if ($optionMediaPath && Storage::disk('public')->exists($optionMediaPath)) {
                         Storage::disk('public')->delete($optionMediaPath);
                     }
-                    $optionMediaPath = $optimizer->convertToWebp($this->opsiMediaFiles[$urutan], 'soal_images', 800, 80, 'public');
+                    if (MediaHelper::isAudioFile($this->opsiMediaFiles[$urutan])) {
+                        $optionMediaPath = MediaHelper::storeAudio($this->opsiMediaFiles[$urutan], 'soal_audio', 'public');
+                    } else {
+                        $optionMediaPath = $optimizer->convertToWebp($this->opsiMediaFiles[$urutan], 'soal_images', 800, 80, 'public');
+                    }
                 }
 
                 SoalOpsi::create([

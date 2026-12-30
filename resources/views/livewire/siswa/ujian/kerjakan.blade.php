@@ -595,14 +595,24 @@
                             </div>
                             <div x-show="openWacana" class="p-4 sm:p-5 space-y-3 max-h-72 overflow-y-auto">
                                 @if (!empty($currentWacana['gambar']))
-                                    <div class="max-w-lg mx-auto">
-                                        <img
-                                            src="{{ asset('storage/' . $currentWacana['gambar']) }}"
-                                            alt="Gambar Wacana"
-                                            @click="openImageZoom('{{ asset('storage/' . $currentWacana['gambar']) }}', '{{ addslashes($currentWacana['judul']) }}')"
-                                            class="max-h-56 w-auto mx-auto object-contain rounded-xl border border-sky-200 dark:border-sky-700 bg-white p-1 cursor-zoom-in"
-                                        >
-                                    </div>
+                                    @if (\App\Support\MediaHelper::isAudio($currentWacana['gambar']))
+                                        <div class="max-w-lg mx-auto p-3 rounded-xl bg-sky-50 dark:bg-sky-950/50 border border-sky-200 dark:border-sky-800">
+                                            <span class="block text-[11px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-1.5">Audio Wacana (Listening)</span>
+                                            <audio controls controlsList="nodownload" preload="metadata" class="w-full h-10">
+                                                <source src="{{ asset('storage/' . $currentWacana['gambar']) }}" type="{{ \App\Support\MediaHelper::audioMimeType($currentWacana['gambar']) }}">
+                                                Browser Anda tidak mendukung pemutar audio.
+                                            </audio>
+                                        </div>
+                                    @else
+                                        <div class="max-w-lg mx-auto">
+                                            <img
+                                                src="{{ asset('storage/' . $currentWacana['gambar']) }}"
+                                                alt="Gambar Wacana"
+                                                @click="openImageZoom('{{ asset('storage/' . $currentWacana['gambar']) }}', '{{ addslashes($currentWacana['judul']) }}')"
+                                                class="max-h-56 w-auto mx-auto object-contain rounded-xl border border-sky-200 dark:border-sky-700 bg-white p-1 cursor-zoom-in"
+                                            >
+                                        </div>
+                                    @endif
                                 @endif
                                 <div dir="auto" class="text-sm sm:text-base text-neutral-800 dark:text-neutral-100 leading-relaxed math-content">
                                     {!! nl2br(e($currentWacana['konten'])) !!}
@@ -613,16 +623,29 @@
 
                     <!-- KONTEN STIMULUS & PERTANYAAN -->
                     <div class="space-y-4 sm:space-y-5">
-                        <!-- Lampiran Gambar Soal (Jika ada) - Klik gambar untuk melihat ukuran penuh / zoom -->
+                        <!-- Lampiran Audio / Gambar Soal (Jika ada) -->
                         @if ($currentGambar)
-                            <div class="exam-image-box border border-neutral-200 dark:border-neutral-700 rounded-xl sm:rounded-2xl p-2 sm:p-2.5 bg-neutral-50 dark:bg-neutral-800/40 max-w-xl mx-auto overflow-hidden">
-                                <img
-                                    src="{{ asset('storage/' . $currentGambar) }}"
-                                    alt="Lampiran Soal"
-                                    @click="openImageZoom('{{ asset('storage/' . $currentGambar) }}', 'Gambar Soal No. {{ $currentQuestionIndex + 1 }}')"
-                                    class="w-full h-auto object-contain max-h-64 sm:max-h-80 mx-auto rounded-lg sm:rounded-xl cursor-pointer hover:opacity-95 transition"
-                                >
-                            </div>
+                            @if (\App\Support\MediaHelper::isAudio($currentGambar))
+                                <div class="border border-sky-200 dark:border-sky-800 rounded-xl sm:rounded-2xl p-3 sm:p-4 bg-sky-50/80 dark:bg-sky-950/40 max-w-xl mx-auto">
+                                    <div class="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-sky-800 dark:text-sky-300 mb-2">
+                                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/></svg>
+                                        <span>Audio Soal (Listening)</span>
+                                    </div>
+                                    <audio controls controlsList="nodownload" preload="metadata" class="w-full h-10" wire:key="audio-soal-{{ $currentQuestionIndex }}">
+                                        <source src="{{ asset('storage/' . $currentGambar) }}" type="{{ \App\Support\MediaHelper::audioMimeType($currentGambar) }}">
+                                        Browser Anda tidak mendukung pemutar audio.
+                                    </audio>
+                                </div>
+                            @else
+                                <div class="exam-image-box border border-neutral-200 dark:border-neutral-700 rounded-xl sm:rounded-2xl p-2 sm:p-2.5 bg-neutral-50 dark:bg-neutral-800/40 max-w-xl mx-auto overflow-hidden">
+                                    <img
+                                        src="{{ asset('storage/' . $currentGambar) }}"
+                                        alt="Lampiran Soal"
+                                        @click="openImageZoom('{{ asset('storage/' . $currentGambar) }}', 'Gambar Soal No. {{ $currentQuestionIndex + 1 }}')"
+                                        class="w-full h-auto object-contain max-h-64 sm:max-h-80 mx-auto rounded-lg sm:rounded-xl cursor-pointer hover:opacity-95 transition"
+                                    >
+                                </div>
+                            @endif
                         @endif
 
                         <!-- Teks Pertanyaan (KaTeX Math Render & Dukungan Bahasa Arab dir=auto) -->
@@ -727,13 +750,23 @@
                                                 {!! nl2br(e($opsi['teks'])) !!}
                                             @endif
                                             @if (! empty($opsi['gambar']))
-                                                <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
-                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
-                                                    <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                                                        Klik untuk perbesar gambar
-                                                    </span>
-                                                </div>
+                                                @if (\App\Support\MediaHelper::isAudio($opsi['gambar']))
+                                                    <div class="mt-2 max-w-sm rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 p-2" @click.stop>
+                                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-1">Audio Opsi {{ $opsi['label'] }}</span>
+                                                        <audio controls controlsList="nodownload" preload="metadata" class="w-full h-9">
+                                                            <source src="{{ asset('storage/' . $opsi['gambar']) }}" type="{{ \App\Support\MediaHelper::audioMimeType($opsi['gambar']) }}">
+                                                            Browser Anda tidak mendukung pemutar audio.
+                                                        </audio>
+                                                    </div>
+                                                @else
+                                                    <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                        <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
+                                                        <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
+                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                                                            Klik untuk perbesar gambar
+                                                        </span>
+                                                    </div>
+                                                @endif
                                             @endif
                                         </div>
                                     </div>
@@ -776,13 +809,23 @@
                                                 {!! nl2br(e($opsi['teks'])) !!}
                                             @endif
                                             @if (! empty($opsi['gambar']))
-                                                <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
-                                                    <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
-                                                    <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
-                                                        <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
-                                                        Klik untuk perbesar gambar
-                                                    </span>
-                                                </div>
+                                                @if (\App\Support\MediaHelper::isAudio($opsi['gambar']))
+                                                    <div class="mt-2 max-w-sm rounded-xl border border-sky-200 dark:border-sky-800 bg-sky-50/70 dark:bg-sky-950/40 p-2" @click.stop>
+                                                        <span class="block text-[10px] font-bold uppercase tracking-wider text-sky-700 dark:text-sky-300 mb-1">Audio Opsi {{ $opsi['label'] }}</span>
+                                                        <audio controls controlsList="nodownload" preload="metadata" class="w-full h-9">
+                                                            <source src="{{ asset('storage/' . $opsi['gambar']) }}" type="{{ \App\Support\MediaHelper::audioMimeType($opsi['gambar']) }}">
+                                                            Browser Anda tidak mendukung pemutar audio.
+                                                        </audio>
+                                                    </div>
+                                                @else
+                                                    <div class="mt-2 inline-block cursor-zoom-in" @click.stop="openImageZoom('{{ asset('storage/' . $opsi['gambar']) }}', 'Gambar Opsi {{ $opsi['label'] }}')">
+                                                        <img src="{{ asset('storage/' . $opsi['gambar']) }}" alt="Opsi {{ $opsi['label'] }}" class="max-h-40 sm:max-h-52 rounded-xl border border-neutral-200 dark:border-neutral-700 bg-white p-1.5 hover:opacity-90 transition shadow-2xs object-contain">
+                                                        <span class="inline-flex items-center gap-1 text-[11px] text-neutral-400 dark:text-neutral-500 mt-1">
+                                                            <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0zM10 7v3m0 0v3m0-3h3m-3 0H7"/></svg>
+                                                            Klik untuk perbesar gambar
+                                                        </span>
+                                                    </div>
+                                                @endif
                                             @endif
                                         </div>
                                     </div>

@@ -2,11 +2,14 @@
 set -euo pipefail
 
 # ==============================================================================
-# Skrip Setup Otomatis CBT v3 di Linux Debian VHDX (Hyper-V / Dual-NIC LAN)
+# Skrip Setup Otomatis CBT v3 di Linux VHDX (Ubuntu 24.04 LTS / Debian 12/13)
+# Target stack: Laravel 13 • PHP 8.5 • MySQL/MariaDB • Redis • Nginx
 # Jalankan sebagai root: sudo bash deploy/debian-vhd/setup-vhd.sh
 # Opsi environment:
-#   USE_REDIS=false       -> jalankan tanpa Redis (session/cache file)
-#   SEED_DEMO=true        -> isi dataset demo lengkap (default: AdminOnlySeeder)
+#   USE_REDIS=false        -> jalankan tanpa Redis (default: true)
+#   SEED_DEMO=true         -> isi dataset demo lengkap (default: AdminOnlySeeder)
+#   DB_ENGINE=mysql        -> pakai MySQL Server alih-alih MariaDB (default: mariadb)
+#   PHP_TARGET=8.5         -> versi target PHP (default: 8.5; minimal >= 8.4.1)
 #   CBT_LAN_INTERFACE=eth0 -> tentukan interface Ethernet khusus LAN Siswa (2 NIC)
 # ==============================================================================
 
@@ -14,6 +17,8 @@ APP_DIR="${APP_DIR:-/var/www/cbt}"
 DB_NAME="${DB_NAME:-cbtv3}"
 DB_USER="${DB_USER:-cbt}"
 DB_PASS="${DB_PASS:-cbtpassword}"
+DB_ENGINE="${DB_ENGINE:-mariadb}"
+PHP_TARGET="${PHP_TARGET:-8.5}"
 SEED_DEMO="${SEED_DEMO:-false}"
 USE_REDIS="${USE_REDIS:-true}"
 
@@ -22,42 +27,61 @@ if [[ $EUID -ne 0 ]]; then
     exit 1
 fi
 
-echo "==> [1/6] Memasang Nginx, MariaDB, dan dependensi dasar..."
+OS_ID=$(. /etc/os-release 2>/dev/null && echo "${ID:-debian}" || echo "debian")
+if [[ "$DB_ENGINE" == "mysql" ]]; then
+    DB_PKG="mysql-server"
+    DB_SVC="mysql"
+    DB_CLI="mysql"
+    DB_CNF_DIR="/etc/mysql/mysql.conf.d"
+else
+    DB_PKG="mariadb-server"
+    DB_SVC="mariadb"
+    DB_CLI="mariadb"
+    DB_CNF_DIR="/etc/mysql/mariadb.conf.d"
+fi
+
+echo "==> [1/6] Memasang Nginx, ${DB_SVC}, Redis (${USE_REDIS}), dan dependensi dasar (${OS_ID})..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq nginx mariadb-server curl unzip acl ca-certificates lsb-release gnupg2
+apt-get install -y -qq nginx "$DB_PKG" curl unzip acl ca-certificates lsb-release gnupg2
 
 if [[ "$USE_REDIS" == "true" ]]; then
     apt-get install -y -qq redis-server
 fi
 
 # Pasang Hyper-V Guest Integration Daemons & aktifkan bila tersedia
-apt-get install -y -qq hyperv-daemons 2>/dev/null || true
+apt-get install -y -qq hyperv-daemons linux-cloud-tools-common 2>/dev/null || true
 systemctl enable --now hyperv-daemons.service 2>/dev/null || true
 systemctl enable --now hv-kvp-daemon.service hv-vss-daemon.service hv-fcopy-daemon.service 2>/dev/null || true
 
-# Pastikan PHP >= 8.4.1 (dependensi Symfony 8.2 / composer.lock membutuhkan PHP >= 8.4.1)
-NEED_SURY=false
+# Pastikan PHP >= 8.4.1 (target default PHP 8.5 sesuai spesifikasi Dinas Pendidikan)
+NEED_PHP_REPO=false
 if command -v php >/dev/null 2>&1; then
     if ! php -r 'exit(version_compare(PHP_VERSION, "8.4.1", ">=") ? 0 : 1);'; then
-        NEED_SURY=true
+        NEED_PHP_REPO=true
     fi
 else
-    # Cek versi kandidat php-cli di repo bawaan Debian
     CANDIDATE_VER=$(apt-cache policy php-cli | awk '/Candidate:/ {print $2}' | grep -oE '[0-9]+\.[0-9]+' | head -n1 || true)
     if [[ -z "$CANDIDATE_VER" ]] || awk "BEGIN {exit !($CANDIDATE_VER < 8.4)}"; then
-        NEED_SURY=true
+        NEED_PHP_REPO=true
     fi
 fi
 
-if [[ "$NEED_SURY" == "true" ]]; then
-    echo "==> Menambahkan repositori Sury PHP 8.4 (PHP bawaan < 8.4.1)..."
-    mkdir -p /etc/apt/keyrings
-    curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg
-    CODENAME=$(lsb_release -sc)
-    echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ ${CODENAME} main" > /etc/apt/sources.list.d/sury-php.list
-    apt-get update -qq
-    PHP_PKG_PREFIX="php8.4"
+if [[ "$NEED_PHP_REPO" == "true" ]]; then
+    if [[ "$OS_ID" == "ubuntu" ]]; then
+        echo "==> Menambahkan PPA Ondrej PHP ${PHP_TARGET} untuk Ubuntu..."
+        apt-get install -y -qq software-properties-common
+        add-apt-repository -y ppa:ondrej/php
+        apt-get update -qq
+    else
+        echo "==> Menambahkan repositori Sury PHP ${PHP_TARGET} untuk Debian..."
+        mkdir -p /etc/apt/keyrings
+        curl -fsSL https://packages.sury.org/php/apt.gpg -o /etc/apt/keyrings/sury-php.gpg
+        CODENAME=$(lsb_release -sc)
+        echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ ${CODENAME} main" > /etc/apt/sources.list.d/sury-php.list
+        apt-get update -qq
+    fi
+    PHP_PKG_PREFIX="php${PHP_TARGET}"
 else
     PHP_PKG_PREFIX="php"
 fi
@@ -67,7 +91,10 @@ apt-get install -y -qq \
     "${PHP_PKG_PREFIX}-fpm" "${PHP_PKG_PREFIX}-cli" "${PHP_PKG_PREFIX}-mysql" \
     "${PHP_PKG_PREFIX}-mbstring" "${PHP_PKG_PREFIX}-xml" "${PHP_PKG_PREFIX}-curl" \
     "${PHP_PKG_PREFIX}-zip" "${PHP_PKG_PREFIX}-gd" "${PHP_PKG_PREFIX}-intl" \
-    "${PHP_PKG_PREFIX}-bcmath" "${PHP_PKG_PREFIX}-opcache"
+    "${PHP_PKG_PREFIX}-bcmath"
+
+# OPcache sudah menyatu di core PHP 8.5; pasang paket terpisah hanya jika tersedia
+apt-get install -y -qq "${PHP_PKG_PREFIX}-opcache" 2>/dev/null || true
 
 if [[ "$USE_REDIS" == "true" ]]; then
     apt-get install -y -qq "${PHP_PKG_PREFIX}-redis"
@@ -93,14 +120,14 @@ if [[ ! -d "$APP_DIR/vendor" || ! -f "$APP_DIR/public/build/manifest.json" ]]; t
     echo "Pastikan sebelumnya sudah menjalankan 'composer install --no-dev --optimize-autoloader' dan 'npm run build' sebelum memindah ke VHD offline."
 fi
 
-echo "==> [3/6] Membuat database MariaDB & akun ${DB_USER}..."
-systemctl enable --now mariadb
-mariadb -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
-mariadb -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
-mariadb -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';"
-mariadb -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';"
-mariadb -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'127.0.0.1';"
-mariadb -e "FLUSH PRIVILEGES;"
+echo "==> [3/6] Membuat database ${DB_SVC} & akun ${DB_USER}..."
+systemctl enable --now "$DB_SVC"
+"$DB_CLI" -e "CREATE DATABASE IF NOT EXISTS \`${DB_NAME}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+"$DB_CLI" -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'localhost' IDENTIFIED BY '${DB_PASS}';"
+"$DB_CLI" -e "CREATE USER IF NOT EXISTS '${DB_USER}'@'127.0.0.1' IDENTIFIED BY '${DB_PASS}';"
+"$DB_CLI" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'localhost';"
+"$DB_CLI" -e "GRANT ALL PRIVILEGES ON \`${DB_NAME}\`.* TO '${DB_USER}'@'127.0.0.1';"
+"$DB_CLI" -e "FLUSH PRIVILEGES;"
 
 echo "==> [4/6] Menyiapkan .env, key aplikasi, storage link, dan migrasi..."
 if [[ ! -f "$APP_DIR/.env" ]]; then
@@ -286,7 +313,8 @@ else
     REDIS_MAXMEM="256mb"
 fi
 
-cat > /etc/mysql/mariadb.conf.d/99-cbt-tuning.cnf <<DB_CNF
+mkdir -p "$DB_CNF_DIR"
+cat > "${DB_CNF_DIR}/99-cbt-tuning.cnf" <<DB_CNF
 [mysqld]
 max_connections = ${DB_MAX_CONN}
 thread_cache_size = 100
@@ -299,7 +327,7 @@ tmp_table_size = 128M
 max_heap_table_size = 128M
 open_files_limit = 65535
 DB_CNF
-systemctl restart mariadb
+systemctl restart "$DB_SVC"
 
 cat > "/etc/php/${PHP_VER}/fpm/conf.d/99-cbt-opcache.ini" <<PHP_INI
 memory_limit = 256M

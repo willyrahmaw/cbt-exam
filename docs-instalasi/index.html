@@ -181,6 +181,36 @@
     }
     .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
     .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .disk-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin: 12px 0 14px;
+    }
+    .disk-tab {
+      flex: 1 1 240px;
+      text-align: left;
+      border: 2px solid var(--line);
+      background: #f8fafc;
+      color: #334155;
+      border-radius: 12px;
+      padding: 12px 14px;
+      cursor: pointer;
+      transition: all .15s;
+      font-family: inherit;
+    }
+    .disk-tab strong { display: block; font-size: 13.5px; color: #0f172a; margin-bottom: 2px; }
+    .disk-tab span { display: block; font-size: 12px; color: var(--muted); }
+    .disk-tab:hover { border-color: #7dd3fc; background: var(--accent-bg); }
+    .disk-tab.active {
+      border-color: var(--accent);
+      background: var(--accent-bg);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .disk-tab.active strong { color: #0c4a6e; }
+    .disk-panel { display: none; }
+    .disk-panel.active { display: block; }
+    .disk-print-head { display: none; margin: 14px 0 6px; padding: 6px 10px; background: #f1f5f9; border-left: 4px solid var(--accent); font-weight: 800; font-size: 13.5px; border-radius: 6px; }
     .mini-card {
       border: 1px solid var(--line);
       border-radius: 12px;
@@ -191,7 +221,9 @@
     .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
     @media print {
       body { background: #fff; padding: 0; }
-      .nav, .copy-btn { display: none !important; }
+      .nav, .copy-btn, .disk-tabs { display: none !important; }
+      .disk-panel { display: block !important; margin-bottom: 14px; }
+      .disk-print-head { display: block !important; }
       section { break-inside: avoid; box-shadow: none; border-color: #cbd5e1; }
       .hero { box-shadow: none; }
     }
@@ -203,11 +235,11 @@
       <h1>Dokumentasi Instalasi Aplikasi CBTv3</h1>
       <p>Panduan resmi untuk tim teknis <strong>Dinas Pendidikan</strong>, <strong>Server Hosting Mandiri</strong>, dan instalasi <strong>Debian VHDX (Hyper-V / LAN)</strong>.</p>
       <div class="meta">
-        <span class="pill">Laravel 13.50 • Livewire 4.4.14</span>
-        <span class="pill">Wajib PHP &ge; 8.4.1</span>
-        <span class="pill">Redis + MariaDB + Nginx</span>
-        <span class="pill">Siap 665+ Siswa Serentak</span>
-        <span class="pill">Composer Audit: 0 Advisories</span>
+        <span class="pill">Profil: 8 Core / 16 GB RAM</span>
+        <span class="pill">Ubuntu 24.04 LTS</span>
+        <span class="pill">Laravel 13 • Livewire 4 • Inertia React</span>
+        <span class="pill">PHP 8.5.12</span>
+        <span class="pill">MySQL + Redis + Nginx</span>
       </div>
     </header>
 
@@ -224,20 +256,30 @@
 
     <section id="spesifikasi">
       <h2>1. Spesifikasi &amp; Kebutuhan Sistem</h2>
+      <div class="callout info">
+        <strong>Profil Resmi Ekosistem (Bidang Pendidikan):</strong> Ekosistem aplikasi web terpadu untuk layanan e-learning, akademik, kesiswaan, dan administrasi sekolah.<br>
+        <strong>Domain / URL API:</strong> <code>https://ekosistem-smp2wonosari.pendidikan.gunungkidulkab.go.id</code> &nbsp;|&nbsp;
+        <strong>Status API:</strong> Dalam Pengembangan &nbsp;|&nbsp;
+        <strong>Integrasi API:</strong> Belum terintegrasi
+      </div>
       <table>
         <thead>
-          <tr><th>Komponen</th><th>Minimum</th><th>Rekomendasi (665+ Siswa Serentak)</th></tr>
+          <tr><th>Komponen</th><th>Spesifikasi Target (8 Core / 16 GB RAM)</th></tr>
         </thead>
         <tbody>
-          <tr><td><strong>OS</strong></td><td>Debian 12/13 atau Ubuntu 24.04 LTS</td><td>Debian 12/13 atau Ubuntu 24.04 LTS</td></tr>
-          <tr><td><strong>CPU &amp; RAM</strong></td><td>4 vCPU, 4 GB RAM</td><td>8 vCPU, 16 GB RAM</td></tr>
-          <tr><td><strong>Storage</strong></td><td>25 GB SSD</td><td>40–60 GB NVMe SSD</td></tr>
-          <tr><td><strong>Web Server</strong></td><td>Nginx</td><td>Nginx (<code>worker_connections 4096</code>)</td></tr>
-          <tr><td><strong>PHP</strong></td><td><strong>PHP &ge; 8.4.1</strong></td><td>PHP 8.4 / 8.5 + PHP-FPM + OPcache</td></tr>
-          <tr><td><strong>Database</strong></td><td>MariaDB 10.6+ / MySQL 8+ (<code>utf8mb4</code>)</td><td>MariaDB / MySQL (<code>innodb_flush_log_at_trx_commit = 2</code>)</td></tr>
-          <tr><td><strong>Cache &amp; Session</strong></td><td><strong>Redis Server</strong> (<code>phpredis</code>)</td><td>Redis Server (<code>maxmemory-policy allkeys-lru</code>)</td></tr>
+          <tr><td><strong>OS</strong></td><td><strong>Ubuntu 24.04 LTS</strong> (didukung juga Debian 12/13)</td></tr>
+          <tr><td><strong>CPU &amp; RAM</strong></td><td><strong>8 vCPU / Core</strong>, <strong>16 GB RAM</strong> (disarankan fixed memory / non-dynamic)</td></tr>
+          <tr><td><strong>Storage</strong></td><td>40–60 GB NVMe SSD</td></tr>
+          <tr><td><strong>Web Server</strong></td><td>Nginx (<code>worker_rlimit_nofile 65535</code>, <code>worker_connections 4096</code>, <code>multi_accept on</code>)</td></tr>
+          <tr><td><strong>Framework &amp; UI</strong></td><td>Laravel 13, JavaScript, Livewire 4, Inertia, React</td></tr>
+          <tr><td><strong>PHP</strong></td><td><strong>PHP 8.5.12</strong> + PHP-FPM (<code>max_children = 120</code>) + OPcache <code>512 MB</code> + JIT <code>128 MB</code></td></tr>
+          <tr><td><strong>RDBMS</strong></td><td><strong>MySQL</strong> (<code>innodb_buffer_pool_size = 4G</code>, <code>4</code> instances, <code>max_connections = 400</code>)</td></tr>
+          <tr><td><strong>Cache &amp; Session</strong></td><td><strong>Redis Server</strong> (<code>phpredis</code>, <code>maxmemory 1024mb</code>, <code>allkeys-lru</code>, tanpa jeda snapshot)</td></tr>
         </tbody>
       </table>
+      <div class="callout ok">
+        <strong>Estimasi Alokasi Memori (16 GB RAM):</strong> ~4 GB MySQL + ~6 GB puncak PHP-FPM (120 worker) + 1 GB Redis + ~1.2 GB OS = <strong>~12.2 GB puncak</strong> (masih tersisa <strong>~3.8 GB headroom aman</strong> saat 665–700+ siswa serentak).
+      </div>
       <div class="callout warn">
         <strong>Penting:</strong> Dependensi di <code>composer.lock</code> (Symfony <code>8.2.2</code>) mewajibkan <strong>PHP &ge; 8.4.1</strong>. Jika OS bawaan masih PHP 8.2/8.3, gunakan repositori <strong>Sury</strong> (Debian) atau <strong>Ondrej PPA</strong> (Ubuntu).
       </div>
@@ -247,23 +289,19 @@
     <section id="vps">
       <h2>2. Opsi A — Instalasi di Server VPS / Dinas Pendidikan</h2>
 
-      <h3>Langkah 1: Pasang Paket Dasar, PHP 8.4+, MariaDB, Redis &amp; Nginx (Debian 12/13)</h3>
+      <h3>Langkah 1: Pasang Paket Dasar, PHP 8.5, MySQL, Redis &amp; Nginx (Ubuntu 24.04 LTS)</h3>
       <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt update && sudo apt install -y \
-  nginx mariadb-server redis-server curl unzip acl git ca-certificates lsb-release gnupg2
+  nginx mysql-server redis-server curl unzip acl git software-properties-common
 
-# Tambahkan repo Sury PHP 8.4 (jika PHP bawaan &lt; 8.4.1)
-sudo mkdir -p /etc/apt/keyrings
-curl -fsSL https://packages.sury.org/php/apt.gpg | sudo tee /etc/apt/keyrings/sury-php.gpg &gt; /dev/null
-echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" | \
-  sudo tee /etc/apt/sources.list.d/sury-php.list
+# Tambahkan PPA Ondrej untuk PHP 8.5
+sudo add-apt-repository -y ppa:ondrej/php
 sudo apt update
 
 sudo apt install -y \
-  php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml \
-  php8.4-curl php8.4-zip php8.4-gd php8.4-intl php8.4-bcmath \
-  php8.4-opcache php8.4-redis</code></pre></div>
+  php8.5-fpm php8.5-cli php8.5-mysql php8.5-mbstring php8.5-xml \
+  php8.5-curl php8.5-zip php8.5-gd php8.5-intl php8.5-bcmath php8.5-redis</code></pre></div>
       <div class="callout info">
-        Untuk <strong>Ubuntu 24.04 LTS</strong>, ganti repo Sury dengan: <code>sudo add-apt-repository ppa:ondrej/php &amp;&amp; sudo apt update</code> lalu pasang paket <code>php8.4-*</code> yang sama.
+        Untuk <strong>Debian 12/13</strong>, gunakan repo Sury (<code>packages.sury.org/php</code>) lalu pasang paket <code>php8.5-*</code> yang sama. (OPcache sudah menyatu di core PHP 8.5.)
       </div>
 
       <h3>Langkah 2: Buat Database MariaDB / MySQL</h3>
@@ -332,7 +370,7 @@ sudo -u www-data php artisan optimize</code></pre></div>
     location = /robots.txt  { access_log off; log_not_found off; }
 
     location ~ \.php$ {
-        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_pass unix:/run/php/php8.5-fpm.sock;
         fastcgi_index index.php;
         fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
         include fastcgi_params;
@@ -348,54 +386,151 @@ sudo -u www-data php artisan optimize</code></pre></div>
       <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo ln -sf /etc/nginx/sites-available/cbt /etc/nginx/sites-enabled/cbt
 sudo rm -f /etc/nginx/sites-enabled/default
 sudo nginx -t
-sudo systemctl enable --now redis-server php8.4-fpm mariadb nginx
+sudo systemctl enable --now redis-server php8.5-fpm mysql nginx
 sudo systemctl reload nginx</code></pre></div>
 
-      <h3>Langkah 6: Tuning Redis &amp; MariaDB (Untuk 665+ Siswa Serentak)</h3>
+      <h3>Langkah 6: Tuning Khusus 8 Core / 16 GB RAM (665–700+ Siswa Serentak)</h3>
       <div class="grid-2">
         <div class="mini-card">
           <strong>Redis (<code>/etc/redis/redis.conf</code>)</strong>
-          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>maxmemory 512mb
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>maxmemory 1024mb
 maxmemory-policy allkeys-lru
 save ""
 appendonly no
 tcp-backlog 2048</code></pre></div>
-          <small><code>256mb</code> (RAM 4 GB) • <code>512mb</code> (8 GB) • <code>1024mb</code> (16 GB+)</small>
         </div>
         <div class="mini-card">
-          <strong>MariaDB (<code>99-cbt-tuning.cnf</code>)</strong>
+          <strong>MySQL (<code>/etc/mysql/mysql.conf.d/99-cbt-tuning.cnf</code>)</strong>
           <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>[mysqld]
-max_connections = 300
-innodb_buffer_pool_size = 2G
+max_connections = 400
+innodb_buffer_pool_size = 4G
+innodb_buffer_pool_instances = 4
 innodb_flush_log_at_trx_commit = 2
+innodb_io_capacity = 1000
 thread_cache_size = 100
-table_open_cache = 2000</code></pre></div>
-          <small><code>768M</code> (RAM 4 GB) • <code>2G</code> (8 GB) • <code>4G</code> (16 GB+)</small>
+table_open_cache = 2000
+tmp_table_size = 128M
+max_heap_table_size = 128M
+open_files_limit = 65535</code></pre></div>
+        </div>
+        <div class="mini-card">
+          <strong>PHP-FPM 8.5 (<code>/etc/php/8.5/fpm/pool.d/z-cbt-pool.conf</code>)</strong>
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>[www]
+listen.backlog = 4096
+pm = dynamic
+pm.max_children = 120
+pm.start_servers = 32
+pm.min_spare_servers = 24
+pm.max_spare_servers = 48
+pm.max_requests = 1000
+rlimit_files = 65535</code></pre></div>
+        </div>
+        <div class="mini-card">
+          <strong>OPcache &amp; JIT (<code>/etc/php/8.5/fpm/conf.d/99-cbt-opcache.ini</code>)</strong>
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>memory_limit = 256M
+upload_max_filesize = 64M
+post_max_size = 64M
+max_execution_time = 60
+opcache.enable = 1
+opcache.memory_consumption = 512
+opcache.interned_strings_buffer = 64
+opcache.max_accelerated_files = 32531
+opcache.validate_timestamps = 0
+opcache.jit = 1255
+opcache.jit_buffer_size = 128M</code></pre></div>
         </div>
       </div>
-      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo systemctl restart redis-server mariadb php8.4-fpm</code></pre></div>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code># Nginx (/etc/nginx/nginx.conf): pastikan worker_rlimit_nofile 65535, worker_connections 4096, multi_accept on
+sudo tee /etc/sysctl.d/99-cbt-tuning.conf &gt; /dev/null &lt;&lt;'EOF'
+net.core.somaxconn = 4096
+net.ipv4.tcp_max_syn_backlog = 4096
+net.ipv4.ip_local_port_range = 1024 65535
+net.ipv4.tcp_tw_reuse = 1
+fs.file-max = 2097152
+EOF
+sudo sysctl --system
+sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
     </section>
 
     <section id="vhdx">
-      <h2>3. Opsi B — Instalasi Otomatis di Debian VHDX (Hyper-V / LAN)</h2>
-      <ol>
-        <li><strong>Siapkan bundle saat masih online</strong> (agar <code>vendor/</code> dan <code>public/build/</code> lengkap di VHD offline):
-          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
+      <h2>3. Opsi B — Instalasi VHDX (Hyper-V • 8 Core / 16 GB RAM)</h2>
+      <p>Pilih skema harddisk virtual sesuai kebutuhan server Anda (saat dicetak/PDF, kedua tipe otomatis ditampilkan):</p>
+
+      <div class="disk-tabs" role="tablist">
+        <button type="button" class="disk-tab active" data-disk-target="disk-single">
+          <strong>Tipe 1: Harddisk Jadi Satu (1 Disk)</strong>
+          <span>1 file <code>.vhdx</code> (100 GB Dynamic) — OS, DB, media &amp; backup menyatu</span>
+        </button>
+        <button type="button" class="disk-tab" data-disk-target="disk-dual">
+          <strong>Tipe 2: Harddisk Jadi 2 (Rekomendasi Dinas)</strong>
+          <span>Disk 1: VHDX &plusmn;4–6 GB (OS + App) &bull; Disk 2: 100 GB (<code>/data</code>)</span>
+        </button>
+      </div>
+
+      <!-- TIPE 1: 1 DISK -->
+      <div id="disk-single" class="disk-panel active">
+        <div class="disk-print-head">Tipe 1: Harddisk Jadi Satu (1 Disk — 100 GB Dynamic)</div>
+        <div class="callout info">
+          <strong>Skema 1 Disk:</strong> Semua berada di satu file <code>.vhdx</code> (Ubuntu 24.04 + CBTv3 + MySQL + Redis + media soal gambar/audio + backup). Paling simpel untuk server sekolah mandiri.
+        </div>
+        <ol>
+          <li><strong>Siapkan bundle saat masih online</strong> (agar <code>vendor/</code> dan <code>public/build/</code> lengkap di VHD offline):
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
 npm ci
 npm run build</code></pre></div>
-        </li>
-        <li>Salin folder project ke <code>/var/www/cbt</code> di dalam VM Debian 12/13 (rekomendasi: <strong>8 vCPU / 16 GB RAM</strong>, minimal <strong>4 vCPU / 4 GB RAM</strong>).</li>
-        <li>Jalankan skrip instalasi otomatis:
-          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
-          <p>Otomatis memasang <strong>PHP 8.4</strong>, <strong>Redis</strong> (<code>CACHE_STORE=redis</code>, <code>SESSION_DRIVER=redis</code>, <code>save ""</code>), <strong>MariaDB</strong>, <strong>Nginx</strong> (<code>worker_connections 4096</code>), auto-tuning RAM (4 GB / 8 GB / 16 GB+), <code>cbt-auto-ip.service</code>, migrasi, &amp; <code>AdminOnlySeeder</code>.</p>
-        </li>
-        <li><strong>Dual-NIC (opsional, 2 Ethernet):</strong> edit <code>/var/www/cbt/.env</code>:
-          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>CBT_LAN_INTERFACE=eth0
-CBT_LOCK_APP_URL=true   # opsional jika IP LAN sudah statis</code></pre></div>
-          Lalu segarkan cache: <code>sudo -u www-data php /var/www/cbt/artisan config:cache</code>.
-        </li>
-        <li><strong>Finalisasi distribusi:</strong> matikan VM (<code>sudo shutdown -h now</code>), lalu jalankan <strong>Compact</strong> pada file <code>.vhdx</code> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>).</li>
-      </ol>
+          </li>
+          <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 100 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
+          <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project CBTv3 ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
+          <li>Jalankan setup otomatis (tambahkan <code>ffmpeg</code> jika memakai soal audio):
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio
+sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
+            <p>Otomatis memasang <strong>PHP 8.5</strong> (<code>max_children = 120</code>, OPcache <code>512 MB</code>, JIT <code>128 MB</code>), <strong>Redis</strong> (<code>1024mb</code>, <code>save ""</code>, <code>allkeys-lru</code>), <strong>MySQL</strong> (pool <code>4G</code>, <code>4</code> instances, <code>max_connections = 400</code>), <strong>Nginx</strong> (<code>worker_connections 4096</code>), <code>sysctl</code>, migrasi, &amp; <code>AdminOnlySeeder</code>.</p>
+          </li>
+          <li><strong>Dual-NIC (opsional, 2 Ethernet):</strong> atur <code>CBT_LAN_INTERFACE=eth0</code> dan <code>CBT_LOCK_APP_URL=true</code> di <code>/var/www/cbt/.env</code>, lalu jalankan <code>sudo -u www-data php /var/www/cbt/artisan config:cache</code>.</li>
+          <li><strong>Finalisasi distribusi:</strong> matikan VM (<code>sudo shutdown -h now</code>), lalu lakukan <strong>Compact</strong> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>).</li>
+        </ol>
+      </div>
+
+      <!-- TIPE 2: 2 DISK -->
+      <div id="disk-dual" class="disk-panel">
+        <div class="disk-print-head">Tipe 2: Harddisk Jadi 2 (Disk 1: VHDX ±4–6 GB + Disk 2: 100 GB /data)</div>
+        <div class="callout ok">
+          <strong>Skema 2 Disk (Rekomendasi Dinas Pendidikan):</strong>
+          Sistem (<code>.vhdx</code>) dan data dipisah. Jika suatu saat file <code>.vhdx</code> diperbarui/diganti, <strong>media soal gambar/audio &amp; backup 100 GB di Disk 2 tetap aman</strong>.
+        </div>
+        <table>
+          <thead>
+            <tr><th>Disk</th><th>Ukuran</th><th>Fungsi</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Disk 1 (<code>.vhdx</code>)</strong></td><td>Alokasi <strong>15–20 GB Dynamic</strong><br><small>(file riil setelah compact &plusmn;4–6 GB)</small></td><td>OS Ubuntu 24.04 LTS, Nginx, PHP 8.5, Redis, source code CBTv3, &amp; log OS</td></tr>
+            <tr><td><strong>Disk 2 (Data)</strong></td><td><strong>100 GB</strong> (format <code>ext4</code>, mount <code>/data</code>)</td><td>Media soal gambar/audio (<code>storage/app/public</code>) &amp; backup DB (<code>storage/app/backups</code>)</td></tr>
+          </tbody>
+        </table>
+        <ol>
+          <li><strong>Tahap di PC pengembang (membuat Disk 1 <code>.vhdx</code>):</strong>
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
+npm ci
+npm run build</code></pre></div>
+            Buat VM Hyper-V Gen 2 (<strong>8 vCPU / 16 GB RAM</strong>, Disk 1 <strong>20 GB Dynamic</strong>), instal <strong>Ubuntu 24.04 LTS</strong>, salin project ke <code>/var/www/cbt</code>, lalu jalankan:
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio
+sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh
+sudo shutdown -h now</code></pre></div>
+            Lakukan <strong>Compact</strong> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>), lalu serahkan file <code>.vhdx</code> (&plusmn;4–6 GB) ke admin Dinas.
+          </li>
+          <li><strong>Tahap di Server Dinas (pasang Disk 1 + Disk 2 100 GB):</strong>
+            <p>Admin Dinas memasang <strong>Disk 1</strong> = file <code>.vhdx</code> dan <strong>Disk 2</strong> = disk kosong <strong>100 GB</strong> (format <code>ext4</code>, di-mount permanen ke <code>/data</code>).</p>
+          </li>
+          <li><strong>Hubungkan Disk 2 (1 perintah otomatis):</strong>
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo bash /var/www/cbt/deploy/debian-vhd/link-data-disk.sh /data /var/www/cbt</code></pre></div>
+            <p>Skrip otomatis memindahkan <code>storage/app/public</code> &amp; <code>storage/app/backups</code> ke <code>/data/cbt/</code>, membuat symlink, menyetel hak akses <code>www-data</code>, dan menampilkan kapasitas <code>df -h /data</code>.</p>
+          </li>
+          <li><strong>Sesuaikan domain di <code>/var/www/cbt/.env</code></strong> (<code>APP_URL</code> &amp; <code>CBT_LOCK_APP_URL=true</code>), lalu segarkan cache:
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo -u www-data php /var/www/cbt/artisan optimize:clear
+sudo -u www-data php /var/www/cbt/artisan optimize</code></pre></div>
+          </li>
+        </ol>
+      </div>
     </section>
 
     <section id="env">
@@ -466,7 +601,7 @@ CBT_LOCK_APP_URL=true   # opsional jika IP LAN sudah statis</code></pre></div>
       <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>php -v                                   # Pastikan &gt;= 8.4.1
 php -m | grep -i redis                   # Pastikan ekstensi phpredis aktif
 redis-cli ping                           # Harus mengembalikan: PONG
-systemctl is-active nginx mariadb redis-server php8.4-fpm
+systemctl is-active nginx mysql redis-server php8.5-fpm
 
 # Rebuild cache Laravel setiap kali mengubah .env:
 cd /var/www/cbt
@@ -492,6 +627,17 @@ sudo -u www-data php artisan optimize</code></pre></div>
   </div>
 
   <script>
+    document.querySelectorAll('.disk-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.diskTarget;
+        document.querySelectorAll('.disk-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.disk-panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        const panel = document.getElementById(target);
+        if (panel) panel.classList.add('active');
+      });
+    });
+
     document.querySelectorAll('.copy-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         const code = btn.parentElement.querySelector('pre code').innerText;
