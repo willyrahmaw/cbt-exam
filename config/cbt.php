@@ -61,4 +61,14 @@ return [
     */
     'sync_api_token' => (string) env('SYNC_API_TOKEN', ''),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Daftar IP yang Diizinkan Mengakses API Sinkronisasi (Opsional)
+    |--------------------------------------------------------------------------
+    |
+    | Pisahkan dengan koma, mis: "103.10.20.30,103.10.20.31". Kosong = semua IP.
+    |
+    */
+    'sync_allowed_ips' => (string) env('SYNC_ALLOWED_IPS', ''),
+
 ];

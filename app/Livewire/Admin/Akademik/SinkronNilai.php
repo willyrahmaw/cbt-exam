@@ -71,6 +71,8 @@ class SinkronNilai extends Component
 
     public string $localApiToken = '';
 
+    public string $localAllowedIps = '';
+
     public string $remoteUrl = '';
 
     public string $remoteToken = '';
@@ -98,6 +100,7 @@ class SinkronNilai extends Component
             : '1(Ganjil)';
 
         $this->localApiToken = (string) CbtSetting::get('sync_api_token', '');
+        $this->localAllowedIps = (string) CbtSetting::get('sync_allowed_ips', '');
         $this->remoteUrl = (string) CbtSetting::get('sync_remote_url', '');
         $this->remoteToken = (string) CbtSetting::get('sync_remote_token', '');
     }
@@ -117,12 +120,13 @@ class SinkronNilai extends Component
     public function saveLocalApiToken(): void
     {
         CbtSetting::set('sync_api_token', trim($this->localApiToken));
+        CbtSetting::set('sync_allowed_ips', trim($this->localAllowedIps));
 
         $this->dispatch('swal:alert', [
             'type' => 'success',
-            'title' => 'Token Disimpan',
+            'title' => 'Pengaturan API Disimpan',
             'message' => trim($this->localApiToken) !== ''
-                ? 'API Sinkronisasi aktif di server ini.'
+                ? 'API Sinkronisasi JWT HS256 aktif di server ini.'
                 : 'API Sinkronisasi dinonaktifkan di server ini.',
         ]);
     }
@@ -169,8 +173,13 @@ class SinkronNilai extends Component
         }
 
         try {
+            $jwt = $this->requestRemoteJwt($cleanUrl, $token);
+            if ($jwt === null) {
+                return;
+            }
+
             $response = Http::timeout(15)
-                ->withHeaders(['X-Sync-Token' => $token])
+                ->withToken($jwt)
                 ->acceptJson()
                 ->get($this->resolveRemoteEndpointUrl($cleanUrl, '/sync/ping'));
 
@@ -178,7 +187,7 @@ class SinkronNilai extends Component
                 $this->dispatch('swal:alert', [
                     'type' => 'error',
                     'title' => 'Koneksi Gagal (HTTP '.$response->status().')',
-                    'message' => (string) ($response->json('message') ?? 'Periksa kembali URL dan Token API.'),
+                    'message' => (string) ($response->json('message') ?? 'Periksa kembali URL dan API Key / Secret.'),
                 ]);
 
                 return;
@@ -187,7 +196,7 @@ class SinkronNilai extends Component
             $data = $response->json();
             $this->dispatch('swal:alert', [
                 'type' => 'success',
-                'title' => 'Terhubung ke '.($data['school_name'] ?? 'Server Asal'),
+                'title' => 'Terhubung (JWT HS256) ke '.($data['school_name'] ?? 'Server Asal'),
                 'message' => 'Tersedia '.($data['counts']['ujians'] ?? 0).' ujian selesai dan '.($data['counts']['gradebooks'] ?? 0).' buku nilai.',
             ]);
         } catch (\Throwable $e) {
@@ -266,8 +275,13 @@ class SinkronNilai extends Component
         }
 
         try {
+            $jwt = $this->requestRemoteJwt($cleanUrl, $token);
+            if ($jwt === null) {
+                return null;
+            }
+
             $response = Http::timeout(45)
-                ->withHeaders(['X-Sync-Token' => $token])
+                ->withToken($jwt)
                 ->acceptJson()
                 ->get($this->resolveRemoteEndpointUrl($cleanUrl, $path));
 
@@ -302,6 +316,37 @@ class SinkronNilai extends Component
 
             return null;
         }
+    }
+
+    protected function requestRemoteJwt(string $baseUrl, string $apiKey): ?string
+    {
+        $tokenResponse = Http::timeout(15)
+            ->withHeaders(['X-Sync-Key' => $apiKey])
+            ->acceptJson()
+            ->post($this->resolveRemoteEndpointUrl($baseUrl, '/sync/token'));
+
+        if (! $tokenResponse->successful()) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Gagal Meminta JWT (HTTP '.$tokenResponse->status().')',
+                'message' => (string) ($tokenResponse->json('message') ?? 'Periksa kembali URL, API Key / Secret, dan IP Allowlist.'),
+            ]);
+
+            return null;
+        }
+
+        $jwt = trim((string) $tokenResponse->json('access_token', ''));
+        if ($jwt === '') {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'JWT Kosong',
+                'message' => 'Server asal tidak mengembalikan access_token JWT.',
+            ]);
+
+            return null;
+        }
+
+        return $jwt;
     }
 
     protected function resolveRemoteEndpointUrl(string $baseUrl, string $path): string

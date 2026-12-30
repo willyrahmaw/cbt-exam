@@ -36,8 +36,11 @@
                     </svg>
                 </span>
                 <div>
-                    <h2 class="text-sm font-bold text-neutral-900 dark:text-white">Sinkron Otomatis via API (1 Klik)</h2>
-                    <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Tarik nilai langsung dari Server Dinas tanpa download/upload file <code>.json</code>. Read-only &amp; dilindungi Token.</p>
+                    <h2 class="text-sm font-bold text-neutral-900 dark:text-white flex items-center gap-2">
+                        <span>Sinkron Otomatis via API (1 Klik)</span>
+                        <span class="px-2 py-0.5 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">JWT HS256</span>
+                    </h2>
+                    <p class="text-[11px] text-neutral-500 dark:text-neutral-400">Tarik nilai langsung dari Server Dinas tanpa download/upload file <code>.json</code>. Read-only, JWT 15 menit &amp; Audit Log.</p>
                 </div>
             </div>
             <div class="flex flex-wrap items-center gap-2 shrink-0">
@@ -80,7 +83,7 @@
                         <p class="text-[11px] text-neutral-500 mt-0.5">Aktifkan token di <strong>Server Dinas</strong>, lalu salin tokennya ke Server Hosting Mandiri.</p>
                     </div>
                     <div>
-                        <label class="block font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Token API Server Ini</label>
+                        <label class="block font-semibold text-neutral-600 dark:text-neutral-400 mb-1">API Key / Client Secret (untuk tukar JWT)</label>
                         <div class="flex gap-2">
                             <input
                                 type="text"
@@ -96,6 +99,15 @@
                                 Generate
                             </button>
                         </div>
+                    </div>
+                    <div>
+                        <label class="block font-semibold text-neutral-600 dark:text-neutral-400 mb-1">IP Allowlist (Opsional, pisahkan koma)</label>
+                        <input
+                            type="text"
+                            wire:model="localAllowedIps"
+                            placeholder="Kosongkan untuk semua IP, atau mis: 103.10.20.30"
+                            class="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-xs font-mono"
+                        >
                     </div>
                     <div class="flex flex-wrap items-center gap-2">
                         <button type="button" wire:click="saveLocalApiToken" class="px-3 py-1.5 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold cursor-pointer">
