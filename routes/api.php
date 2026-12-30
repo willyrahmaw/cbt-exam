@@ -12,5 +12,6 @@ Route::prefix('v1/sync')->name('api.sync.')->group(function (): void {
         Route::get('/ping', [SyncExportController::class, 'ping'])->name('ping');
         Route::get('/rekap', [SyncExportController::class, 'rekap'])->name('rekap');
         Route::get('/gradebooks', [SyncExportController::class, 'gradebooks'])->name('gradebooks');
+        Route::get('/pemilos', [SyncExportController::class, 'pemilos'])->name('pemilos');
     });
 });

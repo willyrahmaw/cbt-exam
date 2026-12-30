@@ -23,6 +23,13 @@
             >
                 Rekap Ujian CBT
             </button>
+            <button
+                type="button"
+                wire:click="$set('activeTab', 'soal')"
+                class="px-3.5 py-2 rounded-lg transition cursor-pointer {{ $activeTab === 'soal' ? 'bg-white dark:bg-neutral-900 text-neutral-900 dark:text-white shadow-xs' : 'text-neutral-500 hover:text-neutral-800 dark:hover:text-neutral-200' }}"
+            >
+                Bank Soal (.zip)
+            </button>
         </div>
     </div>
 
@@ -62,6 +69,16 @@
                         class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
                     >
                         Tarik Buku Nilai
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="fetchRemotePemilos"
+                        wire:loading.attr="disabled"
+                        wire:target="fetchRemotePemilos"
+                        wire:confirm="Tarik seluruh event Pemilos dari Server Asal sebagai event baru (anonim LUBERJURDIL)?"
+                        class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold transition cursor-pointer disabled:opacity-50"
+                    >
+                        Tarik Pemilos
                     </button>
                 @endif
                 <button
@@ -407,7 +424,7 @@
             </div>
         </div>
     </div>
-    @else
+    @elseif ($activeTab === 'rekap')
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Export Paket Rekap Ujian CBT -->
         <div class="lg:col-span-5 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden flex flex-col">
@@ -593,6 +610,79 @@
                     </div>
                 @endif
             </div>
+        </div>
+    </div>
+    @else
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Export Paket Bank Soal (.zip) -->
+        <div class="lg:col-span-5 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden flex flex-col">
+            <div class="h-1 bg-indigo-500"></div>
+            <div class="p-5 space-y-4 flex-1 flex flex-col text-xs">
+                <div>
+                    <h2 class="text-base font-bold text-neutral-900 dark:text-white">1. Export Paket Bank Soal (.zip)</h2>
+                    <p class="text-neutral-500 dark:text-neutral-400 mt-0.5">Mengemas seluruh soal, opsi, kunci jawaban, pembahasan, dan <strong>file gambar/audio</strong> dalam 1 arsip <code>.zip</code>.</p>
+                </div>
+                <div>
+                    <label class="block font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Filter Mata Pelajaran (Opsional)</label>
+                    <select wire:model.live="soalExportMapelId" class="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800 px-3 py-2 text-xs">
+                        <option value="">Semua Mata Pelajaran</option>
+                        @foreach ($mapels as $m)
+                            <option value="{{ $m->id }}">{{ $m->nama }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="p-3 rounded-xl bg-indigo-50 dark:bg-indigo-950/30 border border-indigo-200 dark:border-indigo-800 text-indigo-900 dark:text-indigo-200">
+                    Ditemukan <strong>{{ $soalExportCount }}</strong> butir soal yang siap diekspor.
+                </div>
+                <div class="mt-auto pt-2">
+                    <button
+                        type="button"
+                        wire:click="exportSoalZip"
+                        wire:loading.attr="disabled"
+                        class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition cursor-pointer shadow-xs disabled:opacity-50"
+                    >
+                        <span>Download Paket Bank Soal (.zip)</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Import Paket Bank Soal (.zip) -->
+        <div class="lg:col-span-7 bg-white dark:bg-neutral-900 rounded-xl border border-neutral-200 dark:border-neutral-800 shadow-sm overflow-hidden">
+            <div class="h-1 bg-emerald-500"></div>
+            <form wire:submit.prevent="importSoalZip" class="p-5 space-y-4 text-xs">
+                <div>
+                    <h2 class="text-base font-bold text-neutral-900 dark:text-white">2. Import Paket Bank Soal (.zip)</h2>
+                    <p class="text-neutral-500 dark:text-neutral-400 mt-0.5">Mencocokkan mapel berdasarkan <strong>KODE / NAMA</strong> dan otomatis memulihkan media gambar/audio ke server tujuan.</p>
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" wire:model="soalSkipDuplicates" class="rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500">
+                    <span class="font-medium text-neutral-800 dark:text-neutral-200">Lewati soal duplikat (pertanyaan &amp; tipe sama pada mapel sama)</span>
+                </label>
+                <div>
+                    <label class="block font-semibold text-neutral-600 dark:text-neutral-400 mb-1">Upload File Paket (.zip)</label>
+                    <input
+                        type="file"
+                        wire:model="soalZipFile"
+                        accept=".zip,application/zip"
+                        class="block w-full text-xs border border-neutral-300 dark:border-neutral-700 rounded-lg p-2 bg-white dark:bg-neutral-800 cursor-pointer"
+                    >
+                    @error('soalZipFile')
+                        <p class="text-rose-600 font-semibold mt-1">{{ $message }}</p>
+                    @enderror
+                </div>
+                <div class="flex justify-end pt-2 border-t border-neutral-100 dark:border-neutral-800">
+                    <button
+                        type="submit"
+                        wire:loading.attr="disabled"
+                        wire:target="importSoalZip,soalZipFile"
+                        class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                    >
+                        <span wire:loading.remove wire:target="importSoalZip">Import Bank Soal (.zip)</span>
+                        <span wire:loading wire:target="importSoalZip">Mengimpor...</span>
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
     @endif

@@ -7,10 +7,13 @@ use App\Models\CbtSetting;
 use App\Models\Gradebook;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
+use App\Models\Soal;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\ExamRekapSyncService;
 use App\Services\GradebookPackageSyncService;
+use App\Services\PemilosBackupService;
+use App\Services\SoalPackageSyncService;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -80,6 +83,14 @@ class SinkronNilai extends Component
     public bool $hasRemoteGradebookPayload = false;
 
     public bool $hasRemoteRekapPayload = false;
+
+    // Tab Bank Soal (.zip)
+    public ?int $soalExportMapelId = null;
+
+    /** @var TemporaryUploadedFile|null */
+    public $soalZipFile = null;
+
+    public bool $soalSkipDuplicates = true;
 
     public function mount(): void
     {
@@ -197,7 +208,7 @@ class SinkronNilai extends Component
             $this->dispatch('swal:alert', [
                 'type' => 'success',
                 'title' => 'Terhubung ke '.($data['school_name'] ?? 'Server Asal'),
-                'message' => 'Tersedia '.($data['counts']['ujians'] ?? 0).' ujian selesai dan '.($data['counts']['gradebooks'] ?? 0).' buku nilai.',
+                'message' => 'Tersedia '.($data['counts']['ujians'] ?? 0).' ujian selesai, '.($data['counts']['gradebooks'] ?? 0).' buku nilai, dan '.($data['counts']['pemilos'] ?? 0).' event Pemilos.',
             ]);
         } catch (\Throwable $e) {
             $this->dispatch('swal:alert', [
@@ -206,6 +217,52 @@ class SinkronNilai extends Component
                 'message' => $e->getMessage(),
             ]);
         }
+    }
+
+    public function fetchRemotePemilos(PemilosBackupService $backupService): void
+    {
+        $payload = $this->fetchFromRemoteEndpoint('/sync/pemilos');
+        if ($payload === null) {
+            return;
+        }
+
+        $events = (array) ($payload['events'] ?? []);
+        if (empty($events)) {
+            $this->dispatch('swal:alert', [
+                'type' => 'info',
+                'title' => 'Belum Ada Event Pemilos',
+                'message' => 'Tidak ditemukan event Pemilos di server asal.',
+            ]);
+
+            return;
+        }
+
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        $importedCount = 0;
+        $totalVotes = 0;
+
+        foreach ($events as $eventPkg) {
+            if (! is_array($eventPkg)) {
+                continue;
+            }
+            $res = $backupService->importPackage($eventPkg, $actor);
+            $importedCount++;
+            $totalVotes += (int) $res['votes_imported'];
+        }
+
+        AuditLog::record(
+            'pemilos.api_synced',
+            "Menarik {$importedCount} event Pemilos ({$totalVotes} suara anonim) via API JWT dari {$this->remoteUrl}",
+            'pemilos_events',
+            null
+        );
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Pemilos Berhasil Ditarik',
+            'message' => "{$importedCount} event Pemilos ({$totalVotes} suara anonim LUBERJURDIL) berhasil diimpor sebagai arsip baru.",
+        ]);
     }
 
     public function fetchRemoteRekap(ExamRekapSyncService $syncService): void
@@ -639,11 +696,76 @@ class SinkronNilai extends Component
         ]);
     }
 
+    public function exportSoalZip(SoalPackageSyncService $service)
+    {
+        try {
+            $zipPath = $service->exportZip($this->soalExportMapelId);
+        } catch (\Throwable $e) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Gagal Ekspor Bank Soal',
+                'message' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+
+        $fileName = 'paket-bank-soal-cbtv3-'.date('Ymd-His').'.zip';
+
+        return response()->download($zipPath, $fileName)->deleteFileAfterSend(true);
+    }
+
+    public function importSoalZip(SoalPackageSyncService $service): void
+    {
+        $this->validate([
+            'soalZipFile' => ['required', 'file', 'mimes:zip', 'max:51200'],
+        ], [
+            'soalZipFile.required' => 'Pilih file paket Bank Soal (.zip) terlebih dahulu.',
+            'soalZipFile.mimes' => 'Format file harus .zip.',
+            'soalZipFile.max' => 'Ukuran file maksimal 50 MB.',
+        ]);
+
+        /** @var User|null $actor */
+        $actor = Auth::user();
+
+        try {
+            $result = $service->importZip($this->soalZipFile->getRealPath(), $actor, $this->soalSkipDuplicates);
+        } catch (\Throwable $e) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Impor Bank Soal Gagal',
+                'message' => $e->getMessage(),
+            ]);
+
+            return;
+        }
+
+        AuditLog::record(
+            'soal.package_imported',
+            "Mengimpor paket ZIP Bank Soal: {$result['imported']} soal baru, {$result['media_restored']} media, {$result['skipped_duplicate']} duplikat dilewati.",
+            'soal',
+            null,
+            $result
+        );
+
+        $this->soalZipFile = null;
+        $this->resetValidation('soalZipFile');
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Impor Bank Soal Selesai',
+            'message' => "{$result['imported']} soal baru diimpor ({$result['media_restored']} file media dipulihkan). Duplikat dilewati: {$result['skipped_duplicate']}, mapel tak cocok: {$result['unmatched_mapel']}.",
+        ]);
+    }
+
     public function render()
     {
         $kelasList = Kelas::orderBy('tingkat')->orderBy('nama')->get(['id', 'nama']);
         $mapels = MataPelajaran::where('is_active', true)->orderBy('nama')->get(['id', 'nama']);
         $ujians = Ujian::with('mataPelajaran:id,nama')->latest('id')->get(['id', 'judul', 'mata_pelajaran_id']);
+        $soalExportCount = Soal::query()
+            ->when($this->soalExportMapelId !== null, fn ($q) => $q->where('mata_pelajaran_id', $this->soalExportMapelId))
+            ->count();
         $tahunOptions = CbtSetting::academicYearOptions(array_merge(
             Gradebook::query()->distinct()->pluck('tahun_pelajaran')->all(),
             [$this->exportTahunPelajaran]
@@ -671,6 +793,7 @@ class SinkronNilai extends Component
             'tahunOptions' => $tahunOptions,
             'exportCount' => $exportCount,
             'rekapExportCount' => $rekapExportCount,
+            'soalExportCount' => $soalExportCount,
         ]);
 
         return $view->layout('layouts.admin', [

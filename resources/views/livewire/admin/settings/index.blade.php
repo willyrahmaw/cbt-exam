@@ -860,6 +860,18 @@
                 </p>
                 @error('default_password') <p class="mt-1 text-xs text-danger-600 dark:text-danger-400 font-medium">{{ $message }}</p> @enderror
             </div>
+
+            <label class="mt-4 flex items-start gap-2.5 p-3.5 rounded-xl border border-amber-200 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/30 cursor-pointer max-w-xl">
+                <input
+                    type="checkbox"
+                    wire:model="force_change_default_password"
+                    class="mt-0.5 rounded border-amber-400 text-amber-600 focus:ring-amber-500"
+                />
+                <span class="text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                    <strong>Wajibkan Ganti Kata Sandi Default</strong><br>
+                    Jika aktif, pengguna yang masih memakai kata sandi default (<code>password</code>, <code>password123</code>, password default di atas, atau NISN) akan diarahkan otomatis ke halaman <strong>Ganti Kata Sandi</strong> sebelum mengakses dashboard.
+                </span>
+            </label>
         </div>
 
         <!-- Tombol Aksi Simpan Pengaturan (Bawah) -->

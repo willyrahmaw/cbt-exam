@@ -5,16 +5,24 @@
             <h1 class="text-2xl font-bold text-neutral-900">Manajemen Data Kelas</h1>
             <p class="text-sm text-neutral-500 mt-1">Kelola rombongan belajar dan tingkatan kelas peserta ujian.</p>
         </div>
-        <button
-            type="button"
-            wire:click="openCreateModal"
-            class="inline-flex items-center space-x-2 px-4 py-2.5 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition cursor-pointer shadow-xs shrink-0"
-        >
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-            </svg>
-            <span>Tambah Kelas</span>
-        </button>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" wire:click="exportExcel" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-success hover:bg-success-700 text-white rounded-md text-sm font-medium transition cursor-pointer shadow-xs">
+                <span>Export Excel</span>
+            </button>
+            <button type="button" wire:click="openImportModal" class="inline-flex items-center gap-1.5 px-3.5 py-2.5 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-sm font-medium transition cursor-pointer shadow-xs">
+                <span>Import Excel</span>
+            </button>
+            <button
+                type="button"
+                wire:click="openCreateModal"
+                class="inline-flex items-center space-x-2 px-4 py-2.5 bg-primary hover:bg-primary-700 text-white rounded-md text-sm font-medium transition cursor-pointer shadow-xs"
+            >
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                </svg>
+                <span>Tambah Kelas</span>
+            </button>
+        </div>
     </div>
 
     <!-- Filter & Pencarian -->
@@ -232,6 +240,32 @@
                             <span wire:loading.remove wire:target="save">Simpan Kelas</span>
                             <span wire:loading wire:target="save">Menyimpan...</span>
                         </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if ($isImportModalOpen)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="bg-white rounded-xl border border-neutral-200 shadow-2xl w-full max-w-lg overflow-hidden">
+                <div class="px-5 py-4 border-b border-neutral-200 flex items-center justify-between">
+                    <div>
+                        <h3 class="text-base font-bold text-neutral-900">Import Data Kelas (.xlsx)</h3>
+                        <p class="text-xs text-neutral-500 mt-0.5">Otomatis <em>upsert</em> berdasarkan <strong>NAMA</strong> kelas.</p>
+                    </div>
+                    <button type="button" wire:click="closeImportModal" class="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 cursor-pointer">&times;</button>
+                </div>
+                <form wire:submit.prevent="importExcel" class="p-5 space-y-4 text-xs">
+                    <div class="p-3 rounded-lg bg-sky-50 border border-sky-200 text-sky-900 space-y-1">
+                        <p>Kolom: <code>NAMA</code> (wajib), <code>TINGKAT</code>, <code>WALI_EMAIL</code> (opsional), <code>DESKRIPSI</code>.</p>
+                        <button type="button" wire:click="exportExcel" class="font-bold text-sky-700 hover:underline cursor-pointer">Download Template (.xlsx) &rarr;</button>
+                    </div>
+                    <input type="file" wire:model="importFile" accept=".xlsx,.xls,.csv" class="block w-full text-xs border border-neutral-300 rounded-lg p-2 bg-white cursor-pointer">
+                    @error('importFile') <p class="text-rose-600 font-semibold">{{ $message }}</p> @enderror
+                    <div class="flex justify-end gap-2 pt-2 border-t border-neutral-100">
+                        <button type="button" wire:click="closeImportModal" class="px-4 py-2 rounded-lg border border-neutral-300 font-semibold cursor-pointer">Batal</button>
+                        <button type="submit" wire:loading.attr="disabled" class="px-4 py-2 rounded-lg bg-primary text-white font-bold cursor-pointer disabled:opacity-50">Import Sekarang</button>
                     </div>
                 </form>
             </div>

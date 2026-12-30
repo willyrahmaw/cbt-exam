@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\Models\CbtSetting;
 use App\Models\User;
 use Closure;
 use Illuminate\Http\Request;
@@ -52,6 +53,17 @@ class EnsureRole
 
         if (! $hasAccess) {
             abort(403, 'Akses ditolak. Anda tidak memiliki izin untuk mengakses area ini.');
+        }
+
+        if (
+            $request->isMethod('GET')
+            && session('is_using_default_password', false)
+            && ! $request->routeIs('profile', '*.profile', 'logout')
+            && ! $request->is('livewire/*', 'api/*')
+            && (bool) CbtSetting::get('force_change_default_password', false)
+        ) {
+            return redirect()->route('profile', ['tab' => 'password'])
+                ->with('warning', 'Demi keamanan, silakan ganti kata sandi default Anda terlebih dahulu sebelum melanjutkan.');
         }
 
         if ($user->role === 'siswa' && $user->active_session_id === $request->session()->getId()) {

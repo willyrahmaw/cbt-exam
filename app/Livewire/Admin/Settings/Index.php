@@ -75,6 +75,8 @@ class Index extends Component
     // Password Default Pengguna (Reset 1-Klik)
     public string $default_password = 'password123';
 
+    public bool $force_change_default_password = false;
+
     // Pengaturan Pelaksanaan Ujian (Exam Rules)
     public bool $enable_anti_cheat = true;
 
@@ -157,6 +159,7 @@ class Index extends Component
         $this->current_dinas_logo = CbtSetting::get('dinas_logo') ?: null;
         $this->timezone = CbtSetting::get('timezone', 'Asia/Jakarta');
         $this->default_password = CbtSetting::get('default_password', 'password123');
+        $this->force_change_default_password = (bool) CbtSetting::get('force_change_default_password', false);
 
         $this->enable_anti_cheat = (bool) CbtSetting::get('enable_anti_cheat', true);
         $this->auto_fullscreen = (bool) CbtSetting::get('auto_fullscreen', true);
@@ -292,6 +295,7 @@ class Index extends Component
         CbtSetting::set('headmaster_nip', $this->headmaster_nip, 'school', 'string');
         CbtSetting::set('timezone', $this->timezone, 'general', 'string');
         CbtSetting::set('default_password', $this->default_password, 'auth', 'string');
+        CbtSetting::set('force_change_default_password', $this->force_change_default_password, 'auth', 'boolean');
 
         // Update runtime timezone saat ini
         date_default_timezone_set($this->timezone);

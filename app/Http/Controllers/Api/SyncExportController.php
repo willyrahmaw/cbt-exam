@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\CbtSetting;
 use App\Models\Gradebook;
+use App\Models\PemilosEvent;
 use App\Models\Ujian;
 use App\Services\ExamRekapSyncService;
 use App\Services\GradebookPackageSyncService;
+use App\Services\PemilosBackupService;
 use App\Services\SyncJwtService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -68,6 +70,7 @@ class SyncExportController extends Controller
             'counts' => [
                 'ujians' => Ujian::whereHas('attempts', fn ($q) => $q->whereIn('status', ['selesai', 'waktu_habis']))->count(),
                 'gradebooks' => Gradebook::count(),
+                'pemilos' => PemilosEvent::count(),
             ],
             'server_time' => now()->toIso8601String(),
         ]);
@@ -119,6 +122,40 @@ class SyncExportController extends Controller
         );
 
         return response()->json($package);
+    }
+
+    public function pemilos(Request $request, SyncJwtService $jwtService, PemilosBackupService $backupService): JsonResponse
+    {
+        if ($error = $this->authorizeJwt($request, $jwtService)) {
+            return $error;
+        }
+
+        $eventId = $request->filled('event_id') ? (int) $request->input('event_id') : null;
+        $events = PemilosEvent::query()
+            ->when($eventId !== null, fn ($q) => $q->where('id', $eventId))
+            ->orderByDesc('id')
+            ->get();
+
+        $packages = $events->map(function ($e) use ($backupService): array {
+            /** @var PemilosEvent $e */
+            return $backupService->exportEvent($e);
+        })->values()->all();
+
+        AuditLog::record(
+            'api.sync_pemilos_exported',
+            'Akses API JWT read-only /api/v1/sync/pemilos dari IP '.$request->ip().' ('.count($packages).' event)',
+            'sync_api',
+            null,
+            ['ip' => $request->ip(), 'event_count' => count($packages)]
+        );
+
+        return response()->json([
+            'ok' => true,
+            'schema' => 'cbtv3.pemilos_bundle',
+            'version' => 1,
+            'exported_at' => now()->toIso8601String(),
+            'events' => $packages,
+        ]);
     }
 
     protected function authorizeJwt(Request $request, SyncJwtService $jwtService): ?JsonResponse

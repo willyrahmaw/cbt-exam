@@ -35,6 +35,52 @@ class DokumenUjianController extends Controller
         $ujian->load(['mataPelajaran', 'guru', 'kelas']);
         $pengawasContext = $this->resolvePengawasContext($request, $ujian);
         $selectedRuang = $pengawasContext['selectedRuang'];
+        $ujianRuangs = $pengawasContext['ujianRuangs'];
+
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $academicYear = CbtSetting::get('academic_year', '2026/2027');
+        $semester = CbtSetting::get('semester', 'Ganjil');
+        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
+
+        if ($request->boolean('all_rooms') && $ujianRuangs->isNotEmpty()) {
+            $kelasIds = $ujian->kelas->pluck('id')->toArray();
+            $allAttempts = ExamAttempt::where('ujian_id', $ujian->id)->get();
+            $roomBundles = $ujianRuangs->map(function (UjianRuang $ur) use ($kelasIds, $ujian, $allAttempts): array {
+                $siswaIds = UjianRuangSiswa::where('ujian_ruang_id', $ur->id)->pluck('siswa_id')->all();
+                $total = User::where('role', 'siswa')
+                    ->whereIn('kelas_id', $kelasIds)
+                    ->whereIn('id', $siswaIds ?: [0])
+                    ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
+                    ->count();
+                $hadir = $allAttempts
+                    ->whereIn('user_id', $siswaIds ?: [0])
+                    ->whereIn('status', ['berlangsung', 'selesai', 'waktu_habis', 'dilanggar'])
+                    ->unique('user_id')
+                    ->count();
+
+                return [
+                    'ruang' => $ur,
+                    'pengawas' => $ur->pengawas,
+                    'total' => $total,
+                    'hadir' => $hadir,
+                    'tidak_hadir' => max(0, $total - $hadir),
+                ];
+            });
+
+            return view('print.berita-acara-all-rooms', compact(
+                'ujian',
+                'roomBundles',
+                'schoolName',
+                'schoolAddress',
+                'academicYear',
+                'semester',
+                'headmasterName',
+                'schoolLogo'
+            ));
+        }
+
         $ruangSiswaIds = $selectedRuang
             ? UjianRuangSiswa::where('ujian_ruang_id', $selectedRuang->id)->pluck('siswa_id')->all()
             : null;
@@ -56,13 +102,6 @@ class DokumenUjianController extends Controller
         $jumlahTidakHadir = max(0, $totalSiswaTerdaftar - $jumlahHadir);
 
         $pelanggaranAttempts = $attempts->where('violation_count', '>', 0);
-
-        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
-        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
-        $academicYear = CbtSetting::get('academic_year', '2026/2027');
-        $semester = CbtSetting::get('semester', 'Ganjil');
-        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
-        $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
         $returnUrl = match ($user->role) {
             'admin' => route('admin.monitoring'),
@@ -107,6 +146,46 @@ class DokumenUjianController extends Controller
         $kelasIds = $ujian->kelas->pluck('id')->toArray();
         $pengawasContext = $this->resolvePengawasContext($request, $ujian);
         $selectedRuang = $pengawasContext['selectedRuang'];
+        $ujianRuangs = $pengawasContext['ujianRuangs'];
+
+        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
+        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
+        $academicYear = CbtSetting::get('academic_year', '2026/2027');
+        $semester = CbtSetting::get('semester', 'Ganjil');
+        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
+        $schoolLogo = CbtSetting::get('school_logo') ?: null;
+
+        if ($request->boolean('all_rooms') && $ujianRuangs->isNotEmpty()) {
+            $roomBundles = $ujianRuangs->map(function (UjianRuang $ur) use ($kelasIds, $ujian): array {
+                $siswaIds = UjianRuangSiswa::where('ujian_ruang_id', $ur->id)->pluck('siswa_id')->all();
+                $students = User::with('kelas:id,nama')
+                    ->where('role', 'siswa')
+                    ->whereIn('kelas_id', $kelasIds)
+                    ->whereIn('id', $siswaIds ?: [0])
+                    ->when($ujian->is_mapel_agama && ! empty($ujian->target_agama), fn ($q) => $q->where('agama', $ujian->target_agama))
+                    ->orderBy('kelas_id')
+                    ->orderBy('name')
+                    ->get();
+
+                return [
+                    'ruang' => $ur,
+                    'pengawas' => $ur->pengawas,
+                    'students' => $students,
+                ];
+            });
+
+            return view('print.daftar-hadir-all-rooms', compact(
+                'ujian',
+                'roomBundles',
+                'schoolName',
+                'schoolAddress',
+                'academicYear',
+                'semester',
+                'headmasterName',
+                'schoolLogo'
+            ));
+        }
+
         $ruangSiswaIds = $selectedRuang
             ? UjianRuangSiswa::where('ujian_ruang_id', $selectedRuang->id)->pluck('siswa_id')->all()
             : null;
@@ -122,13 +201,6 @@ class DokumenUjianController extends Controller
             ->orderBy('name');
 
         $students = $query->get();
-
-        $schoolName = CbtSetting::get('school_name', 'SMA Negeri 1 CBT Unggulan');
-        $schoolAddress = CbtSetting::get('school_address', 'Jl. Pendidikan No. 123, Kota Pelajar');
-        $academicYear = CbtSetting::get('academic_year', '2026/2027');
-        $semester = CbtSetting::get('semester', 'Ganjil');
-        $headmasterName = CbtSetting::get('headmaster_name', 'Dr. H. Ahmad Dahlan, M.Pd.');
-        $schoolLogo = CbtSetting::get('school_logo') ?: null;
 
         $returnUrl = match ($user->role) {
             'admin' => route('admin.monitoring'),

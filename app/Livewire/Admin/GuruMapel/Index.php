@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Admin\GuruMapel;
 
+use App\Exports\GuruMapelExport;
 use App\Models\AuditLog;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
@@ -13,10 +14,15 @@ use Illuminate\Support\Facades\DB;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Maatwebsite\Excel\Facades\Excel;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 
 class Index extends Component
 {
+    use WithFileUploads;
     use WithPagination;
 
     public string $search = '';
@@ -42,11 +48,142 @@ class Index extends Component
 
     public bool $assignAllKelas = false;
 
+    public bool $isImportModalOpen = false;
+
+    /** @var TemporaryUploadedFile|null */
+    public $importFile = null;
+
     public function mount(): void
     {
         /** @var User|null $user */
         $user = Auth::user();
         abort_unless($user && $user->canModule('data_master', 'read'), 403, 'Peran Anda tidak memiliki izin mengakses Data Master.');
+    }
+
+    public function exportExcel()
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'read'), 403);
+
+        return Excel::download(new GuruMapelExport, 'penugasan-guru-'.date('Ymd-His').'.xlsx');
+    }
+
+    public function openImportModal(): void
+    {
+        $this->importFile = null;
+        $this->resetValidation('importFile');
+        $this->isImportModalOpen = true;
+    }
+
+    public function closeImportModal(): void
+    {
+        $this->isImportModalOpen = false;
+        $this->importFile = null;
+        $this->resetValidation('importFile');
+    }
+
+    public function importExcel(): void
+    {
+        /** @var User|null $user */
+        $user = Auth::user();
+        abort_unless($user && $user->canModule('data_master', 'create'), 403);
+
+        $this->validate([
+            'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+        ]);
+
+        try {
+            $rows = IOFactory::load($this->importFile->getRealPath())->getActiveSheet()->toArray(null, true, false, false);
+        } catch (\Throwable $e) {
+            $this->dispatch('swal:alert', ['type' => 'error', 'title' => 'Gagal Membaca File', 'message' => $e->getMessage()]);
+
+            return;
+        }
+
+        if (count($rows) < 2) {
+            $this->dispatch('swal:alert', ['type' => 'warning', 'title' => 'File Kosong', 'message' => 'Tidak ada data penugasan di bawah header.']);
+
+            return;
+        }
+
+        $headerMap = [];
+        foreach ((array) ($rows[0] ?? []) as $idx => $h) {
+            $key = str_replace([' ', '-', '.'], '_', strtolower(trim((string) ($h ?? ''))));
+            if ($key !== '') {
+                $headerMap[$key] = $idx;
+            }
+        }
+
+        $emailIdx = $headerMap['guru_email'] ?? $headerMap['email_guru'] ?? $headerMap['email'] ?? null;
+        $mapelIdx = $headerMap['mapel_kode'] ?? $headerMap['kode_mapel'] ?? $headerMap['mapel'] ?? null;
+        $kelasIdx = $headerMap['kelas_nama'] ?? $headerMap['nama_kelas'] ?? $headerMap['kelas'] ?? null;
+
+        if ($emailIdx === null || $mapelIdx === null) {
+            $this->dispatch('swal:alert', ['type' => 'error', 'title' => 'Header Tidak Sesuai', 'message' => 'File wajib memiliki kolom GURU_EMAIL dan MAPEL_KODE.']);
+
+            return;
+        }
+
+        $created = 0;
+        $skipped = 0;
+
+        DB::transaction(function () use ($rows, $emailIdx, $mapelIdx, $kelasIdx, &$created, &$skipped): void {
+            for ($i = 1; $i < count($rows); $i++) {
+                $row = (array) $rows[$i];
+                $email = strtolower(trim((string) ($row[$emailIdx] ?? '')));
+                $mapelKode = strtoupper(trim((string) ($row[$mapelIdx] ?? '')));
+                $kelasNama = $kelasIdx !== null ? trim((string) ($row[$kelasIdx] ?? '*')) : '*';
+
+                if ($email === '' || $mapelKode === '') {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $guru = User::whereRaw('LOWER(email) = ?', [$email])->first();
+                $mapel = MataPelajaran::whereRaw('UPPER(kode) = ?', [$mapelKode])->first();
+                if (! $guru || ! $mapel) {
+                    $skipped++;
+
+                    continue;
+                }
+
+                $kelasId = null;
+                if ($kelasNama !== '' && $kelasNama !== '*') {
+                    $kelas = Kelas::whereRaw('LOWER(nama) = ?', [mb_strtolower($kelasNama)])->first();
+                    if (! $kelas) {
+                        $skipped++;
+
+                        continue;
+                    }
+                    $kelasId = $kelas->id;
+                }
+
+                $exists = GuruMapel::where('guru_id', $guru->id)
+                    ->where('mata_pelajaran_id', $mapel->id)
+                    ->where('kelas_id', $kelasId)
+                    ->exists();
+
+                if (! $exists) {
+                    GuruMapel::create([
+                        'guru_id' => $guru->id,
+                        'mata_pelajaran_id' => $mapel->id,
+                        'kelas_id' => $kelasId,
+                    ]);
+                    $created++;
+                }
+            }
+        });
+
+        $this->closeImportModal();
+        $this->resetPage();
+
+        $this->dispatch('swal:alert', [
+            'type' => 'success',
+            'title' => 'Import Penugasan Selesai',
+            'message' => "{$created} penugasan baru ditambahkan, {$skipped} baris tidak cocok/kosong dilewati.",
+        ]);
     }
 
     public bool $can_manage_central_exam = false;

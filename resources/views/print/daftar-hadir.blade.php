@@ -64,6 +64,9 @@
                         <option value="{{ $ur->id }}" @selected($selectedRuang?->id === $ur->id)>{{ $ur->ruangUjian?->nama }} ({{ $ur->sesi }})</option>
                     @endforeach
                 </x-searchable-select>
+                <a href="{{ request()->fullUrlWithQuery(['all_rooms' => 1, 'ruang_id' => null]) }}" class="px-3 py-2 rounded-lg bg-neutral-900 hover:bg-neutral-800 text-white text-xs font-bold whitespace-nowrap transition">
+                    Cetak Semua Ruang ({{ $ujianRuangs->count() }})
+                </a>
             @endif
             @if ($pengawasList->isNotEmpty())
                 <x-searchable-select
