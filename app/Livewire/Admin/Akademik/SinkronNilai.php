@@ -196,7 +196,7 @@ class SinkronNilai extends Component
             $data = $response->json();
             $this->dispatch('swal:alert', [
                 'type' => 'success',
-                'title' => 'Terhubung (JWT HS256) ke '.($data['school_name'] ?? 'Server Asal'),
+                'title' => 'Terhubung ke '.($data['school_name'] ?? 'Server Asal'),
                 'message' => 'Tersedia '.($data['counts']['ujians'] ?? 0).' ujian selesai dan '.($data['counts']['gradebooks'] ?? 0).' buku nilai.',
             ]);
         } catch (\Throwable $e) {
