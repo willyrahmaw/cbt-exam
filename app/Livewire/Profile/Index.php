@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Profile;
 
+use App\Models\CbtSetting;
 use App\Models\User;
 use App\Services\ImageOptimizerService;
 use Illuminate\Support\Facades\Auth;
@@ -148,6 +149,10 @@ class Index extends Component
         $user->update([
             'password' => Hash::make($this->password),
         ]);
+
+        $configuredDefault = (string) CbtSetting::get('default_password', 'password123');
+        $stillDefault = in_array($this->password, array_filter(['password', 'password123', $configuredDefault, (string) ($user->nomor_induk ?? '')]), true);
+        session(['is_using_default_password' => $stillDefault]);
 
         $this->reset(['current_password', 'password', 'password_confirmation']);
 

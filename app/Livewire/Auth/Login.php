@@ -176,6 +176,7 @@ class Login extends Component
 
     private function switchAuthenticatedUser(User $user): void
     {
+        /** @var SessionGuard $guard */
         $guard = Auth::guard('web');
         if ($guard->check()) {
             $guard->logout();
@@ -297,9 +298,23 @@ class Login extends Component
 
         RateLimiter::clear($throttleKey);
         $this->switchAuthenticatedUser($user);
+        session(['is_using_default_password' => $this->isDefaultPassword($user, $this->password)]);
 
         // Redirect sesuai role
         return $this->redirectForRole($user);
+    }
+
+    private function isDefaultPassword(User $user, string $plainPassword): bool
+    {
+        $configuredDefault = (string) CbtSetting::get('default_password', 'password123');
+        $candidates = array_filter([
+            'password',
+            'password123',
+            $configuredDefault,
+            (string) ($user->nomor_induk ?? ''),
+        ], fn (string $v): bool => $v !== '');
+
+        return in_array($plainPassword, array_unique($candidates), true);
     }
 
     #[Layout('layouts.guest')]

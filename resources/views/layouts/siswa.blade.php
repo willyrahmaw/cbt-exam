@@ -150,6 +150,7 @@
             <x-navbar roleTitle="Peserta Ujian" roleBadgeClass="bg-success text-white" />
 
             <main class="flex-1 p-4 pb-24 sm:p-6 sm:pb-12 lg:p-8 lg:pb-8 cbt-fluid-main cbt-page-siswa">
+                @include('layouts.partials._default-password-banner')
                 {{ $slot ?? '' }}
                 @yield('content')
             </main>

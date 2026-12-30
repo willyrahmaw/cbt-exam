@@ -398,6 +398,7 @@
                     </div>
                 @endif
 
+                @include('layouts.partials._default-password-banner')
                 {{ $slot ?? '' }}
                 @yield('content')
 
