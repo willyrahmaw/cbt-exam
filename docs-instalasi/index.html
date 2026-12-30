@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dokumentasi Instalasi CBTv3 — Server Dinas &amp; Debian VHDX</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --accent: #0284c7;
+      --accent-bg: #f0f9ff;
+      --accent-bd: #bae6fd;
+      --ok: #059669;
+      --ok-bg: #ecfdf5;
+      --ok-bd: #a7f3d0;
+      --warn: #d97706;
+      --warn-bg: #fffbeb;
+      --warn-bd: #fde68a;
+      --code-bg: #0f172a;
+      --code-text: #e2e8f0;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding: 24px 16px 56px;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; }
+    .hero {
+      background: linear-gradient(135deg, #0f172a, #0c4a6e 60%, #0369a1);
+      color: #fff;
+      border-radius: 18px;
+      padding: 28px 30px;
+      margin-bottom: 18px;
+      box-shadow: 0 10px 25px -10px rgba(15,23,42,.35);
+    }
+    .hero h1 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.02em; }
+    .hero p { margin: 0; color: #e0f2fe; font-size: 14.5px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .pill {
+      background: rgba(255,255,255,.14);
+      border: 1px solid rgba(255,255,255,.24);
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 22px;
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 10px 12px;
+      position: sticky;
+      top: 10px;
+      z-index: 10;
+      box-shadow: 0 4px 14px -8px rgba(15,23,42,.15);
+    }
+    .nav a {
+      text-decoration: none;
+      color: #334155;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 8px;
+      transition: background .15s, color .15s;
+    }
+    .nav a:hover { background: var(--accent-bg); color: var(--accent); }
+    .nav .print-btn {
+      margin-left: auto;
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .nav .print-btn:hover { background: #0369a1; }
+    section {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 22px 24px;
+      margin-bottom: 16px;
+      box-shadow: 0 1px 3px rgba(15,23,42,.03);
+    }
+    h2 {
+      margin: 0 0 12px;
+      font-size: 18px;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--line);
+    }
+    h3 { margin: 18px 0 8px; font-size: 14.5px; color: #0f172a; }
+    p, li { font-size: 13.8px; color: #334155; }
+    ul, ol { padding-left: 20px; margin: 6px 0 12px; }
+    li { margin-bottom: 4px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 10px 0 14px;
+      font-size: 13px;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+    th { background: #f1f5f9; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: #475569; }
+    tr:last-child td { border-bottom: none; }
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.2px;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+    .code-wrap { position: relative; margin: 8px 0 14px; }
+    pre {
+      margin: 0;
+      background: var(--code-bg);
+      color: var(--code-text);
+      padding: 14px 16px;
+      border-radius: 12px;
+      overflow-x: auto;
+      font-size: 12.4px;
+      line-height: 1.5;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    pre code { background: none; color: inherit; padding: 0; font-size: inherit; }
+    .copy-btn {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(255,255,255,.12);
+      color: #f8fafc;
+      border: 1px solid rgba(255,255,255,.2);
+      border-radius: 6px;
+      padding: 3px 9px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .copy-btn:hover { background: rgba(255,255,255,.22); }
+    .copy-btn.copied { background: var(--ok); border-color: var(--ok); }
+    .callout {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      margin: 10px 0 14px;
+      border: 1px solid transparent;
+    }
+    .callout.warn { background: var(--warn-bg); border-color: var(--warn-bd); color: #92400e; }
+    .callout.ok { background: var(--ok-bg); border-color: var(--ok-bd); color: #065f46; }
+    .callout.info { background: var(--accent-bg); border-color: var(--accent-bd); color: #0c4a6e; }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-bg);
+      color: var(--accent);
+      border: 1px solid var(--accent-bd);
+    }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border-color: var(--ok-bd); }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+    .mini-card {
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 14px 16px;
+      background: #f8fafc;
+    }
+    .mini-card strong { display: block; margin-bottom: 4px; color: #0f172a; }
+    .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
+    @media print {
+      body { background: #fff; padding: 0; }
+      .nav, .copy-btn { display: none !important; }
+      section { break-inside: avoid; box-shadow: none; border-color: #cbd5e1; }
+      .hero { box-shadow: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hero">
+      <h1>Dokumentasi Instalasi Aplikasi CBTv3</h1>
+      <p>Panduan resmi untuk tim teknis <strong>Dinas Pendidikan</strong>, <strong>Server Hosting Mandiri</strong>, dan instalasi <strong>Debian VHDX (Hyper-V / LAN)</strong>.</p>
+      <div class="meta">
+        <span class="pill">Laravel 13.50 • Livewire 4.4.14</span>
+        <span class="pill">Wajib PHP &ge; 8.4.1</span>
+        <span class="pill">Redis + MariaDB + Nginx</span>
+        <span class="pill">Siap 665+ Siswa Serentak</span>
+        <span class="pill">Composer Audit: 0 Advisories</span>
+      </div>
+    </header>
+
+    <nav class="nav">
+      <a href="#spesifikasi">1. Spesifikasi</a>
+      <a href="#vps">2. Server VPS / Dinas</a>
+      <a href="#vhdx">3. Debian VHDX</a>
+      <a href="#env">4. Config .env</a>
+      <a href="#login">5. Login &amp; Keamanan</a>
+      <a href="#api">6. API Sync JWT</a>
+      <a href="#cek">7. Verifikasi</a>
+      <button class="print-btn" onclick="window.print()">Cetak / PDF</button>
+    </nav>
+
+    <section id="spesifikasi">
+      <h2>1. Spesifikasi &amp; Kebutuhan Sistem</h2>
+      <table>
+        <thead>
+          <tr><th>Komponen</th><th>Minimum</th><th>Rekomendasi (665+ Siswa Serentak)</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>OS</strong></td><td>Debian 12/13 atau Ubuntu 24.04 LTS</td><td>Debian 12/13 atau Ubuntu 24.04 LTS</td></tr>
+          <tr><td><strong>CPU &amp; RAM</strong></td><td>4 vCPU, 4 GB RAM</td><td>8 vCPU, 16 GB RAM</td></tr>
+          <tr><td><strong>Storage</strong></td><td>25 GB SSD</td><td>40–60 GB NVMe SSD</td></tr>
+          <tr><td><strong>Web Server</strong></td><td>Nginx</td><td>Nginx (<code>worker_connections 4096</code>)</td></tr>
+          <tr><td><strong>PHP</strong></td><td><strong>PHP &ge; 8.4.1</strong></td><td>PHP 8.4 / 8.5 + PHP-FPM + OPcache</td></tr>
+          <tr><td><strong>Database</strong></td><td>MariaDB 10.6+ / MySQL 8+ (<code>utf8mb4</code>)</td><td>MariaDB / MySQL (<code>innodb_flush_log_at_trx_commit = 2</code>)</td></tr>
+          <tr><td><strong>Cache &amp; Session</strong></td><td><strong>Redis Server</strong> (<code>phpredis</code>)</td><td>Redis Server (<code>maxmemory-policy allkeys-lru</code>)</td></tr>
+        </tbody>
+      </table>
+      <div class="callout warn">
+        <strong>Penting:</strong> Dependensi di <code>composer.lock</code> (Symfony <code>8.2.2</code>) mewajibkan <strong>PHP &ge; 8.4.1</strong>. Jika OS bawaan masih PHP 8.2/8.3, gunakan repositori <strong>Sury</strong> (Debian) atau <strong>Ondrej PPA</strong> (Ubuntu).
+      </div>
+      <p><strong>Ekstensi PHP wajib:</strong> <code>fpm</code>, <code>cli</code>, <code>mysql</code>, <code>mbstring</code>, <code>xml</code>, <code>curl</code>, <code>zip</code>, <code>gd</code>, <code>intl</code>, <code>bcmath</code>, <code>opcache</code>, <code>redis</code>.</p>
+    </section>
+
+    <section id="vps">
+      <h2>2. Opsi A — Instalasi di Server VPS / Dinas Pendidikan</h2>
+
+      <h3>Langkah 1: Pasang Paket Dasar, PHP 8.4+, MariaDB, Redis &amp; Nginx (Debian 12/13)</h3>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt update && sudo apt install -y \
+  nginx mariadb-server redis-server curl unzip acl git ca-certificates lsb-release gnupg2
+
+# Tambahkan repo Sury PHP 8.4 (jika PHP bawaan &lt; 8.4.1)
+sudo mkdir -p /etc/apt/keyrings
+curl -fsSL https://packages.sury.org/php/apt.gpg | sudo tee /etc/apt/keyrings/sury-php.gpg &gt; /dev/null
+echo "deb [signed-by=/etc/apt/keyrings/sury-php.gpg] https://packages.sury.org/php/ $(lsb_release -sc) main" | \
+  sudo tee /etc/apt/sources.list.d/sury-php.list
+sudo apt update
+
+sudo apt install -y \
+  php8.4-fpm php8.4-cli php8.4-mysql php8.4-mbstring php8.4-xml \
+  php8.4-curl php8.4-zip php8.4-gd php8.4-intl php8.4-bcmath \
+  php8.4-opcache php8.4-redis</code></pre></div>
+      <div class="callout info">
+        Untuk <strong>Ubuntu 24.04 LTS</strong>, ganti repo Sury dengan: <code>sudo add-apt-repository ppa:ondrej/php &amp;&amp; sudo apt update</code> lalu pasang paket <code>php8.4-*</code> yang sama.
+      </div>
+
+      <h3>Langkah 2: Buat Database MariaDB / MySQL</h3>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo mysql -e "CREATE DATABASE cbtv3 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;"
+sudo mysql -e "CREATE USER 'cbt'@'localhost' IDENTIFIED BY 'GANTI_PASSWORD_KUAT';"
+sudo mysql -e "GRANT ALL PRIVILEGES ON cbtv3.* TO 'cbt'@'localhost';"
+sudo mysql -e "FLUSH PRIVILEGES;"</code></pre></div>
+
+      <h3>Langkah 3: Salin Source Code &amp; Siapkan Vendor / Build</h3>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo mkdir -p /var/www/cbt
+# Salin / ekstrak arsip project (atau git clone branch inertia) ke /var/www/cbt
+cd /var/www/cbt
+
+# Jalankan jika folder vendor/ atau public/build/ belum ikut di arsip:
+composer install --no-dev --optimize-autoloader
+npm ci
+npm run build</code></pre></div>
+
+      <h3>Langkah 4: Siapkan <code>.env</code>, Permission, Migrasi &amp; Seeder Admin</h3>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>cp .env.vhd.example .env
+nano .env   # sesuaikan APP_URL, DB_*, dan REDIS_*
+
+php artisan key:generate --force
+mkdir -p storage/app/backups storage/app/public
+sudo chown -R www-data:www-data storage bootstrap/cache
+sudo chmod -R 775 storage bootstrap/cache
+sudo chmod 640 .env
+sudo chgrp www-data .env
+
+sudo -u www-data php artisan storage:link
+sudo -u www-data php artisan migrate --force
+sudo -u www-data php artisan db:seed --class=AdminOnlySeeder --force
+sudo -u www-data php artisan optimize</code></pre></div>
+      <div class="callout ok">
+        Gunakan <code>--class=AdminOnlySeeder</code> agar database produksi bersih (hanya 1 akun Admin awal, tanpa data demo).
+      </div>
+
+      <h3>Langkah 5: Konfigurasi Nginx (<code>/etc/nginx/sites-available/cbt</code>)</h3>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>server {
+    listen 80;
+    server_name domain-anda.go.id;
+    root /var/www/cbt/public;
+    index index.php;
+
+    charset utf-8;
+    client_max_body_size 64M;
+
+    gzip on;
+    gzip_vary on;
+    gzip_proxied any;
+    gzip_comp_level 5;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml font/woff2;
+
+    location ^~ /build/assets/ {
+        expires 1y;
+        access_log off;
+        add_header Cache-Control "public, max-age=31536000, immutable";
+        try_files $uri =404;
+    }
+
+    location / {
+        try_files $uri $uri/ /index.php?$query_string;
+    }
+
+    location = /favicon.ico { access_log off; log_not_found off; }
+    location = /robots.txt  { access_log off; log_not_found off; }
+
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.4-fpm.sock;
+        fastcgi_index index.php;
+        fastcgi_param SCRIPT_FILENAME $realpath_root$fastcgi_script_name;
+        include fastcgi_params;
+        fastcgi_read_timeout 60s;
+        fastcgi_buffers 16 16k;
+        fastcgi_buffer_size 32k;
+    }
+
+    location ~ /\.(?!well-known).* {
+        deny all;
+    }
+}</code></pre></div>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo ln -sf /etc/nginx/sites-available/cbt /etc/nginx/sites-enabled/cbt
+sudo rm -f /etc/nginx/sites-enabled/default
+sudo nginx -t
+sudo systemctl enable --now redis-server php8.4-fpm mariadb nginx
+sudo systemctl reload nginx</code></pre></div>
+
+      <h3>Langkah 6: Tuning Redis &amp; MariaDB (Untuk 665+ Siswa Serentak)</h3>
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong>Redis (<code>/etc/redis/redis.conf</code>)</strong>
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>maxmemory 512mb
+maxmemory-policy allkeys-lru
+save ""
+appendonly no
+tcp-backlog 2048</code></pre></div>
+          <small><code>256mb</code> (RAM 4 GB) • <code>512mb</code> (8 GB) • <code>1024mb</code> (16 GB+)</small>
+        </div>
+        <div class="mini-card">
+          <strong>MariaDB (<code>99-cbt-tuning.cnf</code>)</strong>
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>[mysqld]
+max_connections = 300
+innodb_buffer_pool_size = 2G
+innodb_flush_log_at_trx_commit = 2
+thread_cache_size = 100
+table_open_cache = 2000</code></pre></div>
+          <small><code>768M</code> (RAM 4 GB) • <code>2G</code> (8 GB) • <code>4G</code> (16 GB+)</small>
+        </div>
+      </div>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo systemctl restart redis-server mariadb php8.4-fpm</code></pre></div>
+    </section>
+
+    <section id="vhdx">
+      <h2>3. Opsi B — Instalasi Otomatis di Debian VHDX (Hyper-V / LAN)</h2>
+      <ol>
+        <li><strong>Siapkan bundle saat masih online</strong> (agar <code>vendor/</code> dan <code>public/build/</code> lengkap di VHD offline):
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
+npm ci
+npm run build</code></pre></div>
+        </li>
+        <li>Salin folder project ke <code>/var/www/cbt</code> di dalam VM Debian 12/13 (rekomendasi: <strong>8 vCPU / 16 GB RAM</strong>, minimal <strong>4 vCPU / 4 GB RAM</strong>).</li>
+        <li>Jalankan skrip instalasi otomatis:
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
+          <p>Otomatis memasang <strong>PHP 8.4</strong>, <strong>Redis</strong> (<code>CACHE_STORE=redis</code>, <code>SESSION_DRIVER=redis</code>, <code>save ""</code>), <strong>MariaDB</strong>, <strong>Nginx</strong> (<code>worker_connections 4096</code>), auto-tuning RAM (4 GB / 8 GB / 16 GB+), <code>cbt-auto-ip.service</code>, migrasi, &amp; <code>AdminOnlySeeder</code>.</p>
+        </li>
+        <li><strong>Dual-NIC (opsional, 2 Ethernet):</strong> edit <code>/var/www/cbt/.env</code>:
+          <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>CBT_LAN_INTERFACE=eth0
+CBT_LOCK_APP_URL=true   # opsional jika IP LAN sudah statis</code></pre></div>
+          Lalu segarkan cache: <code>sudo -u www-data php /var/www/cbt/artisan config:cache</code>.
+        </li>
+        <li><strong>Finalisasi distribusi:</strong> matikan VM (<code>sudo shutdown -h now</code>), lalu jalankan <strong>Compact</strong> pada file <code>.vhdx</code> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>).</li>
+      </ol>
+    </section>
+
+    <section id="env">
+      <h2>4. Tabel Wajib Konfigurasi <code>.env</code> Produksi</h2>
+      <table>
+        <thead>
+          <tr><th>Variabel</th><th>Nilai</th><th>Keterangan</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>APP_ENV</code></td><td><code>production</code></td><td>Mode produksi</td></tr>
+          <tr><td><code>APP_DEBUG</code></td><td><code>false</code></td><td>Wajib <code>false</code> di produksi</td></tr>
+          <tr><td><code>APP_DEMO</code></td><td><code>false</code></td><td>Menonaktifkan mode demo &amp; menampilkan fitur penuh</td></tr>
+          <tr><td><code>BACKUP_ENABLED</code></td><td><code>true</code></td><td>Mengaktifkan menu Backup &amp; Restore DB Admin</td></tr>
+          <tr><td><code>LOAD_TEST_ENABLED</code></td><td><code>false</code></td><td>Wajib <code>false</code> (endpoint uji beban nonaktif)</td></tr>
+          <tr><td><code>CACHE_STORE</code></td><td><code>redis</code></td><td>Wajib direkomendasikan untuk 665+ siswa serentak</td></tr>
+          <tr><td><code>SESSION_DRIVER</code></td><td><code>redis</code></td><td>Mencegah antrean I/O session file</td></tr>
+          <tr><td><code>REDIS_CLIENT</code></td><td><code>phpredis</code></td><td>Driver PHP native tercepat</td></tr>
+          <tr><td><code>CBT_SHARED_CACHE</code></td><td><code>auto</code></td><td>Otomatis aktif saat memakai Redis</td></tr>
+          <tr><td><code>SYNC_API_TOKEN</code></td><td><em>(opsional)</em></td><td>Fallback API Key jika belum diisi dari panel Admin</td></tr>
+          <tr><td><code>SYNC_ALLOWED_IPS</code></td><td><em>(opsional)</em></td><td>IP publik server Hosting Mandiri (pisahkan koma)</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section id="login">
+      <h2>5. Login Pertama &amp; Checklist Keamanan</h2>
+      <div class="grid-2">
+        <div class="mini-card">
+          <strong>Akun Admin Awal (<code>AdminOnlySeeder</code>)</strong>
+          Email: <code>admin@cbt.com</code><br>
+          Password: <code>password</code>
+          <p style="margin:6px 0 0;font-size:12.5px;">Wajib langsung diganti di menu <strong>Profil &rarr; Ganti Kata Sandi</strong> saat login pertama.</p>
+        </div>
+        <div class="mini-card">
+          <strong>Keamanan &amp; Proxy</strong>
+          <ul style="margin:4px 0 0;font-size:12.5px;">
+            <li>Aktifkan HTTPS (SSL/TLS) pada domain produksi.</li>
+            <li>Batasi firewall origin hanya menerima IP proxy/Cloudflare tepercaya (<code>trustProxies</code>).</li>
+            <li>Status audit: <span class="badge ok">composer audit: 0 advisories</span></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section id="api">
+      <h2>6. Aktivasi API Sinkronisasi Nilai (Dinas &harr; Hosting Mandiri)</h2>
+      <p>Penarikan data bersifat <strong>read-only</strong> menggunakan <strong>JWT HS256 (masa berlaku 15 menit, <code>scope: sync:read</code>)</strong>.</p>
+      <table>
+        <thead>
+          <tr><th>Method</th><th>Endpoint</th><th>Fungsi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><span class="badge">POST</span></td><td><code>/api/v1/sync/token</code></td><td>Tukar API Key menjadi Bearer JWT (15 menit)</td></tr>
+          <tr><td><span class="badge ok">GET</span></td><td><code>/api/v1/sync/ping</code></td><td>Uji koneksi &amp; identitas sekolah sumber</td></tr>
+          <tr><td><span class="badge ok">GET</span></td><td><code>/api/v1/sync/rekap</code></td><td>Tarik rekap nilai ujian CBT</td></tr>
+          <tr><td><span class="badge ok">GET</span></td><td><code>/api/v1/sync/gradebooks</code></td><td>Tarik data Buku Nilai</td></tr>
+          <tr><td><span class="badge ok">GET</span></td><td><code>/api/v1/sync/pemilos</code></td><td>Tarik rekap agregat anonim Pemilos</td></tr>
+        </tbody>
+      </table>
+      <ol>
+        <li><strong>Server Dinas (Sumber):</strong> buka <strong>Admin &rarr; Master Data &rarr; Sinkron Nilai &rarr; Generate API Key &rarr; Simpan Token</strong> <em>(opsional isi IP Allowlist)</em>.</li>
+        <li><strong>Server Hosting Mandiri (Penerima):</strong> tempel <strong>URL Server Dinas</strong> &amp; <strong>API Key</strong>, klik <strong>Uji Koneksi</strong>, lalu tarik nilai. <em>(Ulangan Harian &amp; Praktik guru otomatis terlindungi dari overwrite.)</em></li>
+      </ol>
+    </section>
+
+    <section id="cek">
+      <h2>7. Verifikasi Pasca-Instalasi &amp; Troubleshooting</h2>
+      <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>php -v                                   # Pastikan &gt;= 8.4.1
+php -m | grep -i redis                   # Pastikan ekstensi phpredis aktif
+redis-cli ping                           # Harus mengembalikan: PONG
+systemctl is-active nginx mariadb redis-server php8.4-fpm
+
+# Rebuild cache Laravel setiap kali mengubah .env:
+cd /var/www/cbt
+sudo -u www-data php artisan optimize:clear
+sudo -u www-data php artisan optimize</code></pre></div>
+      <table>
+        <thead>
+          <tr><th>Gejala</th><th>Solusi</th></tr>
+        </thead>
+        <tbody>
+          <tr><td><code>Unable to locate file in Vite manifest</code></td><td>Jalankan <code>npm ci &amp;&amp; npm run build</code> lalu <code>php artisan optimize:clear</code>.</td></tr>
+          <tr><td><code>Composer detected issues in your platform</code></td><td>Versi PHP &lt; 8.4.1; pasang PHP 8.4 dan sesuaikan <code>fastcgi_pass</code> Nginx.</td></tr>
+          <tr><td><code>Permission denied</code> di <code>storage/</code></td><td>Jalankan <code>sudo chown -R www-data:www-data storage bootstrap/cache</code> &amp; <code>chmod -R 775</code>.</td></tr>
+          <tr><td><code>502 Bad Gateway</code> saat ramai</td><td>Cek <code>redis-server</code> aktif, <code>CACHE_STORE=redis</code>, <code>SESSION_DRIVER=redis</code>, dan <code>pm.max_children</code>.</td></tr>
+          <tr><td><code>403</code> pada <code>/api/v1/sync/*</code></td><td>Pastikan API Key sudah disimpan di <strong>Sinkron Nilai</strong> dan IP pemanggil masuk <code>SYNC_ALLOWED_IPS</code>.</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <div class="foot">
+      CBTv3 Deployment Guide • Versi HTML mandiri (bisa langsung dikirim ke Dinas Pendidikan atau dicetak ke PDF melalui tombol <strong>Cetak / PDF</strong>).
+    </div>
+  </div>
+
+  <script>
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const code = btn.parentElement.querySelector('pre code').innerText;
+        navigator.clipboard.writeText(code).then(() => {
+          const orig = btn.textContent;
+          btn.textContent = 'Tersalin!';
+          btn.classList.add('copied');
+          setTimeout(() => {
+            btn.textContent = orig;
+            btn.classList.remove('copied');
+          }, 1500);
+        });
+      });
+    });
+  </script>
+</body>
+</html>
