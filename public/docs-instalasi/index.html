@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Dokumentasi Instalasi CBTv3 — Server Dinas &amp; Debian VHDX</title>
+  <title>Dokumentasi Instalasi Espero CBT — Server Dinas &amp; VHDX</title>
   <style>
     :root {
       --bg: #f8fafc;
@@ -219,20 +219,19 @@
     }
     .mini-card strong { display: block; margin-bottom: 4px; color: #0f172a; }
     .print-doc-meta { display: none; }
-    .print-signoff { display: none; }
     .foot { text-align: center; color: var(--muted); font-size: 12px; margin-top: 24px; }
     @page {
       size: A4 portrait;
-      margin: 14mm 13mm 16mm 13mm;
+      margin: 15mm 14mm 16mm 14mm;
     }
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body {
         background: #fff;
-        color: #0f172a;
+        color: #1e293b;
         padding: 0;
-        font-size: 10pt;
-        line-height: 1.45;
+        font-size: 9.5pt;
+        line-height: 1.5;
       }
       .wrap { max-width: 100%; }
       .nav, .copy-btn, .disk-tabs { display: none !important; }
@@ -240,121 +239,149 @@
         display: flex;
         justify-content: space-between;
         align-items: center;
-        border-bottom: 2px solid #0f172a;
-        padding-bottom: 8px;
-        margin-bottom: 12px;
-        font-size: 8.5pt;
-        color: #334155;
+        border-bottom: 1px solid #cbd5e1;
+        padding-bottom: 6px;
+        margin-bottom: 14px;
+        font-size: 7.5pt;
+        color: #64748b;
         text-transform: uppercase;
-        letter-spacing: .04em;
+        letter-spacing: .06em;
         font-weight: 700;
       }
       .hero {
-        background: #0f172a !important;
-        color: #fff !important;
-        border-radius: 10px;
-        padding: 18px 20px;
-        margin-bottom: 14px;
+        background: #fff !important;
+        color: #0f172a !important;
+        border-radius: 0;
+        border-bottom: 2.5px solid #0f172a;
+        padding: 4px 0 14px;
+        margin-bottom: 16px;
         box-shadow: none;
         break-inside: avoid;
       }
-      .hero h1 { font-size: 18pt; margin-bottom: 4px; }
-      .hero p { font-size: 9.5pt; color: #e2e8f0 !important; }
-      .pill { font-size: 7.5pt; padding: 2px 8px; }
+      .hero h1 { font-size: 20pt; margin: 0 0 4px; color: #0f172a !important; letter-spacing: -0.02em; }
+      .hero p { font-size: 9.5pt; color: #475569 !important; margin: 0; }
+      .meta { margin-top: 10px; gap: 6px; }
+      .pill {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        border: 1px solid #cbd5e1 !important;
+        font-size: 7.2pt;
+        padding: 2px 8px;
+      }
       section {
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        padding: 14px 16px;
-        margin-bottom: 10px;
+        border: none;
+        border-bottom: 1px solid #e2e8f0;
+        border-radius: 0;
+        padding: 0 0 12px;
+        margin: 0 0 14px;
         box-shadow: none;
         break-inside: auto;
       }
+      section:last-of-type { border-bottom: none; }
       h2 {
-        font-size: 12.5pt;
+        font-size: 12pt;
+        font-weight: 800;
         margin: 0 0 8px;
-        padding-bottom: 5px;
-        border-bottom: 1.5px solid #0c4a6e;
-        color: #0c4a6e;
-        break-after: avoid;
-        page-break-after: avoid;
-      }
-      h3 {
-        font-size: 10.2pt;
-        margin: 12px 0 5px;
+        padding: 0 0 4px;
+        border-bottom: 1px solid #0f172a;
         color: #0f172a;
         break-after: avoid;
         page-break-after: avoid;
       }
-      p, li { font-size: 9pt; color: #1e293b; }
+      h3 {
+        font-size: 9.6pt;
+        font-weight: 700;
+        margin: 10px 0 4px;
+        color: #0c4a6e;
+        break-after: avoid;
+        page-break-after: avoid;
+      }
+      p, li { font-size: 8.8pt; color: #334155; }
+      ol, ul { margin: 4px 0 8px; padding-left: 18px; }
       li { margin-bottom: 3px; }
-      .disk-panel { display: block !important; margin-bottom: 12px; }
+      .disk-panel { display: block !important; margin-bottom: 10px; }
       .disk-print-head {
         display: block !important;
-        background: #f0f9ff !important;
-        border: 1px solid #bae6fd;
-        border-left: 4px solid #0284c7;
-        color: #0c4a6e;
-        font-size: 10pt;
+        background: #f8fafc !important;
+        border: 1px solid #cbd5e1;
+        border-left: 3.5px solid #0284c7;
+        color: #0f172a;
+        font-size: 9.5pt;
+        font-weight: 700;
         padding: 6px 10px;
         margin: 10px 0 8px;
+        border-radius: 4px;
         break-after: avoid;
       }
       #disk-dual { break-before: page; page-break-before: always; }
       pre {
         background: #f8fafc !important;
         color: #0f172a !important;
-        border: 1px solid #cbd5e1;
-        border-left: 3px solid #334155;
-        border-radius: 6px;
-        padding: 8px 10px;
-        font-size: 7.6pt;
-        line-height: 1.4;
+        border: 1px solid #e2e8f0;
+        border-left: 3px solid #0f172a;
+        border-radius: 4px;
+        padding: 7px 10px;
+        font-size: 7.4pt;
+        line-height: 1.42;
         white-space: pre-wrap;
         word-break: break-word;
         break-inside: avoid;
       }
+      .code-wrap { margin: 5px 0 9px; }
       code {
         background: #f1f5f9 !important;
         color: #0f172a !important;
-        font-size: 8pt;
+        font-size: 7.8pt;
+        padding: 1px 4px;
       }
       table {
-        font-size: 8.3pt;
-        border-color: #94a3b8;
+        font-size: 8.1pt;
+        border: 1px solid #cbd5e1;
+        border-radius: 0;
+        margin: 6px 0 10px;
         break-inside: auto;
       }
       thead { display: table-header-group; }
       tr { break-inside: avoid; page-break-inside: avoid; }
-      th { background: #e2e8f0 !important; color: #0f172a !important; font-size: 7.5pt; padding: 6px 8px; }
-      td { padding: 5px 8px; border-color: #cbd5e1; }
-      .callout, .mini-card, .grid-2 { break-inside: avoid; page-break-inside: avoid; }
-      .callout { padding: 8px 10px; font-size: 8.4pt; }
-      .mini-card { padding: 8px 10px; background: #fff !important; border-color: #cbd5e1; }
-      .print-signoff {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 24px;
-        margin-top: 22px;
-        padding-top: 14px;
-        border-top: 1px solid #94a3b8;
-        break-inside: avoid;
-        font-size: 8.8pt;
+      th {
+        background: #f1f5f9 !important;
+        color: #0f172a !important;
+        font-size: 7.2pt;
+        padding: 5px 8px;
+        border-bottom: 1.5px solid #94a3b8;
       }
-      .sign-box { text-align: center; }
-      .sign-box .role { font-weight: 700; color: #0f172a; margin-bottom: 42px; }
-      .sign-box .line { border-top: 1px solid #334155; padding-top: 4px; color: #475569; margin: 0 24px; }
-      .foot { font-size: 7.8pt; margin-top: 12px; color: #64748b; }
+      td { padding: 5px 8px; border-bottom: 1px solid #e2e8f0; }
+      .callout, .mini-card, .grid-2 { break-inside: avoid; page-break-inside: avoid; }
+      .callout {
+        padding: 7px 10px;
+        font-size: 8.2pt;
+        border-radius: 4px;
+        margin: 6px 0 10px;
+      }
+      .mini-card {
+        padding: 8px 10px;
+        background: #fff !important;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+      }
+      .foot {
+        border-top: 1px solid #e2e8f0;
+        padding-top: 8px;
+        font-size: 7.5pt;
+        margin-top: 16px;
+        color: #64748b;
+      }
     }
   </style>
 </head>
 <body>
   <div class="wrap">
     <div class="print-doc-meta">
-      <span>Dokumen Teknis Instalasi • CBTv3</span>
+      <span>Dokumen Teknis Instalasi • Espero CBT</span>
       <span>Versi 1.0 • 30 Desember 2026</span>
     </div>
     <header class="hero">
-      <h1>Dokumentasi Instalasi Aplikasi CBTv3</h1>
+      <h1>Dokumentasi Instalasi Aplikasi Espero CBT</h1>
       <p>Panduan resmi untuk tim teknis <strong>Dinas Pendidikan</strong>, <strong>Server Hosting Mandiri</strong>, dan instalasi <strong>Debian VHDX (Hyper-V / LAN)</strong>.</p>
       <div class="meta">
         <span class="pill">Profil: 8 Core / 16 GB RAM</span>
@@ -593,7 +620,7 @@ sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
       <div id="disk-single" class="disk-panel active">
         <div class="disk-print-head">Tipe 1: Harddisk Jadi Satu (1 Disk — 100 GB Dynamic)</div>
         <div class="callout info">
-          <strong>Skema 1 Disk:</strong> Semua berada di satu file <code>.vhdx</code> (Ubuntu 24.04 + CBTv3 + MySQL + Redis + media soal gambar/audio + backup). Paling simpel untuk server sekolah mandiri.
+          <strong>Skema 1 Disk:</strong> Semua berada di satu file <code>.vhdx</code> (Ubuntu 24.04 + Espero CBT + MySQL + Redis + media soal gambar/audio + backup). Paling simpel untuk server sekolah mandiri.
         </div>
         <ol>
           <li><strong>Siapkan bundle saat masih online</strong> (agar <code>vendor/</code> dan <code>public/build/</code> lengkap di VHD offline):
@@ -602,7 +629,7 @@ npm ci
 npm run build</code></pre></div>
           </li>
           <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 100 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
-          <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project CBTv3 ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
+          <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project Espero CBT ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
           <li>Jalankan setup otomatis (tambahkan <code>ffmpeg</code> jika memakai soal audio):
             <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio
 sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
@@ -625,7 +652,7 @@ sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vh
             <tr><th>Disk</th><th>Ukuran</th><th>Fungsi</th></tr>
           </thead>
           <tbody>
-            <tr><td><strong>Disk 1 (<code>.vhdx</code>)</strong></td><td>Alokasi <strong>15–20 GB Dynamic</strong><br><small>(file riil setelah compact &plusmn;4–6 GB)</small></td><td>OS Ubuntu 24.04 LTS, Nginx, PHP 8.5, Redis, source code CBTv3, &amp; log OS</td></tr>
+            <tr><td><strong>Disk 1 (<code>.vhdx</code>)</strong></td><td>Alokasi <strong>15–20 GB Dynamic</strong><br><small>(file riil setelah compact &plusmn;4–6 GB)</small></td><td>OS Ubuntu 24.04 LTS, Nginx, PHP 8.5, Redis, source code Espero CBT, &amp; log OS</td></tr>
             <tr><td><strong>Disk 2 (Data)</strong></td><td><strong>100 GB</strong> (format <code>ext4</code>, mount <code>/data</code>)</td><td>Media soal gambar/audio (<code>storage/app/public</code>) &amp; backup DB (<code>storage/app/backups</code>)</td></tr>
           </tbody>
         </table>
@@ -743,8 +770,19 @@ sudo -u www-data php artisan optimize</code></pre></div>
       </table>
     </section>
 
+    <div class="print-signoff">
+      <div class="sign-box">
+        <div class="role">Disiapkan Oleh (Pengembang / Sekolah)</div>
+        <div class="line">Nama &amp; Tanda Tangan</div>
+      </div>
+      <div class="sign-box">
+        <div class="role">Diterima Oleh (Tim Teknis Dinas Pendidikan)</div>
+        <div class="line">Nama &amp; Tanda Tangan</div>
+      </div>
+    </div>
+
     <div class="foot">
-      CBTv3 Deployment Guide • Versi HTML mandiri (bisa langsung dikirim ke Dinas Pendidikan atau dicetak ke PDF melalui tombol <strong>Cetak / PDF</strong>).
+      Espero CBT Deployment Guide • Dokumen teknis instalasi HTML/PDF mandiri.
     </div>
   </div>
 
