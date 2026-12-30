@@ -145,4 +145,33 @@ class MediaHelper
 
         return $available;
     }
+
+    /**
+     * Ambil string versi singkat ffmpeg jika tersedia.
+     */
+    public static function ffmpegVersion(): ?string
+    {
+        if (! self::ffmpegAvailable()) {
+            return null;
+        }
+
+        try {
+            $process = new Process(['ffmpeg', '-version']);
+            $process->setTimeout(5);
+            $process->run();
+
+            if (! $process->isSuccessful()) {
+                return null;
+            }
+
+            $firstLine = trim(strtok($process->getOutput(), "\r\n") ?: '');
+            if (preg_match('/ffmpeg version\s+(\S+)/i', $firstLine, $matches)) {
+                return $matches[1];
+            }
+
+            return $firstLine !== '' ? $firstLine : 'Tersedia';
+        } catch (\Throwable) {
+            return null;
+        }
+    }
 }

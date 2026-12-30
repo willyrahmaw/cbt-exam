@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\ExamAttempt;
 use App\Models\User;
+use App\Support\MediaHelper;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Artisan;
@@ -209,9 +210,11 @@ class ServerMonitorController extends Controller
         }
 
         $extensions = [];
-        foreach (['pdo_mysql', 'mbstring', 'openssl', 'gd', 'zip', 'curl', 'intl', 'fileinfo'] as $ext) {
+        foreach (['pdo_mysql', 'mbstring', 'openssl', 'gd', 'zip', 'curl', 'intl', 'fileinfo', 'redis'] as $ext) {
             $extensions[] = ['name' => $ext, 'loaded' => extension_loaded($ext)];
         }
+        $ffmpegAvailable = MediaHelper::ffmpegAvailable();
+        $ffmpegVersion = $isDemo ? null : MediaHelper::ffmpegVersion();
 
         $loadAvg = null;
         try {
@@ -267,6 +270,8 @@ class ServerMonitorController extends Controller
             'log_size_kb' => $logSizeKb,
             'log_tail' => $logTail,
             'extensions' => $extensions,
+            'ffmpeg_available' => $ffmpegAvailable,
+            'ffmpeg_version' => $ffmpegVersion,
         ];
     }
 

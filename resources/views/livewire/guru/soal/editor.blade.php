@@ -36,6 +36,102 @@
             }
         }
         return false;
+    },
+    recordingTarget: null,
+    recordingSeconds: 0,
+    recordingError: '',
+    mediaRecorder: null,
+    mediaStream: null,
+    recordingTimer: null,
+    audioChunks: [],
+    discardRecording: false,
+    formatRecTime(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        return m + ':' + s;
+    },
+    async startAudioRecording(targetField) {
+        this.recordingError = '';
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            this.cancelAudioRecording();
+        }
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+            this.recordingError = 'Browser ini tidak mendukung perekaman audio (pastikan memakai HTTPS atau localhost).';
+            return;
+        }
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            const candidates = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus', 'audio/mp4'];
+            const mimeType = candidates.find(t => MediaRecorder.isTypeSupported(t)) || '';
+            const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+
+            this.mediaStream = stream;
+            this.mediaRecorder = recorder;
+            this.recordingTarget = targetField;
+            this.recordingSeconds = 0;
+            this.audioChunks = [];
+            this.discardRecording = false;
+
+            recorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) this.audioChunks.push(e.data);
+            };
+            recorder.onstop = () => {
+                if (this.recordingTimer) {
+                    clearInterval(this.recordingTimer);
+                    this.recordingTimer = null;
+                }
+                if (this.mediaStream) {
+                    this.mediaStream.getTracks().forEach(t => t.stop());
+                    this.mediaStream = null;
+                }
+                const target = this.recordingTarget;
+                const shouldDiscard = this.discardRecording;
+                const finalMime = recorder.mimeType || mimeType || 'audio/webm';
+                const chunks = this.audioChunks;
+                this.recordingTarget = null;
+                this.recordingSeconds = 0;
+                this.audioChunks = [];
+                this.mediaRecorder = null;
+
+                if (shouldDiscard || !chunks.length || !target) return;
+
+                let ext = 'webm';
+                if (finalMime.includes('ogg')) ext = 'ogg';
+                else if (finalMime.includes('mp4') || finalMime.includes('m4a')) ext = 'm4a';
+                else if (finalMime.includes('wav')) ext = 'wav';
+
+                const blob = new Blob(chunks, { type: finalMime });
+                const file = new File([blob], 'rekaman-' + Date.now() + '.' + ext, { type: finalMime });
+                $wire.upload(target, file, () => {}, () => {
+                    this.recordingError = 'Gagal mengunggah hasil rekaman audio. Silakan coba lagi.';
+                });
+            };
+
+            recorder.start();
+            this.recordingTimer = setInterval(() => {
+                this.recordingSeconds++;
+                if (this.recordingSeconds >= 300) {
+                    this.stopAudioRecording();
+                }
+            }, 1000);
+        } catch (err) {
+            this.recordingError = 'Izin mikrofon ditolak atau mikrofon tidak ditemukan.';
+        }
+    },
+    stopAudioRecording() {
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            this.discardRecording = false;
+            this.mediaRecorder.stop();
+        }
+    },
+    cancelAudioRecording() {
+        if (this.mediaRecorder && this.mediaRecorder.state === 'recording') {
+            this.discardRecording = true;
+            this.mediaRecorder.stop();
+        } else {
+            this.recordingTarget = null;
+            this.recordingSeconds = 0;
+        }
     }
 }">
     <!-- Header Halaman -->
@@ -916,12 +1012,33 @@
                             </div>
                         </div>
                     @else
-                        <input
-                            type="file"
-                            wire:model="mediaFile"
-                            accept="image/*,audio/*,.mp3,.wav,.m4a,.ogg,.aac,.webm"
-                            class="block w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 border border-neutral-300 rounded p-1 cursor-pointer"
-                        />
+                        <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                            <input
+                                type="file"
+                                wire:model="mediaFile"
+                                accept="image/*,audio/*,.mp3,.wav,.m4a,.ogg,.aac,.webm"
+                                class="block flex-1 w-full text-xs text-neutral-500 file:mr-3 file:py-1.5 file:px-3 file:rounded file:border-0 file:text-xs file:font-semibold file:bg-primary-50 file:text-primary-700 hover:file:bg-primary-100 border border-neutral-300 rounded p-1 cursor-pointer"
+                            />
+                            <template x-if="recordingTarget !== 'mediaFile'">
+                                <button
+                                    type="button"
+                                    @click="startAudioRecording('mediaFile')"
+                                    class="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition cursor-pointer shrink-0"
+                                >
+                                    <span class="w-2 h-2 rounded-full bg-rose-500"></span>
+                                    <span>Rekam Suara</span>
+                                </button>
+                            </template>
+                            <template x-if="recordingTarget === 'mediaFile'">
+                                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-md border border-rose-300 bg-rose-50 text-xs shrink-0">
+                                    <span class="w-2.5 h-2.5 rounded-full bg-rose-600 animate-pulse"></span>
+                                    <span class="font-mono font-bold text-rose-800" x-text="formatRecTime(recordingSeconds)"></span>
+                                    <button type="button" @click="stopAudioRecording()" class="px-2 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer">Stop &amp; Pakai</button>
+                                    <button type="button" @click="cancelAudioRecording()" class="text-neutral-600 hover:text-neutral-900 font-semibold cursor-pointer">Batal</button>
+                                </div>
+                            </template>
+                        </div>
+                        <p x-show="recordingError" x-text="recordingError" class="mt-1 text-xs text-danger-600"></p>
                     @endif
                     @error('mediaFile') <p class="mt-1 text-xs text-danger-600">{{ $message }}</p> @enderror
                 </div>
@@ -1106,7 +1223,7 @@
                                                     </div>
                                                 </div>
                                             @else
-                                                <div class="flex items-center gap-2">
+                                                <div class="flex flex-wrap items-center gap-2">
                                                     <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-dashed border-neutral-300 dark:border-neutral-600 hover:border-primary text-xs font-medium text-neutral-600 dark:text-neutral-300 hover:text-primary bg-neutral-50/50 dark:bg-neutral-800/40 hover:bg-primary-50/30 cursor-pointer transition select-none">
                                                         <svg class="w-3.5 h-3.5 text-neutral-400 group-hover:text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
@@ -1119,6 +1236,24 @@
                                                             class="hidden"
                                                         />
                                                     </label>
+                                                    <template x-if="recordingTarget !== 'opsiMediaFiles.{{ $index }}'">
+                                                        <button
+                                                            type="button"
+                                                            @click="startAudioRecording('opsiMediaFiles.{{ $index }}')"
+                                                            class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 hover:bg-rose-100 text-rose-700 dark:text-rose-300 text-xs font-semibold cursor-pointer transition"
+                                                        >
+                                                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                                                            <span>Rekam</span>
+                                                        </button>
+                                                    </template>
+                                                    <template x-if="recordingTarget === 'opsiMediaFiles.{{ $index }}'">
+                                                        <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-rose-300 bg-rose-50 text-xs">
+                                                            <span class="w-2 h-2 rounded-full bg-rose-600 animate-pulse"></span>
+                                                            <span class="font-mono font-bold text-rose-800" x-text="formatRecTime(recordingSeconds)"></span>
+                                                            <button type="button" @click="stopAudioRecording()" class="px-1.5 py-0.5 rounded bg-rose-600 hover:bg-rose-700 text-white font-semibold cursor-pointer text-[11px]">Stop</button>
+                                                            <button type="button" @click="cancelAudioRecording()" class="text-neutral-600 hover:text-neutral-900 font-semibold cursor-pointer text-[11px]">Batal</button>
+                                                        </div>
+                                                    </template>
                                                     <div wire:loading wire:target="opsiMediaFiles.{{ $index }}" class="text-[11px] text-neutral-500 flex items-center gap-1">
                                                         <svg class="w-3 h-3 animate-spin text-primary" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path></svg>
                                                         <span>Mengunggah media...</span>

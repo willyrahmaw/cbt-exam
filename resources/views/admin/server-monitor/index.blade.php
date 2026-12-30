@@ -183,10 +183,20 @@
             <div class="bg-white dark:bg-neutral-900 p-4 flex justify-between"><span class="text-neutral-500">Jobs Pending / User Aktif</span><span class="font-mono font-bold" x-text="m.pending_jobs + ' / ' + m.total_users"></span></div>
             <div class="bg-white dark:bg-neutral-900 p-4 flex justify-between"><span class="text-neutral-500">CPU Load Avg (1m)</span><span class="font-mono font-bold" x-text="m.load_avg ?? 'N/A (Windows)'"></span></div>
         </div>
-        <div class="p-4 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap gap-1.5">
+        <div class="p-4 border-t border-neutral-200 dark:border-neutral-800 flex flex-wrap items-center gap-1.5">
             <template x-for="ext in (m.extensions || [])" :key="ext.name">
                 <span class="px-2 py-0.5 rounded-full text-[11px] font-mono font-bold border" :class="ext.loaded ? 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-800' : 'bg-rose-50 text-rose-700 border-rose-200 dark:bg-rose-950/40 dark:text-rose-300 dark:border-rose-800'" x-text="(ext.loaded ? '✓ ' : '✗ ') + ext.name"></span>
             </template>
+            <span class="mx-1 text-neutral-300 dark:text-neutral-700">|</span>
+            <span
+                class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border inline-flex items-center gap-1"
+                :class="m.ffmpeg_available ? 'bg-sky-50 text-sky-800 border-sky-200 dark:bg-sky-950/40 dark:text-sky-300 dark:border-sky-800' : 'bg-amber-50 text-amber-800 border-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:border-amber-800'"
+            >
+                <span x-text="m.ffmpeg_available ? ('✓ ffmpeg' + (m.ffmpeg_version ? ' ' + m.ffmpeg_version : '') + ' — Auto-Kompres MP3 64kbps Aktif') : '✗ ffmpeg belum terpasang — Audio disimpan format asli'"></span>
+            </span>
+            <span x-show="!m.ffmpeg_available && !m.is_demo" class="text-[11px] font-mono text-neutral-500">
+                (<code>sudo apt install -y ffmpeg</code>)
+            </span>
         </div>
     </div>
 
