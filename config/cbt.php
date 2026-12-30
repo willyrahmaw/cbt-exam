@@ -50,4 +50,15 @@ return [
     */
     'demo_mode' => (bool) env('APP_DEMO', env('DEMO_MODE', false)),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Token API Sinkronisasi Nilai Antar Server (Read-Only)
+    |--------------------------------------------------------------------------
+    |
+    | Fallback dari CbtSetting 'sync_api_token'. Jika keduanya kosong,
+    | endpoint /api/sync/* otomatis nonaktif (HTTP 403).
+    |
+    */
+    'sync_api_token' => (string) env('SYNC_API_TOKEN', ''),
+
 ];

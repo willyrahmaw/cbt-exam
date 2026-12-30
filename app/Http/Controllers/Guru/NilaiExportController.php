@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Guru;
 
 use App\Exports\AnalisisButirSoalExport;
+use App\Exports\BukuNilaiImportTemplateExport;
 use App\Exports\EbantuBukuNilaiExport;
 use App\Exports\EraporSiapPasteExport;
 use App\Exports\NilaiUjianExport;
@@ -11,6 +12,7 @@ use App\Models\ExamAttempt;
 use App\Models\Gradebook;
 use App\Models\Ujian;
 use App\Services\GradebookCalculatorService;
+use App\Services\GradebookPackageSyncService;
 use App\Services\ItemAnalysisService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
@@ -115,5 +117,36 @@ class NilaiExportController extends Controller
         $fileName = "siap-paste-erapor-{$mapelSlug}-{$kelasSlug}-".date('YmdHis').'.xlsx';
 
         return Excel::download(new EraporSiapPasteExport($gradebook, $bookData), $fileName);
+    }
+
+    public function exportImportTemplate(Gradebook $gradebook)
+    {
+        $this->authorize('manage', $gradebook);
+
+        $gradebook->load(['mataPelajaran', 'kelas']);
+        $mapelSlug = Str::slug($gradebook->mataPelajaran->nama ?? 'mapel');
+        $kelasSlug = Str::slug($gradebook->kelas->nama ?? 'kelas');
+        $fileName = "template-import-buku-nilai-{$mapelSlug}-{$kelasSlug}-".date('YmdHis').'.xlsx';
+
+        return Excel::download(new BukuNilaiImportTemplateExport($gradebook), $fileName);
+    }
+
+    public function exportPackage(Request $request, GradebookPackageSyncService $syncService)
+    {
+        abort_unless($request->user()?->isAdmin(), 403, 'Hanya Super Admin yang dapat mengekspor paket nilai.');
+
+        $semester = $request->filled('semester') ? (string) $request->input('semester') : null;
+        $tahun = $request->filled('tahun_pelajaran') ? (string) $request->input('tahun_pelajaran') : null;
+        $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $mapelId = $request->filled('mata_pelajaran_id') ? (int) $request->input('mata_pelajaran_id') : null;
+
+        $package = $syncService->exportPackage($semester, $tahun, $kelasId, $mapelId);
+        $fileName = 'paket-nilai-cbtv3-'.date('Ymd-His').'.json';
+
+        return response()->streamDownload(function () use ($package): void {
+            echo json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        }, $fileName, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+        ]);
     }
 }

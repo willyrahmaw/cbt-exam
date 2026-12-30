@@ -6,6 +6,7 @@ use App\Exports\AdminRekapNilaiExport;
 use App\Http\Controllers\Controller;
 use App\Models\ExamAttempt;
 use App\Models\User;
+use App\Services\ExamRekapSyncService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -62,6 +63,25 @@ class RekapNilaiExportController extends Controller
         $fileName = 'rekap-nilai-cbt-'.date('YmdHis').'.xlsx';
 
         return Excel::download(new AdminRekapNilaiExport($ujianId, $mapelId, $kelasId, $search), $fileName);
+    }
+
+    public function exportPackage(Request $request, ExamRekapSyncService $syncService)
+    {
+        abort_if(! Auth::check() || Auth::user()->role !== 'admin', 403);
+
+        $ujianId = $request->filled('ujian_id') ? (int) $request->input('ujian_id') : null;
+        $mapelId = $request->filled('mapel_id') ? (int) $request->input('mapel_id') : null;
+        $kelasId = $request->filled('kelas_id') ? (int) $request->input('kelas_id') : null;
+        $search = $request->filled('search') ? (string) $request->input('search') : null;
+
+        $package = $syncService->exportPackage($ujianId, $mapelId, $kelasId, $search);
+        $fileName = 'paket-rekap-ujian-cbtv3-'.date('Ymd-His').'.json';
+
+        return response()->streamDownload(function () use ($package): void {
+            echo json_encode($package, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+        }, $fileName, [
+            'Content-Type' => 'application/json; charset=UTF-8',
+        ]);
     }
 
     public function exportSiswaPdf(Request $request, User $siswa)

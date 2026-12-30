@@ -45,6 +45,18 @@
                 </button>
                 <button
                     type="button"
+                    wire:click="openImportModal"
+                    @disabled($gradebook->is_locked)
+                    class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-emerald-300 dark:border-emerald-700 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 dark:hover:bg-emerald-900/50 text-emerald-800 dark:text-emerald-200 text-xs font-semibold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                    title="{{ $gradebook->is_locked ? 'Buku nilai terkunci' : 'Export/Import Excel per kolom dengan proteksi Ulangan Harian' }}"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
+                    </svg>
+                    <span>Import Excel</span>
+                </button>
+                <button
+                    type="button"
                     wire:click="openEraporModal"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-accent-700 text-white text-xs font-semibold hover:bg-accent-800 transition cursor-pointer shadow-xs"
                 >
@@ -54,7 +66,7 @@
                     <span>Salin Nilai e-Rapor</span>
                 </button>
                 <a
-                    href="{{ route('guru.penilaian.buku-nilai.export-erapor', ['gradebook' => $gradebook->id]) }}"
+                    href="{{ route(($exportRoutePrefix ?? 'guru.penilaian.buku-nilai').'.export-erapor', ['gradebook' => $gradebook->id]) }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-success text-white text-xs font-semibold hover:bg-success-700 transition cursor-pointer shadow-xs"
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -63,7 +75,7 @@
                     <span>Excel Siap e-Rapor</span>
                 </a>
                 <a
-                    href="{{ route('guru.penilaian.buku-nilai.export-ebantu', ['gradebook' => $gradebook->id]) }}"
+                    href="{{ route(($exportRoutePrefix ?? 'guru.penilaian.buku-nilai').'.export-ebantu', ['gradebook' => $gradebook->id]) }}"
                     class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-primary text-white text-xs font-semibold hover:bg-primary-700 transition cursor-pointer shadow-xs"
                 >
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -501,12 +513,15 @@
                 <div class="space-y-3">
                     <div>
                         <label class="block text-xs font-semibold text-neutral-700 dark:text-neutral-300 mb-1">Pilih Ujian CBT Sumber</label>
-                        <select wire:model="pullUjianId" class="w-full px-3 py-2 text-sm rounded-lg border border-neutral-300 dark:border-neutral-700 bg-white dark:bg-neutral-800">
+                        <x-searchable-select
+                            wire:model="pullUjianId"
+                            placeholder="-- Pilih Ujian CBT --"
+                        >
                             <option value="">-- Pilih Ujian CBT --</option>
                             @foreach ($availableUjians as $uj)
                                 <option value="{{ $uj->id }}">{{ $uj->judul }} ({{ $uj->mataPelajaran->nama ?? '-' }})</option>
                             @endforeach
-                        </select>
+                        </x-searchable-select>
                     </div>
 
                     <div>
@@ -665,6 +680,211 @@
                 <div class="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 flex justify-end shrink-0">
                     <button type="button" wire:click="closeRevisionModal" class="px-4 py-1.5 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
                         Tutup
+                    </button>
+                </div>
+            </div>
+        </div>
+    @endif
+
+    <!-- Modal Import Excel (Field-Level Protection) -->
+    @if ($isImportModalOpen && $gradebook)
+        <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs">
+            <div class="bg-white dark:bg-neutral-900 rounded-2xl border border-neutral-200 dark:border-neutral-800 shadow-2xl w-full max-w-4xl max-h-[90vh] flex flex-col overflow-hidden">
+                <div class="px-5 py-4 border-b border-neutral-200 dark:border-neutral-800 flex items-start justify-between gap-3 shrink-0">
+                    <div>
+                        <h3 class="text-base font-bold text-neutral-900 dark:text-white">Import / Sync Excel Buku Nilai</h3>
+                        <p class="text-xs text-neutral-500 dark:text-neutral-400 mt-0.5">
+                            Mencocokkan siswa otomatis berdasarkan <strong>NISN &rarr; NIS &rarr; No. Peserta</strong> (aman antar server). Sel kosong tidak menghapus nilai lama.
+                        </p>
+                    </div>
+                    <button type="button" wire:click="closeImportModal" class="p-1.5 rounded-lg text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                </div>
+
+                <div class="p-5 overflow-y-auto space-y-5 text-xs">
+                    <!-- Download Template / Export -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800">
+                        <div>
+                            <p class="font-bold text-sky-900 dark:text-sky-200">1. Unduh Template / Export Data Saat Ini</p>
+                            <p class="text-sky-800/80 dark:text-sky-300/80 mt-0.5">Format siap isi &amp; siap transfer antar server (Dinas Pendidikan &harr; Hosting Mandiri). Sudah terisi NISN, NIS, No. Peserta, dan nilai aktif.</p>
+                        </div>
+                        <a
+                            href="{{ route(($exportRoutePrefix ?? 'guru.penilaian.buku-nilai').'.export-template', ['gradebook' => $gradebook->id]) }}"
+                            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-sky-600 hover:bg-sky-700 text-white font-semibold shrink-0 transition shadow-xs"
+                        >
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            <span>Download Template (.xlsx)</span>
+                        </a>
+                    </div>
+
+                    <!-- Pilih Kolom yang Diimpor (Proteksi Ulangan Harian) -->
+                    <div class="space-y-2.5">
+                        <p class="font-bold text-neutral-800 dark:text-neutral-200">2. Pilih Kolom yang Diizinkan Masuk (Proteksi Field-Level)</p>
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition {{ $importIncludeSasTes ? 'border-emerald-400 bg-emerald-50/70 dark:bg-emerald-950/30' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50' }}">
+                                <input type="checkbox" wire:model.live="importIncludeSasTes" class="mt-0.5 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500">
+                                <div>
+                                    <span class="font-bold text-neutral-900 dark:text-white block">SAS Tes (Ttls &amp; R/P)</span>
+                                    <span class="text-[11px] text-neutral-600 dark:text-neutral-400">Default aktif &mdash; nilai ujian SAS dari server Dinas.</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition {{ $importIncludeSasNonTes ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50' }}">
+                                <input type="checkbox" wire:model.live="importIncludeSasNonTes" class="mt-0.5 rounded border-neutral-300 text-amber-600 focus:ring-amber-500">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-neutral-900 dark:text-white">SAS Non-Tes</span>
+                                        @if (! $importIncludeSasNonTes)
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Dilindungi</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-[11px] text-neutral-600 dark:text-neutral-400">Nilai praktik &amp; R/P guru. Tidak tersentuh jika tidak dicentang.</span>
+                                </div>
+                            </label>
+
+                            <label class="flex items-start gap-2.5 p-3 rounded-xl border cursor-pointer transition {{ $importIncludeSumatif ? 'border-amber-400 bg-amber-50/70 dark:bg-amber-950/30' : 'border-neutral-200 dark:border-neutral-700 bg-white dark:bg-neutral-800/50' }}">
+                                <input type="checkbox" wire:model.live="importIncludeSumatif" class="mt-0.5 rounded border-neutral-300 text-amber-600 focus:ring-amber-500">
+                                <div>
+                                    <div class="flex items-center gap-1.5">
+                                        <span class="font-bold text-neutral-900 dark:text-white">Sumatif 1&ndash;8</span>
+                                        @if (! $importIncludeSumatif)
+                                            <span class="px-1.5 py-0.5 rounded bg-emerald-100 dark:bg-emerald-900/50 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Dilindungi</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-[11px] text-neutral-600 dark:text-neutral-400">Ulangan harian &amp; tugas guru. Aman jika tidak dicentang.</span>
+                                </div>
+                            </label>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-4 pt-1">
+                            <span class="font-semibold text-neutral-600 dark:text-neutral-400">Saat kolom terpilih sudah ada nilainya:</span>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input type="radio" wire:model.live="importConflictMode" value="fill_empty" class="text-emerald-600 focus:ring-emerald-500">
+                                <span class="font-medium text-neutral-800 dark:text-neutral-200">Hanya isi yang kosong (Aman)</span>
+                            </label>
+                            <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                                <input type="radio" wire:model.live="importConflictMode" value="overwrite" class="text-amber-600 focus:ring-amber-500">
+                                <span class="font-medium text-neutral-800 dark:text-neutral-200">Timpa nilai pada kolom yang dicentang</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Upload File -->
+                    <div class="space-y-2">
+                        <label class="block font-bold text-neutral-800 dark:text-neutral-200">3. Upload File Excel (.xlsx / .xls / .csv)</label>
+                        <input
+                            type="file"
+                            wire:model="importFile"
+                            accept=".xlsx,.xls,.csv"
+                            class="block w-full text-xs text-neutral-600 dark:text-neutral-300 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-neutral-900 file:text-white dark:file:bg-neutral-700 hover:file:bg-neutral-800 border border-neutral-300 dark:border-neutral-700 rounded-xl bg-white dark:bg-neutral-800 cursor-pointer"
+                        >
+                        @error('importFile')
+                            <p class="text-rose-600 font-semibold">{{ $message }}</p>
+                        @enderror
+                        <div wire:loading wire:target="importFile,generateImportPreview,importIncludeSasTes,importIncludeSasNonTes,importIncludeSumatif,importConflictMode" class="text-sky-600 font-semibold">
+                            Memproses file &amp; menyiapkan preview...
+                        </div>
+                    </div>
+
+                    <!-- Preview Hasil Matching -->
+                    @if ($importPreview)
+                        <div class="space-y-3 pt-2 border-t border-neutral-200 dark:border-neutral-800">
+                            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                                <div class="p-3 rounded-xl bg-neutral-50 dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
+                                    <p class="text-[11px] text-neutral-500">Total Baris</p>
+                                    <p class="text-lg font-bold text-neutral-900 dark:text-white">{{ $importPreview['total_rows'] }}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-sky-50 dark:bg-sky-950/30 border border-sky-200 dark:border-sky-800">
+                                    <p class="text-[11px] text-sky-700 dark:text-sky-300">Siswa Cocok</p>
+                                    <p class="text-lg font-bold text-sky-700 dark:text-sky-300">{{ $importPreview['matched_count'] }}</p>
+                                </div>
+                                <div class="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                                    <p class="text-[11px] text-emerald-700 dark:text-emerald-300">Akan Diupdate</p>
+                                    <p class="text-lg font-bold text-emerald-700 dark:text-emerald-300">{{ $importPreview['will_update_count'] }}</p>
+                                </div>
+                                <div class="p-3 rounded-xl {{ $importPreview['unmatched_count'] > 0 ? 'bg-rose-50 dark:bg-rose-950/30 border-rose-200 dark:border-rose-800' : 'bg-neutral-50 dark:bg-neutral-800 border-neutral-200 dark:border-neutral-700' }} border">
+                                    <p class="text-[11px] {{ $importPreview['unmatched_count'] > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-neutral-500' }}">Tidak Cocok</p>
+                                    <p class="text-lg font-bold {{ $importPreview['unmatched_count'] > 0 ? 'text-rose-700 dark:text-rose-300' : 'text-neutral-900 dark:text-white' }}">{{ $importPreview['unmatched_count'] }}</p>
+                                </div>
+                            </div>
+
+                            @foreach ($importPreview['warnings'] as $warning)
+                                <div class="px-3 py-2 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 text-amber-900 dark:text-amber-200 font-medium">
+                                    {{ $warning }}
+                                </div>
+                            @endforeach
+
+                            @if (! empty($importPreview['unmatched_samples']))
+                                <div class="p-3 rounded-xl bg-rose-50/70 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-800">
+                                    <p class="font-bold text-rose-800 dark:text-rose-300 mb-1">Sampel Baris Tidak Cocok (dilewati otomatis):</p>
+                                    <ul class="list-disc list-inside text-[11px] text-rose-700 dark:text-rose-300 space-y-0.5">
+                                        @foreach ($importPreview['unmatched_samples'] as $u)
+                                            <li>Baris {{ $u['row'] }}: <strong>{{ $u['identifier'] }}</strong> &mdash; {{ $u['nama'] }}</li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+
+                            @if (! empty($importPreview['preview_rows']))
+                                <div class="rounded-xl border border-neutral-200 dark:border-neutral-800 overflow-x-auto max-h-64 overflow-y-auto">
+                                    <table class="w-full text-left border-collapse text-[11px]">
+                                        <thead class="bg-neutral-100 dark:bg-neutral-800 sticky top-0 text-neutral-600 dark:text-neutral-300">
+                                            <tr>
+                                                <th class="px-3 py-2 font-semibold">Baris</th>
+                                                <th class="px-3 py-2 font-semibold">Siswa</th>
+                                                <th class="px-3 py-2 font-semibold">Cocok Via</th>
+                                                <th class="px-3 py-2 font-semibold">Perubahan (Lama &rarr; Baru)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-neutral-200 dark:divide-neutral-800">
+                                            @foreach ($importPreview['preview_rows'] as $pr)
+                                                <tr class="{{ $pr['will_update'] ? 'bg-emerald-50/30 dark:bg-emerald-950/10' : 'opacity-65' }}">
+                                                    <td class="px-3 py-2 whitespace-nowrap">{{ $pr['row'] }}</td>
+                                                    <td class="px-3 py-2 font-semibold text-neutral-900 dark:text-white">{{ $pr['name'] }}</td>
+                                                    <td class="px-3 py-2 whitespace-nowrap">
+                                                        <span class="px-1.5 py-0.5 rounded bg-sky-100 dark:bg-sky-900/40 text-sky-700 dark:text-sky-300 font-semibold">{{ $pr['matched_by'] }}</span>
+                                                    </td>
+                                                    <td class="px-3 py-2">
+                                                        @if (! empty($pr['changes']))
+                                                            <div class="flex flex-wrap gap-1.5">
+                                                                @foreach ($pr['changes'] as $ch)
+                                                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white dark:bg-neutral-800 border border-neutral-200 dark:border-neutral-700">
+                                                                        <span class="font-semibold text-neutral-700 dark:text-neutral-300">{{ $ch['label'] }}:</span>
+                                                                        <span class="text-neutral-400">{{ $ch['old'] ?? '-' }}</span>
+                                                                        <span class="text-neutral-400">&rarr;</span>
+                                                                        <span class="font-bold text-emerald-700 dark:text-emerald-400">{{ $ch['new'] }}</span>
+                                                                    </span>
+                                                                @endforeach
+                                                            </div>
+                                                        @else
+                                                            <span class="text-neutral-400">Tidak ada perubahan (dilewati)</span>
+                                                        @endif
+                                                    </td>
+                                                </tr>
+                                            @endforeach
+                                        </tbody>
+                                    </table>
+                                </div>
+                            @endif
+                        </div>
+                    @endif
+                </div>
+
+                <div class="px-5 py-3 border-t border-neutral-200 dark:border-neutral-800 bg-neutral-50/70 dark:bg-neutral-800/30 flex items-center justify-end gap-2 shrink-0">
+                    <button type="button" wire:click="closeImportModal" class="px-4 py-2 rounded-lg border border-neutral-300 dark:border-neutral-700 text-xs font-semibold hover:bg-neutral-100 dark:hover:bg-neutral-800 cursor-pointer">
+                        Batal
+                    </button>
+                    <button
+                        type="button"
+                        wire:click="applyImportExcel"
+                        wire:loading.attr="disabled"
+                        wire:target="applyImportExcel"
+                        @disabled(! $importPreview || ($importPreview['will_update_count'] ?? 0) === 0)
+                        class="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition cursor-pointer shadow-xs disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                        <span wire:loading.remove wire:target="applyImportExcel">Terapkan Import ({{ $importPreview['will_update_count'] ?? 0 }} Siswa)</span>
+                        <span wire:loading wire:target="applyImportExcel">Menyimpan...</span>
                     </button>
                 </div>
             </div>

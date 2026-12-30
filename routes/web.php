@@ -25,6 +25,7 @@ use App\Http\Controllers\Print\KartuPesertaController;
 use App\Http\Controllers\Siswa\ExamRoomController;
 use App\Http\Controllers\Siswa\RiwayatNilaiExportController;
 use App\Http\Middleware\HandleInertiaRequests;
+use App\Livewire\Admin\Akademik\SinkronNilai;
 use App\Livewire\Admin\AuditLogs\Index as AdminAuditLogsIndex;
 use App\Livewire\Admin\Cetak\KartuPeserta as AdminCetakKartuPeserta;
 use App\Livewire\Admin\Dashboard as AdminDashboard;
@@ -160,6 +161,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/rekap', AdminRekapIndex::class)->name('rekap');
     Route::get('/rekap/export/pdf', [RekapNilaiExportController::class, 'exportPdf'])->name('rekap.export-pdf')->middleware('throttle:exports');
     Route::get('/rekap/export/excel', [RekapNilaiExportController::class, 'exportExcel'])->name('rekap.export-excel')->middleware('throttle:exports');
+    Route::get('/rekap/export/package', [RekapNilaiExportController::class, 'exportPackage'])->name('rekap.export-package')->middleware('throttle:exports');
     Route::get('/rekap/siswa/{siswa}/pdf', [RekapNilaiExportController::class, 'exportSiswaPdf'])->name('rekap.siswa-pdf')->middleware('throttle:exports');
     Route::get('/cetak/kartu-peserta', AdminCetakKartuPeserta::class)->name('cetak.kartu-peserta');
     Route::get('/cetak/kartu-peserta/print', [KartuPesertaController::class, 'printView'])->name('cetak.kartu-peserta.print');
@@ -230,6 +232,7 @@ Route::middleware(['auth', 'role:guru'])->prefix('guru')->name('guru.')->group(f
     Route::get('/buku-nilai', BukuNilai::class)->name('penilaian.buku-nilai');
     Route::get('/buku-nilai/{gradebook}/export-ebantu', [NilaiExportController::class, 'exportEbantu'])->name('penilaian.buku-nilai.export-ebantu')->middleware('throttle:exports');
     Route::get('/buku-nilai/{gradebook}/export-erapor', [NilaiExportController::class, 'exportErapor'])->name('penilaian.buku-nilai.export-erapor')->middleware('throttle:exports');
+    Route::get('/buku-nilai/{gradebook}/export-template', [NilaiExportController::class, 'exportImportTemplate'])->name('penilaian.buku-nilai.export-template')->middleware('throttle:exports');
     Route::get('/daftar-hadir', GuruDaftarHadir::class)->name('presensi.daftar-hadir');
     Route::get('/agenda-harian', GuruAgendaHarian::class)->name('presensi.agenda-harian');
     Route::get('/rekap-absen', [KesiswaanAndAbsenController::class, 'rekapAbsen'])->name('rekap-absen');
@@ -379,6 +382,12 @@ Route::middleware(['auth', 'role:waka_akademik,admin'])->prefix('waka')->name('w
 
 // Nilai & Akademik di dalam Portal Admin (sidebar & layout Admin, akses penuh)
 Route::middleware(['auth', 'role:admin'])->prefix('admin/akademik')->name('admin.akademik.')->group(function () {
+    Route::get('/buku-nilai', BukuNilai::class)->name('buku-nilai');
+    Route::get('/buku-nilai/{gradebook}/export-ebantu', [NilaiExportController::class, 'exportEbantu'])->name('buku-nilai.export-ebantu')->middleware('throttle:exports');
+    Route::get('/buku-nilai/{gradebook}/export-erapor', [NilaiExportController::class, 'exportErapor'])->name('buku-nilai.export-erapor')->middleware('throttle:exports');
+    Route::get('/buku-nilai/{gradebook}/export-template', [NilaiExportController::class, 'exportImportTemplate'])->name('buku-nilai.export-template')->middleware('throttle:exports');
+    Route::get('/sinkron-nilai', SinkronNilai::class)->name('sinkron-nilai');
+    Route::get('/sinkron-nilai/export', [NilaiExportController::class, 'exportPackage'])->name('sinkron-nilai.export')->middleware('throttle:exports');
     Route::get('/rekap-murni', [AcademicPortalController::class, 'rekapMurni'])->name('rekap-murni');
     Route::get('/leger-rapor', [AcademicPortalController::class, 'legerRapor'])->name('leger-rapor');
     Route::get('/piagam-ranking', [AcademicPortalController::class, 'piagamRanking'])->name('piagam-ranking');

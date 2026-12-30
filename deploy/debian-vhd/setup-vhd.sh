@@ -112,6 +112,23 @@ sed -i "s|^DB_DATABASE=.*|DB_DATABASE=${DB_NAME}|" "$APP_DIR/.env"
 sed -i "s|^DB_USERNAME=.*|DB_USERNAME=${DB_USER}|" "$APP_DIR/.env"
 sed -i "s|^DB_PASSWORD=.*|DB_PASSWORD=${DB_PASS}|" "$APP_DIR/.env"
 
+# Pastikan VHDX produksi selalu aktif penuh (bukan mode demo) & fitur Backup aktif
+BACKUP_FLAG="${BACKUP_ENABLED:-true}"
+DEMO_FLAG="${APP_DEMO:-false}"
+if grep -qE '^BACKUP_ENABLED=' "$APP_DIR/.env"; then
+    sed -i "s|^BACKUP_ENABLED=.*|BACKUP_ENABLED=${BACKUP_FLAG}|" "$APP_DIR/.env"
+else
+    echo "BACKUP_ENABLED=${BACKUP_FLAG}" >> "$APP_DIR/.env"
+fi
+if grep -qE '^APP_DEMO=' "$APP_DIR/.env"; then
+    sed -i "s|^APP_DEMO=.*|APP_DEMO=${DEMO_FLAG}|" "$APP_DIR/.env"
+else
+    echo "APP_DEMO=${DEMO_FLAG}" >> "$APP_DIR/.env"
+fi
+if ! grep -qE '^SYNC_API_TOKEN=' "$APP_DIR/.env"; then
+    echo "SYNC_API_TOKEN=" >> "$APP_DIR/.env"
+fi
+
 if [[ "$USE_REDIS" != "true" ]]; then
     sed -i "s|^CACHE_STORE=.*|CACHE_STORE=file|" "$APP_DIR/.env"
     sed -i "s|^SESSION_DRIVER=.*|SESSION_DRIVER=file|" "$APP_DIR/.env"

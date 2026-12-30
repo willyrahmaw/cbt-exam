@@ -45,7 +45,8 @@ class EnsureRole
         }
 
         $userRoleKeys = $user->effectiveRoleKeys();
-        $hasAccess = $user->role === 'admin' && in_array('admin', $allowedRoles, true)
+        $isSiswaOnlyRoute = count($allowedRoles) === 1 && $allowedRoles[0] === 'siswa';
+        $hasAccess = ($user->role === 'admin' && ! $isSiswaOnlyRoute)
             ? true
             : array_intersect($userRoleKeys, $allowedRoles) !== [];
 

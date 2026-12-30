@@ -12,20 +12,20 @@ use App\Models\MataPelajaran;
 use App\Models\Ujian;
 use App\Models\User;
 use App\Services\GradebookCalculatorService;
+use App\Services\GradebookExcelSyncService;
 use App\Services\GradeLockService;
 use Illuminate\Foundation\Auth\Access\AuthorizesRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Livewire\Attributes\Layout;
-use Livewire\Attributes\Title;
 use Livewire\Component;
+use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
+use Livewire\WithFileUploads;
 
-#[Layout('layouts.guru')]
-#[Title('Buku Nilai E-Bantu & e-Rapor - CBT Guru')]
 class BukuNilai extends Component
 {
     use AuthorizesRequests;
+    use WithFileUploads;
 
     public ?int $mataPelajaranId = null;
 
@@ -93,6 +93,23 @@ class BukuNilai extends Component
 
     public string $eraporCopyMode = 'nilai_only'; // 'nilai_only' | 'full_tsv'
 
+    // Modal Import Excel (Field-Level Protection)
+    public bool $isImportModalOpen = false;
+
+    /** @var TemporaryUploadedFile|null */
+    public $importFile = null;
+
+    public bool $importIncludeSasTes = true;
+
+    public bool $importIncludeSasNonTes = false;
+
+    public bool $importIncludeSumatif = false;
+
+    public string $importConflictMode = 'fill_empty'; // 'fill_empty' | 'overwrite'
+
+    /** @var array<string, mixed>|null */
+    public ?array $importPreview = null;
+
     public function mount(): void
     {
         /** @var User|null $user */
@@ -110,7 +127,7 @@ class BukuNilai extends Component
         $defaultTempatTtd = (string) (CbtSetting::get('school_tempat_ttd', '') ?: (CbtSetting::get('school_kabupaten', '') ?: 'Wonosari'));
         $this->tempatTanggal = $defaultTempatTtd.', '.date('d F Y');
 
-        $assignedMapels = $this->assignedMapelsForGuru((int) Auth::id());
+        $assignedMapels = $user->isAdmin() ? collect() : $this->assignedMapelsForGuru((int) Auth::id());
         if ($assignedMapels->isNotEmpty()) {
             $this->mataPelajaranId = $assignedMapels->first()->id;
             $this->isMapelLocked = $assignedMapels->count() === 1;
@@ -491,6 +508,184 @@ class BukuNilai extends Component
         $this->isEraporModalOpen = false;
     }
 
+    public function openImportModal(): void
+    {
+        $this->resetImportModalState();
+        $this->isImportModalOpen = true;
+    }
+
+    public function closeImportModal(): void
+    {
+        $this->isImportModalOpen = false;
+        $this->resetImportModalState();
+    }
+
+    public function updatedImportFile(): void
+    {
+        $this->importPreview = null;
+        $this->generateImportPreview(app(GradebookExcelSyncService::class));
+    }
+
+    public function updatedImportIncludeSasTes(): void
+    {
+        if ($this->importFile) {
+            $this->generateImportPreview(app(GradebookExcelSyncService::class));
+        }
+    }
+
+    public function updatedImportIncludeSasNonTes(): void
+    {
+        if ($this->importFile) {
+            $this->generateImportPreview(app(GradebookExcelSyncService::class));
+        }
+    }
+
+    public function updatedImportIncludeSumatif(): void
+    {
+        if ($this->importFile) {
+            $this->generateImportPreview(app(GradebookExcelSyncService::class));
+        }
+    }
+
+    public function updatedImportConflictMode(): void
+    {
+        if ($this->importFile) {
+            $this->generateImportPreview(app(GradebookExcelSyncService::class));
+        }
+    }
+
+    public function generateImportPreview(GradebookExcelSyncService $syncService): void
+    {
+        if (! $this->gradebookId || ! $this->importFile) {
+            return;
+        }
+
+        $this->validate([
+            'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ], [
+            'importFile.mimes' => 'Format file harus .xlsx, .xls, atau .csv.',
+            'importFile.max' => 'Ukuran file maksimal 10 MB.',
+        ]);
+
+        $gradebook = Gradebook::findOrFail($this->gradebookId);
+        $this->authorize('manage', $gradebook);
+
+        try {
+            $this->importPreview = $syncService->previewImport(
+                $gradebook,
+                $this->importFile->getRealPath(),
+                [
+                    'sas_tes' => $this->importIncludeSasTes,
+                    'sas_nontes' => $this->importIncludeSasNonTes,
+                    'sumatif' => $this->importIncludeSumatif,
+                ],
+                $this->importConflictMode
+            );
+        } catch (\Throwable $e) {
+            $this->importPreview = null;
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Gagal Membaca File Excel',
+                'message' => 'Pastikan file valid dan tidak rusak: '.$e->getMessage(),
+            ]);
+        }
+    }
+
+    public function applyImportExcel(GradebookExcelSyncService $syncService): void
+    {
+        if (! $this->gradebookId || ! $this->importFile) {
+            return;
+        }
+
+        $gradebook = Gradebook::findOrFail($this->gradebookId);
+        $this->authorize('manage', $gradebook);
+
+        if ($gradebook->is_locked) {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Nilai Terkunci',
+                'message' => 'Buku nilai ini sedang dikunci. Hubungi Admin/Waka Akademik untuk membuka kunci sementara.',
+            ]);
+
+            return;
+        }
+
+        $reason = trim($this->revisionReason);
+        if ($gradebook->was_reopened && $reason === '') {
+            $this->dispatch('swal:alert', [
+                'type' => 'error',
+                'title' => 'Alasan Revisi Wajib Diisi',
+                'message' => 'Buku nilai ini dibuka kembali setelah dikunci. Mohon isi alasan revisi di banner biru sebelum mengimpor nilai.',
+            ]);
+
+            return;
+        }
+
+        if (! $this->importIncludeSasTes && ! $this->importIncludeSasNonTes && ! $this->importIncludeSumatif) {
+            $this->dispatch('swal:alert', [
+                'type' => 'warning',
+                'title' => 'Belum Ada Kolom Dipilih',
+                'message' => 'Centang minimal satu kelompok kolom nilai yang ingin diimpor.',
+            ]);
+
+            return;
+        }
+
+        $this->validate([
+            'importFile' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:10240'],
+        ]);
+
+        /** @var User|null $actor */
+        $actor = Auth::user();
+        $groups = [
+            'sas_tes' => $this->importIncludeSasTes,
+            'sas_nontes' => $this->importIncludeSasNonTes,
+            'sumatif' => $this->importIncludeSumatif,
+        ];
+
+        $result = $syncService->applyImport(
+            $gradebook,
+            $this->importFile->getRealPath(),
+            $groups,
+            $this->importConflictMode,
+            $actor,
+            $reason
+        );
+
+        AuditLog::record(
+            'nilai.buku_nilai_imported',
+            "Import Excel Buku Nilai ({$result['updated_students']} siswa, {$result['updated_fields']} kolom diperbarui) pada Kelas ".($gradebook->kelas?->nama ?? '-').', Mapel '.($gradebook->mataPelajaran?->nama ?? '-'),
+            'gradebooks',
+            $gradebook->id,
+            array_merge($result, [
+                'groups' => $groups,
+                'conflict_mode' => $this->importConflictMode,
+                'reason' => $reason !== '' ? $reason : null,
+            ])
+        );
+
+        $this->closeImportModal();
+        $this->revisionReason = '';
+        $this->loadEntriesState();
+
+        $this->dispatch('swal:alert', [
+            'type' => $result['updated_students'] > 0 ? 'success' : 'info',
+            'title' => $result['updated_students'] > 0 ? 'Import Excel Berhasil' : 'Tidak Ada Nilai Baru',
+            'message' => "{$result['updated_students']} siswa ({$result['updated_fields']} sel nilai) berhasil diperbarui. Kolom yang dilindungi tetap aman. Dilewati: {$result['skipped_count']}, tidak cocok: {$result['unmatched_count']}.",
+        ]);
+    }
+
+    protected function resetImportModalState(): void
+    {
+        $this->importFile = null;
+        $this->importIncludeSasTes = true;
+        $this->importIncludeSasNonTes = false;
+        $this->importIncludeSumatif = false;
+        $this->importConflictMode = 'fill_empty';
+        $this->importPreview = null;
+        $this->resetValidation('importFile');
+    }
+
     protected function syncGradebookContext(): void
     {
         if (! $this->mataPelajaranId || ! $this->kelasId) {
@@ -501,33 +696,77 @@ class BukuNilai extends Component
             return;
         }
 
+        /** @var User|null $authUser */
+        $authUser = Auth::user();
+        $isAdmin = $authUser?->isAdmin() ?? false;
         $guruId = (int) Auth::id();
-        $assignedMapels = $this->assignedMapelsForGuru($guruId);
-        if ($assignedMapels->isNotEmpty()) {
+        $assignedMapels = $isAdmin ? collect() : $this->assignedMapelsForGuru($guruId);
+        if (! $isAdmin && $assignedMapels->isNotEmpty()) {
             $this->isMapelLocked = $assignedMapels->count() === 1;
             if (! $assignedMapels->contains('id', (int) $this->mataPelajaranId)) {
                 abort(403, 'Anda hanya dapat mengelola buku nilai untuk mata pelajaran yang Anda ampu.');
             }
         }
 
-        $autoAgama = $this->resolveAutoAgama($guruId, $this->mataPelajaranId);
+        $year = trim($this->tahunPelajaran) !== '' ? trim($this->tahunPelajaran) : '2026/2027';
 
-        $gradebook = Gradebook::firstOrCreate(
-            [
-                'guru_id' => $guruId,
-                'mata_pelajaran_id' => $this->mataPelajaranId,
-                'kelas_id' => $this->kelasId,
-                'semester' => $this->semester,
-                'tahun_pelajaran' => trim($this->tahunPelajaran) !== '' ? trim($this->tahunPelajaran) : '2026/2027',
-            ],
-            [
-                'kktp' => '(66 - 85) %',
-                'target_agama' => $autoAgama,
-                'kepala_sekolah' => $this->kepalaSekolah !== '' ? $this->kepalaSekolah : null,
-                'nama_guru' => $this->namaGuru !== '' ? $this->namaGuru : null,
-                'tempat_tanggal' => $this->tempatTanggal !== '' ? $this->tempatTanggal : null,
-            ]
-        );
+        if ($isAdmin) {
+            $existing = Gradebook::where('mata_pelajaran_id', $this->mataPelajaranId)
+                ->where('kelas_id', $this->kelasId)
+                ->where('semester', $this->semester)
+                ->where('tahun_pelajaran', $year)
+                ->latest('id')
+                ->first();
+
+            if ($existing) {
+                $gradebook = $existing;
+                $effectiveGuruId = (int) $existing->guru_id;
+            } else {
+                $assignedGuruId = GuruMapel::where('mata_pelajaran_id', $this->mataPelajaranId)
+                    ->where(fn ($q) => $q->where('kelas_id', $this->kelasId)->orWhereNull('kelas_id'))
+                    ->value('guru_id');
+                $effectiveGuruId = $assignedGuruId ? (int) $assignedGuruId : $guruId;
+                $autoAgama = $this->resolveAutoAgama($effectiveGuruId, $this->mataPelajaranId);
+
+                $gradebook = Gradebook::firstOrCreate(
+                    [
+                        'guru_id' => $effectiveGuruId,
+                        'mata_pelajaran_id' => $this->mataPelajaranId,
+                        'kelas_id' => $this->kelasId,
+                        'semester' => $this->semester,
+                        'tahun_pelajaran' => $year,
+                    ],
+                    [
+                        'kktp' => '(66 - 85) %',
+                        'target_agama' => $autoAgama,
+                        'kepala_sekolah' => $this->kepalaSekolah !== '' ? $this->kepalaSekolah : null,
+                        'nama_guru' => User::whereKey($effectiveGuruId)->value('name') ?: ($this->namaGuru !== '' ? $this->namaGuru : null),
+                        'tempat_tanggal' => $this->tempatTanggal !== '' ? $this->tempatTanggal : null,
+                    ]
+                );
+            }
+
+            $autoAgama = $this->resolveAutoAgama($effectiveGuruId, $this->mataPelajaranId);
+        } else {
+            $autoAgama = $this->resolveAutoAgama($guruId, $this->mataPelajaranId);
+
+            $gradebook = Gradebook::firstOrCreate(
+                [
+                    'guru_id' => $guruId,
+                    'mata_pelajaran_id' => $this->mataPelajaranId,
+                    'kelas_id' => $this->kelasId,
+                    'semester' => $this->semester,
+                    'tahun_pelajaran' => $year,
+                ],
+                [
+                    'kktp' => '(66 - 85) %',
+                    'target_agama' => $autoAgama,
+                    'kepala_sekolah' => $this->kepalaSekolah !== '' ? $this->kepalaSekolah : null,
+                    'nama_guru' => $this->namaGuru !== '' ? $this->namaGuru : null,
+                    'tempat_tanggal' => $this->tempatTanggal !== '' ? $this->tempatTanggal : null,
+                ]
+            );
+        }
 
         if ($gradebook->target_agama !== $autoAgama) {
             $gradebook->update(['target_agama' => $autoAgama]);
@@ -622,15 +861,21 @@ class BukuNilai extends Component
 
     public function render(GradebookCalculatorService $calculator)
     {
+        /** @var User|null $authUser */
+        $authUser = Auth::user();
+        $isAdmin = $authUser?->isAdmin() ?? false;
+        $isAdminRoute = request()->routeIs('admin.*');
         $guruId = (int) Auth::id();
-        $assignedMapels = $this->assignedMapelsForGuru($guruId);
-        $this->isMapelLocked = $assignedMapels->count() === 1;
+        $assignedMapels = $isAdmin ? collect() : $this->assignedMapelsForGuru($guruId);
+        $this->isMapelLocked = ! $isAdmin && $assignedMapels->count() === 1;
 
         $mapels = $assignedMapels->isNotEmpty()
             ? $assignedMapels
             : MataPelajaran::where('is_active', true)->orderBy('nama')->get();
 
-        $kelasList = $this->availableKelasForGuruMapel($guruId, $this->mataPelajaranId);
+        $kelasList = $isAdmin
+            ? Kelas::orderBy('tingkat')->orderBy('nama')->get()
+            : $this->availableKelasForGuruMapel($guruId, $this->mataPelajaranId);
 
         $gradebook = $this->gradebookId ? Gradebook::with(['mataPelajaran', 'kelas'])->find($this->gradebookId) : null;
         $bookData = $gradebook
@@ -666,7 +911,8 @@ class BukuNilai extends Component
                 ->get()
             : collect();
 
-        return view('livewire.guru.penilaian.buku-nilai', [
+        /** @var mixed $view */
+        $view = view('livewire.guru.penilaian.buku-nilai', [
             'mapels' => $mapels,
             'kelasList' => $kelasList,
             'gradebook' => $gradebook,
@@ -674,6 +920,11 @@ class BukuNilai extends Component
             'availableUjians' => $availableUjians,
             'tahunPelajaranOptions' => $tahunPelajaranOptions,
             'revisionLogs' => $revisionLogs,
+            'exportRoutePrefix' => $isAdminRoute ? 'admin.akademik.buku-nilai' : 'guru.penilaian.buku-nilai',
+        ]);
+
+        return $view->layout($isAdminRoute ? 'layouts.admin' : 'layouts.guru', [
+            'title' => $isAdminRoute ? 'Buku Nilai E-Bantu & e-Rapor - CBT Admin' : 'Buku Nilai E-Bantu & e-Rapor - CBT Guru',
         ]);
     }
 

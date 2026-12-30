@@ -144,9 +144,9 @@ class AuthRoleTest extends TestCase
             'password' => bcrypt('password'),
         ]);
 
-        // 1. Admin access
+        // 1. Admin access (Super Admin dapat mengakses semua portal non-siswa)
         $this->actingAs($admin)->get('/admin/dashboard')->assertStatus(200);
-        $this->actingAs($admin)->get('/guru/dashboard')->assertStatus(403);
+        $this->actingAs($admin)->get('/guru/dashboard')->assertStatus(200);
         $this->actingAs($admin)->get('/siswa/dashboard')->assertStatus(403);
 
         // 2. Guru access
