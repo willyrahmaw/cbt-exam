@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Laporan Benchmark Performa — Laravel CBT</title>
+    <style>
+        :root {
+            --bg: #f8fafc;
+            --surface: #ffffff;
+            --surface-soft: #f1f5f9;
+            --border: #e2e8f0;
+            --text: #0f172a;
+            --muted: #475569;
+            --subtle: #64748b;
+            --blue: #2563eb;
+            --blue-soft: #eff6ff;
+            --emerald: #059669;
+            --emerald-soft: #ecfdf5;
+            --indigo: #4f46e5;
+            --amber: #d97706;
+            --amber-soft: #fffbeb;
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.55;
+        }
+        .container {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 28px 20px 64px;
+        }
+        .hero {
+            background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+            color: #fff;
+            border-radius: 20px;
+            padding: 28px 32px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            box-shadow: 0 12px 30px -12px rgba(15, 23, 42, 0.35);
+        }
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(16, 185, 129, 0.18);
+            border: 1px solid rgba(52, 211, 153, 0.45);
+            color: #6ee7b7;
+            font-size: 12px;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 999px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+        }
+        .hero h1 {
+            margin: 10px 0 6px;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+        }
+        .hero p {
+            margin: 0;
+            color: #cbd5e1;
+            font-size: 14px;
+            max-width: 680px;
+        }
+        .hero-actions {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .btn {
+            border: none;
+            border-radius: 10px;
+            padding: 10px 16px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-primary {
+            background: #10b981;
+            color: #fff;
+        }
+        .btn-ghost {
+            background: rgba(255, 255, 255, 0.12);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 14px;
+            margin-top: 22px;
+        }
+        .kpi {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 18px 20px;
+        }
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--subtle);
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .kpi-val {
+            font-size: 26px;
+            font-weight: 900;
+            margin: 6px 0 4px;
+            letter-spacing: -0.02em;
+        }
+        .kpi-sub {
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .text-emerald { color: var(--emerald); }
+        .text-blue { color: var(--blue); }
+        .text-indigo { color: var(--indigo); }
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 22px 24px;
+            margin-top: 20px;
+        }
+        .card h2 {
+            margin: 0 0 4px;
+            font-size: 17px;
+            font-weight: 800;
+        }
+        .card-desc {
+            margin: 0 0 16px;
+            font-size: 13px;
+            color: var(--subtle);
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+            gap: 20px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        th, td {
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+        }
+        th {
+            background: var(--surface-soft);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+            color: var(--muted);
+        }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .badge-pass {
+            display: inline-block;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+            border: 1px solid #a7f3d0;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 2px 8px;
+            border-radius: 999px;
+        }
+        code {
+            background: var(--surface-soft);
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-size: 12px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        }
+        .bar-row {
+            margin-bottom: 12px;
+        }
+        .bar-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12.5px;
+            font-weight: 700;
+            margin-bottom: 5px;
+        }
+        .bar-track {
+            width: 100%;
+            height: 10px;
+            background: var(--surface-soft);
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .bar-fill {
+            height: 100%;
+            border-radius: 999px;
+        }
+        .note-box {
+            background: var(--amber-soft);
+            border: 1px solid #fde68a;
+            border-radius: 12px;
+            padding: 14px 16px;
+            font-size: 13px;
+            color: #78350f;
+            margin-top: 14px;
+        }
+        .footer {
+            margin-top: 28px;
+            text-align: center;
+            font-size: 12px;
+            color: var(--subtle);
+        }
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        .tab-btn {
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            border-radius: 12px;
+            padding: 10px 18px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .tab-btn:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+        }
+        .tab-btn.active {
+            background: #0f172a;
+            color: #fff;
+            border-color: #0f172a;
+        }
+        .tab-pill {
+            font-size: 10px;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+            background: var(--emerald-soft);
+            color: var(--emerald);
+        }
+        .tab-btn.active .tab-pill {
+            background: rgba(16, 185, 129, 0.22);
+            color: #6ee7b7;
+        }
+        .tab-panel { display: none; }
+        .tab-panel.active { display: block; }
+        @media print {
+            body { background: #fff; }
+            .container { padding: 0; max-width: 100%; }
+            .no-print { display: none !important; }
+            .card, .kpi { break-inside: avoid; box-shadow: none; }
+            .hero { background: #0f172a !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Tab Switcher -->
+        <nav class="tabs no-print" aria-label="Pilih Laporan Benchmark">
+            <button type="button" class="tab-btn active" data-tab="tab-350" onclick="switchTab('tab-350')">
+                350 Siswa Serentak &bull; 4 vCPU / 4 GB Tanpa Redis
+                <span class="tab-pill">TERBARU</span>
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-150" onclick="switchTab('tab-150')">
+                150 Siswa Harian &bull; 4 vCPU / 4 GB Tanpa Redis
+            </button>
+            <button type="button" class="tab-btn" data-tab="tab-700" onclick="switchTab('tab-700')">
+                700 Siswa Serentak &bull; Dengan Redis
+            </button>
+        </nav>
+
+        <!-- TAB 0: 350 SISWA (4 vCPU / 4 GB TANPA REDIS) -->
+        <div id="tab-350" class="tab-panel active">
+            <section class="hero">
+                <div>
+                    <span class="hero-badge">PASS 100% &bull; 350 VUs Serentak (Tanpa Redis)</span>
+                    <h1>Laporan Benchmark 350 Siswa Serentak — 4 vCPU / 4 GB RAM</h1>
+                    <p>
+                        Pengujian beban pada stack Docker tanpa Redis (<code>Nginx + PHP-FPM + MySQL 8.0</code>, session/cache <code>file</code>)
+                        dengan batas total <strong>4,00 vCPU &amp; 4.096 MiB (4 GB) RAM</strong> &bull; Tanggal uji: <strong>2026-12-17</strong>.
+                    </p>
+                </div>
+                <div class="hero-actions no-print">
+                    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+                    <a href="../BENCHMARK_350_SISWA_4C4G.md" class="btn btn-ghost">Lihat Versi Markdown</a>
+                </div>
+            </section>
+
+            <section class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi-label">Keberhasilan Checks</div>
+                    <div class="kpi-val text-emerald">100,00%</div>
+                    <div class="kpi-sub">3.850 / 3.850 checks lolos &bull; 0% error</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Total Transaksi HTTP</div>
+                    <div class="kpi-val text-blue">2.800</div>
+                    <div class="kpi-sub">350 siswa selesai &bull; 1.750 autosave (23,43 req/s)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Latensi Autosave p(95)</div>
+                    <div class="kpi-val text-indigo">1.937 ms</div>
+                    <div class="kpi-sub">Median 27 ms &bull; HTTP p(95): 2,78 s (target &lt; 2,5 s autosave)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Total RAM Stack Server</div>
+                    <div class="kpi-val">~1.029 MiB</div>
+                    <div class="kpi-sub">~25,1% dari 4 GB &bull; CPU App puncak 78,72%</div>
+                </div>
+            </section>
+
+            <div class="grid-2">
+                <section class="card">
+                    <h2>Profil Tahapan Beban (k6 Stages)</h2>
+                    <p class="card-desc">Durasi terjadwal 1m55s (115s), selesai aktual 1m59,5s dengan puncak 350 siswa serentak selama 60 detik.</p>
+                    <svg viewBox="0 0 520 210" style="width:100%; height:auto; display:block;">
+                        <line x1="42" y1="20" x2="42" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                        <line x1="42" y1="170" x2="500" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                        <line x1="42" y1="128" x2="500" y2="128" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <line x1="42" y1="77" x2="500" y2="77" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <line x1="42" y1="25" x2="500" y2="25" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <text x="36" y="173" text-anchor="end" font-size="10" fill="#64748b">0</text>
+                        <text x="36" y="131" text-anchor="end" font-size="10" fill="#64748b">100</text>
+                        <text x="36" y="80" text-anchor="end" font-size="10" fill="#64748b">225</text>
+                        <text x="36" y="28" text-anchor="end" font-size="10" fill="#64748b">350</text>
+
+                        <polygon fill="rgba(37, 99, 235, 0.12)" points="42,170 82,128 161,25 400,25 460,128 500,170"/>
+                        <polyline fill="none" stroke="#2563eb" stroke-width="3" points="42,170 82,128 161,25 400,25 460,128 500,170"/>
+
+                        <circle cx="82" cy="128" r="4" fill="#2563eb"/>
+                        <circle cx="161" cy="25" r="4" fill="#059669"/>
+                        <circle cx="400" cy="25" r="4" fill="#059669"/>
+                        <circle cx="460" cy="128" r="4" fill="#2563eb"/>
+
+                        <text x="82" y="190" text-anchor="middle" font-size="9.5" fill="#475569">10s (100)</text>
+                        <text x="161" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">30s (350)</text>
+                        <text x="400" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">90s (350)</text>
+                        <text x="460" y="190" text-anchor="middle" font-size="9.5" fill="#475569">105s (100)</text>
+                    </svg>
+                </section>
+
+                <section class="card">
+                    <h2>Latensi p(95) per Tahap Transaksi</h2>
+                    <p class="card-desc">Pada puncak 350 VU tanpa Redis, CPU <code>app</code> (2 vCPU) menyentuh ~79% saat ramp-up login sehingga p(95) meningkat (median tetap 27–102 ms).</p>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Autosave Jawaban (<code>answer_save_latency</code>)</span><span class="text-emerald">1.937 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 32%; background: #059669;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>HTTP Keseluruhan (<code>http_req_duration</code>)</span><span class="text-indigo">2.780 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 46%; background: #4f46e5;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Mulai Ujian (<code>start_exam_latency</code>)</span><span class="text-blue">2.937 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 48%; background: #3b82f6;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Selesai Ujian (<code>finish_exam_latency</code>)</span><span style="color:#d97706;">3.628 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 60%; background: #f59e0b;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Login Siswa (<code>login_latency</code>)</span><span class="text-blue">6.107 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 100%; background: #2563eb;"></div></div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card">
+                <h2>Evaluasi Threshold &amp; Checks (summary-350.json)</h2>
+                <p class="card-desc">Seluruh threshold lulus 100% tanpa satupun kegagalan pada 2.800 request dan 3.850 assertions.</p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Threshold / Check</th>
+                                <th>Target</th>
+                                <th>Hasil Aktual</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>http_req_failed</code></td>
+                                <td><code>rate &lt; 0.05</code></td>
+                                <td>0,00% (0 / 2.800 gagal)</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>simulation_errors</code></td>
+                                <td><code>rate &lt; 0.05</code></td>
+                                <td>0,00%</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>answer_save_latency</code></td>
+                                <td><code>p(95) &lt; 2500 ms</code></td>
+                                <td>1.937 ms</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>checks</code> (7 assertion per lifecycle)</td>
+                                <td>100% ideal</td>
+                                <td>3.850 / 3.850 (100,00%)</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Rincian Latensi Lengkap</h2>
+                <p class="card-desc">Statistik Min, Rata-rata, Median (p50), p90, p95, dan Maksimum seluruh metrik k6.</p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metrik</th>
+                                <th class="num">Min</th>
+                                <th class="num">Avg</th>
+                                <th class="num">Median (p50)</th>
+                                <th class="num">p(90)</th>
+                                <th class="num">p(95)</th>
+                                <th class="num">Max</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>login_latency</code></td>
+                                <td class="num">67 ms</td>
+                                <td class="num">1.334,09 ms</td>
+                                <td class="num">79,50 ms</td>
+                                <td class="num">5.095,40 ms</td>
+                                <td class="num"><strong>6.107,35 ms</strong></td>
+                                <td class="num">9.589 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>start_exam_latency</code></td>
+                                <td class="num">35 ms</td>
+                                <td class="num">601,82 ms</td>
+                                <td class="num">49,00 ms</td>
+                                <td class="num">2.182,30 ms</td>
+                                <td class="num"><strong>2.936,95 ms</strong></td>
+                                <td class="num">4.475 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>answer_save_latency</code></td>
+                                <td class="num">17 ms</td>
+                                <td class="num">420,99 ms</td>
+                                <td class="num">27,00 ms</td>
+                                <td class="num">1.498,40 ms</td>
+                                <td class="num"><strong>1.937,00 ms</strong></td>
+                                <td class="num">4.270 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>finish_exam_latency</code></td>
+                                <td class="num">51 ms</td>
+                                <td class="num">744,50 ms</td>
+                                <td class="num">102,00 ms</td>
+                                <td class="num">2.670,70 ms</td>
+                                <td class="num"><strong>3.627,95 ms</strong></td>
+                                <td class="num">5.643 ms</td>
+                            </tr>
+                            <tr>
+                                <td><strong><code>http_req_duration</code> (Total)</strong></td>
+                                <td class="num">16,75 ms</td>
+                                <td class="num">597,89 ms</td>
+                                <td class="num">71,44 ms</td>
+                                <td class="num">1,90 s</td>
+                                <td class="num"><strong>2,78 s</strong></td>
+                                <td class="num">9,58 s</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="grid-2">
+                <section class="card">
+                    <h2>Konsumsi Resource pada Puncak 350 VUs</h2>
+                    <p class="card-desc">Snapshot <code>docker stats --no-stream</code> pada jendela puncak 350/350 VUs (6.484 iterasi, 0 interrupted).</p>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Container</th>
+                                    <th class="num">CPU %</th>
+                                    <th class="num">Mem Usage / Limit</th>
+                                    <th class="num">Mem %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>cbtv3-web-1</code> (Nginx)</td>
+                                    <td class="num">3,51%</td>
+                                    <td class="num">10,39 MiB / 512 MiB</td>
+                                    <td class="num">2,03%</td>
+                                </tr>
+                                <tr>
+                                    <td><code>cbtv3-app-1</code> (PHP-FPM)</td>
+                                    <td class="num">78,72%</td>
+                                    <td class="num">446,4 MiB / 1,5 GiB</td>
+                                    <td class="num">29,06%</td>
+                                </tr>
+                                <tr>
+                                    <td><code>cbtv3-db-1</code> (MySQL 8.0)</td>
+                                    <td class="num">28,25%</td>
+                                    <td class="num">572,5 MiB / 2 GiB</td>
+                                    <td class="num">27,96%</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Subtotal Stack Server</strong></td>
+                                    <td class="num">—</td>
+                                    <td class="num"><strong>~1.029,3 MiB / 4 GiB</strong></td>
+                                    <td class="num"><strong>~25,1%</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><code>k6</code> (Load Generator)</td>
+                                    <td class="num">7,84%</td>
+                                    <td class="num">321,7 MiB / 3,803 GiB</td>
+                                    <td class="num">8,26%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Analisis &amp; Rekomendasi 350 Siswa</h2>
+                    <p class="card-desc">Perilaku 4 vCPU / 4 GB RAM tanpa Redis pada beban 350 siswa konkuren.</p>
+                    <table>
+                        <tbody>
+                            <tr>
+                                <th>Total Batas Stack</th>
+                                <td><strong>4,00 vCPU</strong>, <strong>4.096 MiB (4 GB) RAM</strong> (Tanpa Redis)</td>
+                            </tr>
+                            <tr>
+                                <th>Throughput</th>
+                                <td>2.800 HTTP reqs (23,43 req/s), 6,1 MB received, 1,1 MB sent</td>
+                            </tr>
+                            <tr>
+                                <th>Bottleneck Utama</th>
+                                <td>CPU <code>app</code> (78,72%) saat 350 login serentak + session/cache <code>file</code></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="note-box">
+                        <strong>Kesimpulan:</strong> Sistem tetap lulus <strong>100% (0 error)</strong> pada 350 siswa serentak dengan pemakaian RAM hanya ~1 GB, namun latensi p(95) mulai naik (login 6,1 s, autosave 1,9 s). Untuk 350+ siswa bersamaan dalam satu sesi, aktifkan <strong>Redis</strong> atau terapkan login bertahap.
+                    </div>
+                </section>
+            </div>
+
+            <footer class="footer">
+                Sumber data: <code>docs/BENCHMARK_350_SISWA_4C4G.md</code> &bull; <code>tests/k6/data/summary-350.json</code> &bull; <code>tests/k6/06-exam-simulation-350.js</code>
+            </footer>
+        </div>
+
+        <!-- TAB 1: 150 SISWA (4 vCPU / 4 GB TANPA REDIS) -->
+        <div id="tab-150" class="tab-panel">
+            <section class="hero">
+                <div>
+                    <span class="hero-badge">PASS 100% &bull; 150 VUs Harian (Tanpa Redis)</span>
+                    <h1>Laporan Benchmark 150 Siswa Harian — 4 vCPU / 4 GB RAM</h1>
+                    <p>
+                        Pengujian beban pada stack Docker tanpa Redis (<code>Nginx + PHP-FPM + MySQL 8.0</code>, session/cache <code>file</code>)
+                        dengan batas total <strong>4,00 vCPU &amp; 4.096 MiB (4 GB) RAM</strong> &bull; Tanggal uji: <strong>2026-12-17</strong>.
+                    </p>
+                </div>
+                <div class="hero-actions no-print">
+                    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+                    <a href="../BENCHMARK_150_SISWA_4C4G.md" class="btn btn-ghost">Lihat Versi Markdown</a>
+                </div>
+            </section>
+
+            <section class="kpi-grid">
+                <div class="kpi">
+                    <div class="kpi-label">Keberhasilan Checks</div>
+                    <div class="kpi-val text-emerald">100,00%</div>
+                    <div class="kpi-sub">1.650 / 1.650 checks lolos &bull; 0% error</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Total Transaksi HTTP</div>
+                    <div class="kpi-val text-blue">1.200</div>
+                    <div class="kpi-sub">150 siswa selesai &bull; 750 autosave (10,60 req/s)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Latensi HTTP p(95)</div>
+                    <div class="kpi-val text-indigo">90,30 ms</div>
+                    <div class="kpi-sub">Autosave p(95): 32 ms (target &lt; 2.500 ms)</div>
+                </div>
+                <div class="kpi">
+                    <div class="kpi-label">Total RAM Stack Server</div>
+                    <div class="kpi-val">~815,4 MiB</div>
+                    <div class="kpi-sub">~19,9% dari 4 GB pada puncak 150 VUs</div>
+                </div>
+            </section>
+
+            <div class="grid-2">
+                <section class="card">
+                    <h2>Profil Tahapan Beban (k6 Stages)</h2>
+                    <p class="card-desc">Durasi terjadwal 1m50s (110s), selesai aktual 1m53,3s dengan puncak 150 siswa serentak selama 60 detik.</p>
+                    <svg viewBox="0 0 520 210" style="width:100%; height:auto; display:block;">
+                        <line x1="42" y1="20" x2="42" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                        <line x1="42" y1="170" x2="500" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                        <line x1="42" y1="120" x2="500" y2="120" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <line x1="42" y1="73" x2="500" y2="73" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <line x1="42" y1="25" x2="500" y2="25" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                        <text x="36" y="173" text-anchor="end" font-size="10" fill="#64748b">0</text>
+                        <text x="36" y="123" text-anchor="end" font-size="10" fill="#64748b">50</text>
+                        <text x="36" y="76" text-anchor="end" font-size="10" fill="#64748b">100</text>
+                        <text x="36" y="28" text-anchor="end" font-size="10" fill="#64748b">150</text>
+
+                        <polygon fill="rgba(37, 99, 235, 0.12)" points="42,170 84,122 146,25 396,25 458,122 500,170"/>
+                        <polyline fill="none" stroke="#2563eb" stroke-width="3" points="42,170 84,122 146,25 396,25 458,122 500,170"/>
+
+                        <circle cx="84" cy="122" r="4" fill="#2563eb"/>
+                        <circle cx="146" cy="25" r="4" fill="#059669"/>
+                        <circle cx="396" cy="25" r="4" fill="#059669"/>
+                        <circle cx="458" cy="122" r="4" fill="#2563eb"/>
+
+                        <text x="84" y="190" text-anchor="middle" font-size="9.5" fill="#475569">10s (50)</text>
+                        <text x="146" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">25s (150)</text>
+                        <text x="396" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">85s (150)</text>
+                        <text x="458" y="190" text-anchor="middle" font-size="9.5" fill="#475569">100s (50)</text>
+                    </svg>
+                </section>
+
+                <section class="card">
+                    <h2>Latensi p(95) per Tahap Transaksi</h2>
+                    <p class="card-desc">Seluruh endpoint JSON berada di sekitar ~100 ms atau lebih rendah pada persentil ke-95 tanpa Redis.</p>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Autosave Jawaban (<code>answer_save_latency</code>)</span><span class="text-emerald">32,00 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 16%; background: #059669;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Mulai Ujian (<code>start_exam_latency</code>)</span><span class="text-blue">67,85 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 34%; background: #3b82f6;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>HTTP Keseluruhan (<code>http_req_duration</code>)</span><span class="text-indigo">90,30 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 45%; background: #4f46e5;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Login Siswa (<code>login_latency</code>)</span><span class="text-blue">99,55 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 50%; background: #2563eb;"></div></div>
+                    </div>
+                    <div class="bar-row">
+                        <div class="bar-head"><span>Selesai Ujian (<code>finish_exam_latency</code>)</span><span style="color:#d97706;">103,00 ms</span></div>
+                        <div class="bar-track"><div class="bar-fill" style="width: 52%; background: #f59e0b;"></div></div>
+                    </div>
+                </section>
+            </div>
+
+            <section class="card">
+                <h2>Evaluasi Threshold &amp; Checks (summary-150.json)</h2>
+                <p class="card-desc">Seluruh threshold lulus 100% tanpa satupun kegagalan pada 1.200 request dan 1.650 assertions.</p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Threshold / Check</th>
+                                <th>Target</th>
+                                <th>Hasil Aktual</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>http_req_failed</code></td>
+                                <td><code>rate &lt; 0.05</code></td>
+                                <td>0,00% (0 / 1.200 gagal)</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>simulation_errors</code></td>
+                                <td><code>rate &lt; 0.05</code></td>
+                                <td>0,00%</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>answer_save_latency</code></td>
+                                <td><code>p(95) &lt; 2500 ms</code></td>
+                                <td>32 ms</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                            <tr>
+                                <td><code>checks</code> (7 assertion per lifecycle)</td>
+                                <td>100% ideal</td>
+                                <td>1.650 / 1.650 (100,00%)</td>
+                                <td><span class="badge-pass">PASS</span></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Rincian Latensi Lengkap</h2>
+                <p class="card-desc">Statistik Min, Rata-rata, Median (p50), p90, p95, dan Maksimum seluruh metrik k6.</p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Metrik</th>
+                                <th class="num">Min</th>
+                                <th class="num">Avg</th>
+                                <th class="num">Median (p50)</th>
+                                <th class="num">p(90)</th>
+                                <th class="num">p(95)</th>
+                                <th class="num">Max</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>login_latency</code></td>
+                                <td class="num">70 ms</td>
+                                <td class="num">80,22 ms</td>
+                                <td class="num">77 ms</td>
+                                <td class="num">94,10 ms</td>
+                                <td class="num"><strong>99,55 ms</strong></td>
+                                <td class="num">123 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>start_exam_latency</code></td>
+                                <td class="num">37 ms</td>
+                                <td class="num">47,49 ms</td>
+                                <td class="num">45 ms</td>
+                                <td class="num">56,20 ms</td>
+                                <td class="num"><strong>67,85 ms</strong></td>
+                                <td class="num">145 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>answer_save_latency</code></td>
+                                <td class="num">17 ms</td>
+                                <td class="num">24,87 ms</td>
+                                <td class="num">24 ms</td>
+                                <td class="num">29 ms</td>
+                                <td class="num"><strong>32 ms</strong></td>
+                                <td class="num">80 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>finish_exam_latency</code></td>
+                                <td class="num">66 ms</td>
+                                <td class="num">84,52 ms</td>
+                                <td class="num">83 ms</td>
+                                <td class="num">97,10 ms</td>
+                                <td class="num"><strong>103 ms</strong></td>
+                                <td class="num">140 ms</td>
+                            </tr>
+                            <tr>
+                                <td><strong><code>http_req_duration</code> (Total)</strong></td>
+                                <td class="num">17,41 ms</td>
+                                <td class="num">41,76 ms</td>
+                                <td class="num">26,58 ms</td>
+                                <td class="num">82,99 ms</td>
+                                <td class="num"><strong>90,30 ms</strong></td>
+                                <td class="num">144,23 ms</td>
+                            </tr>
+                            <tr>
+                                <td><code>http_req_waiting</code> (TTFB)</td>
+                                <td class="num">17,18 ms</td>
+                                <td class="num">41,50 ms</td>
+                                <td class="num">26,28 ms</td>
+                                <td class="num">82,76 ms</td>
+                                <td class="num">89,97 ms</td>
+                                <td class="num">143,76 ms</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <div class="grid-2">
+                <section class="card">
+                    <h2>Konsumsi Resource pada Puncak 150 VUs</h2>
+                    <p class="card-desc">Snapshot <code>docker stats --no-stream</code> pada jendela puncak 150/150 VUs (2.848 iterasi, 0 interrupted).</p>
+                    <div style="overflow-x:auto;">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Container</th>
+                                    <th class="num">CPU %</th>
+                                    <th class="num">Mem Usage / Limit</th>
+                                    <th class="num">Mem %</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td><code>cbtv3-web-1</code> (Nginx)</td>
+                                    <td class="num">0,00%</td>
+                                    <td class="num">18,11 MiB / 512 MiB</td>
+                                    <td class="num">3,54%</td>
+                                </tr>
+                                <tr>
+                                    <td><code>cbtv3-app-1</code> (PHP-FPM)</td>
+                                    <td class="num">0,00%</td>
+                                    <td class="num">172,1 MiB / 1,5 GiB</td>
+                                    <td class="num">11,20%</td>
+                                </tr>
+                                <tr>
+                                    <td><code>cbtv3-db-1</code> (MySQL 8.0)</td>
+                                    <td class="num">6,09%</td>
+                                    <td class="num">625,2 MiB / 2 GiB</td>
+                                    <td class="num">30,53%</td>
+                                </tr>
+                                <tr>
+                                    <td><strong>Subtotal Stack Server</strong></td>
+                                    <td class="num">—</td>
+                                    <td class="num"><strong>~815,4 MiB / 4 GiB</strong></td>
+                                    <td class="num"><strong>~19,9%</strong></td>
+                                </tr>
+                                <tr>
+                                    <td><code>k6</code> (Load Generator)</td>
+                                    <td class="num">1,62%</td>
+                                    <td class="num">88,28 MiB / 3,803 GiB</td>
+                                    <td class="num">2,27%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <section class="card">
+                    <h2>Lingkungan Uji &amp; Alokasi Resource</h2>
+                    <p class="card-desc">Konfigurasi Docker 4 vCPU / 4 GB RAM tanpa Redis untuk simulasi harian.</p>
+                    <table>
+                        <tbody>
+                            <tr>
+                                <th>Total Batas Stack</th>
+                                <td><strong>4,00 vCPU</strong>, <strong>4.096 MiB (4 GB) RAM</strong> (Tanpa Redis)</td>
+                            </tr>
+                            <tr>
+                                <th><code>app</code> (PHP-FPM)</th>
+                                <td><code>2.00 vCPU</code>, <code>1536 MiB</code> &bull; <code>SESSION_DRIVER=file</code>, <code>CACHE_STORE=file</code></td>
+                            </tr>
+                            <tr>
+                                <th><code>db</code> (MySQL 8.0)</th>
+                                <td><code>1.50 vCPU</code>, <code>2048 MiB</code> &bull; <code>max-connections=250</code>, <code>innodb-buffer-pool=768M</code></td>
+                            </tr>
+                            <tr>
+                                <th><code>web</code> (Nginx)</th>
+                                <td><code>0.50 vCPU</code>, <code>512 MiB</code> &bull; Reverse proxy port <code>8010:80</code></td>
+                            </tr>
+                            <tr>
+                                <th>Throughput</th>
+                                <td>1.200 HTTP reqs (10,60 req/s), 2,6 MB received, 482 kB sent</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="note-box">
+                        <strong>Kesimpulan Harian:</strong> Untuk beban ujian harian maksimal 150 siswa konkuren, server <strong>4 vCPU / 4 GB RAM tanpa Redis</strong> sangat memadai (0% error, autosave p95 = 32 ms, total RAM terpakai hanya ~815 MiB).
+                    </div>
+                </section>
+            </div>
+
+            <footer class="footer">
+                Sumber data: <code>docs/BENCHMARK_150_SISWA_4C4G.md</code> &bull; <code>tests/k6/data/summary-150.json</code> &bull; <code>tests/k6/05-exam-simulation-150.js</code>
+            </footer>
+        </div>
+
+        <!-- TAB 2: 700 SISWA SERENTAK -->
+        <div id="tab-700" class="tab-panel">
+        <!-- Hero -->
+        <section class="hero">
+            <div>
+                <span class="hero-badge">PASS 100% &bull; 700 VUs Serentak</span>
+                <h1>Laporan Benchmark 700 Siswa Serentak — Laravel CBT</h1>
+                <p>
+                    Pengujian beban pada stack Docker <code>Nginx + PHP 8.4 FPM + Redis 7 + MySQL 8.0</code>
+                    di VM <strong>8 vCPU / 3,803 GiB RAM</strong> &bull; Tanggal uji: <strong>2026-12-13</strong>.
+                </p>
+            </div>
+            <div class="hero-actions no-print">
+                <button type="button" class="btn btn-primary" onclick="window.print()">Cetak / Simpan PDF</button>
+                <a href="../BENCHMARK_700_SISWA.md" class="btn btn-ghost">Lihat Versi Markdown</a>
+            </div>
+        </section>
+
+        <!-- KPI Summary -->
+        <section class="kpi-grid">
+            <div class="kpi">
+                <div class="kpi-label">Keberhasilan Checks</div>
+                <div class="kpi-val text-emerald">100,00%</div>
+                <div class="kpi-sub">7.700 / 7.700 checks lolos &bull; 0% error</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Total Transaksi HTTP</div>
+                <div class="kpi-val text-blue">5.600</div>
+                <div class="kpi-sub">700 siswa selesai &bull; 3.500 autosave (27,50 req/s)</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Latensi HTTP p(95)</div>
+                <div class="kpi-val text-indigo">88,51 ms</div>
+                <div class="kpi-sub">Autosave p(95): 36 ms (target &lt; 2.500 ms)</div>
+            </div>
+            <div class="kpi">
+                <div class="kpi-label">Total RAM Stack Server</div>
+                <div class="kpi-val">~799,85 MiB</div>
+                <div class="kpi-sub">20,54% dari 3,803 GiB pada puncak 700 VUs</div>
+            </div>
+        </section>
+
+        <!-- Grafik Tahapan Beban & Latensi -->
+        <div class="grid-2">
+            <section class="card">
+                <h2>Profil Tahapan Beban (k6 Stages)</h2>
+                <p class="card-desc">Durasi terjadwal 3m20s (200s), selesai aktual 3m23,6s dengan puncak 700 siswa serentak selama 90 detik.</p>
+                <svg viewBox="0 0 520 210" style="width:100%; height:auto; display:block;">
+                    <line x1="42" y1="20" x2="42" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                    <line x1="42" y1="170" x2="500" y2="170" stroke="#cbd5e1" stroke-width="1"/>
+                    <line x1="42" y1="120" x2="500" y2="120" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                    <line x1="42" y1="70" x2="500" y2="70" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                    <line x1="42" y1="25" x2="500" y2="25" stroke="#e2e8f0" stroke-dasharray="3 3"/>
+                    <text x="36" y="173" text-anchor="end" font-size="10" fill="#64748b">0</text>
+                    <text x="36" y="123" text-anchor="end" font-size="10" fill="#64748b">230</text>
+                    <text x="36" y="73" text-anchor="end" font-size="10" fill="#64748b">470</text>
+                    <text x="36" y="28" text-anchor="end" font-size="10" fill="#64748b">700</text>
+
+                    <polygon fill="rgba(37, 99, 235, 0.12)" points="42,170 88,129 145,77 214,25 420,25 477,139 500,170"/>
+                    <polyline fill="none" stroke="#2563eb" stroke-width="3" points="42,170 88,129 145,77 214,25 420,25 477,139 500,170"/>
+
+                    <circle cx="88" cy="129" r="4" fill="#2563eb"/>
+                    <circle cx="145" cy="77" r="4" fill="#2563eb"/>
+                    <circle cx="214" cy="25" r="4" fill="#059669"/>
+                    <circle cx="420" cy="25" r="4" fill="#059669"/>
+                    <circle cx="477" cy="139" r="4" fill="#2563eb"/>
+
+                    <text x="88" y="190" text-anchor="middle" font-size="9.5" fill="#475569">20s (200)</text>
+                    <text x="145" y="190" text-anchor="middle" font-size="9.5" fill="#475569">45s (450)</text>
+                    <text x="214" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">75s (700)</text>
+                    <text x="420" y="190" text-anchor="middle" font-size="9.5" fill="#059669" font-weight="700">165s (700)</text>
+                    <text x="477" y="190" text-anchor="middle" font-size="9.5" fill="#475569">190s (150)</text>
+                </svg>
+            </section>
+
+            <section class="card">
+                <h2>Latensi p(95) per Tahap Transaksi</h2>
+                <p class="card-desc">Seluruh endpoint JSON berada di bawah 200 ms pada persentil ke-95 (ambang batas autosave 2.500 ms).</p>
+                <div class="bar-row">
+                    <div class="bar-head"><span>Autosave Jawaban (<code>answer_save_latency</code>)</span><span class="text-emerald">36,00 ms</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width: 18%; background: #059669;"></div></div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-head"><span>Login Siswa (<code>login_latency</code>)</span><span class="text-blue">80,05 ms</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width: 40%; background: #2563eb;"></div></div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-head"><span>Mulai Ujian (<code>start_exam_latency</code>)</span><span class="text-blue">84,05 ms</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width: 42%; background: #3b82f6;"></div></div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-head"><span>HTTP Keseluruhan (<code>http_req_duration</code>)</span><span class="text-indigo">88,51 ms</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width: 44%; background: #4f46e5;"></div></div>
+                </div>
+                <div class="bar-row">
+                    <div class="bar-head"><span>Selesai Ujian (<code>finish_exam_latency</code>)</span><span style="color:#d97706;">180,30 ms</span></div>
+                    <div class="bar-track"><div class="bar-fill" style="width: 90%; background: #f59e0b;"></div></div>
+                </div>
+            </section>
+        </div>
+
+        <!-- Threshold & Checks -->
+        <section class="card">
+            <h2>Evaluasi Threshold &amp; Checks (summary-700.json)</h2>
+            <p class="card-desc">Seluruh threshold lulus 100% tanpa satupun kegagalan pada 5.600 request dan 7.700 assertions.</p>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Threshold / Check</th>
+                            <th>Target</th>
+                            <th>Hasil Aktual</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>http_req_failed</code></td>
+                            <td><code>rate &lt; 0.05</code></td>
+                            <td>0,00% (0 / 5.600 gagal)</td>
+                            <td><span class="badge-pass">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>simulation_errors</code></td>
+                            <td><code>rate &lt; 0.05</code></td>
+                            <td>0,00%</td>
+                            <td><span class="badge-pass">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>answer_save_latency</code></td>
+                            <td><code>p(95) &lt; 2500 ms</code></td>
+                            <td>36 ms</td>
+                            <td><span class="badge-pass">PASS</span></td>
+                        </tr>
+                        <tr>
+                            <td><code>checks</code> (7 assertion per lifecycle)</td>
+                            <td>100% ideal</td>
+                            <td>7.700 / 7.700 (100,00%)</td>
+                            <td><span class="badge-pass">PASS</span></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Detail Latensi -->
+        <section class="card">
+            <h2>Rincian Latensi Lengkap</h2>
+            <p class="card-desc">Statistik Min, Rata-rata, Median (p50), p90, p95, dan Maksimum seluruh metrik k6.</p>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Metrik</th>
+                            <th class="num">Min</th>
+                            <th class="num">Avg</th>
+                            <th class="num">Median (p50)</th>
+                            <th class="num">p(90)</th>
+                            <th class="num">p(95)</th>
+                            <th class="num">Max</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td><code>login_latency</code></td>
+                            <td class="num">69 ms</td>
+                            <td class="num">74,90 ms</td>
+                            <td class="num">74 ms</td>
+                            <td class="num">78 ms</td>
+                            <td class="num"><strong>80,05 ms</strong></td>
+                            <td class="num">117 ms</td>
+                        </tr>
+                        <tr>
+                            <td><code>start_exam_latency</code></td>
+                            <td class="num">28 ms</td>
+                            <td class="num">47,18 ms</td>
+                            <td class="num">38 ms</td>
+                            <td class="num">58 ms</td>
+                            <td class="num"><strong>84,05 ms</strong></td>
+                            <td class="num">434 ms</td>
+                        </tr>
+                        <tr>
+                            <td><code>answer_save_latency</code></td>
+                            <td class="num">16 ms</td>
+                            <td class="num">26,02 ms</td>
+                            <td class="num">22 ms</td>
+                            <td class="num">30 ms</td>
+                            <td class="num"><strong>36 ms</strong></td>
+                            <td class="num">744 ms</td>
+                        </tr>
+                        <tr>
+                            <td><code>finish_exam_latency</code></td>
+                            <td class="num">57 ms</td>
+                            <td class="num">100,06 ms</td>
+                            <td class="num">81 ms</td>
+                            <td class="num">127,10 ms</td>
+                            <td class="num"><strong>180,30 ms</strong></td>
+                            <td class="num">858 ms</td>
+                        </tr>
+                        <tr>
+                            <td><strong><code>http_req_duration</code> (Total)</strong></td>
+                            <td class="num">15,84 ms</td>
+                            <td class="num">43,72 ms</td>
+                            <td class="num">25,87 ms</td>
+                            <td class="num">77,78 ms</td>
+                            <td class="num"><strong>88,51 ms</strong></td>
+                            <td class="num">858,34 ms</td>
+                        </tr>
+                        <tr>
+                            <td><code>http_req_waiting</code> (TTFB)</td>
+                            <td class="num">15,60 ms</td>
+                            <td class="num">43,46 ms</td>
+                            <td class="num">25,61 ms</td>
+                            <td class="num">77,54 ms</td>
+                            <td class="num">88,16 ms</td>
+                            <td class="num">858,14 ms</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Resource Docker & Spesifikasi -->
+        <div class="grid-2">
+            <section class="card">
+                <h2>Konsumsi Resource pada Puncak 700 VUs</h2>
+                <p class="card-desc">Snapshot <code>docker stats --no-stream</code> pada jendela puncak 700/700 VUs (11.935 iterasi, 0 interrupted).</p>
+                <div style="overflow-x:auto;">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Container</th>
+                                <th class="num">CPU %</th>
+                                <th class="num">Mem Usage</th>
+                                <th class="num">Mem %</th>
+                                <th class="num">PIDs</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td><code>web</code> (Nginx 1.27)</td>
+                                <td class="num">0,29%</td>
+                                <td class="num">14,59 MiB</td>
+                                <td class="num">0,37%</td>
+                                <td class="num">9</td>
+                            </tr>
+                            <tr>
+                                <td><code>app</code> (PHP 8.4 FPM)</td>
+                                <td class="num">0,00%</td>
+                                <td class="num">159,30 MiB</td>
+                                <td class="num">4,09%</td>
+                                <td class="num">33</td>
+                            </tr>
+                            <tr>
+                                <td><code>redis</code> (Redis 7)</td>
+                                <td class="num">0,48%</td>
+                                <td class="num">18,16 MiB</td>
+                                <td class="num">0,47%</td>
+                                <td class="num">6</td>
+                            </tr>
+                            <tr>
+                                <td><code>db</code> (MySQL 8.0)</td>
+                                <td class="num">0,61%</td>
+                                <td class="num">607,80 MiB</td>
+                                <td class="num">15,61%</td>
+                                <td class="num">53</td>
+                            </tr>
+                            <tr>
+                                <td><strong>Subtotal Stack Server</strong></td>
+                                <td class="num">—</td>
+                                <td class="num"><strong>~799,85 MiB</strong></td>
+                                <td class="num"><strong>~20,54%</strong></td>
+                                <td class="num"><strong>101</strong></td>
+                            </tr>
+                            <tr>
+                                <td><code>k6</code> (Load Generator)</td>
+                                <td class="num">4,48%</td>
+                                <td class="num">809,80 MiB</td>
+                                <td class="num">20,80%</td>
+                                <td class="num">14</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <h2>Lingkungan Uji &amp; Batasan Pengujian</h2>
+                <p class="card-desc">Konfigurasi stack dan catatan proyeksi kapasitas ke VPS produksi.</p>
+                <table>
+                    <tbody>
+                        <tr>
+                            <th>Docker VM</th>
+                            <td><strong>8 vCPU</strong>, <strong>3,803 GiB RAM</strong> (Host Windows 12 CPU / 15,2 GB)</td>
+                        </tr>
+                        <tr>
+                            <th>PHP-FPM Pool</th>
+                            <td><code>pm = dynamic</code>, <code>max_children = 160</code>, OPcache + Redis session/cache</td>
+                        </tr>
+                        <tr>
+                            <th>MySQL 8.0</th>
+                            <td><code>max-connections = 500</code>, <code>innodb-buffer-pool-size = 1G</code></td>
+                        </tr>
+                        <tr>
+                            <th>Throughput</th>
+                            <td>5.600 HTTP reqs (27,50 req/s), 12,23 MB received, 2,26 MB sent</td>
+                        </tr>
+                    </tbody>
+                </table>
+                <div class="note-box">
+                    <strong>Catatan:</strong> Pengujian ini menargetkan endpoint JSON <code>LoadTestController</code> (/api/load-test/*) dengan 5 soal per siswa (3.500 autosave). Pada UI nyata, penyimpanan lokal <em>offline-first</em> (<code>localStorage</code>) + batch sync membantu menjaga beban server tetap ringan; target VPS 4 Core / 8 GB RAM maupun 8 Core / 14 GB RAM memiliki margin memadai untuk 700 siswa serentak.
+                </div>
+            </section>
+        </div>
+
+        <footer class="footer">
+            Sumber data: <code>docs/BENCHMARK_700_SISWA.md</code> &bull; <code>tests/k6/data/summary-700.json</code> &bull; <code>tests/k6/04-exam-simulation-700.js</code>
+        </footer>
+        </div>
+    </div>
+    <script>
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-panel').forEach(function (el) {
+                el.classList.toggle('active', el.id === tabId);
+            });
+            document.querySelectorAll('.tab-btn').forEach(function (btn) {
+                btn.classList.toggle('active', btn.getAttribute('data-tab') === tabId);
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buku Panduan Pengguna CBT Terpadu</title>
+    <script>
+        if (window.location.protocol.startsWith('http')) {
+            const base = document.createElement('base');
+            base.href = '/docs/';
+            document.head.appendChild(base);
+        }
+    </script>
+    <style>
+        :root {
+            --bg-main: #090d16;
+            --bg-card: #131b2e;
+            --bg-card-hover: #1b2640;
+            --border-subtle: #1e293b;
+            --border-focus: #0f766e;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --teal-primary: #0f766e;
+            --teal-light: #14b8a6;
+            --emerald-accent: #059669;
+            --amber-warn: #d97706;
+            --rose-danger: #e11d48;
+            --blue-info: #2563eb;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        html { scroll-behavior: smooth; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        header.top-nav {
+            position: sticky;
+            top: 0;
+            z-index: 50;
+            background: rgba(9, 13, 22, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-subtle);
+            padding: 12px 24px;
+        }
+        .nav-container {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+        }
+        .brand-group { display: flex; align-items: center; gap: 12px; }
+        .brand-logo {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-weight: 900;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            letter-spacing: 1px;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.4);
+        }
+        .brand-text h1 { font-size: 16px; font-weight: 800; color: #ffffff; letter-spacing: -0.2px; }
+        .brand-text p { font-size: 11px; color: var(--text-muted); }
+
+        .nav-actions { display: flex; align-items: center; gap: 10px; }
+        .search-box { position: relative; }
+        .search-box input {
+            background: var(--bg-card);
+            border: 1px solid #334155;
+            color: #ffffff;
+            font-size: 12px;
+            padding: 7px 14px 7px 32px;
+            border-radius: 8px;
+            outline: none;
+            width: 210px;
+            transition: all 0.2s;
+        }
+        .search-box input:focus { border-color: var(--teal-light); width: 270px; }
+        .search-icon {
+            position: absolute;
+            left: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            font-size: 12px;
+            color: var(--text-muted);
+            pointer-events: none;
+        }
+
+        .btn-action {
+            background: var(--bg-card);
+            border: 1px solid #334155;
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s;
+            text-decoration: none;
+        }
+        .btn-action:hover { background: var(--bg-card-hover); border-color: var(--teal-light); }
+        .btn-print { background: var(--teal-primary); border-color: var(--teal-primary); }
+        .btn-print:hover { background: #115e59; }
+
+        .wrapper {
+            max-width: 1440px;
+            margin: 0 auto;
+            display: flex;
+            min-height: calc(100vh - 65px);
+        }
+
+        aside.sidebar {
+            width: 305px;
+            flex-shrink: 0;
+            background: #0c111d;
+            border-right: 1px solid var(--border-subtle);
+            padding: 24px 16px;
+            position: sticky;
+            top: 65px;
+            height: calc(100vh - 65px);
+            overflow-y: auto;
+        }
+        .sidebar-section-title {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            color: #64748b;
+            margin: 18px 8px 8px 8px;
+        }
+        .sidebar-menu { list-style: none; }
+        .sidebar-menu li a {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 12.5px;
+            font-weight: 500;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: all 0.15s ease;
+        }
+        .sidebar-menu li a:hover { background: var(--bg-card); color: #ffffff; }
+        .sidebar-menu li a.active {
+            background: rgba(15, 118, 110, 0.2);
+            color: var(--teal-light);
+            font-weight: 700;
+            border-left: 3px solid var(--teal-light);
+        }
+        .badge-role {
+            font-size: 9px;
+            font-family: monospace;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-left: auto;
+        }
+        .badge-role-admin { background: #450a0a; color: #fca5a5; }
+        .badge-role-guru { background: #172554; color: #93c5fd; }
+        .badge-role-pengawas { background: #451a03; color: #fcd34d; }
+        .badge-role-portal { background: #3b0764; color: #d8b4fe; }
+        .badge-role-siswa { background: #064e3b; color: #6ee7b7; }
+
+        main.content {
+            flex: 1;
+            padding: 32px 48px 80px 48px;
+            max-width: 1050px;
+        }
+
+        .hero-banner {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 16px;
+            padding: 28px;
+            margin-bottom: 32px;
+        }
+        .hero-banner h2 { font-size: 22px; font-weight: 800; color: #ffffff; margin-bottom: 8px; }
+        .hero-banner p { color: var(--text-muted); font-size: 13.5px; max-width: 780px; }
+        .filter-tabs { display: flex; gap: 8px; margin-top: 20px; flex-wrap: wrap; }
+        .tab-btn {
+            background: #090d16;
+            border: 1px solid #334155;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 7px 14px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .tab-btn.active, .tab-btn:hover { background: var(--teal-primary); border-color: var(--teal-primary); color: #ffffff; }
+
+        section.guide-chapter { margin-bottom: 56px; scroll-margin-top: 90px; }
+        .chapter-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border-subtle);
+            flex-wrap: wrap;
+        }
+        .chapter-header h2 { font-size: 20px; font-weight: 800; color: #ffffff; }
+        .role-tag {
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 3px 9px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+        }
+
+        .guide-article {
+            background: var(--bg-card);
+            border: 1px solid var(--border-subtle);
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+            scroll-margin-top: 90px;
+            transition: border-color 0.2s;
+        }
+        .guide-article:hover { border-color: #334155; }
+        .article-title {
+            font-size: 16px;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .route-pill {
+            font-size: 11px;
+            font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+            color: var(--teal-light);
+            background: rgba(20, 184, 166, 0.12);
+            border: 1px solid rgba(20, 184, 166, 0.3);
+            padding: 2px 8px;
+            border-radius: 6px;
+            font-weight: 600;
+        }
+        .article-desc { font-size: 13px; color: #cbd5e1; margin-bottom: 16px; }
+
+        .screenshot-frame {
+            border-radius: 10px;
+            overflow: hidden;
+            border: 1px solid #334155;
+            background: #020617;
+            position: relative;
+            cursor: pointer;
+            margin-bottom: 16px;
+            aspect-ratio: 16 / 10;
+        }
+        .screenshot-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            object-position: top;
+            display: block;
+            transition: transform 0.25s ease;
+        }
+        .screenshot-frame:hover img { transform: scale(1.02); }
+        .screenshot-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(2, 6, 23, 0.6);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s ease;
+        }
+        .screenshot-frame:hover .screenshot-overlay { opacity: 1; }
+        .zoom-hint {
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+
+        .crud-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 10px;
+            margin: 14px 0;
+        }
+        .crud-box {
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 12px;
+            color: #cbd5e1;
+        }
+        .crud-badge {
+            display: inline-block;
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            padding: 2px 7px;
+            border-radius: 4px;
+            margin-bottom: 6px;
+            letter-spacing: 0.4px;
+        }
+        .crud-c { background: rgba(16, 185, 129, 0.16); color: #6ee7b7; }
+        .crud-r { background: rgba(59, 130, 246, 0.16); color: #93c5fd; }
+        .crud-u { background: rgba(245, 158, 11, 0.16); color: #fcd34d; }
+        .crud-d { background: rgba(244, 63, 94, 0.16); color: #fda4af; }
+
+        .step-list { list-style: none; counter-reset: step-counter; margin-top: 14px; }
+        .step-list li {
+            position: relative;
+            padding-left: 36px;
+            margin-bottom: 11px;
+            font-size: 13px;
+            color: #e2e8f0;
+        }
+        .step-list li::before {
+            counter-increment: step-counter;
+            content: counter(step-counter);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--teal-primary);
+            color: #ffffff;
+            font-weight: 800;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .doc-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12.5px;
+            margin: 14px 0;
+        }
+        .doc-table th, .doc-table td {
+            border: 1px solid #1e293b;
+            padding: 9px 12px;
+            text-align: left;
+            color: #cbd5e1;
+        }
+        .doc-table th {
+            background: #0b1120;
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 11.5px;
+            text-transform: uppercase;
+        }
+
+        .callout {
+            border-radius: 10px;
+            padding: 13px 16px;
+            font-size: 12.5px;
+            margin: 14px 0;
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+        .callout-info { background: rgba(37, 99, 235, 0.12); border-left: 4px solid var(--blue-info); color: #bfdbfe; }
+        .callout-warning { background: rgba(217, 119, 6, 0.12); border-left: 4px solid var(--amber-warn); color: #fde68a; }
+        .callout-danger { background: rgba(225, 29, 72, 0.12); border-left: 4px solid var(--rose-danger); color: #fecdd3; }
+        .callout-success { background: rgba(5, 150, 105, 0.12); border-left: 4px solid var(--emerald-accent); color: #a7f3d0; }
+
+        code {
+            background: #0b1120;
+            border: 1px solid #1e293b;
+            padding: 1px 6px;
+            border-radius: 5px;
+            font-size: 11.5px;
+            color: #5eead4;
+        }
+
+        .modal-lightbox {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.94);
+            backdrop-filter: blur(6px);
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
+        }
+        .modal-lightbox.active { display: flex; }
+        .modal-close {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 44px;
+            height: 44px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            color: #ffffff;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            z-index: 101;
+        }
+        .modal-body { max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; align-items: center; }
+        .modal-img { max-width: 100%; max-height: 82vh; object-fit: contain; border-radius: 10px; }
+        .modal-caption { margin-top: 12px; font-size: 13px; color: #e2e8f0; text-align: center; }
+
+        .btn-mobile-menu {
+            display: none;
+            background: var(--bg-card);
+            border: 1px solid #334155;
+            color: #ffffff;
+            padding: 6px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        .sidebar-backdrop { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.65); z-index: 44; }
+        .sidebar-backdrop.active { display: block; }
+
+        @media (max-width: 960px) {
+            .btn-mobile-menu { display: inline-flex; }
+            aside.sidebar {
+                position: fixed;
+                left: -320px;
+                top: 65px;
+                z-index: 45;
+                transition: left 0.25s ease;
+            }
+            aside.sidebar.mobile-open { left: 0; }
+            main.content { padding: 20px 18px 60px; }
+            .search-box { display: none; }
+        }
+        @page {
+            size: A4 portrait;
+            margin: 14mm 12mm;
+        }
+        @media print {
+            header.top-nav,
+            aside.sidebar,
+            .filter-tabs,
+            .screenshot-overlay,
+            .modal-lightbox,
+            .sidebar-backdrop {
+                display: none !important;
+            }
+            html, body {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                font-size: 11pt;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .wrapper {
+                display: block !important;
+                max-width: 100% !important;
+                min-height: auto !important;
+            }
+            main.content {
+                max-width: 100% !important;
+                width: 100% !important;
+                padding: 0 !important;
+                margin: 0 !important;
+            }
+            section.guide-chapter {
+                margin-bottom: 24px !important;
+            }
+            .chapter-header {
+                border-bottom: 2px solid #0f766e !important;
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+            .hero-banner,
+            .guide-article,
+            .crud-box {
+                background: #ffffff !important;
+                color: #0f172a !important;
+                border: 1px solid #cbd5e1 !important;
+                box-shadow: none !important;
+            }
+            .guide-article {
+                padding: 16px !important;
+                margin-bottom: 16px !important;
+            }
+            .article-title {
+                break-after: avoid;
+                page-break-after: avoid;
+            }
+            .article-title,
+            .chapter-header h2,
+            .hero-banner h2 {
+                color: #0f172a !important;
+            }
+            .article-desc,
+            .hero-banner p,
+            .step-list li,
+            .doc-table td,
+            .crud-box {
+                color: #334155 !important;
+            }
+            .doc-table th {
+                background: #f1f5f9 !important;
+                color: #0f172a !important;
+                border-color: #cbd5e1 !important;
+            }
+            .doc-table td {
+                border-color: #cbd5e1 !important;
+            }
+            code {
+                background: #f1f5f9 !important;
+                color: #0f766e !important;
+                border-color: #cbd5e1 !important;
+            }
+            .route-pill {
+                background: #f0fdfa !important;
+                color: #0f766e !important;
+                border-color: #99f6e4 !important;
+            }
+            .callout {
+                background: #f8fafc !important;
+                color: #1e293b !important;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .screenshot-frame {
+                background: #ffffff !important;
+                border: 1px solid #cbd5e1 !important;
+                aspect-ratio: auto !important;
+                max-height: 320px;
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+            .screenshot-frame img {
+                object-fit: contain !important;
+                max-height: 318px;
+            }
+            .crud-grid,
+            .crud-box,
+            .step-list li,
+            .doc-table tr {
+                break-inside: avoid;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header class="top-nav">
+        <div class="nav-container">
+            <div class="brand-group">
+                <button type="button" class="btn-mobile-menu" onclick="toggleMobileSidebar()" aria-label="Buka Menu">&#9776;</button>
+                <div class="brand-logo">CBT</div>
+                <div class="brand-text">
+                    <h1>Panduan Pengguna &amp; Tata Aturan CBT Terpadu</h1>
+                    <p>Dokumentasi Resmi Operasional, CRUD Lengkap &amp; Regulasi Ujian &bull; Versi 3.0</p>
+                </div>
+            </div>
+            <div class="nav-actions">
+                <div class="search-box">
+                    <span class="search-icon">&#128269;</span>
+                    <input type="text" id="guideSearch" placeholder="Cari menu, CRUD, aturan..." oninput="handleSearch()">
+                </div>
+                <a href="benchmark/index.html" class="btn-action">Laporan Benchmark</a>
+                <button type="button" class="btn-action btn-print" onclick="window.print()">Cetak / PDF</button>
+            </div>
+        </div>
+    </header>
+
+    <div class="sidebar-backdrop" id="sidebarBackdrop" onclick="closeMobileSidebar()"></div>
+
+    <div class="wrapper">
+        <aside class="sidebar">
+            <div class="sidebar-section-title">Umum &amp; Tata Aturan</div>
+            <ul class="sidebar-menu">
+                <li><a href="#bab-umum" onclick="closeMobileSidebar()">1.1 Login &amp; Hak Akses</a></li>
+                <li><a href="#aturan-single-session" onclick="closeMobileSidebar()">1.2 Single-Session &amp; Tata Tertib</a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Administrator</div>
+            <ul class="sidebar-menu">
+                <li><a href="#admin-dashboard" onclick="closeMobileSidebar()">2.1 Dashboard Mutu <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-users" onclick="closeMobileSidebar()">2.2 CRUD Pengguna <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-kelas" onclick="closeMobileSidebar()">2.3 CRUD Kelas &amp; Rombel <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-ruang" onclick="closeMobileSidebar()">2.4 CRUD Ruang Ujian <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-naik-kelas" onclick="closeMobileSidebar()">2.5 Kenaikan Kelas <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-mapel" onclick="closeMobileSidebar()">2.6 CRUD Mapel &amp; Mulok <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-guru-mapel" onclick="closeMobileSidebar()">2.7 Penugasan Guru <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-monitoring" onclick="closeMobileSidebar()">2.8 Monitoring Sekolah <span class="badge-role badge-role-admin">Admin</span></a></li>
+                <li><a href="#admin-rekap-kartu" onclick="closeMobileSidebar()">2.9 Rekap, Kartu &amp; Pengaturan <span class="badge-role badge-role-admin">Admin</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Guru Mata Pelajaran</div>
+            <ul class="sidebar-menu">
+                <li><a href="#guru-dashboard" onclick="closeMobileSidebar()">3.1 Dashboard Guru <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-soal" onclick="closeMobileSidebar()">3.2 CRUD Bank Soal (6 Tipe) <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-ujian" onclick="closeMobileSidebar()">3.3 CRUD Jadwal Ujian <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-monitoring" onclick="closeMobileSidebar()">3.4 Monitoring &amp; Pengumuman <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-penilaian" onclick="closeMobileSidebar()">3.5 Koreksi, Rekap &amp; Analisis <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-buku-nilai" onclick="closeMobileSidebar()">3.6 CRUD Buku Nilai <span class="badge-role badge-role-guru">Guru</span></a></li>
+                <li><a href="#guru-dokumen" onclick="closeMobileSidebar()">3.7 Cetak Dokumen Ujian <span class="badge-role badge-role-guru">Guru</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Pengawas Ruang</div>
+            <ul class="sidebar-menu">
+                <li><a href="#pengawas-operasi" onclick="closeMobileSidebar()">4.1 Tugas &amp; Monitoring <span class="badge-role badge-role-pengawas">Pengawas</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Portal Akademik &amp; Eksekutif</div>
+            <ul class="sidebar-menu">
+                <li><a href="#portal-walikelas" onclick="closeMobileSidebar()">5.1 Wali Kelas &amp; Cetak SKL <span class="badge-role badge-role-portal">Portal</span></a></li>
+                <li><a href="#portal-waka" onclick="closeMobileSidebar()">5.2 Waka &amp; CRUD Ijazah <span class="badge-role badge-role-portal">Portal</span></a></li>
+                <li><a href="#portal-pimpinan" onclick="closeMobileSidebar()">5.3 KS, Pembina &amp; Ortu <span class="badge-role badge-role-portal">Portal</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Peserta Didik (Siswa)</div>
+            <ul class="sidebar-menu">
+                <li><a href="#siswa-dashboard" onclick="closeMobileSidebar()">6.1 Dashboard &amp; Daftar Ujian <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-ruang-ujian" onclick="closeMobileSidebar()">6.2 Ruang Ujian Inertia React <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+                <li><a href="#siswa-nilai-tatib" onclick="closeMobileSidebar()">6.3 Tata Tertib, Nilai &amp; Profil <span class="badge-role badge-role-siswa">Siswa</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">E-Voting OSIS (Pemilos)</div>
+            <ul class="sidebar-menu">
+                <li><a href="#evoting-pemilih" onclick="closeMobileSidebar()">7.1 Bilik Suara &amp; Token/QR <span class="badge-role badge-role-portal">Pemilih</span></a></li>
+                <li><a href="#evoting-panitia" onclick="closeMobileSidebar()">7.2 Panel Panitia &amp; Putaran 2 <span class="badge-role badge-role-admin">Panitia</span></a></li>
+                <li><a href="#evoting-dokumen" onclick="closeMobileSidebar()">7.3 Kartu QR, BAST &amp; SK <span class="badge-role badge-role-admin">Panitia</span></a></li>
+            </ul>
+
+            <div class="sidebar-section-title">Pembaruan Sistem</div>
+            <ul class="sidebar-menu">
+                <li><a href="#update-terbaru" onclick="closeMobileSidebar()">8.1 Ringkasan Update CBTv3 <span class="badge-role badge-role-admin">Terbaru</span></a></li>
+                <li><a href="#kontak-developer" onclick="closeMobileSidebar()">8.2 Kontak Developer</a></li>
+            </ul>
+        </aside>
+
+        <main class="content">
+            <div class="hero-banner">
+                <h2>Panduan Operasional, Tata Aturan &amp; CRUD Lengkap Sistem CBT</h2>
+                <p>
+                    Dokumentasi resmi penggunaan platform Computer Based Test (CBT) dan Portal Akademik Terpadu.
+                    Klik gambar mana saja untuk memperbesar tampilan layar. Gunakan filter peran di bawah ini untuk memfokuskan panduan sesuai tugas Anda.
+                </p>
+                <div class="filter-tabs">
+                    <button type="button" class="tab-btn active" onclick="filterRole('all', this)">Semua Peran</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('guest', this)">Tata Aturan Umum</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('admin', this)">Administrator</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('guru', this)">Guru</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('pengawas', this)">Pengawas</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('portal', this)">Portal Akademik</button>
+                    <button type="button" class="tab-btn" onclick="filterRole('siswa', this)">Siswa</button>
+                </div>
+            </div>
+
+            <!-- BAB 1: UMUM & TATA ATURAN -->
+            <section class="guide-chapter" id="bab-umum" data-role="guest">
+                <div class="chapter-header">
+                    <h2>Bab 1: Pendahuluan, Hak Akses &amp; Tata Aturan Sistem</h2>
+                    <span class="role-tag" style="background:#0f766e;color:#fff;">Semua Pengguna</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>1.1 Halaman Masuk (Login) &amp; Matriks Hak Akses</span>
+                        <span class="route-pill">GET /login</span>
+                    </div>
+                    <p class="article-desc">
+                        Seluruh peran pegawai dan siswa masuk melalui satu gerbang autentikasi menggunakan Email atau Nomor Induk (NISN/NIP), lalu sistem mengarahkan otomatis ke portal masing-masing.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guest/01_login_page.png', 'Halaman Login Sistem CBT Terpadu')">
+                        <img src="assets/guest/01_login_page.png" alt="Halaman Login CBT" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <table class="doc-table">
+                        <thead>
+                            <tr><th>Peran (Role)</th><th>Akses Portal</th><th>Kewenangan Utama</th></tr>
+                        </thead>
+                        <tbody>
+                            <tr><td><code>admin</code></td><td><code>/admin/*</code></td><td>CRUD Master Data, Ruang Ujian, Kenaikan Kelas, Monitoring Sekolah, Pengaturan Kop &amp; Anti-Cheat.</td></tr>
+                            <tr><td><code>guru</code></td><td><code>/guru/*</code></td><td>CRUD Bank Soal (6 tipe), Jadwal Ujian, Monitoring, Koreksi Essay, Analisis Soal, Buku Nilai.</td></tr>
+                            <tr><td><code>pengawas</code></td><td><code>/pengawas/*</code></td><td>Monitoring ruang ujian, Siarkan Pengumuman, Tambah Waktu, Buka Kunci, Reset Sesi, Cetak Berita Acara.</td></tr>
+                            <tr><td><code>wali_kelas</code></td><td><code>/wali-kelas/*</code></td><td>Rekap Nilai Murni, Leger, Sem 1–6, Rapor Karakter, Nilai Ijazah (read-only), Cetak SKL F4.</td></tr>
+                            <tr><td><code>waka_akademik</code></td><td><code>/waka/*</code></td><td>Akses seluruh kelas + CRUD/Hitung Nilai Ijazah (Tarik NR &amp; UT CBT), Cetak SKL, Export CSV.</td></tr>
+                            <tr><td><code>kepala_sekolah</code></td><td><code>/portal/kepala-sekolah</code></td><td>Dashboard mutu sekolah dan menanggapi catatan supervisi Pengawas Pembina.</td></tr>
+                            <tr><td><code>pengawas_pembina</code></td><td><code>/portal/pengawas-pembina</code></td><td>Executive Summary, Grafik Analitik, Rapor Karakter, CRUD Catatan Supervisi.</td></tr>
+                            <tr><td><code>siswa</code></td><td><code>/siswa/*</code></td><td>Daftar ujian, Tata Tertib, Ruang Ujian <strong>Inertia React</strong>, Riwayat Nilai, Cetak Kartu Mandiri.</td></tr>
+                        </tbody>
+                    </table>
+                </article>
+
+                <article class="guide-article" id="aturan-single-session">
+                    <div class="article-title">
+                        <span>1.2 Tata Aturan Keamanan Login (Single-Session) &amp; Integritas Ujian</span>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Single-Session Siswa:</strong> Akun siswa hanya dapat aktif pada <strong>1 perangkat/browser</strong> secara bersamaan. Login dari perangkat kedua akan otomatis ditolak selama sesi pertama belum menekan tombol <strong>Logout</strong>.</li>
+                        <li><strong>Penanganan Sesi Terkunci:</strong> Apabila browser siswa tertutup mendadak atau perangkat mati tanpa logout, Pengawas/Guru/Admin dapat melakukan <strong>Reset Sesi</strong> pada menu Monitoring agar siswa dapat login kembali.</li>
+                        <li><strong>Wajib Logout:</strong> Seluruh pengguna yang memakai komputer laboratorium bersama wajib menekan tombol <strong>Logout</strong> setelah selesai.</li>
+                    </ol>
+                </article>
+            </section>
+
+            <!-- BAB 2: ADMINISTRATOR -->
+            <section class="guide-chapter" id="admin-dashboard" data-role="admin">
+                <div class="chapter-header">
+                    <h2>Bab 2: Panduan Operasional &amp; CRUD Administrator</h2>
+                    <span class="role-tag badge-role-admin">Administrator</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>2.1 Dashboard Eksekutif &amp; Ringkasan Mutu</span>
+                        <span class="route-pill">/admin/dashboard</span>
+                    </div>
+                    <p class="article-desc">
+                        Menampilkan ringkasan capaian akademik, grafik longitudinal antar periode (rata nilai, KKTP, indeks integritas), grafik per mapel &amp; kelas, kejadian pelanggaran ujian, distribusi bank soal, 5 aktivitas terakhir, refleksi mutu Kepala Sekolah, dan catatan pembinaan pengawas.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/01_admin_dashboard.png', 'Dashboard Administrator')">
+                        <img src="assets/admin/01_admin_dashboard.png" alt="Dashboard Administrator" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-users">
+                    <div class="article-title">
+                        <span>2.2 CRUD Manajemen Data Pengguna</span>
+                        <span class="route-pill">/admin/users</span>
+                    </div>
+                    <p class="article-desc">
+                        Pengelolaan akun seluruh peran dengan kolom terpisah <strong>NIS</strong> (siswa), <strong>NISN</strong> (siswa), dan <strong>NIP</strong> (pegawai), serta baris detail expandable (No. Peserta, Email, Role, Kelas, Agama).
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/02_admin_kelola_pengguna.png', 'CRUD Kelola Pengguna Admin')">
+                        <img src="assets/admin/02_admin_kelola_pengguna.png" alt="Kelola Pengguna" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Tambah)</span>
+                            1. Klik tombol <strong>Tambah Pengguna</strong>.<br>
+                            2. Isi Nama, Email, Role, Password, serta NIS/NISN/Kelas/Agama (siswa) atau NIP (pegawai).<br>
+                            3. Klik <strong>Simpan Pengguna</strong>.<br>
+                            <em>Massal:</em> Klik <strong>Import Excel/CSV</strong> &rarr; unduh template &rarr; unggah berkas &rarr; klik <strong>Mulai Import</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-r">Read (Lihat &amp; Cari)</span>
+                            1. Ketik Nama, NIS, NISN, atau NIP pada kolom pencarian.<br>
+                            2. Pilih filter <strong>Role</strong> bila diperlukan.<br>
+                            3. Klik ikon <code>+</code> pada baris untuk membuka detail (No. Peserta, Email, Role, Kelas, Agama).
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update (Ubah &amp; Reset)</span>
+                            1. Klik ikon <strong>Edit Pengguna</strong> pada baris data.<br>
+                            2. Ubah data yang diperlukan lalu klik <strong>Simpan Pengguna</strong>.<br>
+                            3. Untuk mereset kata sandi, klik ikon <strong>Reset Password 1-Klik</strong> &rarr; konfirmasi <strong>Ya, Reset Password</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-d">Delete (Hapus)</span>
+                            1. Klik ikon <strong>Hapus Pengguna</strong> pada baris data terkait.<br>
+                            2. Pada dialog konfirmasi yang muncul, klik <strong>Ya, Hapus</strong>.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-kelas">
+                    <div class="article-title">
+                        <span>2.3 CRUD Data Kelas &amp; Wali Kelas</span>
+                        <span class="route-pill">/admin/kelas</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengelola rombongan belajar beserta tingkat kelas dan penetapan Wali Kelas masing-masing.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/03_admin_data_kelas.png', 'CRUD Data Kelas & Rombel')">
+                        <img src="assets/admin/03_admin_data_kelas.png" alt="Data Kelas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Tambah)</span>
+                            1. Klik tombol <strong>Tambah Kelas</strong>.<br>
+                            2. Isi Nama Kelas, pilih Tingkat, pilih Wali Kelas, dan Keterangan.<br>
+                            3. Klik <strong>Simpan Kelas</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-r">Read (Lihat)</span>
+                            Pantau daftar rombel beserta jumlah siswa aktif dan nama Wali Kelas pada tabel utama.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update (Ubah)</span>
+                            1. Klik ikon <strong>Edit Kelas</strong> pada baris kelas.<br>
+                            2. Perbarui data atau ganti Wali Kelas lalu klik <strong>Simpan Kelas</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-d">Delete (Hapus)</span>
+                            1. Klik ikon <strong>Hapus Kelas</strong> pada kelas yang kosong.<br>
+                            2. Konfirmasi dengan klik <strong>Ya, Hapus</strong>.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-ruang">
+                    <div class="article-title">
+                        <span>2.4 CRUD Ruang Ujian, Sesi &amp; Penugasan Pengawas</span>
+                        <span class="route-pill">/admin/ruang-ujian</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengatur ruang pelaksanaan ujian (Lab Komputer maupun Ruang Kelas), kapasitas kursi, pembagian sesi, serta menugaskan pengawas per ruang/sesi (mendukung akun <code>pengawas</code> maupun <code>guru</code>).
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/13_admin_ruang_ujian.png', 'Manajemen Ruang Ujian & Pengawas')">
+                        <img src="assets/admin/13_admin_ruang_ujian.png" alt="Ruang Ujian" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Ruang &amp; Plotting)</span>
+                            1. Klik <strong>+ Tambah Ruang / Lab</strong>, isi Nama Ruang, Tipe, dan Kapasitas lalu simpan.<br>
+                            2. Untuk menugaskan ke ujian, klik <strong>+ Tambah Ruang ke Ujian</strong>, pilih Ruang, Sesi, serta Pengawas Ruang lalu simpan.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update &amp; Delete</span>
+                            1. Klik tombol <strong>Edit</strong> pada kartu ruang untuk mengubah kapasitas atau nama.<br>
+                            2. Pilih ulang Pengawas pada dropdown berfitur pencarian bila terjadi pergantian.<br>
+                            3. Klik <strong>Hapus</strong> untuk menghapus ruang atau melepas plotting ruang dari ujian.
+                        </div>
+                    </div>
+                    <div class="callout callout-info">
+                        <strong>Otomatisasi Dokumen:</strong> Pengawas yang ditugaskan pada ruang ujian akan otomatis tercantum beserta NIP-nya pada lembar tanda tangan <strong>Berita Acara</strong> dan <strong>Daftar Hadir</strong>.
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-naik-kelas">
+                    <div class="article-title">
+                        <span>2.5 Alat Kenaikan Kelas Massal</span>
+                        <span class="route-pill">/admin/naik-kelas</span>
+                    </div>
+                    <p class="article-desc">
+                        Memindahkan siswa secara kolektif antar kelas saat pergantian tahun pelajaran. Sistem menerapkan validasi ketat: kelas tidak dapat dipindahkan ke tingkat yang sama (misal tingkat <code>X</code> tidak bisa ke sesama <code>X</code>).
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/08_admin_kenaikan_kelas.png', 'Alat Kenaikan Kelas Massal')">
+                        <img src="assets/admin/08_admin_kenaikan_kelas.png" alt="Kenaikan Kelas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-mapel">
+                    <div class="article-title">
+                        <span>2.6 CRUD Mata Pelajaran &amp; Modul Muatan Lokal</span>
+                        <span class="route-pill">/admin/mapel &bull; /admin/muatan-lokal</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengelola daftar mata pelajaran utama (termasuk penandaan Mapel Agama agar soal agama otomatis terfilter sesuai agama siswa) serta mengaktifkan Muatan Lokal / Bahasa Asing Pilihan.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/04_admin_mata_pelajaran.png', 'CRUD Mata Pelajaran')">
+                        <img src="assets/admin/04_admin_mata_pelajaran.png" alt="Mata Pelajaran" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/12_admin_modul_muatan_lokal.png', 'Pengaturan Muatan Lokal & Bahasa Asing')">
+                        <img src="assets/admin/12_admin_modul_muatan_lokal.png" alt="Muatan Lokal" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Tambah Mapel)</span>
+                            1. Klik <strong>Tambah Mata Pelajaran</strong>.<br>
+                            2. Isi Kode &amp; Nama Mapel; centang <em>Mapel Agama</em> &amp; pilih Agama jika khusus agama tertentu.<br>
+                            3. Klik <strong>Simpan</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update &amp; Mulok</span>
+                            1. Klik <strong>Edit</strong> pada mapel untuk mengubah nama/kode lalu klik <strong>Simpan</strong>.<br>
+                            2. Pada menu <strong>Muatan Lokal</strong>, aktif/nonaktifkan modul mulok dan konfirmasi lewat popup SweetAlert.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-d">Delete (Hapus)</span>
+                            Klik tombol <strong>Hapus</strong> pada baris mata pelajaran yang tidak dipakai lalu konfirmasi penghapusan.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-guru-mapel">
+                    <div class="article-title">
+                        <span>2.7 CRUD Penugasan Guru Mata Pelajaran</span>
+                        <span class="route-pill">/admin/guru-mapel</span>
+                    </div>
+                    <p class="article-desc">
+                        Menetapkan pasangan Guru, Mata Pelajaran, dan Kelas yang diampu sebagai syarat akses bank soal, pembuatan ujian, dan buku nilai guru.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/05_admin_penugasan_guru.png', 'Penugasan Guru Mapel')">
+                        <img src="assets/admin/05_admin_penugasan_guru.png" alt="Penugasan Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Tambah Tugas)</span>
+                            1. Klik <strong>Tambah Penugasan</strong>.<br>
+                            2. Pilih <strong>Guru</strong>, <strong>Mata Pelajaran</strong>, dan <strong>Kelas</strong>.<br>
+                            3. Klik <strong>Simpan</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update &amp; Delete</span>
+                            Klik <strong>Edit</strong> untuk mengganti guru/kelas pengampu atau klik <strong>Hapus</strong> untuk mencabut penugasan mengajar.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="admin-monitoring">
+                    <div class="article-title">
+                        <span>2.8 Monitoring Ujian Tingkat Sekolah &amp; Kontrol Waktu</span>
+                        <span class="route-pill">/admin/monitoring</span>
+                    </div>
+                    <p class="article-desc">
+                        Memantau progres seluruh ujian aktif dan mengambil tindakan real-time per siswa maupun massal.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/06_admin_monitoring_ujian.png', 'Monitoring Ujian Administrator')">
+                        <img src="assets/admin/06_admin_monitoring_ujian.png" alt="Monitoring Admin" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>+ Waktu Semua:</strong> Menambah menit tambahan secara serentak ke seluruh peserta aktif (berstatus berlangsung, dilanggar, atau baru habis waktu).</li>
+                        <li><strong>+ Waktu Per Siswa:</strong> Tersedia shortcut cepat akumulatif (<code>+5</code>, <code>+10</code>, <code>+15</code>, <code>+30</code> menit dapat diklik berulang untuk menjumlahkan), input bebas hingga <code>1440</code> menit, serta mode <em>Koreksi Total</em> &amp; <em>Reset ke 0</em>.</li>
+                        <li><strong>Reset Sesi:</strong> Pilih <em>Lanjutkan Waktu Berjalan</em> (buka kunci sesi) atau <em>Ulang dari Awal Waktu Utuh</em>.</li>
+                        <li><strong>Izinkan Lanjut &amp; Paksa Selesai:</strong> Membuka kunci pelanggaran (tunggal/massal) atau menyelesaikan paksa ujian peserta (tombol merah).</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="admin-rekap-kartu">
+                    <div class="article-title">
+                        <span>2.9 Rekapitulasi Nilai, Cetak Kartu, Profil &amp; Pengaturan Sistem</span>
+                        <span class="route-pill">/admin/rekap &bull; /admin/cetak/kartu-peserta &bull; /admin/settings</span>
+                    </div>
+                    <p class="article-desc">
+                        Ekspor rekap nilai ke PDF/Excel, cetak kartu peserta ber-QR Code, dan konfigurasi identitas kop surat resmi (Logo Dinas Pendidikan di kiri, Logo Sekolah di kanan, Aksara Jawa, Telepon/Faksimile, Posel, Laman Web, dropdown Tahun Pelajaran, serta kebijakan Anti-Cheat).
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/07_admin_rekapitulasi_nilai.png', 'Rekapitulasi Nilai Admin')">
+                        <img src="assets/admin/07_admin_rekapitulasi_nilai.png" alt="Rekap Nilai Admin" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/09_admin_cetak_kartu_peserta.png', 'Cetak Kartu Peserta Admin')">
+                        <img src="assets/admin/09_admin_cetak_kartu_peserta.png" alt="Cetak Kartu Admin" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/10_admin_pengaturan_sistem.png', 'Pengaturan Sistem & Kop Surat')">
+                        <img src="assets/admin/10_admin_pengaturan_sistem.png" alt="Pengaturan Admin" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/admin/11_admin_profil.png', 'Profil Administrator')">
+                        <img src="assets/admin/11_admin_profil.png" alt="Profil Admin" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- BAB 3: GURU -->
+            <section class="guide-chapter" id="guru-dashboard" data-role="guru">
+                <div class="chapter-header">
+                    <h2>Bab 3: Panduan Operasional &amp; CRUD Guru Mata Pelajaran</h2>
+                    <span class="role-tag badge-role-guru">Guru</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>3.1 Dashboard Guru</span>
+                        <span class="route-pill">/guru/dashboard</span>
+                    </div>
+                    <p class="article-desc">
+                        Ringkasan paket soal, ujian aktif, antrean koreksi essay manual, serta akses cepat ke seluruh modul pembelajaran dan evaluasi.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/01_guru_dashboard.png', 'Dashboard Guru')">
+                        <img src="assets/guru/01_guru_dashboard.png" alt="Dashboard Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-soal">
+                    <div class="article-title">
+                        <span>3.2 CRUD Bank Soal (6 Tipe Soal, KaTeX &amp; Import Word/Excel)</span>
+                        <span class="route-pill">/guru/soal &bull; /guru/soal/create</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengelola paket soal dan membuat butir soal baru dalam 6 format: <strong>Pilihan Ganda</strong>, <strong>Pilihan Ganda Kompleks</strong>, <strong>Benar/Salah</strong>, <strong>Isian Singkat</strong>, <strong>Penjodohan</strong>, dan <strong>Essay</strong>. Mendukung wacana, gambar, rumus <code>KaTeX / mhchem</code>, serta import massal dari template Excel &amp; Word.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/02_guru_bank_soal.png', 'Bank Soal Guru')">
+                        <img src="assets/guru/02_guru_bank_soal.png" alt="Bank Soal Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/03_guru_buat_soal_baru.png', 'Editor Pembuatan Soal Baru')">
+                        <img src="assets/guru/03_guru_buat_soal_baru.png" alt="Buat Soal Baru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Buat Paket &amp; Soal)</span>
+                            1. Buka Bank Soal, klik <strong>Buat Paket Soal</strong> lalu simpan.<br>
+                            2. Klik <strong>Tambah Soal Baru</strong>, pilih tipe soal (PG, PG Kompleks, Benar/Salah, Isian Singkat, Penjodohan, atau Essay), isi pertanyaan/opsi/kunci, lalu klik <strong>Simpan Soal</strong>.<br>
+                            <em>Massal:</em> Unduh template Excel/Word lalu klik <strong>Import Soal</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-r">Read (Pratinjau)</span>
+                            Klik paket soal untuk memeriksa daftar butir soal beserta hasil render rumus <code>KaTeX</code> dan gambar.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update (Sunting Soal)</span>
+                            1. Klik tombol <strong>Edit</strong> pada butir soal yang ingin diperbaiki.<br>
+                            2. Ubah teks, opsi, atau bobot nilai lalu klik <strong>Simpan Soal</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-d">Delete &amp; Export</span>
+                            Klik <strong>Hapus</strong> untuk menghapus butir soal/paket yang tidak digunakan, atau klik <strong>Export Excel</strong> untuk mengunduh cadangan bank soal.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-ujian">
+                    <div class="article-title">
+                        <span>3.3 CRUD Jadwal Ujian &amp; Kebijakan Anti-Cheat</span>
+                        <span class="route-pill">/guru/ujian &bull; /guru/ujian/create</span>
+                    </div>
+                    <p class="article-desc">
+                        Menjadwalkan sesi ujian, memilih paket soal dan kelas sasaran, mengatur durasi, pengacakan soal/opsi, serta mengaktifkan/menonaktifkan proteksi Anti-Cheat per ujian.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/05_guru_daftar_ujian.png', 'Daftar Jadwal Ujian Guru')">
+                        <img src="assets/guru/05_guru_daftar_ujian.png" alt="Daftar Ujian Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/06_guru_buat_ujian.png', 'Form Buat Jadwal Ujian')">
+                        <img src="assets/guru/06_guru_buat_ujian.png" alt="Buat Ujian Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Jadwalkan Ujian)</span>
+                            1. Klik <strong>Buat Ujian Baru</strong>.<br>
+                            2. Isi Judul, pilih Paket Soal, Kelas Sasaran, Waktu Mulai/Selesai, Durasi, dan aktifkan/nonaktifkan Anti-Cheat.<br>
+                            3. Klik <strong>Simpan Ujian</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update &amp; Delete</span>
+                            1. Klik <strong>Edit</strong> pada jadwal ujian untuk mengubah waktu, token, atau kelas sasaran.<br>
+                            2. Klik <strong>Hapus</strong> untuk menghapus jadwal ujian yang dibatalkan.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-monitoring">
+                    <div class="article-title">
+                        <span>3.4 Ruang Monitoring Guru, Siarkan Pengumuman &amp; Kontrol Waktu</span>
+                        <span class="route-pill">/guru/ujian/{id}/monitoring</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengawasi peserta secara langsung: menyiarkan pengumuman ke layar ruang ujian Inertia React siswa, menambah waktu untuk <strong>semua peserta</strong> (<code>+ Waktu Semua</code>) maupun per siswa, membuka kunci, reset sesi, hingga paksa selesai.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/07_guru_monitoring_ujian.png', 'Ruang Monitoring Ujian Guru')">
+                        <img src="assets/guru/07_guru_monitoring_ujian.png" alt="Monitoring Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-penilaian">
+                    <div class="article-title">
+                        <span>3.5 Koreksi Essay, Rekap Nilai &amp; Analisis Butir Soal</span>
+                        <span class="route-pill">/guru/koreksi &bull; /guru/nilai &bull; /guru/analisis-soal</span>
+                    </div>
+                    <p class="article-desc">
+                        Koreksi manual jawaban uraian sambil memeriksa log integritas, ekspor nilai ke Excel/PDF (siswa yang tidak ikut ujian tetap tercantum dengan nilai <code>-</code> agar urutan absen kelas tidak berubah), serta analisis butir soal.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/08_guru_daftar_koreksi_essay.png', 'Daftar Koreksi Essay')">
+                        <img src="assets/guru/08_guru_daftar_koreksi_essay.png" alt="Koreksi Essay" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/09_guru_lembar_koreksi_siswa.png', 'Lembar Koreksi Siswa & Jejak Pelanggaran')">
+                        <img src="assets/guru/09_guru_lembar_koreksi_siswa.png" alt="Lembar Koreksi" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/10_guru_rekap_nilai.png', 'Rekapitulasi Nilai Guru')">
+                        <img src="assets/guru/10_guru_rekap_nilai.png" alt="Rekap Nilai Guru" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/16_guru_analisis_soal.png', 'Analisis Butir Soal')">
+                        <img src="assets/guru/16_guru_analisis_soal.png" alt="Analisis Soal" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-buku-nilai">
+                    <div class="article-title">
+                        <span>3.6 CRUD Buku Nilai (Gradebook) &amp; Ekspor e-Bantu / e-Rapor</span>
+                        <span class="route-pill">/guru/buku-nilai</span>
+                    </div>
+                    <p class="article-desc">
+                        Mengelola nilai rapor per semester dan tahun pelajaran yang menjadi sumber perhitungan Nilai Rapor (Sem 1–6) dan Nilai Ijazah, lengkap dengan fitur ekspor format e-Bantu dan e-Rapor.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/17_guru_buku_nilai.png', 'Buku Nilai Guru')">
+                        <img src="assets/guru/17_guru_buku_nilai.png" alt="Buku Nilai" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="crud-grid">
+                        <div class="crud-box"><span class="crud-badge crud-c">Create (Buat Buku Nilai)</span>
+                            1. Klik <strong>Tambah Buku Nilai</strong>.<br>
+                            2. Pilih Mata Pelajaran, Kelas, Tahun Pelajaran, dan Semester (Ganjil/Genap).<br>
+                            3. Klik <strong>Simpan</strong>.
+                        </div>
+                        <div class="crud-box"><span class="crud-badge crud-u">Update &amp; Export</span>
+                            1. Isi atau perbarui nilai siswa langsung di tabel buku nilai lalu klik <strong>Simpan Nilai</strong>.<br>
+                            2. Klik <strong>Export e-Bantu</strong> atau <strong>Export e-Rapor</strong> untuk mengunduh format rapor.
+                        </div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="guru-dokumen">
+                    <div class="article-title">
+                        <span>3.7 Cetak Kartu Peserta, Berita Acara, Daftar Hadir &amp; Naskah Soal</span>
+                        <span class="route-pill">/guru/cetak/kartu-peserta &bull; /guru/ujian/{id}/cetak-*</span>
+                    </div>
+                    <p class="article-desc">
+                        Seluruh dokumen resmi ujian dicetak dengan kop surat sekolah otomatis dan identitas pengawas ruang.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/13_guru_cetak_berita_acara.png', 'Cetak Berita Acara Ujian')">
+                        <img src="assets/guru/13_guru_cetak_berita_acara.png" alt="Berita Acara" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/14_guru_cetak_daftar_hadir.png', 'Cetak Daftar Hadir Peserta')">
+                        <img src="assets/guru/14_guru_cetak_daftar_hadir.png" alt="Daftar Hadir" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/guru/15_guru_cetak_naskah_soal.png', 'Cetak Naskah Soal Ujian')">
+                        <img src="assets/guru/15_guru_cetak_naskah_soal.png" alt="Naskah Soal" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- BAB 4: PENGAWAS RUANG -->
+            <section class="guide-chapter" id="pengawas-operasi" data-role="pengawas">
+                <div class="chapter-header">
+                    <h2>Bab 4: Panduan Operasional Pengawas Ruang Ujian</h2>
+                    <span class="role-tag badge-role-pengawas">Pengawas Ruang</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>4.1 Dashboard Tugas Pengawasan &amp; Monitoring Ruang</span>
+                        <span class="route-pill">/pengawas/dashboard &bull; /pengawas/ujian/{id}/monitoring</span>
+                    </div>
+                    <p class="article-desc">
+                        Pengawas Ruang (atau Guru yang ditugaskan mengawas) memiliki akses langsung untuk memantau ruang ujian, mengirim pengumuman siaran, menambah waktu (<code>+ Waktu Semua</code> / per siswa), membuka kunci pelanggaran, mereset sesi, memaksa selesai, serta mencetak Berita Acara dan Daftar Hadir dengan nama &amp; NIP terisi otomatis.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/pengawas/01_pengawas_dashboard.png', 'Dashboard Pengawas Ruang')">
+                        <img src="assets/pengawas/01_pengawas_dashboard.png" alt="Dashboard Pengawas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/pengawas/02_pengawas_monitoring.png', 'Monitoring Ruang Ujian Pengawas')">
+                        <img src="assets/pengawas/02_pengawas_monitoring.png" alt="Monitoring Pengawas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- BAB 5: PORTAL AKADEMIK & EKSEKUTIF -->
+            <section class="guide-chapter" id="portal-walikelas" data-role="portal">
+                <div class="chapter-header">
+                    <h2>Bab 5: Portal Akademik, Wali Kelas, Pimpinan &amp; Orang Tua</h2>
+                    <span class="role-tag badge-role-portal">Portal</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>5.1 Portal Wali Kelas &amp; Cetak SKL F4 (1 Halaman)</span>
+                        <span class="route-pill">/wali-kelas/*</span>
+                    </div>
+                    <p class="article-desc">
+                        Wali Kelas dapat memantau Nilai Murni, Leger Rapor, Rekap Semester 1–6, Rapor Karakter, Nilai Ijazah (<em>read-only</em>), serta mencetak <strong>Surat Keterangan Lulus (SKL)</strong> ukuran F4 1 halaman lengkap dengan kop resmi, Aksara Jawa, dan tanda tangan Kepala Sekolah.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/01_walikelas_dashboard.png', 'Dashboard Wali Kelas')">
+                        <img src="assets/portal/01_walikelas_dashboard.png" alt="Dashboard Wali Kelas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/02_walikelas_nilai_ijazah.png', 'Nilai Ijazah & Cetak SKL Wali Kelas')">
+                        <img src="assets/portal/02_walikelas_nilai_ijazah.png" alt="Nilai Ijazah Wali Kelas" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="portal-waka">
+                    <div class="article-title">
+                        <span>5.2 Portal Waka Akademik &amp; CRUD Nilai Ijazah</span>
+                        <span class="route-pill">/waka/*</span>
+                    </div>
+                    <p class="article-desc">
+                        Waka Akademik memiliki akses penuh lintas seluruh kelas serta wewenang <strong>CRUD Nilai Ijazah</strong>: menarik Rata-rata Nilai Rapor (NR Sem 1–6), menarik Nilai Ujian Sekolah (UT CBT), menyunting/menyimpan nilai akhir ijazah, mencetak SKL, dan mengekspor CSV.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/03_waka_dashboard.png', 'Dashboard Waka Akademik & Kurikulum')">
+                        <img src="assets/portal/03_waka_dashboard.png" alt="Dashboard Waka" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/04_waka_nilai_ijazah.png', 'Pengelolaan & Kalkulasi Nilai Ijazah Waka')">
+                        <img src="assets/portal/04_waka_nilai_ijazah.png" alt="Nilai Ijazah Waka" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Pilih Filter:</strong> Pilih <strong>Kelas</strong> dan <strong>Tahun Pelajaran</strong> yang akan diproses.</li>
+                        <li><strong>Tarik Nilai Otomatis:</strong> Klik tombol <strong>Tarik Rata-rata NR (Sem 1–6)</strong> dan <strong>Tarik Nilai UT CBT</strong> untuk mengisi kolom nilai secara otomatis.</li>
+                        <li><strong>Koreksi &amp; Simpan:</strong> Sesuaikan angka bila diperlukan, lalu klik <strong>Simpan Nilai Ijazah</strong>.</li>
+                        <li><strong>Cetak &amp; Ekspor:</strong> Klik <strong>Cetak SKL</strong> (format F4) atau <strong>Export CSV</strong>.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="portal-pimpinan">
+                    <div class="article-title">
+                        <span>5.3 Portal Kepala Sekolah, Pengawas Pembina &amp; Orang Tua</span>
+                        <span class="route-pill">/portal/kepala-sekolah &bull; /portal/pengawas-pembina &bull; /portal/orang-tua</span>
+                    </div>
+                    <p class="article-desc">
+                        Kepala Sekolah memantau mutu sekolah &amp; merespons catatan supervisi; Pengawas Pembina melihat analitik longitudinal &amp; membuat catatan pembinaan; Orang Tua memantau capaian anak secara mandiri.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/05_kepala_sekolah.png', 'Portal Kepala Sekolah')">
+                        <img src="assets/portal/05_kepala_sekolah.png" alt="Portal Kepala Sekolah" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/06_pengawas_pembina.png', 'Portal Pengawas Pembina')">
+                        <img src="assets/portal/06_pengawas_pembina.png" alt="Portal Pengawas Pembina" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/portal/07_portal_orang_tua.png', 'Portal Orang Tua Siswa')">
+                        <img src="assets/portal/07_portal_orang_tua.png" alt="Portal Orang Tua" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+            </section>
+
+            <!-- BAB 6: SISWA -->
+            <section class="guide-chapter" id="siswa-dashboard" data-role="siswa">
+                <div class="chapter-header">
+                    <h2>Bab 6: Tata Aturan &amp; Panduan Pengerjaan Siswa</h2>
+                    <span class="role-tag badge-role-siswa">Peserta Didik</span>
+                </div>
+
+                <article class="guide-article">
+                    <div class="article-title">
+                        <span>6.1 Dashboard &amp; Daftar Ujian Aktif</span>
+                        <span class="route-pill">/siswa/dashboard &bull; /siswa/ujian</span>
+                    </div>
+                    <p class="article-desc">
+                        Siswa melihat informasi akun, jadwal ujian yang tersedia sesuai kelas dan agamanya, serta dapat mencetak kartu peserta mandiri.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/01_siswa_dashboard.png', 'Dashboard Siswa')">
+                        <img src="assets/siswa/01_siswa_dashboard.png" alt="Dashboard Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/02_siswa_daftar_ujian.png', 'Daftar Ujian Siswa')">
+                        <img src="assets/siswa/02_siswa_daftar_ujian.png" alt="Daftar Ujian Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+
+                <article class="guide-article" id="siswa-ruang-ujian">
+                    <div class="article-title">
+                        <span>6.2 Ruang Ujian Inertia React (Token, Autosave, Offline-First &amp; Pengumuman)</span>
+                        <span class="route-pill">/siswa/ujian/{id}/konfirmasi &bull; /siswa/ujian/{attempt}/kerjakan</span>
+                    </div>
+                    <p class="article-desc">
+                        Antarmuka pengerjaan ujian berbasis <strong>Inertia React</strong> dirancang cepat dan tahan gangguan jaringan:
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/03_siswa_ruang_ujian.png', 'Ruang Pengerjaan Ujian Siswa (Inertia React)')">
+                        <img src="assets/siswa/03_siswa_ruang_ujian.png" alt="Ruang Ujian Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Konfirmasi &amp; Token:</strong> Masukkan Token Ujian yang diberikan pengawas di halaman konfirmasi lalu klik <strong>Mulai Ujian</strong>.</li>
+                        <li><strong>Autosave &amp; Offline-First:</strong> Jawaban langsung tersimpan ke server dan dicadangkan di <code>localStorage</code> browser agar aman jika Wi-Fi sempat terputus.</li>
+                        <li><strong>Banner Pengumuman Pengawas:</strong> Pesan yang disiarkan pengawas/guru otomatis tampil di atas lembar soal (diperiksa berkala setiap 45 detik).</li>
+                        <li><strong>Timer Server &amp; Selesai:</strong> Sisa waktu mengikuti server (otomatis bertambah jika pengawas memberi tambahan waktu). Klik <strong>Selesai Ujian</strong> jika seluruh soal sudah diperiksa.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="siswa-nilai-tatib">
+                    <div class="article-title">
+                        <span>6.3 Tata Tertib Anti-Cheat, Riwayat Nilai &amp; Profil</span>
+                        <span class="route-pill">/siswa/tata-tertib &bull; /siswa/riwayat-nilai &bull; /siswa/profile</span>
+                    </div>
+                    <p class="article-desc">
+                        Siswa wajib mematuhi tata tertib layar penuh (fullscreen), dilarang berpindah tab/aplikasi atau menekan tombol inspeksi (<code>F12</code>, <code>PrintScreen</code>, <code>Copy/Paste</code>). Riwayat nilai ujian dapat dilihat dan diekspor ke PDF/Excel jika diizinkan.
+                    </p>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/05_siswa_tata_tertib.png', 'Halaman Tata Tertib Siswa')">
+                        <img src="assets/siswa/05_siswa_tata_tertib.png" alt="Tata Tertib Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/04_siswa_riwayat_nilai.png', 'Riwayat Nilai Siswa')">
+                        <img src="assets/siswa/04_siswa_riwayat_nilai.png" alt="Riwayat Nilai Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                    <div class="screenshot-frame" onclick="openLightbox('assets/siswa/06_siswa_profil.png', 'Profil Akun Siswa')">
+                        <img src="assets/siswa/06_siswa_profil.png" alt="Profil Siswa" loading="lazy">
+                        <div class="screenshot-overlay"><span class="zoom-hint">Klik untuk Perbesar</span></div>
+                    </div>
+                </article>
+            </section>
+
+            <section class="chapter-section" id="bab-evoting">
+                <div class="chapter-header">
+                    <h2>Bab 7: Portal Mandiri E-Voting OSIS (Pemilos)</h2>
+                    <p>Panduan pelaksanaan pemilihan Ketua &amp; Wakil Ketua OSIS, MPK, maupun pemilihan organisasi siswa lainnya secara digital, cepat, dan rahasia (<strong>LUBERJURDIL</strong>).</p>
+                </div>
+
+                <article class="guide-article" id="evoting-pemilih">
+                    <div class="article-title">
+                        <span>7.1 Bilik Suara Digital, Login Token/QR &amp; Quick Count</span>
+                        <span class="route-pill">/evoting &bull; /evoting/bilik &bull; /evoting/selesai &bull; /evoting/live</span>
+                    </div>
+                    <p class="article-desc">
+                        Portal pemilih dirancang fokus tanpa distraksi sidebar CBT, responsif untuk HP maupun bilik suara komputer.
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Mode Login Fleksibel per Event:</strong> Mendukung <strong>NIS/NIP + Token Unik 6 Karakter</strong> (default, kolom token otomatis disamarkan dengan tombol intip), <strong>Akun CBT (SSO)</strong>, atau <strong>Keduanya</strong>.</li>
+                        <li><strong>Scan QR Code:</strong> Pemilih cukup memindai QR Code pada Kartu Pemilih untuk mengisi NIS &amp; Token secara otomatis.</li>
+                        <li><strong>Bilik Suara Fokus:</strong> Kartu paslon tampil berjejer simetris (2 kolom untuk 2 paslon, 3 kolom untuk 3+ paslon), dilengkapi modal <strong>Visi &amp; Misi</strong>, opsi <strong>Kotak Kosong / Abstain</strong> (bila diaktifkan), konfirmasi final via <strong>SweetAlert2</strong>, dan tombol <strong>Keluar</strong> merah di top bar dengan dialog konfirmasi.</li>
+                        <li><strong>Kerahasiaan &amp; Anti-Double Vote:</strong> Kotak suara (<code>pemilos_votes</code>) terpisah tanpa kolom <code>user_id</code>, sementara partisipasi dikunci oleh <code>UNIQUE(event_id, user_id)</code>. Token otomatis hangus setelah dipakai.</li>
+                        <li><strong>Quick Count Realtime (<code>/evoting/live</code>):</strong> Murni menampilkan grafik bar perolehan suara paslon (auto-refresh setiap 5 detik) dan otomatis terkunci bila opsi <em>Tampilkan Hasil Live</em> dimatikan.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="evoting-panitia">
+                    <div class="article-title">
+                        <span>7.2 Panel Panitia Bersidebar &amp; Putaran Kedua Otomatis</span>
+                        <span class="route-pill">/evoting/panitia &bull; /paslon &bull; /dpt &bull; /hasil &bull; /tampilan</span>
+                    </div>
+                    <p class="article-desc">
+                        Dapat diakses oleh <strong>Admin</strong>, <strong>Kesiswaan / Waka Kesiswaan</strong>, serta guru maupun siswa OSIS/MPK yang diberi tugas tambahan <strong>Panitia Pemilos</strong> di <code>/admin/users</code> atau <code>/admin/guru-mapel</code>. Seluruh dropdown dilengkapi pencarian (<em>searchable select</em>).
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Event Pemilihan (<code>/evoting/panitia</code>):</strong> Kelola jadwal, target pemilih (Siswa saja / Siswa + Guru &amp; Staf), mode login, toggle hasil live, opsi Kotak Kosong/Abstain, serta tombol <strong>Duplikat</strong> untuk pemilihan multi-jabatan (OSIS, MPK, Ekskul).</li>
+                        <li><strong>Paslon / Kandidat (<code>/evoting/panitia/paslon</code>):</strong> CRUD paslon dengan nomor urut unik, nama &amp; kelas Ketua/Wakil, tagline, visi, misi, dan upload foto otomatis dikonversi ke <strong>WebP</strong>.</li>
+                        <li><strong>DPT &amp; Token (<code>/evoting/panitia/dpt</code>):</strong> Tarik pemilih otomatis dari tabel <code>users</code>, pantau partisipasi per kelas, <strong>Export Token (.xlsx)</strong>, <strong>Export Belum Memilih (.xlsx)</strong>, reset token satuan/massal, serta <strong>Reset Suara Uji Coba</strong> (khusus Admin + AuditLog).</li>
+                        <li><strong>Rekap Hasil &amp; Putaran Kedua (<code>/evoting/panitia/hasil</code>):</strong> Grafik final, export Excel hasil, serta tombol 1-klik <strong>Buat Putaran Kedua</strong> yang otomatis muncul jika terdapat suara <strong>SERI / IMBANG</strong> (menutup Putaran 1 sebagai arsip, menyalin paslon seri beserta foto, dan otomatis menarik DPT + token baru).</li>
+                        <li><strong>Tampilan Bilik (<code>/evoting/panitia/tampilan</code>):</strong> Unggah/ganti gambar ilustrasi halaman masuk <code>/evoting</code> (otomatis WebP) atau kembalikan ke gambar default kapan saja.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="evoting-dokumen">
+                    <div class="article-title">
+                        <span>7.3 Dokumen Resmi: Kartu QR, Berita Acara, BAST &amp; SK</span>
+                        <span class="route-pill">kartu-pemilih &bull; berita-acara &bull; bast &bull; sk-penetapan</span>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Kartu Pemilih A4 (<code>/evoting/panitia/{event}/kartu-pemilih</code>):</strong> Layout grid 2 kolom (8 kartu/lembar A4), header light hemat tinta dengan logo &amp; nama sekolah, token sekali pakai, QR Code SVG offline, dan filter <strong>Hanya Belum Memilih</strong>.</li>
+                        <li><strong>Berita Acara Rekap (<code>/evoting/panitia/{event}/berita-acara</code>):</strong> Memakai Kop Surat otomatis dari <code>CbtSetting</code> lengkap dengan rekap per paslon dan tabel partisipasi per kelas.</li>
+                        <li><strong>BAST Hasil E-Voting (<code>/evoting/panitia/bast</code>):</strong> Serah terima hasil pemungutan suara dari Ketua Panitia / Waka Kesiswaan kepada Kepala Sekolah — otomatis mendeteksi kondisi <strong>suara seri</strong> agar tidak salah menetapkan pemenang.</li>
+                        <li><strong>SK Penetapan Pemenang (<code>/evoting/panitia/sk-penetapan</code>):</strong> Format resmi Keputusan Kepala Sekolah (<em>Menimbang, Mengingat Permendiknas No. 39 Tahun 2008, Memperhatikan, Menetapkan KESATU–KETIGA</em>) dengan penomoran otomatis yang dapat diedit.</li>
+                    </ol>
+                </article>
+            </section>
+
+            <section class="chapter-section" id="bab-update-terbaru">
+                <div class="chapter-header">
+                    <h2>Bab 8: Pembaruan Terbaru Sistem CBTv3</h2>
+                    <p>Ringkasan fitur dan penyempurnaan terbaru yang telah diaktifkan di seluruh modul CBTv3.</p>
+                </div>
+
+                <article class="guide-article" id="update-terbaru">
+                    <div class="article-title">
+                        <span>8.1 Ringkasan Pembaruan Sistem (Desember 2026)</span>
+                        <span class="route-pill">/admin/settings &bull; /admin/piket &bull; /admin/server-monitor &bull; /admin/ruang-ujian</span>
+                    </div>
+                    <ol class="step-list">
+                        <li><strong>Penomoran Surat Otomatis (ON/OFF + Angka Romawi):</strong> Tab baru <strong>Nomor Surat</strong> di <code>/admin/settings</code> untuk mengatur format seri bebas (<code>{SEQ}</code>, <code>{SEQ3}</code>, <code>{BULAN}</code>, <code>{BULAN_ROMAWI}</code>, <code>{TAHUN}</code>) secara terpisah untuk <strong>SKL</strong>, <strong>Surat BK</strong>, <strong>BAST Pemilos</strong>, dan <strong>SK Pemilos</strong>. Saat OFF tetap bisa diisi manual.</li>
+                        <li><strong>Arsip &amp; Riwayat Cetak SKL:</strong> Menyimpan snapshot nilai &amp; nomor surat SKL (manual maupun otomatis), peringatan duplikat nomor, edit nomor belakangan, dan cetak ulang konsisten dari portal Admin, Waka Akademik, &amp; Sekretaris.</li>
+                        <li><strong>Footer Web Global:</strong> Input <em>Teks Footer Web Global</em> (mendukung placeholder <code>{TAHUN}</code> otomatis) dan <em>Keterangan Kanan Footer</em> di <code>/admin/settings</code> tab Identitas &amp; Kop.</li>
+                        <li><strong>Papan Piket Harian Admin (<code>/admin/piket</code>):</strong> Admin kini memiliki rute &amp; sidebar khusus dengan layout Admin (tidak lagi dialihkan ke portal guru).</li>
+                        <li><strong>Ruang Ujian &amp; Validasi Pengawas:</strong> Menampilkan ringkasan lengkap paket ujian &amp; kolom ujian di tabel plotting, serta validasi otomatis <strong>1 pengawas / guru = 1 ruang per sesi</strong>.</li>
+                        <li><strong>Monitoring Ujian &amp; Cetak Naskah:</strong> Filter progres pengerjaan siswa &amp; tombol salin token kini tersedia di Guru &amp; Pengawas; tombol <em>Tampil Kunci</em> &amp; <em>Lampiran Kunci 1 Halaman</em> diperbaiki pada cetak naskah soal.</li>
+                        <li><strong>Pantau Server Admin (<code>/admin/server-monitor</code>):</strong> Monitoring DB, OS RAM, Disk, log Laravel, serta aksi pemeliharaan cache dengan proteksi mode <code>APP_DEMO</code> (terpisah dari <code>BACKUP_ENABLED</code>).</li>
+                        <li><strong>Kerapihan Portal Akademik:</strong> Konsistensi kolom <strong>NIS / NISN</strong> di seluruh rekap &amp; export Excel, perbaikan jarak antar kartu (<code>space-y-6</code>), dan inner accent bar kartu KPI pada <code>perbandingan-kelas</code>, <code>progres-nilai</code>, dan <code>remedial</code>.</li>
+                    </ol>
+                </article>
+
+                <article class="guide-article" id="kontak-developer">
+                    <div class="article-title">
+                        <span>8.2 Kontak Developer &amp; Dukungan Teknis</span>
+                        <span class="route-pill">Support</span>
+                    </div>
+                    <p class="article-desc">
+                        Jika membutuhkan bantuan teknis, pelaporan kendala, atau permintaan pengembangan fitur baru, silakan hubungi pengembang:
+                    </p>
+                    <ol class="step-list">
+                        <li><strong>Nama Developer:</strong> Willy Rahma Wijaya</li>
+                        <li><strong>Telepon / WhatsApp 1:</strong> <a href="https://wa.me/6289516516711" target="_blank" rel="noopener">+6289516516711</a></li>
+                        <li><strong>Telepon / WhatsApp 2:</strong> <a href="https://wa.me/6285655845721" target="_blank" rel="noopener">+6285655845721</a></li>
+                    </ol>
+                </article>
+            </section>
+        </main>
+    </div>
+
+    <div class="modal-lightbox" id="lightboxModal" onclick="closeLightbox(event)">
+        <button type="button" class="modal-close" onclick="closeLightbox(event)" aria-label="Tutup">&times;</button>
+        <div class="modal-body" onclick="event.stopPropagation()">
+            <img id="lightboxImg" class="modal-img" src="" alt="Preview">
+            <div id="lightboxCaption" class="modal-caption"></div>
+        </div>
+    </div>
+
+    <script>
+        function toggleMobileSidebar() {
+            const sidebar = document.querySelector('aside.sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (!sidebar || !backdrop) return;
+            const isOpen = sidebar.classList.toggle('mobile-open');
+            backdrop.classList.toggle('active', isOpen);
+            document.body.style.overflow = isOpen ? 'hidden' : '';
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.querySelector('aside.sidebar');
+            const backdrop = document.getElementById('sidebarBackdrop');
+            if (sidebar) sidebar.classList.remove('mobile-open');
+            if (backdrop) backdrop.classList.remove('active');
+            document.body.style.overflow = '';
+        }
+
+        function openLightbox(src, caption) {
+            document.getElementById('lightboxImg').src = src;
+            document.getElementById('lightboxCaption').textContent = caption;
+            document.getElementById('lightboxModal').classList.add('active');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeLightbox(e) {
+            if (e) e.stopPropagation();
+            document.getElementById('lightboxModal').classList.remove('active');
+            document.getElementById('lightboxImg').src = '';
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeLightbox();
+                closeMobileSidebar();
+            }
+        });
+
+        function filterRole(role, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            if (btn) btn.classList.add('active');
+            document.querySelectorAll('.guide-chapter').forEach(ch => {
+                const chRole = ch.getAttribute('data-role');
+                ch.style.display = (role === 'all' || chRole === role) ? 'block' : 'none';
+            });
+        }
+
+        function handleSearch() {
+            const query = document.getElementById('guideSearch').value.toLowerCase().trim();
+            document.querySelectorAll('.guide-article').forEach(art => {
+                const text = art.innerText.toLowerCase();
+                art.style.display = (!query || text.includes(query)) ? 'block' : 'none';
+            });
+        }
+    </script>
+</body>
+</html>
