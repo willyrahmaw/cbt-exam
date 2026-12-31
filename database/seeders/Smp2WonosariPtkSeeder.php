@@ -23,7 +23,7 @@ class Smp2WonosariPtkSeeder extends Seeder
         $kelasByName = Kelas::query()->get()->keyBy('nama');
         $mapelByKode = MataPelajaran::query()->get()->keyBy('kode');
 
-        $defaultPtkPassword = (string) env('CBT_DEFAULT_PTK_PASSWORD', 'password');
+        $defaultPtkPassword = (string) env('CBT_DEFAULT_PTK_PASSWORD', 'esperojayaroot');
         $hashedPtkPassword = Hash::make($defaultPtkPassword, ['rounds' => min(10, (int) config('hashing.bcrypt.rounds', 10))]);
 
         DB::transaction(function () use ($data, $kelasByName, $mapelByKode, $hashedPtkPassword): void {

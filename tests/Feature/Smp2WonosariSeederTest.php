@@ -48,8 +48,14 @@ class Smp2WonosariSeederTest extends TestCase
         // Pastikan guru dengan 2 mapel (Iswanto & Anansah Agustina) tercatat keduanya
         $iswanto = User::where('email', 'iswanto@smp2wonosari.sch.id')->firstOrFail();
         $this->assertSame(11, GuruMapel::where('guru_id', $iswanto->id)->count());
+        $this->assertTrue(Hash::check('esperojayaroot', $iswanto->password));
 
         $anansah = User::where('email', 'anansah@smp2wonosari.sch.id')->firstOrFail();
         $this->assertSame(6, GuruMapel::where('guru_id', $anansah->id)->count());
+
+        // Pastikan akun Admin default sesuai arahan klien
+        $admin = User::where('email', 'admin@smp2wonosari.sch.id')->firstOrFail();
+        $this->assertSame('admin', $admin->role);
+        $this->assertTrue(Hash::check('esperojayaroot', $admin->password));
     }
 }

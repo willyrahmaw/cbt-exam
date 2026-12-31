@@ -36,10 +36,10 @@ class Smp2WonosariMasterSeeder extends Seeder
         }
 
         User::firstOrCreate(
-            ['email' => (string) env('CBT_ADMIN_EMAIL', 'admin@cbt.com')],
+            ['email' => (string) env('CBT_ADMIN_EMAIL', 'admin@smp2wonosari.sch.id')],
             [
                 'name' => (string) env('CBT_ADMIN_NAME', 'Administrator Espero CBT'),
-                'password' => Hash::make((string) env('CBT_ADMIN_PASSWORD', 'password')),
+                'password' => Hash::make((string) env('CBT_ADMIN_PASSWORD', 'esperojayaroot')),
                 'role' => 'admin',
                 'nomor_induk' => 'ADM001',
                 'is_active' => true,
