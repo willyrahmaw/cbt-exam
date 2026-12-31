@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class DocsController extends Controller
@@ -13,7 +14,7 @@ class DocsController extends Controller
     {
         $requested = ltrim((string) ($path ?: 'index.html'), '/\\');
         $lower = strtolower($requested);
-        $user = auth()->user();
+        $user = Auth::user();
         $role = $user?->role;
 
         // Arahkan /docs ke panduan HTML khusus masing-masing peran
