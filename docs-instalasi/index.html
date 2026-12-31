@@ -623,10 +623,8 @@ sudo systemctl restart redis-server mysql php8.5-fpm nginx</code></pre></div>
           <strong>Skema 1 Disk:</strong> Semua berada di satu file <code>.vhdx</code> (Ubuntu 24.04 + Espero CBT + MySQL + Redis + media soal gambar/audio + backup). Paling simpel untuk server sekolah mandiri.
         </div>
         <ol>
-          <li><strong>Siapkan bundle saat masih online</strong> (agar <code>vendor/</code> dan <code>public/build/</code> lengkap di VHD offline):
-            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
-npm ci
-npm run build</code></pre></div>
+          <li><strong>Siapkan dependensi PHP</strong> (aset <code>public/build/</code> sudah ikut di repo, tidak perlu <code>npm run build</code>):
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader</code></pre></div>
           </li>
           <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 100 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
           <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project Espero CBT ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
@@ -656,10 +654,9 @@ npm run build</code></pre></div>
           </tbody>
         </table>
         <ol>
-          <li><strong>Tahap di PC pengembang (membuat Disk 1 <code>.vhdx</code>):</strong>
-            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader
-npm ci
-npm run build</code></pre></div>
+          <li><strong>Tahap di PC pengembang / di dalam VM (membuat Disk 1 <code>.vhdx</code>):</strong>
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>composer install --no-dev --optimize-autoloader</code></pre></div>
+            <small style="color:#64748b;">Aset <code>public/build/</code> sudah ikut di repo, sehingga tidak perlu install Node.js / <code>npm run build</code>.</small><br>
             Buat VM Hyper-V Gen 2 (<strong>8 vCPU / 16 GB RAM</strong>, Disk 1 <strong>20 GB Dynamic</strong>), instal <strong>Ubuntu 24.04 LTS</strong>, salin project ke <code>/var/www/cbt</code>, lalu jalankan:
             <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh
 sudo shutdown -h now</code></pre></div>

@@ -19,11 +19,9 @@ Folder ini berisi skrip dan template untuk membuat CBT **otomatis berjalan di ja
 
 ## Panduan Pemasangan di Hyper-V (`.vhdx`, 8 Core, 16 GB RAM, 2 Ethernet)
 
-1. **Siapkan bundle di PC yang masih online** (agar `vendor/` dan `public/build/` sudah lengkap tanpa butuh internet saat ujian):
+1. **Siapkan dependensi PHP di VM / PC yang masih online** (aset `public/build/` sudah ikut di repo, tidak perlu `npm run build`):
    ```bash
    composer install --no-dev --optimize-autoloader
-   npm install
-   npm run build
    ```
 2. **Buat Virtual Switch di Hyper-V Manager (2 Ethernet):**
    - **Virtual Switch 1 (LAN Siswa):** *External Network* mengarah ke NIC LAN ruang ujian.
