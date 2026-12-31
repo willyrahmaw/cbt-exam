@@ -482,10 +482,10 @@ sudo chgrp www-data .env
 
 sudo -u www-data php artisan storage:link
 sudo -u www-data php artisan migrate --force
-sudo -u www-data php artisan db:seed --class=AdminOnlySeeder --force
+sudo -u www-data php artisan db:seed --force
 sudo -u www-data php artisan optimize</code></pre></div>
       <div class="callout ok">
-        Gunakan <code>--class=AdminOnlySeeder</code> agar database produksi bersih (hanya 1 akun Admin awal, tanpa data demo).
+        Default <code>db:seed</code> otomatis menjalankan <code>Smp2WonosariSeeder</code> (1 Admin, 21 Kelas, 15 Mapel, 39 PTK bergelar, 665 Siswa, dan 253 penugasan <code>guru_mapel</code>).
       </div>
 
       <h3>Langkah 5: Konfigurasi Nginx (<code>/etc/nginx/sites-available/cbt</code>)</h3>
@@ -630,10 +630,9 @@ npm run build</code></pre></div>
           </li>
           <li><strong>Buat VM Hyper-V Generation 2:</strong> <strong>8 vCPU</strong>, <strong>16 GB RAM</strong> (fixed memory), <strong>1 Disk Virtual 100 GB Dynamic</strong> (ukuran file awal setelah compact tetap &plusmn;4–6 GB).</li>
           <li>Instal <strong>Ubuntu 24.04 LTS Server</strong> ke disk tersebut, lalu salin seluruh project Espero CBT ke <code>/var/www/cbt</code> (tanpa <code>.env</code> dev).</li>
-          <li>Jalankan setup otomatis (tambahkan <code>ffmpeg</code> jika memakai soal audio):
-            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio
-sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
-            <p>Otomatis memasang <strong>PHP 8.5</strong> (<code>max_children = 120</code>, OPcache <code>512 MB</code>, JIT <code>128 MB</code>), <strong>Redis</strong> (<code>1024mb</code>, <code>save ""</code>, <code>allkeys-lru</code>), <strong>MySQL</strong> (pool <code>4G</code>, <code>4</code> instances, <code>max_connections = 400</code>), <strong>Nginx</strong> (<code>worker_connections 4096</code>), <code>sysctl</code>, migrasi, &amp; <code>AdminOnlySeeder</code>.</p>
+          <li>Jalankan setup otomatis (sudah termasuk <code>ffmpeg</code> untuk auto-kompres soal audio):
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh</code></pre></div>
+            <p>Otomatis memasang <strong>PHP 8.5</strong> (<code>max_children = 120</code>, OPcache <code>512 MB</code>, JIT <code>128 MB</code>), <strong>ffmpeg</strong>, <strong>Redis</strong> (<code>1024mb</code>, <code>save ""</code>, <code>allkeys-lru</code>), <strong>MySQL</strong> (pool <code>4G</code>, <code>4</code> instances, <code>max_connections = 400</code>), <strong>Nginx</strong> (<code>worker_connections 4096</code>), <code>sysctl</code>, migrasi, &amp; <code>Smp2WonosariSeeder</code>.</p>
           </li>
           <li><strong>Dual-NIC (opsional, 2 Ethernet):</strong> atur <code>CBT_LAN_INTERFACE=eth0</code> dan <code>CBT_LOCK_APP_URL=true</code> di <code>/var/www/cbt/.env</code>, lalu jalankan <code>sudo -u www-data php /var/www/cbt/artisan config:cache</code>.</li>
           <li><strong>Finalisasi distribusi:</strong> matikan VM (<code>sudo shutdown -h now</code>), lalu lakukan <strong>Compact</strong> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>).</li>
@@ -662,8 +661,7 @@ sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vh
 npm ci
 npm run build</code></pre></div>
             Buat VM Hyper-V Gen 2 (<strong>8 vCPU / 16 GB RAM</strong>, Disk 1 <strong>20 GB Dynamic</strong>), instal <strong>Ubuntu 24.04 LTS</strong>, salin project ke <code>/var/www/cbt</code>, lalu jalankan:
-            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo apt install -y ffmpeg   # opsional, untuk auto-kompres soal audio
-sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh
+            <div class="code-wrap"><button class="copy-btn">Salin</button><pre><code>sudo DB_ENGINE=mysql PHP_TARGET=8.5 bash /var/www/cbt/deploy/debian-vhd/setup-vhd.sh
 sudo shutdown -h now</code></pre></div>
             Lakukan <strong>Compact</strong> di Hyper-V Manager (<strong>Edit Disk &rarr; Compact</strong>), lalu serahkan file <code>.vhdx</code> (&plusmn;4–6 GB) ke admin Dinas.
           </li>
@@ -708,10 +706,10 @@ sudo -u www-data php /var/www/cbt/artisan optimize</code></pre></div>
       <h2>5. Login Pertama &amp; Checklist Keamanan</h2>
       <div class="grid-2">
         <div class="mini-card">
-          <strong>Akun Admin Awal (<code>AdminOnlySeeder</code>)</strong>
-          Email: <code>admin@cbt.com</code><br>
-          Password: <code>password</code>
-          <p style="margin:6px 0 0;font-size:12.5px;">Wajib langsung diganti di menu <strong>Profil &rarr; Ganti Kata Sandi</strong> saat login pertama.</p>
+          <strong>Akun Admin Awal (<code>Smp2WonosariSeeder</code>)</strong>
+          Email: <code>admin@smp2wonosari.sch.id</code><br>
+          Password: <code>esperojayaroot</code>
+          <p style="margin:6px 0 0;font-size:12.5px;">Password awal Bapak/Ibu Guru: <code>esperojayaroot</code>. Siswa memakai kolom <code>Pass</code> masing-masing. Wajib segera ganti password di menu <strong>Profil &rarr; Ganti Kata Sandi</strong>.</p>
         </div>
         <div class="mini-card">
           <strong>Keamanan &amp; Proxy</strong>
