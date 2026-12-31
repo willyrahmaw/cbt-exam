@@ -115,11 +115,36 @@
                     <tr>
                         <th class="px-3 py-3.5 w-10 text-center"></th>
                         <th class="px-4 py-3.5 w-12 text-center">No</th>
-                        <th class="px-4 py-3.5">Nama</th>
-                        <th class="px-4 py-3.5">NIS</th>
-                        <th class="px-4 py-3.5">NISN</th>
-                        <th class="px-4 py-3.5">NIP</th>
-                        <th class="px-4 py-3.5 text-center w-28">Status</th>
+                        <th class="px-4 py-3.5">
+                            <button type="button" wire:click="sortBy('name')" class="inline-flex items-center gap-1 hover:text-primary cursor-pointer uppercase tracking-wider">
+                                <span>Nama</span>
+                                <span class="text-[10px] {{ $sortField === 'name' ? 'text-primary' : 'text-neutral-400' }}">{{ $sortField === 'name' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                            </button>
+                        </th>
+                        <th class="px-4 py-3.5">
+                            <button type="button" wire:click="sortBy('nis')" class="inline-flex items-center gap-1 hover:text-primary cursor-pointer uppercase tracking-wider">
+                                <span>NIS</span>
+                                <span class="text-[10px] {{ $sortField === 'nis' ? 'text-primary' : 'text-neutral-400' }}">{{ $sortField === 'nis' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                            </button>
+                        </th>
+                        <th class="px-4 py-3.5">
+                            <button type="button" wire:click="sortBy('nomor_induk')" class="inline-flex items-center gap-1 hover:text-primary cursor-pointer uppercase tracking-wider">
+                                <span>NISN</span>
+                                <span class="text-[10px] {{ $sortField === 'nomor_induk' ? 'text-primary' : 'text-neutral-400' }}">{{ $sortField === 'nomor_induk' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                            </button>
+                        </th>
+                        <th class="px-4 py-3.5">
+                            <button type="button" wire:click="sortBy('nomor_induk')" class="inline-flex items-center gap-1 hover:text-primary cursor-pointer uppercase tracking-wider">
+                                <span>NIP</span>
+                                <span class="text-[10px] {{ $sortField === 'nomor_induk' ? 'text-primary' : 'text-neutral-400' }}">{{ $sortField === 'nomor_induk' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                            </button>
+                        </th>
+                        <th class="px-4 py-3.5 text-center w-28">
+                            <button type="button" wire:click="sortBy('is_active')" class="inline-flex items-center justify-center gap-1 hover:text-primary cursor-pointer uppercase tracking-wider">
+                                <span>Status</span>
+                                <span class="text-[10px] {{ $sortField === 'is_active' ? 'text-primary' : 'text-neutral-400' }}">{{ $sortField === 'is_active' ? ($sortDirection === 'asc' ? '▲' : '▼') : '↕' }}</span>
+                            </button>
+                        </th>
                         <th class="px-4 py-3.5 text-right w-36">Aksi</th>
                     </tr>
                 </thead>

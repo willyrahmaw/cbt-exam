@@ -36,6 +36,27 @@ class Index extends Component
 
     public int $perPage = 10;
 
+    public string $sortField = 'name';
+
+    public string $sortDirection = 'asc';
+
+    public function sortBy(string $field): void
+    {
+        $allowed = ['name', 'nis', 'nomor_induk', 'is_active'];
+        if (! in_array($field, $allowed, true)) {
+            return;
+        }
+
+        if ($this->sortField === $field) {
+            $this->sortDirection = $this->sortDirection === 'asc' ? 'desc' : 'asc';
+        } else {
+            $this->sortField = $field;
+            $this->sortDirection = 'asc';
+        }
+
+        $this->resetPage();
+    }
+
     public function updatedPerPage(): void
     {
         if (! in_array($this->perPage, [10, 15, 25, 50, 100], true)) {
@@ -469,7 +490,11 @@ class Index extends Component
                         ->orWhere('nomor_peserta', 'like', '%'.$this->search.'%');
                 });
             })
-            ->latest()
+            ->orderBy(
+                in_array($this->sortField, ['name', 'nis', 'nomor_induk', 'is_active'], true) ? $this->sortField : 'name',
+                $this->sortDirection === 'desc' ? 'desc' : 'asc'
+            )
+            ->orderBy('id', 'asc')
             ->paginate($this->perPage);
 
         $kelasList = Kelas::orderBy('nama')->get();

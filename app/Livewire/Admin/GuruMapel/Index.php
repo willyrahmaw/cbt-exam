@@ -581,7 +581,7 @@ class Index extends Component
                     'latest_id' => $items->max('id'),
                 ];
             })
-            ->sortByDesc('latest_id')
+            ->sortBy(fn (object $g): string => strtolower((string) ($g->guru?->name ?? '')).'|'.strtolower((string) ($g->mataPelajaran?->nama ?? '')))
             ->values();
 
         $perPage = 10;
