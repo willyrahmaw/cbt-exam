@@ -72,5 +72,7 @@ class Smp2WonosariSeederTest extends TestCase
         $this->assertSame('logo', CbtSetting::get('login_cover_mode'));
         $this->assertSame('settings/logo-smp2wonosari.png', CbtSetting::get('school_logo'));
         $this->assertSame('settings/logo-smp2wonosari.png', CbtSetting::get('login_logo_path'));
+        $this->assertSame('settings/logo-gunungkidul.png', CbtSetting::get('dinas_logo'));
+        $this->assertSame('Tim IT SMPN 2 Wonosari', CbtSetting::get('footer_text'));
     }
 }

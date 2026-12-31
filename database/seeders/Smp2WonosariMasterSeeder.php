@@ -21,11 +21,17 @@ class Smp2WonosariMasterSeeder extends Seeder
     {
         $data = self::loadSnapshot();
 
-        // Salin logo sekolah dari public/images ke storage/app/public agar Storage::url() langsung aktif
+        // Salin logo sekolah & logo instansi/dinas dari public/images ke storage/app/public agar Storage::url() langsung aktif
         $logoRelPath = 'settings/logo-smp2wonosari.png';
         $logoSource = public_path('images/logo-smp2wonosari.png');
         if (is_file($logoSource)) {
             Storage::disk('public')->put($logoRelPath, (string) file_get_contents($logoSource));
+        }
+
+        $dinasLogoRelPath = 'settings/logo-gunungkidul.png';
+        $dinasLogoSource = public_path('images/logo-gunungkidul.png');
+        if (is_file($dinasLogoSource)) {
+            Storage::disk('public')->put($dinasLogoRelPath, (string) file_get_contents($dinasLogoSource));
         }
 
         $school = $data['school'] ?? [];
@@ -57,9 +63,10 @@ class Smp2WonosariMasterSeeder extends Seeder
             ['footer_text', 'Tim IT SMPN 2 Wonosari', 'school', 'string'],
             ['footer_badge', '', 'school', 'string'],
 
-            // 05. Informasi Tambahan & Logo Sekolah
+            // 05. Informasi Tambahan & Logo Sekolah / Instansi
             ['school_address', 'Jalan Veteran 8 Wonosari, Gunungkidul 55813', 'school', 'text'],
             ['school_logo', $logoRelPath, 'school', 'string'],
+            ['dinas_logo', $dinasLogoRelPath, 'school', 'string'],
 
             // Tampilan Login (Judul, Visi, Logo Double, Background Teks Looping)
             ['login_app_title', 'Ekosistem CBT Espero', 'login', 'string'],
