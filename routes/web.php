@@ -200,6 +200,20 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/server-monitor', [ServerMonitorController::class, 'index'])->name('server-monitor');
     Route::get('/server-monitor/stats', [ServerMonitorController::class, 'stats'])->name('server-monitor.stats');
     Route::post('/server-monitor/action', [ServerMonitorController::class, 'action'])->name('server-monitor.action');
+
+    // Dokumentasi Teknis Khusus Admin (tidak terbuka di folder public/)
+    Route::get('/dokumentasi/instalasi', function () {
+        $path = base_path('docs-instalasi/index.html');
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Content-Type' => 'text/html; charset=UTF-8']);
+    })->name('docs.instalasi');
+    Route::get('/dokumentasi/srs', function () {
+        $path = base_path('docs-srs/index.html');
+        abort_unless(is_file($path), 404);
+
+        return response()->file($path, ['Content-Type' => 'text/html; charset=UTF-8']);
+    })->name('docs.srs');
 });
 
 // Area Guru
