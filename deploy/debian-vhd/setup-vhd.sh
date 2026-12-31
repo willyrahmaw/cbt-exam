@@ -7,7 +7,7 @@ set -euo pipefail
 # Jalankan sebagai root: sudo bash deploy/debian-vhd/setup-vhd.sh
 # Opsi environment:
 #   USE_REDIS=false        -> jalankan tanpa Redis (default: true)
-#   SEED_DEMO=true         -> isi dataset demo lengkap (default: AdminOnlySeeder)
+#   SEED_DEMO=true         -> isi dataset demo lengkap (default: Smp2WonosariSeeder)
 #   DB_ENGINE=mysql        -> pakai MySQL Server alih-alih MariaDB (default: mariadb)
 #   PHP_TARGET=8.5         -> versi target PHP (default: 8.5; minimal >= 8.4.1)
 #   CBT_LAN_INTERFACE=eth0 -> tentukan interface Ethernet khusus LAN Siswa (2 NIC)
@@ -198,9 +198,9 @@ sudo -u www-data php artisan storage:link --force 2>/dev/null || sudo -u www-dat
 sudo -u www-data php artisan migrate --force
 
 if [[ "$SEED_DEMO" == "true" ]]; then
-    sudo -u www-data php artisan db:seed --force
+    sudo -u www-data SEED_DEMO=true php artisan db:seed --force
 else
-    sudo -u www-data php artisan db:seed --class=AdminOnlySeeder --force
+    sudo -u www-data php artisan db:seed --class=Smp2WonosariSeeder --force
 fi
 
 echo "==> [5/6] Mengonfigurasi Nginx, PHP-FPM, OPcache & Auto-Sync IP saat boot..."

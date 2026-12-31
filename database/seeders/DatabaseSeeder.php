@@ -25,10 +25,19 @@ class DatabaseSeeder extends Seeder
     use WithoutModelEvents;
 
     /**
-     * Seed the application's database with folklore characters and authentic curriculum questions.
+     * Seed the application's database.
+     *
+     * Default: Smp2WonosariSeeder (data akhir klien SMP Negeri 2 Wonosari).
+     * Untuk mengisi data demo lama, jalankan dengan SEED_DEMO=true.
      */
     public function run(): void
     {
+        if (! filter_var(env('SEED_DEMO', false), FILTER_VALIDATE_BOOLEAN)) {
+            $this->call(Smp2WonosariSeeder::class);
+
+            return;
+        }
+
         $defaultPassword = Hash::make('password');
 
         // 0. Konfigurasi Sistem CBT & Identitas Sekolah
