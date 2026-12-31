@@ -43,7 +43,7 @@ fi
 echo "==> [1/6] Memasang Nginx, ${DB_SVC}, Redis (${USE_REDIS}), dan dependensi dasar (${OS_ID})..."
 export DEBIAN_FRONTEND=noninteractive
 apt-get update -qq
-apt-get install -y -qq nginx "$DB_PKG" curl unzip acl ca-certificates lsb-release gnupg2
+apt-get install -y -qq nginx "$DB_PKG" ffmpeg curl unzip acl ca-certificates lsb-release gnupg2
 
 if [[ "$USE_REDIS" == "true" ]]; then
     apt-get install -y -qq redis-server
@@ -414,10 +414,14 @@ REDIS_PING_STATUS="NONAKTIF"
 if [[ "$USE_REDIS" == "true" ]]; then
     REDIS_PING_STATUS=$(redis-cli ping 2>/dev/null || echo "GAGAL")
 fi
+FFMPEG_STATUS="TIDAK TERPASANG"
+if command -v ffmpeg >/dev/null 2>&1; then
+    FFMPEG_STATUS=$(ffmpeg -version 2>/dev/null | head -n1 | awk '{print "OK (" $3 ")"}' || echo "OK")
+fi
 echo ""
 echo "=================================================================="
-echo " CBT Debian VHDX (Hyper-V) siap! Otomatis aktif saat VM menyala."
-echo " PHP: ${PHP_VER} | RAM: ${TOTAL_RAM_MB} MB | FPM max_children: ${FPM_MAX_CHILDREN} (start: ${FPM_START})"
+echo " Espero CBT VHDX (Hyper-V) siap! Otomatis aktif saat VM menyala."
+echo " PHP: ${PHP_VER} | ffmpeg: ${FFMPEG_STATUS} | RAM: ${TOTAL_RAM_MB} MB | FPM max_children: ${FPM_MAX_CHILDREN} (start: ${FPM_START})"
 echo " DB: ${DB_NAME} (pool: ${DB_POOL_SIZE}, max_conn: ${DB_MAX_CONN})"
 echo " Redis: ${USE_REDIS} (ping: ${REDIS_PING_STATUS}, ext phpredis: ${REDIS_EXT_STATUS})"
 echo " CACHE_STORE=${ACTIVE_CACHE} | SESSION_DRIVER=${ACTIVE_SESSION}"
