@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Models\CbtSetting;
 use App\Models\GuruMapel;
 use App\Models\Kelas;
 use App\Models\MataPelajaran;
@@ -57,5 +58,19 @@ class Smp2WonosariSeederTest extends TestCase
         $admin = User::where('email', 'admin@smp2wonosari.sch.id')->firstOrFail();
         $this->assertSame('admin', $admin->role);
         $this->assertTrue(Hash::check('esperojayaroot', $admin->password));
+
+        // Pastikan pengaturan instansi, sekolah, login, logo, dan background teks looping terisi
+        $this->assertSame('PEMERINTAH KABUPATEN GUNUNGKIDUL', CbtSetting::get('school_header_pemerintah'));
+        $this->assertSame('DINAS PENDIDIKAN', CbtSetting::get('school_header_dinas'));
+        $this->assertSame('SMP Negeri 2 Wonosari', CbtSetting::get('school_name'));
+        $this->assertSame('Jalan Veteran 8 Wonosari, Gunungkidul 55813', CbtSetting::get('school_address'));
+        $this->assertSame('0274391037', CbtSetting::get('school_phone'));
+        $this->assertSame('smp2wonosari@yahoo.co.id', CbtSetting::get('school_email'));
+        $this->assertSame('www.smp2wonosari.sch.id', CbtSetting::get('school_website'));
+        $this->assertSame('Ekosistem CBT Espero', CbtSetting::get('login_app_title'));
+        $this->assertSame('text', CbtSetting::get('login_bg_mode'));
+        $this->assertSame('logo', CbtSetting::get('login_cover_mode'));
+        $this->assertSame('settings/logo-smp2wonosari.png', CbtSetting::get('school_logo'));
+        $this->assertSame('settings/logo-smp2wonosari.png', CbtSetting::get('login_logo_path'));
     }
 }

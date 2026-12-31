@@ -8,24 +8,77 @@ use App\Models\MataPelajaran;
 use App\Models\User;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use RuntimeException;
 
 class Smp2WonosariMasterSeeder extends Seeder
 {
     /**
-     * Seed pengaturan sekolah SMP Negeri 2 Wonosari, akun Admin, 21 Kelas, dan 15 Mata Pelajaran.
+     * Seed pengaturan sekolah SMP Negeri 2 Wonosari, logo, tampilan login,
+     * akun Admin, 21 Kelas, dan 15 Mata Pelajaran.
      */
     public function run(): void
     {
         $data = self::loadSnapshot();
 
+        // Salin logo sekolah dari public/images ke storage/app/public agar Storage::url() langsung aktif
+        $logoRelPath = 'settings/logo-smp2wonosari.png';
+        $logoSource = public_path('images/logo-smp2wonosari.png');
+        if (is_file($logoSource)) {
+            Storage::disk('public')->put($logoRelPath, (string) file_get_contents($logoSource));
+        }
+
         $school = $data['school'] ?? [];
         $settings = [
+            // 01. Identitas Instansi
+            ['school_header_pemerintah', 'PEMERINTAH KABUPATEN GUNUNGKIDUL', 'school', 'string'],
+            ['school_header_dinas', 'DINAS PENDIDIKAN', 'school', 'string'],
+
+            // 02. Identitas Sekolah
             ['school_name', $school['name'] ?? 'SMP Negeri 2 Wonosari', 'school', 'string'],
+            ['school_npsn', '', 'school', 'string'],
+            ['school_kabupaten', 'Gunungkidul', 'school', 'string'],
+            ['school_tempat_ttd', 'Wonosari', 'school', 'string'],
+            ['school_propinsi', 'Daerah Istimewa Yogyakarta', 'school', 'string'],
+            ['school_aksara_jawa', 'ꦌꦱ꧀ꦩ꧀ꦥꦺ꧈ꦤꦼꦒꦼꦫꦶ꧈꧒꧈ꦮꦺꦴꦤꦺꦴꦱꦫꦶ', 'school', 'string'],
             ['academic_year', $school['academic_year'] ?? '2026/2027', 'school', 'string'],
             ['semester', $school['semester'] ?? 'Ganjil', 'school', 'string'],
-            ['school_address', 'Wonosari, Gunungkidul, D.I. Yogyakarta', 'school', 'text'],
-            ['headmaster_name', $school['headmaster_name'] ?? 'Suhartati, M.Pd.', 'school', 'string'],
+            ['headmaster_name', $school['headmaster_name'] ?? 'Suhartati,M.Pd.', 'school', 'string'],
+            ['headmaster_nip', '197010091997022002', 'school', 'string'],
+
+            // 03. Informasi Kontak Sekolah
+            ['school_phone', '0274391037', 'school', 'string'],
+            ['school_fax', '0274391037', 'school', 'string'],
+            ['school_email', 'smp2wonosari@yahoo.co.id', 'school', 'string'],
+            ['school_website', 'www.smp2wonosari.sch.id', 'school', 'string'],
+            ['school_social', '', 'school', 'string'],
+
+            // 04. Pengaturan Footer Website
+            ['footer_text', 'Tim IT SMPN 2 Wonosari', 'school', 'string'],
+            ['footer_badge', '', 'school', 'string'],
+
+            // 05. Informasi Tambahan & Logo Sekolah
+            ['school_address', 'Jalan Veteran 8 Wonosari, Gunungkidul 55813', 'school', 'text'],
+            ['school_logo', $logoRelPath, 'school', 'string'],
+
+            // Tampilan Login (Judul, Visi, Logo Double, Background Teks Looping)
+            ['login_app_title', 'Ekosistem CBT Espero', 'login', 'string'],
+            ['login_school_name', 'SMP Negeri 2 Wonosari', 'login', 'string'],
+            ['login_school_address', 'Jalan Veteran 8 Wonosari, Gunungkidul 55813', 'login', 'text'],
+            ['login_school_vision', 'Terwujudnya Generasi Yang Beriman Dan Bertaqwa, Unggul Dalam Prestasi, Terampil, Mandiri, Sehat, Serta Berbudaya Adi Luhung', 'login', 'text'],
+            ['login_logo_path', $logoRelPath, 'login', 'string'],
+            ['login_cover_mode', 'logo', 'login', 'string'],
+            ['login_bg_mode', 'text', 'login', 'string'],
+            ['login_bg_text', 'Ekosistem CBT Espero', 'login', 'string'],
+            ['login_bg_opacity', 25, 'login', 'integer'],
+            ['login_bg_text_size', 18, 'login', 'integer'],
+            ['login_bg_text_rotate', -20, 'login', 'integer'],
+            ['login_bg_text_color', '#64748b', 'login', 'string'],
+            ['login_bg_color', '#f3f4f6', 'login', 'string'],
+            ['login_show_school_header', '1', 'login', 'string'],
+            ['login_show_demo_accounts', '0', 'login', 'string'],
+
+            // Pengaturan Umum & Ujian
             ['timezone', 'Asia/Jakarta', 'general', 'string'],
             ['enable_anti_cheat', true, 'exam', 'boolean'],
             ['max_violation_count', 3, 'exam', 'integer'],
