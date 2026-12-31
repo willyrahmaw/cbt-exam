@@ -11,7 +11,32 @@ class DocsController extends Controller
      */
     public function showDocs(?string $path = null): Response
     {
-        $fullPath = $this->resolveSafeFile(base_path('docs'), $path ?: 'index.html', true);
+        $requested = ltrim((string) ($path ?: 'index.html'), '/\\');
+        $lower = strtolower($requested);
+        $user = auth()->user();
+        $role = $user?->role;
+
+        // Arahkan /docs ke panduan HTML khusus masing-masing peran
+        if ($lower === 'index.html') {
+            return match ($role) {
+                'admin' => redirect()->route('docs', ['path' => 'panduan-admin/index.html']),
+                'guru' => redirect()->route('docs', ['path' => 'panduan-guru/index.html']),
+                'pengawas' => redirect()->route('docs', ['path' => 'panduan-pengawas/index.html']),
+                'siswa' => redirect()->route('docs', ['path' => 'panduan-siswa/index.html']),
+                default => redirect()->route('docs', ['path' => 'panduan-siswa/index.html']),
+            };
+        }
+
+        // Pisahkan akses isi panduan sesuai peran agar lebih rapi dan aman
+        if (str_contains($lower, 'panduan_administrator') || str_starts_with($lower, 'panduan-admin')) {
+            abort_unless($role === 'admin', 403, 'Panduan Administrator hanya dapat diakses oleh Admin.');
+        } elseif (str_contains($lower, 'panduan_guru') || str_starts_with($lower, 'panduan-guru')) {
+            abort_unless(in_array($role, ['admin', 'guru'], true), 403, 'Panduan Guru hanya dapat diakses oleh Guru atau Admin.');
+        } elseif (str_contains($lower, 'sop_pelaksanaan_ujian') || str_starts_with($lower, 'panduan-pengawas')) {
+            abort_unless(in_array($role, ['admin', 'guru', 'pengawas'], true), 403, 'Panduan Pengawas hanya dapat diakses oleh petugas ujian.');
+        }
+
+        $fullPath = $this->resolveSafeFile(base_path('docs'), $requested, true);
         if (! $fullPath) {
             abort(404, 'Dokumen panduan tidak ditemukan.');
         }

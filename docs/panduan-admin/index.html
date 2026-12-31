@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panduan Administrator — Espero CBT</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --ac:#0c4a6e; --ac2:#0284c7; --acbg:#f0f9ff; --acbd:#bae6fd; --ok:#047857; --okbg:#ecfdf5; --okbd:#a7f3d0; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.58; padding:20px 14px 52px; }
+    .wrap { max-width:980px; margin:0 auto; }
+    .hero { background:linear-gradient(135deg,#0f172a,#0c4a6e 65%,#0369a1); color:#fff; border-radius:16px; padding:26px 28px; margin-bottom:16px; }
+    .hero h1 { margin:0 0 6px; font-size:24px; }
+    .hero p { margin:0; color:#e0f2fe; font-size:14px; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .pill { background:rgba(255,255,255,.15); border:1px solid rgba(255,255,255,.25); border-radius:999px; padding:3px 11px; font-size:12px; font-weight:600; }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:18px; position:sticky; top:10px; z-index:10; }
+    .nav a { text-decoration:none; color:#334155; font-size:12px; font-weight:700; padding:5px 10px; border-radius:7px; }
+    .nav a:hover { background:var(--acbg); color:var(--ac2); }
+    .nav button { margin-left:auto; background:var(--ac); color:#fff; border:none; border-radius:7px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin-bottom:14px; }
+    h2 { margin:0 0 10px; font-size:17px; color:var(--ink); border-bottom:1px solid var(--line); padding-bottom:6px; }
+    h3 { margin:14px 0 6px; font-size:14px; color:var(--ac); }
+    p, li { font-size:13.5px; }
+    ul, ol { padding-left:20px; margin:6px 0 10px; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.8px; background:#f1f5f9; padding:1px 5px; border-radius:4px; color:#0f172a; }
+    table { width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:12.6px; border:1px solid var(--line); }
+    th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#f1f5f9; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#475569; }
+    .note { background:var(--acbg); border:1px solid var(--acbd); border-left:4px solid var(--ac2); border-radius:8px; padding:10px 13px; font-size:13px; color:#0c4a6e; margin:10px 0; }
+    .ok { background:var(--okbg); border:1px solid var(--okbd); border-left:4px solid var(--ok); border-radius:8px; padding:10px 13px; font-size:13px; color:#065f46; margin:10px 0; }
+    .foot { text-align:center; color:var(--muted); font-size:12px; margin-top:20px; }
+    @media print { body{background:#fff;padding:0;} .nav{display:none;} section{break-inside:avoid;box-shadow:none;} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Panduan Administrator — Espero CBT</h1>
+    <p>Panduan resmi khusus peran <strong>Super Admin</strong> untuk mengelola master data, pengguna, ujian, buku nilai, sinkronisasi server, e-voting, dan pemantauan server.</p>
+    <div class="meta">
+      <span class="pill">Peran: Super Admin</span>
+      <span class="pill">SMP Negeri 2 Wonosari</span>
+      <span class="pill">Diperbarui: 31 Desember 2026</span>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <a href="#akses">Akses Awal</a>
+    <a href="#master">Master Data</a>
+    <a href="#ujian">Ujian &amp; Rekap</a>
+    <a href="#akademik">Buku Nilai &amp; Akademik</a>
+    <a href="#sinkron">Sinkron Nilai</a>
+    <a href="#evoting">E-Voting Pemilos</a>
+    <a href="#sistem">Sistem &amp; Server</a>
+    <button onclick="window.print()">Cetak / PDF</button>
+  </nav>
+
+  <section id="akses">
+    <h2>1. Akses Awal &amp; Keamanan Akun</h2>
+    <div class="ok"><strong>Akun Admin Default (<code>Smp2WonosariSeeder</code>):</strong> Email <code>admin@smp2wonosari.sch.id</code> &bull; Password awal <code>esperojayaroot</code>.</div>
+    <ul>
+      <li>Buka <code>/admin/profile</code> &rarr; tab <strong>Ganti Kata Sandi</strong> (tersedia tombol show/hide password) untuk segera mengganti password default setelah login pertama.</li>
+      <li>Super Admin dapat mengakses seluruh modul non-siswa (<code>/admin/*</code>, <code>/guru/*</code>, <code>/pengawas/*</code>, portal akademik/kesiswaan) untuk penanganan cepat saat ujian mendesak.</li>
+      <li>Dokumentasi teknis khusus Admin tersedia di sidebar: <code>/admin/dokumentasi/instalasi</code> (Panduan Instalasi), <code>/admin/dokumentasi/srs</code> (Dokumen SRS), dan <code>/docs/PANDUAN_ADMINISTRATOR.pdf</code>.</li>
+    </ul>
+  </section>
+
+  <section id="master">
+    <h2>2. Master Data &amp; Manajemen Pengguna</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:26%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Data Pengguna</strong></td><td><code>/admin/users</code></td><td>CRUD &amp; impor Excel siswa/guru (<code>/admin/users/template</code>). Urutan default <strong>A–Z</strong>; klik header <em>Nama / NIS / NISN / NIP / Status</em> untuk bolak-balik ▲/▼.</td></tr>
+        <tr><td><strong>Kelas &amp; Wali Kelas</strong></td><td><code>/admin/kelas</code></td><td>Kelola 21 rombel (<code>VIIA</code>–<code>IXG</code>), wali kelas, serta ekspor/impor Excel.</td></tr>
+        <tr><td><strong>Mata Pelajaran</strong></td><td><code>/admin/mapel</code></td><td>Kelola mapel umum, agama, muatan lokal (<code>/admin/muatan-lokal</code>), dan ekspor/impor Excel.</td></tr>
+        <tr><td><strong>Guru Mapel</strong></td><td><code>/admin/guru-mapel</code></td><td>Kelola pembagian tugas mengajar (urut default A–Z berdasarkan Guru &amp; Mapel).</td></tr>
+        <tr><td><strong>Tahun Pelajaran &amp; Ruang</strong></td><td><code>/admin/tahun-pelajaran</code><br><code>/admin/ruang-ujian</code></td><td>Pengaturan semester aktif, ruang ujian, dan jadwal libur (<code>/admin/hari-libur</code>).</td></tr>
+        <tr><td><strong>Hak Akses &amp; Kenaikan Kelas</strong></td><td><code>/admin/hak-akses</code><br><code>/admin/naik-kelas</code></td><td>Pengaturan izin dinamis per peran/modul dan proses kenaikan kelas massal.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="ujian">
+    <h2>3. Manajemen Ujian, Monitoring &amp; Rekap Nilai</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:26%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Kelola Ujian</strong></td><td><code>/admin/ujian</code></td><td>Buat/edit ujian (<code>/admin/ujian/create</code>), validasi Bahasa Indonesia lengkap, cetak naskah soal, daftar hadir, &amp; berita acara (mendukung <code>?all_rooms=1</code> untuk cetak semua ruang sekaligus).</td></tr>
+        <tr><td><strong>Monitoring Bersama</strong></td><td><code>/admin/monitoring</code></td><td>Pantau seluruh ujian aktif lintas guru, reset sesi perangkat, tambah waktu, dan paksa selesai.</td></tr>
+        <tr><td><strong>Kartu Peserta</strong></td><td><code>/admin/cetak/kartu-peserta</code></td><td>Filter dan cetak kartu peserta ujian (<code>/admin/cetak/kartu-peserta/print</code>).</td></tr>
+        <tr><td><strong>Rekap Nilai per Ujian</strong></td><td><code>/admin/rekap</code></td><td>Rekap terkelompok per ujian (kolom <em>Peserta</em> &amp; <em>Status Essay</em>), detail nilai modal, dan ekspor <strong>JSON</strong> (<code>export/package</code>), <strong>XLSX</strong>, &amp; <strong>PDF</strong>.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="akademik">
+    <h2>4. Buku Nilai, Akademik, Kesiswaan &amp; BK</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:26%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Buku Nilai Admin</strong></td><td><code>/admin/akademik/buku-nilai</code></td><td>Olah nilai seluruh mapel/kelas tanpa duplikasi, pencarian pada dropdown ujian CBT sumber, <strong>Import Excel</strong> (proteksi field-level default), serta ekspor <strong>E-Bantu</strong> &amp; <strong>e-Rapor</strong>.</td></tr>
+        <tr><td><strong>Leger, Kunci &amp; Remedial</strong></td><td><code>/admin/akademik/leger-rapor</code><br><code>/admin/akademik/kunci-nilai</code></td><td>Progres nilai, perbandingan kelas, rekap murni/semester, arsip ZIP semester, remedial, piagam ranking, dan rapor karakter.</td></tr>
+        <tr><td><strong>Ijazah &amp; SKL</strong></td><td><code>/admin/akademik/nilai-ijazah</code></td><td>Impor template nilai ijazah, arsip &amp; cetak Surat Keterangan Lulus (SKL).</td></tr>
+        <tr><td><strong>Presensi, Piket &amp; BK</strong></td><td><code>/admin/akademik/rekap-absen</code><br><code>/admin/piket</code> &bull; <code>/admin/akademik/catatan-bk</code></td><td>Rekap absensi, jadwal piket, buku poin (<code>/admin/buku-poin</code>), master poin, dan prestasi/flyer (<code>/admin/prestasi</code>).</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section id="sinkron">
+    <h2>5. Sinkronisasi Antar Server (Dinas &harr; Hosting Mandiri)</h2>
+    <p>Di menu <strong>Master Data &rarr; Sinkron Nilai</strong> (<code>/admin/akademik/sinkron-nilai</code>) tersedia 3 tab paket (<em>Buku Nilai</em>, <em>Rekap Ujian CBT</em>, <em>Bank Soal .zip</em>) serta panel <strong>API Sync Otomatis (1 Klik — JWT HS256)</strong>:</p>
+    <ol>
+      <li><strong>Di Server Dinas (Sumber):</strong> klik <strong>Generate</strong> API Key, opsional isi <strong>IP Allowlist</strong>, lalu klik <strong>Simpan Token</strong>.</li>
+      <li><strong>Di Server Hosting Mandiri (Penerima):</strong> masukkan URL Server Dinas &amp; API Key, klik <strong>Uji Koneksi</strong>, lalu tarik data.</li>
+      <li>Token JWT otomatis berlaku <strong>15 menit</strong> (<code>scope: sync:read</code>), bersifat <em>read-only</em>, dan tercatat di <code>/admin/audit-logs</code>. Ulangan Harian &amp; Praktik guru otomatis terlindungi dari penimpaan.</li>
+    </ol>
+  </section>
+
+  <section id="evoting">
+    <h2>6. E-Voting Pemilos (Panitia)</h2>
+    <ul>
+      <li>Kelola event di <code>/evoting/panitia</code>: DPT (<code>/dpt</code>), pasangan calon (<code>/paslon</code>), kartu pemilih, berita acara, BAST (<code>/bast</code>), SK penetapan, dan hasil live (<code>/evoting/live</code>).</li>
+      <li>Menjamin asas <strong>LUBERJURDIL</strong>: tabel suara tidak menyimpan <code>user_id</code>, serta mendukung <strong>Backup &amp; Import <code>.json</code> agregat anonim</strong>.</li>
+    </ul>
+  </section>
+
+  <section id="sistem">
+    <h2>7. Pengaturan, Backup Database &amp; Pantau Server</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:26%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Pengaturan Sistem</strong></td><td><code>/admin/settings</code></td><td>Identitas sekolah, anti-cheat, batas pelanggaran, dan opsi wajib ganti password default.</td></tr>
+        <tr><td><strong>Tampilan Login &amp; Tema</strong></td><td><code>/admin/tampilan-login</code><br><code>/admin/tema-warna</code></td><td>Kustomisasi banner login dan palet warna antarmuka aplikasi.</td></tr>
+        <tr><td><strong>Backup &amp; Restore DB</strong></td><td><code>/admin/backup</code></td><td>Buat backup, download, restore, upload-restore, dan hapus backup (aktif saat <code>BACKUP_ENABLED=true</code>).</td></tr>
+        <tr><td><strong>Pantau Server</strong></td><td><code>/admin/server-monitor</code></td><td>Cek latency DB, RAM/Disk, load CPU, ekstensi PHP (termasuk <code>redis</code>), status &amp; versi <strong><code>ffmpeg</code></strong> (auto-kompres MP3 64kbps), 25 baris log terakhir, serta tombol maintenance cache.</td></tr>
+        <tr><td><strong>Audit Logs</strong></td><td><code>/admin/audit-logs</code></td><td>Riwayat aktivitas penting Admin, sinkronisasi API, dan tindakan pemeliharaan server.</td></tr>
+      </tbody>
+    </table>
+    <div class="note"><strong>Tips Produksi:</strong> Pastikan <code>APP_DEBUG=false</code>, <code>APP_DEMO=false</code>, <code>LOAD_TEST_ENABLED=false</code>, <code>BACKUP_ENABLED=true</code>, dan Redis aktif (<code>CACHE_STORE=redis</code>, <code>SESSION_DRIVER=redis</code>).</div>
+  </section>
+
+  <div class="foot">Panduan Administrator &bull; Espero CBT &bull; Diperbarui sesuai route aktif 31 Desember 2026.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panduan Siswa — Espero CBT</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --ac:#059669; --acbg:#ecfdf5; --acbd:#a7f3d0; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.6; padding:20px 14px 52px; }
+    .wrap { max-width:900px; margin:0 auto; }
+    .hero { background:linear-gradient(135deg,#064e3b,#059669 65%,#10b981); color:#fff; border-radius:16px; padding:26px 28px; margin-bottom:16px; }
+    .hero h1 { margin:0 0 6px; font-size:24px; }
+    .hero p { margin:0; color:#d1fae5; font-size:14px; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .pill { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.26); border-radius:999px; padding:3px 11px; font-size:12px; font-weight:600; }
+    .bar { display:flex; justify-content:flex-end; margin-bottom:14px; }
+    .bar button { background:var(--ac); color:#fff; border:none; border-radius:8px; padding:7px 14px; font-size:12.5px; font-weight:700; cursor:pointer; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin-bottom:14px; }
+    h2 { margin:0 0 10px; font-size:17px; color:var(--ink); border-bottom:1px solid var(--line); padding-bottom:6px; }
+    p, li { font-size:13.5px; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.8px; background:#f1f5f9; padding:1px 5px; border-radius:4px; color:#0f172a; }
+    table { width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:12.8px; border:1px solid var(--line); }
+    th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#f1f5f9; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#475569; }
+    .note { background:var(--acbg); border:1px solid var(--acbd); border-left:4px solid var(--ac); border-radius:8px; padding:10px 13px; font-size:13px; color:#065f46; margin:10px 0; }
+    .foot { text-align:center; color:var(--muted); font-size:12px; margin-top:20px; }
+    @media print { body{background:#fff;padding:0;} .bar{display:none;} section{break-inside:avoid;box-shadow:none;} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Panduan Siswa — Espero CBT</h1>
+    <p>Panduan singkat dan mudah untuk <strong>Siswa</strong> dalam mengikuti ujian CBT, memutar soal audio, melihat nilai, dan memilih pada E-Voting Pemilos.</p>
+    <div class="meta">
+      <span class="pill">Peran: Siswa</span>
+      <span class="pill">SMP Negeri 2 Wonosari</span>
+      <span class="pill">Diperbarui: 31 Desember 2026</span>
+    </div>
+  </header>
+
+  <div class="bar"><button onclick="window.print()">Cetak / PDF</button></div>
+
+  <section>
+    <h2>1. Menu Utama Siswa</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:32%">Route</th><th>Fungsi</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Dashboard</strong></td><td><code>/siswa/dashboard</code></td><td>Ringkasan jadwal ujian hari ini dan pintasan cepat.</td></tr>
+        <tr><td><strong>Tata Tertib</strong></td><td><code>/siswa/tata-tertib</code></td><td>Baca aturan pelaksanaan ujian sebelum mulai mengerjakan.</td></tr>
+        <tr><td><strong>Daftar Ujian</strong></td><td><code>/siswa/ujian</code></td><td>Pilih ujian yang aktif, masukkan token pada halaman konfirmasi, lalu mulai ujian.</td></tr>
+        <tr><td><strong>Riwayat Nilai</strong></td><td><code>/siswa/riwayat-nilai</code></td><td>Lihat nilai yang sudah dirilis guru dan unduh dalam format PDF/Excel.</td></tr>
+        <tr><td><strong>Kartu Peserta</strong></td><td><code>/siswa/cetak/kartu-peserta/print</code></td><td>Cetak kartu peserta ujian mandiri.</td></tr>
+        <tr><td><strong>Profil &amp; Ganti Password</strong></td><td><code>/siswa/profile</code></td><td>Cek <strong>NIS</strong> &amp; <strong>NISN</strong>, serta ubah kata sandi pada tab <strong>Ganti Kata Sandi</strong> (tersedia tombol lihat/sembunyikan password).</td></tr>
+        <tr><td><strong>E-Voting Pemilos</strong></td><td><code>/evoting/bilik</code></td><td>Berikan suara secara rahasia saat jadwal pemilihan OSIS aktif.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section>
+    <h2>2. Cara Mengerjakan Ujian CBT</h2>
+    <ol>
+      <li>Login menggunakan <strong>Email</strong> (<code>esperoXXXXX@smp2wonosari.sch.id</code>) atau <strong>NISN</strong> beserta kata sandi dari kartu peserta.</li>
+      <li>Buka menu <strong>Daftar Ujian</strong> (<code>/siswa/ujian</code>), pilih ujian aktif, lalu masukkan <strong>Token Ujian</strong> dari pengawas.</li>
+      <li>Kerjakan soal dengan tenang — setiap jawaban <strong>tersimpan otomatis</strong>. Gunakan tombol <strong>Ragu-ragu</strong> untuk menandai soal yang ingin dicek ulang.</li>
+      <li>Jika ada <strong>gambar</strong>, klik gambar untuk memperbesar. Jika ada <strong>audio (listening)</strong>, tekan tombol <strong>Play</strong> pada pemutar audio soal atau opsi jawaban (menekan tombol Play pada opsi tidak akan salah memilih jawaban).</li>
+      <li>Setelah selesai memeriksa semua jawaban, tekan tombol <strong>Selesai Ujian</strong> dan konfirmasi.</li>
+    </ol>
+    <div class="note"><strong>Perhatian:</strong> Jangan berpindah tab/aplikasi saat ujian berlangsung agar tidak tercatat sebagai pelanggaran. Jika perangkat bermasalah atau tertulis <em>"Akun sedang aktif di perangkat lain"</em>, segera lapor ke pengawas untuk reset sesi.</div>
+  </section>
+
+  <div class="foot">Panduan Siswa &bull; Espero CBT &bull; Diperbarui sesuai route aktif 31 Desember 2026.</div>
+</div>
+</body>
+</html>

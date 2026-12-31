@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Panduan Guru — Espero CBT</title>
+  <style>
+    :root { --bg:#f8fafc; --card:#fff; --ink:#0f172a; --text:#334155; --muted:#64748b; --line:#e2e8f0; --ac:#1d4ed8; --acbg:#eff6ff; --acbd:#bfdbfe; --ok:#047857; --okbg:#ecfdf5; --okbd:#a7f3d0; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif; background:var(--bg); color:var(--text); line-height:1.58; padding:20px 14px 52px; }
+    .wrap { max-width:960px; margin:0 auto; }
+    .hero { background:linear-gradient(135deg,#1e3a8a,#1d4ed8 65%,#0284c7); color:#fff; border-radius:16px; padding:26px 28px; margin-bottom:16px; }
+    .hero h1 { margin:0 0 6px; font-size:24px; }
+    .hero p { margin:0; color:#dbeafe; font-size:14px; }
+    .meta { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+    .pill { background:rgba(255,255,255,.16); border:1px solid rgba(255,255,255,.26); border-radius:999px; padding:3px 11px; font-size:12px; font-weight:600; }
+    .nav { display:flex; flex-wrap:wrap; gap:6px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:8px 10px; margin-bottom:18px; position:sticky; top:10px; z-index:10; }
+    .nav a { text-decoration:none; color:#334155; font-size:12px; font-weight:700; padding:5px 10px; border-radius:7px; }
+    .nav a:hover { background:var(--acbg); color:var(--ac); }
+    .nav button { margin-left:auto; background:var(--ac); color:#fff; border:none; border-radius:7px; padding:5px 12px; font-size:12px; font-weight:700; cursor:pointer; }
+    section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 22px; margin-bottom:14px; }
+    h2 { margin:0 0 10px; font-size:17px; color:var(--ink); border-bottom:1px solid var(--line); padding-bottom:6px; }
+    h3 { margin:14px 0 6px; font-size:14px; color:var(--ac); }
+    p, li { font-size:13.5px; }
+    ul, ol { padding-left:20px; margin:6px 0 10px; }
+    code { font-family:ui-monospace,SFMono-Regular,Menlo,monospace; font-size:11.8px; background:#f1f5f9; padding:1px 5px; border-radius:4px; color:#0f172a; }
+    table { width:100%; border-collapse:collapse; margin:8px 0 12px; font-size:12.6px; border:1px solid var(--line); }
+    th, td { padding:8px 10px; border:1px solid var(--line); text-align:left; vertical-align:top; }
+    th { background:#f1f5f9; font-size:11px; text-transform:uppercase; letter-spacing:.04em; color:#475569; }
+    .note { background:var(--acbg); border:1px solid var(--acbd); border-left:4px solid var(--ac); border-radius:8px; padding:10px 13px; font-size:13px; color:#1e3a8a; margin:10px 0; }
+    .ok { background:var(--okbg); border:1px solid var(--okbd); border-left:4px solid var(--ok); border-radius:8px; padding:10px 13px; font-size:13px; color:#065f46; margin:10px 0; }
+    .foot { text-align:center; color:var(--muted); font-size:12px; margin-top:20px; }
+    @media print { body{background:#fff;padding:0;} .nav{display:none;} section{break-inside:avoid;box-shadow:none;} }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header class="hero">
+    <h1>Panduan Guru — Espero CBT</h1>
+    <p>Panduan praktis khusus <strong>Bapak/Ibu Guru</strong> untuk membuat bank soal (termasuk soal &amp; jawaban audio), mengelola ujian, koreksi essay, buku nilai, dan presensi.</p>
+    <div class="meta">
+      <span class="pill">Peran: Guru</span>
+      <span class="pill">SMP Negeri 2 Wonosari</span>
+      <span class="pill">Diperbarui: 31 Desember 2026</span>
+    </div>
+  </header>
+
+  <nav class="nav">
+    <a href="#login">Login &amp; Profil</a>
+    <a href="#soal">Bank Soal &amp; Audio</a>
+    <a href="#ujian">Jadwal Ujian</a>
+    <a href="#koreksi">Koreksi &amp; Analisis</a>
+    <a href="#buku-nilai">Buku Nilai</a>
+    <a href="#administrasi">Presensi, BK &amp; Prestasi</a>
+    <button onclick="window.print()">Cetak / PDF</button>
+  </nav>
+
+  <section id="login">
+    <h2>1. Login &amp; Ganti Kata Sandi</h2>
+    <ul>
+      <li>Masuk menggunakan <strong>Email</strong> (atau <strong>NIP</strong> bagi yang memiliki NIP). Bagi 9 guru non-ASN tanpa NIP, wajib login menggunakan <strong>email masing-masing</strong>.</li>
+      <li>Password awal guru: <code>esperojayaroot</code>. Segera ganti setelah login pertama melalui menu <strong>Profil</strong> (<code>/guru/profile</code>) &rarr; tab <strong>Ganti Kata Sandi</strong> (tersedia tombol show/hide password).</li>
+    </ul>
+  </section>
+
+  <section id="soal">
+    <h2>2. Bank Soal (12 Tipe, Gambar &amp; Audio Listening)</h2>
+    <p>Kelola soal di menu <strong>Bank Soal</strong> (<code>/guru/soal</code>), tambah baru di <code>/guru/soal/create</code>, atau kelola per paket di <code>/guru/soal/paket/{kategoriSoal}</code>.</p>
+    <ul>
+      <li><strong>12 tipe soal didukung:</strong> Pilihan Ganda, Kotak Centang (MCMA), Benar/Salah, Matrik Benar/Salah, Isian Singkat, Isian Angka Toleransi, Menjodohkan, Menjodohkan Banyak Pasangan, Mengurutkan, PG Kategori, Klasifikasi, dan Essay.</li>
+      <li><strong>Rumus &amp; Multi-bahasa:</strong> mendukung KaTeX/mhchem (<code>$...$</code>), Arab RTL, Aksara Jawa, Jepang/Furigana, serta <em>Smart Paste</em> &amp; impor Word (<code>/guru/soal/word-template</code>) atau Excel (<code>/guru/soal/template</code>).</li>
+      <li><strong>Gambar otomatis WebP:</strong> cukup upload atau tempel (<code>Ctrl+V</code>) langsung pada soal maupun opsi jawaban.</li>
+    </ul>
+    <div class="ok">
+      <strong>Fitur Baru — Soal Audio &amp; Jawaban Audio:</strong>
+      <ul style="margin:4px 0 0;">
+        <li><strong>Upload berkas audio</strong> (<code>mp3</code>, <code>wav</code>, <code>m4a</code>, <code>ogg</code>, <code>aac</code>, <code>webm</code>) pada <strong>Soal</strong> (maks. 15 MB) maupun setiap <strong>Opsi Jawaban</strong> (maks. 10 MB).</li>
+        <li><strong>Rekam suara langsung di browser:</strong> klik tombol <strong>Rekam Suara</strong> (soal) atau <strong>Rekam</strong> (opsi), tekan <strong>Stop &amp; Pakai</strong> (auto-stop maks. 5 menit). Membutuhkan koneksi HTTPS.</li>
+        <li>Jika server memiliki <code>ffmpeg</code>, audio otomatis dikompres ke <strong>MP3 mono 64kbps</strong> agar ringan saat diputar ratusan siswa serentak.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="ujian">
+    <h2>3. Jadwal Ujian, Monitoring &amp; Cetak Dokumen</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:28%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Daftar &amp; Buat Ujian</strong></td><td><code>/guru/ujian</code><br><code>/guru/ujian/create</code></td><td>Atur mapel, kelas, durasi, batas minimal submit, KKM, token, filter agama, dan acak soal/opsi.</td></tr>
+        <tr><td><strong>Monitoring Ujian</strong></td><td><code>/guru/ujian/{ujian}/monitoring</code></td><td>Pantau progres siswa real-time, reset sesi/perangkat, tambah waktu ekstra, dan paksa selesai.</td></tr>
+        <tr><td><strong>Cetak Dokumen</strong></td><td><code>cetak-soal</code>, <code>cetak-daftar-hadir</code>,<br><code>cetak-berita-acara</code>, <code>/guru/cetak/kartu-peserta</code></td><td>Cetak naskah soal (audio tampil sebagai label aman), daftar hadir &amp; berita acara (tersedia tombol <strong>Cetak Semua Ruang</strong>).</td></tr>
+      </tbody>
+    </table>
+    <div class="note">Seluruh pesan validasi form ujian sudah menggunakan Bahasa Indonesia yang jelas (contoh: peringatan wajib memilih minimal satu butir soal atau kelas peserta).</div>
+  </section>
+
+  <section id="koreksi">
+    <h2>4. Koreksi Essay, Nilai &amp; Analisis Butir Soal</h2>
+    <ul>
+      <li><strong>Koreksi Essay</strong> (<code>/guru/koreksi</code>): periksa jawaban essay siswa satu per satu pada <code>/guru/koreksi/{attempt}</code> dan simpan skor.</li>
+      <li><strong>Rekap Nilai Ujian</strong> (<code>/guru/nilai</code>): lihat rekap per ujian dan ekspor ke <strong>Excel</strong> (<code>export</code>) atau <strong>PDF</strong> (<code>export-pdf</code>).</li>
+      <li><strong>Analisis Soal</strong> (<code>/guru/analisis-soal</code>): evaluasi tingkat kesukaran/daya pembeda butir soal dan ekspor hasil analisis.</li>
+    </ul>
+  </section>
+
+  <section id="buku-nilai">
+    <h2>5. Buku Nilai, Import Excel &amp; Ekspor e-Rapor</h2>
+    <p>Akses di <strong>Buku Nilai</strong> (<code>/guru/buku-nilai</code>):</p>
+    <ul>
+      <li>Input nilai manual atau tarik otomatis dari ujian CBT (dropdown <strong>Pilih Ujian CBT Sumber</strong> dilengkapi fitur pencarian).</li>
+      <li><strong>Import Excel:</strong> unduh template (<code>export-template</code>), lalu unggah dengan mode aman (hanya isi yang kosong) atau timpa kolom terpilih. Pencocokan siswa otomatis via <code>NISN &rarr; NIS &rarr; No. Peserta</code>.</li>
+      <li><strong>Proteksi nilai guru:</strong> kolom Ulangan Harian / Sumatif dan SAS Non-Tes (Praktik) terlindungi secara default saat sinkronisasi paket dari server Dinas.</li>
+      <li>Ekspor siap pakai ke <strong>E-Bantu</strong> (<code>export-ebantu</code>) dan <strong>e-Rapor</strong> (<code>export-erapor</code>).</li>
+    </ul>
+  </section>
+
+  <section id="administrasi">
+    <h2>6. Presensi, Agenda Harian, Piket, BK &amp; Prestasi</h2>
+    <table>
+      <thead><tr><th style="width:28%">Menu</th><th style="width:28%">Route</th><th>Fungsi Utama</th></tr></thead>
+      <tbody>
+        <tr><td><strong>Daftar Hadir &amp; Rekap Absen</strong></td><td><code>/guru/daftar-hadir</code><br><code>/guru/rekap-absen</code></td><td>Input kehadiran kelas harian dan ekspor laporan absen (<code>/guru/export-absen</code>).</td></tr>
+        <tr><td><strong>Agenda Harian &amp; Piket</strong></td><td><code>/guru/agenda-harian</code><br><code>/guru/piket</code></td><td>Catat jurnal mengajar harian dan absensi piket harian sekolah.</td></tr>
+        <tr><td><strong>BK &amp; Buku Poin</strong></td><td><code>/guru/bk</code><br><code>/guru/buku-poin</code></td><td>Catatan konseling, cetak surat BK (<code>/guru/bk/{catatanBk}/surat</code>), serta pencatatan poin siswa.</td></tr>
+        <tr><td><strong>Prestasi &amp; Flyer</strong></td><td><code>/guru/prestasi</code></td><td>Kelola prestasi siswa, cetak buku prestasi, dan generator flyer penghargaan.</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="foot">Panduan Guru &bull; Espero CBT &bull; Diperbarui sesuai route aktif 31 Desember 2026.</div>
+</div>
+</body>
+</html>
