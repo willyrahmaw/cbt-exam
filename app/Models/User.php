@@ -60,6 +60,7 @@ class User extends Authenticatable
         'active_session_id',
         'last_seen_at',
         'password',
+        'printable_password',
     ];
 
     public static function normalizeAgama(?string $raw): ?string
@@ -116,6 +117,7 @@ class User extends Authenticatable
 
     protected $hidden = [
         'password',
+        'printable_password',
         'remember_token',
     ];
 
@@ -130,6 +132,7 @@ class User extends Authenticatable
             'email_verified_at' => 'datetime',
             'last_seen_at' => 'datetime',
             'password' => 'hashed',
+            'printable_password' => 'encrypted',
             'is_active' => 'boolean',
             'can_access_all_mapel' => 'boolean',
             'can_manage_central_exam' => 'boolean',
@@ -143,6 +146,20 @@ class User extends Authenticatable
             'is_waka_sarpras' => 'boolean',
             'is_waka_humas' => 'boolean',
         ];
+    }
+
+    public function getPrintablePassword(): string
+    {
+        try {
+            $value = $this->printable_password;
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        } catch (\Throwable) {
+            // Abaikan jika APP_KEY berubah sehingga nilai lama gagal didekripsi
+        }
+
+        return (string) ($this->nomor_induk ?: CbtSetting::get('default_password', 'password123'));
     }
 
     public function isAdmin(): bool

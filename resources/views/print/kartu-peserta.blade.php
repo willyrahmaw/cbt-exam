@@ -137,21 +137,21 @@
                             <span class="w-2 shrink-0">:</span>
                             <span class="font-mono font-bold text-neutral-900 truncate">{{ $student->nomor_induk ?? '-' }}</span>
                         </div>
-                        <div class="flex items-baseline">
+                        <div class="flex items-start">
                             <span class="w-[66px] shrink-0 font-bold text-neutral-600">Nama</span>
                             <span class="w-2 shrink-0">:</span>
-                            <span class="font-black text-neutral-900 truncate">{{ $student->name }}</span>
+                            <span class="font-black text-neutral-900 break-words leading-tight flex-1 min-w-0">{{ $student->name }}</span>
                         </div>
-                        <div class="flex items-baseline">
+                        <div class="flex items-start">
                             <span class="w-[66px] shrink-0 font-bold text-neutral-600">Username</span>
                             <span class="w-2 shrink-0">:</span>
-                            <span class="font-mono font-bold text-primary truncate">{{ $student->nomor_induk ?: $student->email }}</span>
+                            <span class="font-mono font-bold text-primary break-all leading-tight flex-1 min-w-0">{{ $student->nomor_induk ?: $student->email }}</span>
                         </div>
                         <div class="flex items-baseline">
                             <span class="w-[66px] shrink-0 font-bold text-neutral-600">Password</span>
                             <span class="w-2 shrink-0">:</span>
-                            <span class="password-plain font-mono text-neutral-900 font-bold truncate {{ $showPassword ? '' : 'hidden' }}">
-                                {{ $student->nomor_induk ?? 'password123' }}
+                            <span class="password-plain font-mono text-neutral-900 font-bold break-all {{ $showPassword ? '' : 'hidden' }}">
+                                {{ $student->getPrintablePassword() }}
                             </span>
                             <span class="password-masked font-mono text-neutral-400 font-bold {{ $showPassword ? 'hidden' : '' }}">
                                 ••••••••

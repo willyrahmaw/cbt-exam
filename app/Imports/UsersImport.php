@@ -159,6 +159,7 @@ class UsersImport implements ToCollection, WithHeadingRow
                 'jenis_kelamin' => $data['jenis_kelamin'],
                 'telepon' => $data['telepon'],
                 'password' => Hash::make($data['password']),
+                'printable_password' => $data['role'] === 'siswa' ? $data['password'] : null,
                 'is_active' => true,
             ]);
 

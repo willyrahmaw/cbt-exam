@@ -302,6 +302,7 @@ class Index extends Component
 
         if (! empty($this->password)) {
             $data['password'] = Hash::make($this->password);
+            $data['printable_password'] = $this->role === 'siswa' ? $this->password : null;
         }
 
         if ($this->foto) {
@@ -404,6 +405,7 @@ class Index extends Component
             : CbtSetting::get('default_password', 'password123');
 
         $user->password = Hash::make($defaultPassword);
+        $user->printable_password = $user->role === 'siswa' ? $defaultPassword : null;
         $user->save();
 
         $this->dispatch('swal:alert', [

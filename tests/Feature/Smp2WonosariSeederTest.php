@@ -42,6 +42,7 @@ class Smp2WonosariSeederTest extends TestCase
         $this->assertSame('10821', $siswa->nis);
         $this->assertSame('Islam', $siswa->agama);
         $this->assertTrue(Hash::check('esp10821*', $siswa->password));
+        $this->assertSame('esp10821*', $siswa->getPrintablePassword());
 
         $katolik = User::where('email', 'espero10825@smp2wonosari.sch.id')->firstOrFail();
         $this->assertSame('Katolik', $katolik->agama);

@@ -151,6 +151,7 @@ class Index extends Component
 
         $user->update([
             'password' => Hash::make($this->password),
+            'printable_password' => null,
         ]);
 
         $configuredDefault = (string) CbtSetting::get('default_password', 'password123');

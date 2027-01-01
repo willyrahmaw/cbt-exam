@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Kelas;
 use App\Models\User;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Hash;
 
 class Smp2WonosariSiswaSeeder extends Seeder
@@ -13,7 +14,7 @@ class Smp2WonosariSiswaSeeder extends Seeder
      * Seed 665 siswa SMP Negeri 2 Wonosari menggunakan bulk upsert agar cepat.
      * - NIPD -> nis
      * - NISN -> nomor_induk
-     * - Password sesuai kolom Pass (bcrypt rounds=10 atau config lebih rendah)
+     * - Password sesuai kolom Pass (bcrypt rounds=10) + salinan terenkripsi untuk cetak kartu
      */
     public function run(): void
     {
@@ -30,11 +31,12 @@ class Smp2WonosariSiswaSeeder extends Seeder
         foreach ($data['siswa'] ?? [] as $row) {
             $email = $row['email'];
             $plainPass = (string) ($row['password'] ?? '');
+            $effectivePass = $plainPass !== '' ? $plainPass : 'password';
 
             // Gunakan hash lama jika siswa sudah ada & password sudah terisi agar re-seed sangat cepat
             $passwordHash = $existingPasswords->get($email);
             if (! $passwordHash) {
-                $passwordHash = Hash::make($plainPass !== '' ? $plainPass : 'password', ['rounds' => $rounds]);
+                $passwordHash = Hash::make($effectivePass, ['rounds' => $rounds]);
             }
 
             $rows[] = [
@@ -49,6 +51,7 @@ class Smp2WonosariSiswaSeeder extends Seeder
                 'role' => 'siswa',
                 'is_active' => true,
                 'password' => $passwordHash,
+                'printable_password' => Crypt::encryptString($effectivePass),
                 'created_at' => $now,
                 'updated_at' => $now,
             ];
@@ -58,7 +61,7 @@ class Smp2WonosariSiswaSeeder extends Seeder
             User::upsert(
                 $chunk,
                 ['email'],
-                ['name', 'nomor_induk', 'nis', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'role', 'is_active', 'updated_at']
+                ['name', 'nomor_induk', 'nis', 'kelas_id', 'agama', 'jenis_kelamin', 'telepon', 'role', 'is_active', 'printable_password', 'updated_at']
             );
         }
     }

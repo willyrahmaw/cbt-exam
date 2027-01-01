@@ -38,6 +38,7 @@ class KartuPesertaController extends Controller
             $query->whereIn('id', $ids);
         }
 
+        /** @var Collection<int, User> $students */
         $students = $query->orderBy('name')->get();
         $qrCodes = $this->buildStudentQrCodes($students);
         $selectedKelas = $kelasList->firstWhere('id', $selectedKelasId);
@@ -115,7 +116,7 @@ class KartuPesertaController extends Controller
 
         foreach ($students as $student) {
             $username = (string) ($student->nomor_induk ?: $student->email);
-            $password = (string) ($student->nomor_induk ?? 'password123');
+            $password = $student->getPrintablePassword();
             $token = Crypt::encryptString((string) json_encode([
                 'u' => $username,
                 'p' => $password,
